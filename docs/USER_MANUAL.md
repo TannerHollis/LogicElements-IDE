@@ -173,11 +173,13 @@ The LogicElements Studio interface is arranged to maximize visual productivity a
 - **Select Elements**: Left-click any element, wire, or drag a selection box around multiple nodes.
 - **Align & Distribute**: Select multiple nodes and use the **View $\rightarrow$ Align** commands (`Align Left`, `Align Top`, `Distribute Horizontally`, `Distribute Vertically`) to maintain clean, professional schematics.
 
-### Grid Styling: Lines vs. CAD Dots
+### Grid Styling & Visual Watermarks
 
 Under **View $\rightarrow$ Grid Style** or in **Tools $\rightarrow$ Options $\rightarrow$ Canvas & Grid**, choose your preferred visual appearance:
 - **Grid Lines**: Continuous subtle orthogonal grid lines for traditional CAD drafting.
 - **Grid Points**: Clean intersection dots at grid corners for a modern, distraction-free visual environment.
+- **Element Watermarks**: When enabled in **Tools $\rightarrow$ Options $\rightarrow$ Canvas $\rightarrow$ Show Element Watermarks**, logic gates render a faint, elegant watermark of their symbolic function (e.g., standard ANSI/IEEE logic shape) inside the element body. This setting is disabled by default to maintain minimalist CAD rendering.
+
 - **Lines & Points**: Combined major grid lines with accented intersection dots.
 
 ### The Element Palette
@@ -545,11 +547,18 @@ Configure via **Project $\rightarrow$ Project Settings**:
 - **`-O0` (Schematic Debugging)**: 1:1 mapping from canvas gates to instructions. All intermediate wires exist as inspectable registers. Ideal for step-by-step diagnostics.
 - **`-O1` (Basic Optimization)**: Safe destination register coalescing and basic dead-code elimination.
 - **`-O2` (Full Optimization - Recommended)**: Enables Constant Folding, Common Subexpression Elimination (CSE), Hardware Inversion Folding, and Liveness-based Scratchpad Register Recycling.
-- **`-Os` (Flash Size Optimization)**: Aggressively compacts bytecode to fit strictly constrained microcontroller memory.
+### Interactive Disassembly Viewer
+
+When you compile a circuit (**Project $\rightarrow$ Compile Circuit** or `Ctrl + B`), the **Disassembly Panel** displays the lowered virtual machine bytecode in an interactive viewer:
+
+- **Register Cross-Highlighting**: Hovering over any register operand (such as `%B[0]`, `%IN[1]`, or `%R[3]`) immediately highlights every other occurrence of that register across the entire disassembly listing. This allows you to visually trace dataflow and signal dependencies through the execution sequence.
+- **Hardware Pin Alias Tooltips**: Pausing the cursor over a register displays a tooltip resolving its physical board alias (e.g., `%IN[0] → START_PB`, `%OUT[0] → MOTOR_RUN`), bridging the gap between low-level bytecode and physical schematic wiring.
+- **Theme-Aware Syntax Styling**: The viewer automatically adapts to Light, Dark, and High-Contrast IDE color schemes with clear token differentiation for opcodes, registers, immediate constants, and comment annotations.
 
 ---
 
 # 11. Hardware Deployment, Live Telemetry & Monitoring
+
 
 ### USB/UART Virtual COM Port Flashing
 
