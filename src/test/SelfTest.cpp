@@ -12466,6 +12466,90 @@ static void testCodeBlockAndExtendedMathElements()
         TEST_ASSERT(res.success, QString("Circuit with Heterogeneous CodeBlock compiles: %1").arg(res.errorMessage));
     }
 
+    // 16. Test Code Block Static Registers, Arrays, and Pipeline Lowering
+    {
+        auto testSnippet = [](const QString& code) -> CompileResult {
+            QJsonObject cbEl;
+            cbEl["name"] = "CB_TEST";
+            cbEl["type"] = "CODE_BLOCK";
+            cbEl["code"] = code;
+            QJsonArray inArr;
+            inArr.append(QJsonObject{{"name", "in_a"}, {"type", "bool"}});
+            inArr.append(QJsonObject{{"name", "in_b"}, {"type", "bool"}});
+            cbEl["inputs"] = inArr;
+            QJsonArray outArr;
+            outArr.append(QJsonObject{{"name", "out"}, {"type", "bool"}});
+            cbEl["outputs"] = outArr;
+
+            QJsonObject doc;
+            doc["name"] = "TestDoc";
+            doc["elements"] = QJsonArray{cbEl};
+            doc["nets"] = QJsonArray();
+
+            QString jsonStr = QString::fromUtf8(QJsonDocument(doc).toJson(QJsonDocument::Compact));
+            CircuitCompiler compiler;
+            return compiler.compileJson(jsonStr, QString(), 2);
+        };
+
+        // Scalar static shift register pipeline
+        CompileResult resA = testSnippet(
+            "static bool s0;\n"
+            "static bool s1;\n"
+            "static bool s2;\n"
+            "static bool s3;\n"
+            "static bool s4;\n"
+            "s4 = s3;\n"
+            "s3 = s2;\n"
+            "s2 = s1;\n"
+            "s1 = s0;\n"
+            "s0 = in_a && in_b;\n"
+            "out = s4;\n"
+        );
+        TEST_ASSERT(resA.success, QString("Scalar static shift register compiles: %1").arg(resA.errorMessage));
+        TEST_ASSERT(resA.disassemblyText.contains("BOOL:5"), "Allocates 5 retentive boolean registers for scalar static pipeline");
+
+        // C-style array syntax: static bool states[5]
+        CompileResult resB = testSnippet(
+            "static bool states[5];\n"
+            "for (int i = 4; i > 0; i--) {\n"
+            "    states[i] = states[i - 1];\n"
+            "}\n"
+            "states[0] = in_a && in_b;\n"
+            "out = states[4];\n"
+        );
+        TEST_ASSERT(resB.success, QString("C-style array 'static bool states[5]' compiles: %1").arg(resB.errorMessage));
+        TEST_ASSERT(resB.disassemblyText.contains("BOOL:5"), "Allocates 5 retentive boolean registers for C-style array states[5]");
+
+        // Type-bracketed array syntax: static bool[5] states
+        CompileResult resC = testSnippet(
+            "static bool[5] states;\n"
+            "for (int i = 4; i > 0; i--) {\n"
+            "    states[i] = states[i - 1];\n"
+            "}\n"
+            "states[0] = in_a && in_b;\n"
+            "out = states[4];\n"
+        );
+        TEST_ASSERT(resC.success, QString("Type-bracketed array 'static bool[5] states' compiles: %1").arg(resC.errorMessage));
+        TEST_ASSERT(resC.disassemblyText.contains("BOOL:5"), "Allocates 5 retentive boolean registers for static bool[5] states");
+
+        // If user project file exists, verify full project loading and compilation
+        QString testProjPath = "c:/Users/tanne/Downloads/test_code_block.lep";
+        if (QFile::exists(testProjPath)) {
+            ProjectModel testProj;
+            JsonSerializer serializer;
+            bool loaded = serializer.loadProjectFromFile(&testProj, testProjPath);
+            TEST_ASSERT(loaded, "test_code_block.lep project loads successfully");
+            if (loaded) {
+                CircuitCompiler compiler;
+                auto fullRes = compiler.compile(&testProj, testProj.boardProfile(), testProj.optLevel());
+                TEST_ASSERT(fullRes.success, QString("test_code_block.lep compiles cleanly: %1").arg(fullRes.errorMessage));
+                TEST_ASSERT(fullRes.disassemblyText.contains("AND"), "test_code_block.lep lowers AND instruction for in_a && in_b");
+                TEST_ASSERT(fullRes.disassemblyText.contains("BOOL:5"), "test_code_block.lep allocates 5 retentive boolean registers");
+                TEST_ASSERT(fullRes.disassemblyText.contains("-> %OUT[0]"), "test_code_block.lep drives LED_USER output %OUT[0]");
+            }
+        }
+    }
+
     // 16. Test Element Watermark Setting & ApplicationOptionsDialog Integration
     {
         bool originalWatermarkSetting = AppSettings::showElementWatermarks();

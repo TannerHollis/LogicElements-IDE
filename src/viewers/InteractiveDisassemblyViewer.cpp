@@ -119,18 +119,23 @@ void InteractiveDisassemblyViewer::highlightRegister(const QString& reg)
     }
 
     QList<QTextEdit::ExtraSelection> selections;
-    QColor hlColor = m_currentTheme.selectionBg;
-    if (!hlColor.isValid()) {
-        hlColor = m_currentTheme.primaryAccent;
+    QColor hlBg;
+    QColor hlFg;
+    if (m_currentTheme.isDark) {
+        hlBg = QColor(40, 85, 140); // High-contrast VS Code / Visual Studio token highlight blue
+        hlFg = QColor(255, 255, 255);
+    } else {
+        hlBg = QColor(195, 222, 250); // Crisp sky blue highlight
+        hlFg = QColor(10, 20, 40);
     }
-    hlColor.setAlpha(m_currentTheme.isDark ? 90 : 65);
 
     for (const auto& r : ranges) {
         QTextEdit::ExtraSelection sel;
         sel.cursor = QTextCursor(document());
         sel.cursor.setPosition(r.start);
         sel.cursor.setPosition(r.end, QTextCursor::KeepAnchor);
-        sel.format.setBackground(hlColor);
+        sel.format.setBackground(hlBg);
+        sel.format.setForeground(hlFg);
         sel.format.setFontWeight(QFont::Bold);
         sel.format.setUnderlineStyle(QTextCharFormat::NoUnderline);
         selections.append(sel);
