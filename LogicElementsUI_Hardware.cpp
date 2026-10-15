@@ -187,7 +187,7 @@ void LogicElementsUI::compileCircuit()
             m_boardPanel->updateMultiRateCadence(res.multiRateEnabled, res.scanRateHz, res.rateMedDiv, res.rateSlowDiv);
         }
         for (const QString& w : res.warnings) {
-            m_consolePanel->logWarning(QString("Warning: %1").arg(w));
+            m_consolePanel->logWarning((w.startsWith("Warning:") || w.startsWith("[")) ? w : QString("Warning: %1").arg(w));
         }
         m_statusLabel->setText(QString("Compiled (-O%1): %2 instructions, CRC32: 0x%3%4")
                                .arg(opt)

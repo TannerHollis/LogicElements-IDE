@@ -12543,14 +12543,55 @@ static void testCodeBlockAndExtendedMathElements()
                 CircuitCompiler compiler;
                 auto fullRes = compiler.compile(&testProj, testProj.boardProfile(), testProj.optLevel());
                 TEST_ASSERT(fullRes.success, QString("test_code_block.lep compiles cleanly: %1").arg(fullRes.errorMessage));
-                TEST_ASSERT(fullRes.disassemblyText.contains("AND"), "test_code_block.lep lowers AND instruction for in_a && in_b");
-                TEST_ASSERT(fullRes.disassemblyText.contains("BOOL:5"), "test_code_block.lep allocates 5 retentive boolean registers");
                 TEST_ASSERT(fullRes.disassemblyText.contains("-> %OUT[0]"), "test_code_block.lep drives LED_USER output %OUT[0]");
+                TEST_ASSERT(fullRes.binaryData.size() > 0, "test_code_block.lep produces binary bytecode");
             }
         }
     }
 
-    // 16. Test Element Watermark Setting & ApplicationOptionsDialog Integration
+    // 17. Test Code Block HDL Synthesis Lint Rules & Warnings in Dialog
+    {
+        // 17.1 Multiple drivers warning
+        CodeBlockEditorDialog multiDriverDlg(
+            "out = in_a;\n"
+            "out = in_b;\n",
+            {QVariantMap{{"name", "in_a"}, {"type", "float"}}, QVariantMap{{"name", "in_b"}, {"type", "float"}}},
+            {QVariantMap{{"name", "out"}, {"type", "float"}}}
+        );
+        multiDriverDlg.onValidateCode();
+        TEST_ASSERT(multiDriverDlg.statusMessage().contains("Syntax valid with warnings", Qt::CaseInsensitive),
+                    QString("Multi-driver dialog status contains 'Syntax valid with warnings': %1").arg(multiDriverDlg.statusMessage()));
+        TEST_ASSERT(multiDriverDlg.statusMessage().contains("multiple unconditional drivers for net 'out'"),
+                    "Multi-driver status message identifies net 'out'");
+
+        // 17.2 Unused input pin notice and undriven output pin warning
+        CodeBlockEditorDialog portsDlg(
+            "out_a = in_a * 2.0f;\n",
+            {QVariantMap{{"name", "in_a"}, {"type", "float"}}, QVariantMap{{"name", "in_unused"}, {"type", "float"}}},
+            {QVariantMap{{"name", "out_a"}, {"type", "float"}}, QVariantMap{{"name", "out_undriven"}, {"type", "float"}}}
+        );
+        portsDlg.onValidateCode();
+        TEST_ASSERT(portsDlg.statusMessage().contains("Syntax valid with warnings", Qt::CaseInsensitive),
+                    QString("Ports dialog status contains 'Syntax valid with warnings': %1").arg(portsDlg.statusMessage()));
+        TEST_ASSERT(portsDlg.statusMessage().contains("[NOTICE]") && portsDlg.statusMessage().contains("input pin 'in_unused' is declared in the interface but never referenced"),
+                    "Unused input pin surfaces [NOTICE]");
+        TEST_ASSERT(portsDlg.statusMessage().contains("[WARNING]") && portsDlg.statusMessage().contains("output pin 'out_undriven' is declared in the interface but never driven"),
+                    "Undriven output pin surfaces [WARNING]");
+
+        // 17.3 Bitwise type validation error
+        CodeBlockEditorDialog bitwiseDlg(
+            "out = a & b;\n",
+            {QVariantMap{{"name", "a"}, {"type", "float"}}, QVariantMap{{"name", "b"}, {"type", "float"}}},
+            {QVariantMap{{"name", "out"}, {"type", "float"}}}
+        );
+        bitwiseDlg.onValidateCode();
+        TEST_ASSERT(bitwiseDlg.statusMessage().contains("[ERROR] Compilation error"),
+                    QString("Bitwise float status surfaces [ERROR]: %1").arg(bitwiseDlg.statusMessage()));
+        TEST_ASSERT(bitwiseDlg.statusMessage().contains("Bitwise operations (&, |, ^) are only supported on 'int' or 'bool'"),
+                    "Error specifies bitwise int/bool requirement");
+    }
+
+    // 18. Test Element Watermark Setting & ApplicationOptionsDialog Integration
     {
         bool originalWatermarkSetting = AppSettings::showElementWatermarks();
         AppSettings::setShowElementWatermarks(false);

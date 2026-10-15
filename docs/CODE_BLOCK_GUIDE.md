@@ -237,9 +237,21 @@ You can reference these variables by name directly in your code as **compile-tim
 
 ---
 
-## 6. Syntax Verification & Diagnostics
+## 6. Hardware Synthesis Diagnostics & Lint Rules
 
-Always click **Verify Syntax** before closing the dialog:
-- The internal compiler analyzes syntax, type consistency, and variable scoping.
-- If errors exist, the status banner highlights the exact line and reason for failure.
-- When valid, the compiler confirms `Syntax valid: Lowers to N hardware instructions (M bytes binary) [K scoped variables bound]`.
+Because Code Blocks describe hardware circuits rather than sequential software programs, the compiler performs static synthesis analysis to detect common Hardware Description Language (HDL) design errors:
+
+| Diagnostic Token | Condition | Synthesis Impact & Remedy |
+| :--- | :--- | :--- |
+| `[WARNING]` | **Multiple Unconditional Drivers** | Assigning to a single net or variable multiple times within the same basic block or across loop iterations creates bus contention. In circuit synthesis, each net can only have one active driver per execution path. Multiplex signals using `if/else` conditionals instead of sequential overwrites. |
+| `[NOTICE]` | **Unused Input Pin** | An input pin declared in the element interface is never referenced in circuit expressions. The compiler synthesizes the block without this input, but flags it so you can verify that external wiring is not missing. |
+| `[WARNING]` | **Undriven Output Pin** | An output pin declared in the element interface is never assigned by your code. Unconnected output pins float in hardware and lead to undefined state. Assign a driving expression or remove the unneeded output pin. |
+| `[WARNING]` | **Inferred Latch** | A non-static variable is assigned inside an `if` branch but has no corresponding assignment in an `else` branch (and no pre-assigned default value). To retain state across scan cycles, declare the variable explicitly as `static` or supply an `else` branch to synthesize a pure combinatorial multiplexer. |
+| `[WARNING]` | **Combinatorial Feedback Loop** | A non-static variable reads its own value or is evaluated before being initialized in the current scan cycle. Combinatorial feedback without a clocked register creates timing races and glitch hazards. Declare the variable as `static` to allocate a dedicated clocked state register. |
+| `[ERROR]` | **Bitwise Type Mismatch** | Bitwise operators (`&`, `|`, `^`, `~`) are applied to floating-point or complex variables. In hardware, bitwise gates operate on bit vectors (`int` and `bool`). Use logical operators (`&&`, `||`, `!`) or cast numeric data to integer types. |
+
+Always click **Verify Syntax** in the Code Block Editor before closing the dialog:
+1. The compiler verifies syntax, validates types, bounds unrolled loops, and checks all synthesis lint rules.
+2. If syntax errors or fatal type mismatches occur, the editor displays an `[ERROR]` banner with the offending line number.
+3. If HDL synthesis warnings exist, the editor displays an amber `[WARNING]` or `[NOTICE]` banner alongside the instruction count: `Syntax valid with warnings: Lowers to N hardware instructions...`.
+4. If code is fully compliant, the editor displays a green success banner: `Syntax valid: Lowers to N hardware instructions (M bytes binary) [K scoped variables bound]`.

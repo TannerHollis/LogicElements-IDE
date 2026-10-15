@@ -1187,19 +1187,28 @@ void CodeBlockEditorDialog::onValidateCode()
 
     if (rc == 0 && res.success == 1) {
         QString varNote = (varCount > 0) ? QString(" [%1 scoped variable%2 bound]").arg(varCount).arg(varCount == 1 ? "" : "s") : QString();
-        m_statusLabel->setText(QString("Syntax valid: Lowers to %1 hardware instructions (%2 bytes binary)%3.")
-            .arg(res.instruction_count).arg(res.binary_size).arg(varNote));
-        m_statusLabel->setStyleSheet(QString(
-            "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px; font-weight: bold;"
-        ).arg(t.isDark ? "#81C784" : "#2E7D32", t.surfaceBg.name(), t.borderColor.name()));
+        QString warnStr = (res.warnings && res.warnings[0] != '\0') ? QString::fromUtf8(res.warnings).trimmed() : QString();
+        if (!warnStr.isEmpty()) {
+            m_statusLabel->setText(QString("Syntax valid with warnings: Lowers to %1 hardware instructions (%2 bytes binary)%3.\n%4")
+                .arg(res.instruction_count).arg(res.binary_size).arg(varNote).arg(warnStr));
+            m_statusLabel->setStyleSheet(QString(
+                "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px; font-weight: bold;"
+            ).arg(t.isDark ? "#ffb900" : "#d97706", t.surfaceBg.name(), t.borderColor.name()));
+        } else {
+            m_statusLabel->setText(QString("Syntax valid: Lowers to %1 hardware instructions (%2 bytes binary)%3.")
+                .arg(res.instruction_count).arg(res.binary_size).arg(varNote));
+            m_statusLabel->setStyleSheet(QString(
+                "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px; font-weight: bold;"
+            ).arg(t.isDark ? "#81C784" : "#2E7D32", t.surfaceBg.name(), t.borderColor.name()));
+        }
     } else {
         QString err = (res.error_message && res.error_message[0] != '\0')
             ? QString::fromUtf8(res.error_message)
             : tr("Unknown compilation error");
-        m_statusLabel->setText(QString("Compilation error: %1").arg(err));
+        m_statusLabel->setText(QString("[ERROR] Compilation error: %1").arg(err));
         m_statusLabel->setStyleSheet(QString(
-            "color: #E57373; background-color: %1; border: 1px solid %2; padding: 6px 10px; border-radius: 4px;"
-        ).arg(t.surfaceBg.name(), t.borderColor.name()));
+            "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px;"
+        ).arg(t.isDark ? "#f44336" : "#d32f2f", t.surfaceBg.name(), t.borderColor.name()));
     }
 
     le_compile_result_free(&res);
