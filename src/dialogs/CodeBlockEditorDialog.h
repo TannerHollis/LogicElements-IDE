@@ -67,6 +67,7 @@ private slots:
     void onAddOutput();
     void onRemoveOutput();
     void onVariableSearchFilter(const QString& filter);
+    void onOpenDocs();
 
 private:
     void setupUI();

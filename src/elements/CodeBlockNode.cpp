@@ -220,23 +220,3 @@ void CodeBlockNode::contextMenuEvent(QGraphicsSceneContextMenuEvent* event)
     event->accept();
 }
 
-void CodeBlockNode::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
-{
-    NodeBase::paint(painter, option, widget);
-
-    // Render stylish { C } badge in the title bar
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    QRectF r = boundingRect();
-    QRectF badgeRect(r.width() - 36, 6, 28, 16);
-
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(QColor(63, 81, 181, 180));
-    painter->drawRoundedRect(badgeRect, 3, 3);
-
-    QFont font("Consolas", 8, QFont::Bold);
-    painter->setFont(font);
-    painter->setPen(QColor(232, 234, 246));
-    painter->drawText(badgeRect, Qt::AlignCenter, "{ C }");
-    painter->restore();
-}

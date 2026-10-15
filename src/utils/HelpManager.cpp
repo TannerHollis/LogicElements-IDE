@@ -162,6 +162,7 @@ QStringList HelpManager::getAvailableGuides()
 {
     return QStringList()
         << "USER_MANUAL.md"
+        << "CODE_BLOCK_GUIDE.md"
         << "MODULES_AND_VARIABLES_GUIDE.md"
         << "DSP_AND_PROTECTION_GUIDE.md"
         << "ELEMENTS.md"
@@ -2002,7 +2003,7 @@ void HelpManager::initializeCatalog()
             {"inputs", "Array", "[]", "JSON array of input port definitions: [{name, type}]"},
             {"outputs", "Array", "[]", "JSON array of output port definitions: [{name, type}]"}
         };
-        d.markdownFile = "ELEMENTS.md";
+        d.markdownFile = "CODE_BLOCK_GUIDE.md";
         registerDoc(d);
     }
 

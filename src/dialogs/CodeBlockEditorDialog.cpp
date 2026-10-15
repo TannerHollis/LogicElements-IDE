@@ -3,6 +3,7 @@
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 #include "../styles/ThemeManager.h"
+#include "../utils/HelpManager.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QHeaderView>
@@ -296,6 +297,16 @@ void CodeBlockEditorDialog::setupUI()
 
     // Editor top toolbar
     auto* toolLayout = new QHBoxLayout();
+
+    auto* docsBtn = new QPushButton(QIcon(":/resources/icons/docs.svg"), tr("Documentation"), editorWidget);
+    docsBtn->setToolTip(tr("Open the C-Style Code Block User Guide and technical reference"));
+    docsBtn->setStyleSheet(QString(
+        "QPushButton { background-color: %1; color: %2; font-weight: bold; padding: 5px 14px; border-radius: 3px; border: 1px solid %3; font-size: 12px; }"
+        "QPushButton:hover { background-color: %4; }"
+    ).arg(t.surfaceBg.name(), t.textPrimary.name(), t.borderColor.name(), t.surfaceVariantBg.name()));
+    connect(docsBtn, &QPushButton::clicked, this, &CodeBlockEditorDialog::onOpenDocs);
+    toolLayout->addWidget(docsBtn);
+
     toolLayout->addStretch();
 
     m_validateBtn = new QPushButton(tr("Verify Syntax"), editorWidget);
@@ -336,9 +347,19 @@ void CodeBlockEditorDialog::setupUI()
 
     // Bottom standard dialog button box
     auto* btnBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    auto* helpBtn = btnBox->addButton(tr("Documentation"), QDialogButtonBox::HelpRole);
+    if (helpBtn) {
+        helpBtn->setIcon(QIcon(":/resources/icons/docs.svg"));
+    }
+    connect(btnBox, &QDialogButtonBox::helpRequested, this, &CodeBlockEditorDialog::onOpenDocs);
     connect(btnBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(btnBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     mainLayout->addWidget(btnBox);
+}
+
+void CodeBlockEditorDialog::onOpenDocs()
+{
+    HelpManager::openGuide("CODE_BLOCK_GUIDE.md", this);
 }
 
 void CodeBlockEditorDialog::populateIo(const QVariantList& inputs, const QVariantList& outputs)
