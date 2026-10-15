@@ -36,6 +36,7 @@ private:
     void selectElementInTree(const QString& typeId);
     void selectGuideInTree(const QString& guideName);
     void renderCurrentSelection();
+    void scrollToHeadingOrAnchor(const QString& anchor);
 
     // UI elements
     QLineEdit* m_searchEdit;

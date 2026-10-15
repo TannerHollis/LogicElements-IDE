@@ -5719,6 +5719,31 @@ void testElementTooltipsDocsAndOvercurrentDeduplication()
 
         docDlg.showGuide("USER_MANUAL.md");
         TEST_ASSERT(true, "ElementDocDialog switched to USER_MANUAL.md successfully");
+
+        // 4.1 Test markdownToRichHtml Rich Typography, Anchors & Math
+        ThemeColors testTheme;
+        testTheme.isDark = true;
+        QString sampleMd =
+            "# Main Title\n\n"
+            "## 5. The Module Editor Window & Tab Lifecycle\n\n"
+            "Select File $\\rightarrow$ Import Module to load.\n\n"
+            "> [!NOTE]\n"
+            "> This is an important note.\n\n"
+            "| Port | Type |\n"
+            "| :--- | :--- |\n"
+            "| In_A | Float |\n\n"
+            "```c\nout = in_a;\n```\n\n"
+            "---\n";
+
+        QString richHtml = HelpManager::markdownToRichHtml(sampleMd, testTheme);
+        TEST_ASSERT(richHtml.contains("5-the-module-editor-window--tab-lifecycle"), "markdownToRichHtml generates multi-slug anchor for heading");
+        TEST_ASSERT(richHtml.contains("<a name=\"5-the-module-editor-window--tab-lifecycle\""), "markdownToRichHtml inserts anchor name tag");
+        TEST_ASSERT(richHtml.contains("&rarr;"), "markdownToRichHtml converts $\\rightarrow$ to &rarr;");
+        TEST_ASSERT(!richHtml.contains("$\\rightarrow$"), "Raw $\\rightarrow$ eliminated");
+        TEST_ASSERT(richHtml.contains("<table") && richHtml.contains("In_A"), "markdownToRichHtml renders HTML tables");
+        TEST_ASSERT(richHtml.contains("<pre") && richHtml.contains("out = in_a;"), "markdownToRichHtml renders code block");
+        TEST_ASSERT(richHtml.contains("Note") && richHtml.contains("This is an important note"), "markdownToRichHtml renders callout box");
+        TEST_ASSERT(richHtml.contains("<hr"), "markdownToRichHtml renders subtle horizontal rule");
     }
 
     // 5. Expanded Catalog Coverage — all previously-missing element types

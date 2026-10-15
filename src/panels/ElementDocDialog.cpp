@@ -8,8 +8,13 @@
 #include <QtWidgets/QApplication>
 #include <QtGui/QClipboard>
 #include <QtGui/QDesktopServices>
+#include <QtGui/QTextBlock>
+#include <QtGui/QAbstractTextDocumentLayout>
+#include <QtWidgets/QScrollBar>
 #include <QtCore/QUrl>
 #include <QtCore/QFileInfo>
+#include <QtCore/QTimer>
+#include <QtCore/QRegularExpression>
 
 ElementDocDialog::ElementDocDialog(QWidget* parent)
     : QDialog(parent)
@@ -83,11 +88,31 @@ void ElementDocDialog::setupUI()
     m_docBrowser->setOpenExternalLinks(false);
     connect(m_docBrowser, &QTextBrowser::anchorClicked, this, &ElementDocDialog::onAnchorClicked);
 
+    QFont docFont("Segoe UI", 10);
+    docFont.setStyleHint(QFont::SansSerif);
+    m_docBrowser->setFont(docFont);
+    m_docBrowser->document()->setDefaultFont(docFont);
+
+    QString docBg = theme.isDark ? "#18181D" : "#FFFFFF";
+    QString docFg = theme.isDark ? "#D8D8E0" : "#242428";
+    m_docBrowser->setStyleSheet(QString(
+        "QTextBrowser {"
+        "  background-color: %1;"
+        "  color: %2;"
+        "  border: 1px solid %3;"
+        "  border-radius: 6px;"
+        "  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;"
+        "  font-size: 13.5px;"
+        "  selection-background-color: %4;"
+        "  selection-color: #FFFFFF;"
+        "}"
+    ).arg(docBg, docFg, theme.borderColor.name(), theme.primaryAccent.name()));
+
     splitter->addWidget(m_navTree);
     splitter->addWidget(m_docBrowser);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 3);
-    splitter->setSizes(QList<int>() << 280 << 700);
+    splitter->setSizes(QList<int>() << 340 << 660);
 
     mainLayout->addWidget(splitter, 1);
 }
@@ -113,6 +138,7 @@ void ElementDocDialog::populateNavTree()
         for (const auto& g : guideList) {
             QTreeWidgetItem* item = new QTreeWidgetItem(root);
             item->setText(0, g.title);
+            item->setToolTip(0, g.title);
             item->setData(0, Qt::UserRole, "guide");
             item->setData(0, Qt::UserRole + 1, g.file);
             item->setForeground(0, theme.textSecondary);
@@ -123,7 +149,8 @@ void ElementDocDialog::populateNavTree()
     // 1. User Manuals & Getting Started
     addGuideGroup("User Manuals and Getting Started", {
         {"USER_MANUAL.md", "User Manual and Getting Started Guide"},
-        {"MODULES_AND_VARIABLES_GUIDE.md", "Hierarchical Modules and Variables Guide"}
+        {"MODULES_AND_VARIABLES_GUIDE.md", "Hierarchical Modules and Variables Guide"},
+        {"CODE_BLOCK_GUIDE.md", "C-Style Code Block User Guide"}
     });
 
     // 2. Engineering & Protection Guides
@@ -165,6 +192,7 @@ void ElementDocDialog::populateNavTree()
                 label = QString("%1 [%2]").arg(info.displayName, info.standard);
             }
             elemItem->setText(0, label);
+            elemItem->setToolTip(0, QString("%1 (%2)\n%3").arg(info.displayName, info.typeId, info.summary));
             elemItem->setData(0, Qt::UserRole, "element");
             elemItem->setData(0, Qt::UserRole + 1, info.typeId);
             elemItem->setForeground(0, theme.textSecondary);
@@ -253,6 +281,7 @@ void ElementDocDialog::onItemSelectionChanged()
 
 void ElementDocDialog::renderCurrentSelection()
 {
+    const auto& theme = ThemeManager::instance()->currentTheme();
     if (!m_currentSelectedType.isEmpty()) {
         ElementDocInfo info = HelpManager::getElementInfo(m_currentSelectedType);
         m_breadcrumbLabel->setText(QString("Elements > %1 > %2").arg(info.category, info.displayName));
@@ -261,7 +290,7 @@ void ElementDocDialog::renderCurrentSelection()
     } else if (!m_currentSelectedGuide.isEmpty()) {
         m_breadcrumbLabel->setText(QString("Guides > %1").arg(m_currentSelectedGuide));
         m_currentMarkdownRaw = HelpManager::loadMarkdownFile(m_currentSelectedGuide);
-        m_docBrowser->setMarkdown(m_currentMarkdownRaw);
+        m_docBrowser->setHtml(HelpManager::markdownToRichHtml(m_currentMarkdownRaw, theme));
     }
 }
 
@@ -321,16 +350,132 @@ void ElementDocDialog::onCopyClicked()
 
 void ElementDocDialog::onAnchorClicked(const QUrl& link)
 {
+    QString linkStr = link.toString();
     QString scheme = link.scheme();
     QString path = link.path();
-    QString anchor = link.fragment();
+    QString fragment = link.fragment();
 
-    if (link.toString().startsWith("doc:")) {
-        QString typeId = link.toString().mid(4);
-        showElement(typeId);
-    } else if (!anchor.isEmpty()) {
-        m_docBrowser->scrollToAnchor(anchor);
-    } else if (scheme.startsWith("http")) {
+    // 1. External web and mail links
+    if (scheme.startsWith("http") || scheme == "https" || scheme == "mailto") {
         QDesktopServices::openUrl(link);
+        return;
+    }
+
+    // 2. Element reference links (e.g. doc:ADD, element:ADD)
+    if (linkStr.startsWith("doc:")) {
+        showElement(linkStr.mid(4));
+        return;
+    }
+    if (linkStr.startsWith("element:")) {
+        showElement(linkStr.mid(8));
+        return;
+    }
+
+    // 3. Guide markdown file links (e.g. MODULES_AND_VARIABLES_GUIDE.md, ../PLATFORM_GUIDE.md#section)
+    QString targetFile;
+    if (!path.isEmpty()) {
+        targetFile = QFileInfo(path).fileName();
+    } else if (linkStr.contains(".md", Qt::CaseInsensitive)) {
+        QString beforeHash = linkStr.section('#', 0, 0);
+        targetFile = QFileInfo(beforeHash).fileName();
+        if (fragment.isEmpty() && linkStr.contains('#')) {
+            fragment = linkStr.section('#', 1);
+        }
+    }
+
+    if (!targetFile.isEmpty() && targetFile.endsWith(".md", Qt::CaseInsensitive)) {
+        bool switchGuide = (targetFile.compare(m_currentSelectedGuide, Qt::CaseInsensitive) != 0);
+        if (switchGuide) {
+            showGuide(targetFile);
+        }
+        if (!fragment.isEmpty()) {
+            QTimer::singleShot(60, this, [this, fragment]() {
+                scrollToHeadingOrAnchor(fragment);
+            });
+        }
+        return;
+    }
+
+    // 4. Local file links
+    if (scheme == "file") {
+        QDesktopServices::openUrl(link);
+        return;
+    }
+
+    // 5. Document internal anchor links (e.g. #section or fragment)
+    if (!fragment.isEmpty()) {
+        scrollToHeadingOrAnchor(fragment);
+        return;
+    }
+
+    // 6. Element type fallback
+    if (HelpManager::hasElementInfo(linkStr)) {
+        showElement(linkStr);
+        return;
+    }
+
+    // 7. Fallback anchor
+    if (!linkStr.isEmpty()) {
+        QString candidate = linkStr.startsWith('#') ? linkStr.mid(1) : linkStr;
+        scrollToHeadingOrAnchor(candidate);
+    }
+}
+
+void ElementDocDialog::scrollToHeadingOrAnchor(const QString& rawAnchor)
+{
+    if (rawAnchor.isEmpty() || !m_docBrowser) return;
+
+    QString cleanAnchor = rawAnchor;
+    if (cleanAnchor.startsWith('#')) cleanAnchor = cleanAnchor.mid(1);
+
+    // 1. Attempt Qt's native anchor scroll
+    m_docBrowser->scrollToAnchor(cleanAnchor);
+
+    // 2. Fallback heading search across blocks in document
+    auto toSlug = [](const QString& text) -> QString {
+        QString s = text.trimmed().toLower();
+        QString res;
+        for (QChar c : s) {
+            if (c.isLetterOrNumber()) {
+                res.append(c);
+            } else if (c == ' ' || c == '-' || c == '_') {
+                res.append('-');
+            }
+        }
+        return res;
+    };
+
+    QString targetSlug = toSlug(cleanAnchor);
+    QString strippedTarget = targetSlug;
+    static const QRegularExpression leadNumRe(R"(^[\d\.\-]+)");
+    strippedTarget.remove(leadNumRe);
+
+    QTextDocument* doc = m_docBrowser->document();
+    if (!doc) return;
+
+    for (QTextBlock block = doc->begin(); block != doc->end(); block = block.next()) {
+        QString bText = block.text().trimmed();
+        if (bText.isEmpty()) continue;
+
+        QString bSlug = toSlug(bText);
+        QString bStripped = bSlug;
+        bStripped.remove(leadNumRe);
+
+        bool match = false;
+        if (bSlug == targetSlug || (!strippedTarget.isEmpty() && bStripped == strippedTarget)) {
+            match = true;
+        } else if (!targetSlug.isEmpty() && (bSlug.contains(targetSlug) || targetSlug.contains(bSlug))) {
+            match = true;
+        } else if (!strippedTarget.isEmpty() && (bStripped.contains(strippedTarget) || strippedTarget.contains(bStripped))) {
+            match = true;
+        }
+
+        if (match) {
+            QTextCursor cursor(block);
+            m_docBrowser->setTextCursor(cursor);
+            int y = qRound(doc->documentLayout()->blockBoundingRect(block).top());
+            m_docBrowser->verticalScrollBar()->setValue(y);
+            return;
+        }
     }
 }

@@ -9,7 +9,9 @@
 #include <QtCore/QTextStream>
 #include <QtGui/QDesktopServices>
 #include <QtCore/QUrl>
+#include <QtCore/QRegularExpression>
 #include <QtWidgets/QApplication>
+#include "../styles/ThemeManager.h"
 
 HelpManager* HelpManager::instance()
 {
@@ -388,6 +390,401 @@ QString HelpManager::generateElementHtml(const ElementDocInfo& info)
 
     html += "</div>";
     return html;
+}
+
+QString HelpManager::markdownToRichHtml(const QString& markdown, const ThemeColors& theme)
+{
+    bool isDark = theme.isDark;
+    QString bgPage = isDark ? "#18181D" : "#FFFFFF";
+    QString fgText = isDark ? "#D8D8E0" : "#242428";
+    QString fgMuted = isDark ? "#9CA3AF" : "#6B7280";
+    QString fgHeader = isDark ? "#FFFFFF" : "#111827";
+    QString borderCol = isDark ? "#2E2E38" : "#E2E2E8";
+    QString hrCol = isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.10)";
+    QString codeBg = isDark ? "#22222B" : "#F1F1F5";
+    QString codeFg = isDark ? "#F6C177" : "#B45309";
+    QString codeBorder = isDark ? "#363644" : "#E0E0E6";
+    QString preBg = isDark ? "#16161B" : "#F8F8FB";
+    QString preBorder = isDark ? "#2B2B36" : "#E2E2E8";
+    QString preFg = isDark ? "#E2E8F0" : "#1E293B";
+    QString tableThBg = isDark ? "#202028" : "#F1F3F6";
+    QString tableAltBg = isDark ? "#1B1B21" : "#FAFAFC";
+    QString linkCol = isDark ? "#38BDF8" : "#0284C7";
+
+    // Helper for inline text transformations
+    auto processInline = [&](QString text) -> QString {
+        // 1. Math symbols
+        text.replace("$\\rightarrow$", "&rarr;");
+        text.replace("$\\leftarrow$", "&larr;");
+        text.replace("$\\leftrightarrow$", "&harr;");
+        text.replace("$\\approx$", "&asymp;");
+        text.replace("$\\le$", "&le;");
+        text.replace("$\\leq$", "&le;");
+        text.replace("$\\ge$", "&ge;");
+        text.replace("$\\geq$", "&ge;");
+        text.replace("$\\ne$", "&ne;");
+        text.replace("$\\neq$", "&ne;");
+        text.replace("$\\times$", "&times;");
+        text.replace("$\\pm$", "&plusmn;");
+        text.replace("$\\Delta$", "&Delta;");
+        text.replace("$\\mu$", "&mu;");
+        text.replace("$\\Omega$", "&Omega;");
+        text.replace("$\\pi$", "&pi;");
+        text.replace("$\\dots$", "&hellip;");
+        text.replace("\\rightarrow", "&rarr;");
+        text.replace("\\leftarrow", "&larr;");
+        text.replace("\\approx", "&asymp;");
+        text.replace("\\le", "&le;");
+        text.replace("\\ge", "&ge;");
+        text.replace("\\times", "&times;");
+        text.replace("\\pm", "&plusmn;");
+        text.replace("\\Delta", "&Delta;");
+        text.replace("\\Omega", "&Omega;");
+        text.replace("\\pi", "&pi;");
+
+        // KaTeX inline math $...$
+        static const QRegularExpression inlineMathRe(R"(\$([^\$]+)\$)");
+        text.replace(inlineMathRe, R"(<i style="font-family: Georgia, serif; color: #80CBC4;">\1</i>)");
+
+        // Inline code `...`
+        static const QRegularExpression inlineCodeRe(R"(`([^`]+)`)");
+        QString codeHtml = QString(R"(<code style="background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 11.5px;">\1</code>)")
+            .arg(codeBg, codeFg, codeBorder);
+        text.replace(inlineCodeRe, codeHtml);
+
+        // Images: ![alt](url)
+        static const QRegularExpression imgRe(R"(!\[([^\]]*)\]\(([^)]+)\))");
+        text.replace(imgRe, R"(<div style="text-align: center; margin: 12px 0;"><img src="\2" alt="\1" style="max-width: 100%; border-radius: 4px;"/></div>)");
+
+        // Markdown Links: [text](target)
+        static const QRegularExpression linkRe(R"(\[([^\]]+)\]\(([^)]+)\))");
+        QString linkHtml = QString(R"(<a href="\2" style="color: %1; text-decoration: none; font-weight: 600;">\1</a>)").arg(linkCol);
+        text.replace(linkRe, linkHtml);
+
+        // Bold: **text**
+        static const QRegularExpression boldRe(R"(\*\*([^*]+)\*\*)");
+        text.replace(boldRe, QString(R"(<strong style="color: %1; font-weight: bold;">\1</strong>)").arg(fgHeader));
+
+        // Italic: *text*
+        static const QRegularExpression italicRe(R"(\*([^*]+)\*)");
+        text.replace(italicRe, R"(<i>\1</i>)");
+
+        return text;
+    };
+
+    auto makeSlugs = [](const QString& text) -> QStringList {
+        QString s = text.trimmed().toLower();
+        QString res;
+        for (QChar c : s) {
+            if (c.isLetterOrNumber()) {
+                res.append(c);
+            } else if (c == ' ' || c == '-' || c == '_') {
+                res.append('-');
+            }
+        }
+        while (res.startsWith('-')) res.remove(0, 1);
+        while (res.endsWith('-')) res.chop(1);
+
+        QStringList list;
+        if (!res.isEmpty()) {
+            list.append(res);
+            QString singleH = res;
+            static const QRegularExpression multiHyphenRe("-+");
+            singleH.replace(multiHyphenRe, "-");
+            if (!list.contains(singleH)) list.append(singleH);
+
+            QString noNum = singleH;
+            static const QRegularExpression leadNumRe(R"(^[\d\-]+)");
+            noNum.remove(leadNumRe);
+            while (noNum.startsWith('-')) noNum.remove(0, 1);
+            if (!noNum.isEmpty() && !list.contains(noNum)) list.append(noNum);
+        }
+        return list;
+    };
+
+    QStringList lines = markdown.split('\n');
+    QString out;
+    out += "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/>";
+    out += QString(
+        "<style>"
+        "body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13.5px; line-height: 1.65; color: %1; background-color: %2; margin: 0; padding: 14px 20px; }"
+        "p { margin: 0 0 10px 0; }"
+        "a { color: %3; text-decoration: none; font-weight: 600; }"
+        "a:hover { text-decoration: underline; }"
+        "hr { border: none; border-top: 1px solid %4; margin: 22px 0; }"
+        "ul, ol { margin: 6px 0 12px 0; padding-left: 24px; line-height: 1.6; }"
+        "li { margin-bottom: 4px; }"
+        "code { font-family: Consolas, 'Courier New', monospace; }"
+        "pre { font-family: Consolas, 'Courier New', monospace; }"
+        "</style></head><body>\n"
+    ).arg(fgText, bgPage, linkCol, hrCol);
+
+    bool inCodeBlock = false;
+    QStringList codeLines;
+
+    bool inTable = false;
+    QStringList tableLines;
+
+    bool inAlert = false;
+    QString alertType;
+    QStringList alertLines;
+
+    bool inList = false;
+    bool isOrdered = false;
+
+    auto flushList = [&]() {
+        if (inList) {
+            out += isOrdered ? "</ol>\n" : "</ul>\n";
+            inList = false;
+        }
+    };
+
+    auto flushTable = [&]() {
+        if (!inTable || tableLines.isEmpty()) {
+            inTable = false;
+            tableLines.clear();
+            return;
+        }
+
+        out += QString("<table style=\"width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 12px; border: 1px solid %1;\">\n").arg(borderCol);
+
+        int rowIdx = 0;
+        for (const QString& tLine : tableLines) {
+            QString trLine = tLine.trimmed();
+            if (trLine.startsWith('|')) trLine.remove(0, 1);
+            if (trLine.endsWith('|')) trLine.chop(1);
+            QStringList cells = trLine.split('|');
+
+            // Skip separator line (e.g. |:---|:---|)
+            if (rowIdx == 1 && cells.size() > 0 && cells[0].contains('-')) {
+                rowIdx++;
+                continue;
+            }
+
+            if (rowIdx == 0) {
+                out += QString("  <thead><tr style=\"background-color: %1;\">\n").arg(tableThBg);
+                for (QString c : cells) {
+                    out += QString("    <th style=\"padding: 8px 10px; border: 1px solid %1; color: %2; text-align: left;\">%3</th>\n")
+                        .arg(borderCol, fgHeader, processInline(c.trimmed()));
+                }
+                out += "  </tr></thead><tbody>\n";
+            } else {
+                QString rowBg = (rowIdx % 2 == 1) ? tableAltBg : bgPage;
+                out += QString("  <tr style=\"background-color: %1;\">\n").arg(rowBg);
+                for (QString c : cells) {
+                    out += QString("    <td style=\"padding: 6px 10px; border: 1px solid %1; color: %2;\">%3</td>\n")
+                        .arg(borderCol, fgText, processInline(c.trimmed()));
+                }
+                out += "  </tr>\n";
+            }
+            rowIdx++;
+        }
+        if (rowIdx > 0) {
+            out += "</tbody></table>\n";
+        }
+        inTable = false;
+        tableLines.clear();
+    };
+
+    auto flushAlert = [&]() {
+        if (!inAlert) return;
+        QString borderColor = "#29B6F6";
+        QString boxBg = isDark ? "#172331" : "#E1F5FE";
+        QString title = "Note";
+
+        if (alertType == "TIP") {
+            borderColor = "#66BB6A";
+            boxBg = isDark ? "#1A2B1D" : "#E8F5E9";
+            title = "Tip";
+        } else if (alertType == "IMPORTANT") {
+            borderColor = "#AB47BC";
+            boxBg = isDark ? "#281B30" : "#F3E5F5";
+            title = "Important";
+        } else if (alertType == "WARNING") {
+            borderColor = "#FFA726";
+            boxBg = isDark ? "#312314" : "#FFF3E0";
+            title = "Warning";
+        } else if (alertType == "CAUTION") {
+            borderColor = "#EF5350";
+            boxBg = isDark ? "#321A1A" : "#FFEBEE";
+            title = "Caution";
+        }
+
+        QString bodyContent;
+        for (const QString& al : alertLines) {
+            bodyContent += processInline(al) + "<br/>";
+        }
+        if (bodyContent.endsWith("<br/>")) bodyContent.chop(5);
+
+        out += QString(
+            "<div style=\"background-color: %1; border-left: 4px solid %2; border-radius: 4px; padding: 10px 14px; margin: 14px 0;\">\n"
+            "  <div style=\"color: %2; font-weight: bold; font-size: 12.5px; margin-bottom: 4px;\">%3</div>\n"
+            "  <div style=\"color: %4; font-size: 12.5px; line-height: 1.55;\">%5</div>\n"
+            "</div>\n"
+        ).arg(boxBg, borderColor, title, fgText, bodyContent);
+
+        inAlert = false;
+        alertLines.clear();
+    };
+
+    for (int i = 0; i < lines.size(); ++i) {
+        QString line = lines[i];
+        QString trimmed = line.trimmed();
+
+        // 1. Code blocks
+        if (trimmed.startsWith("```")) {
+            flushList();
+            flushTable();
+            flushAlert();
+            if (!inCodeBlock) {
+                inCodeBlock = true;
+                codeLines.clear();
+            } else {
+                inCodeBlock = false;
+                QString escapedCode;
+                for (const QString& cl : codeLines) {
+                    QString esc = cl;
+                    esc.replace('&', "&amp;");
+                    esc.replace('<', "&lt;");
+                    esc.replace('>', "&gt;");
+                    escapedCode += esc + "\n";
+                }
+                out += QString(
+                    "<pre style=\"background-color: %1; border: 1px solid %2; border-radius: 5px; padding: 10px 14px; font-family: Consolas, monospace; font-size: 12px; color: %3; line-height: 1.45; margin: 12px 0; white-space: pre-wrap;\"><code>%4</code></pre>\n"
+                ).arg(preBg, preBorder, preFg, escapedCode.trimmed());
+            }
+            continue;
+        }
+
+        if (inCodeBlock) {
+            codeLines.append(line);
+            continue;
+        }
+
+        // 2. GitHub Alerts
+        static const QRegularExpression alertHeaderRe(R"(^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\])");
+        auto alertMatch = alertHeaderRe.match(trimmed);
+        if (alertMatch.hasMatch()) {
+            flushList();
+            flushTable();
+            flushAlert();
+            inAlert = true;
+            alertType = alertMatch.captured(1).toUpper();
+            alertLines.clear();
+            continue;
+        }
+
+        if (inAlert) {
+            if (trimmed.startsWith('>')) {
+                QString c = trimmed.mid(1).trimmed();
+                if (!c.isEmpty()) alertLines.append(c);
+                continue;
+            } else {
+                flushAlert();
+            }
+        }
+
+        // 3. Tables
+        if (trimmed.contains('|') && (trimmed.startsWith('|') || (i + 1 < lines.size() && lines[i + 1].contains("---")))) {
+            flushList();
+            inTable = true;
+            tableLines.append(trimmed);
+            continue;
+        } else if (inTable) {
+            flushTable();
+        }
+
+        // 4. Horizontal dividers
+        if (trimmed == "---" || trimmed == "***" || trimmed == "___") {
+            flushList();
+            out += QString("<hr style=\"border: none; border-top: 1px solid %1; margin: 22px 0;\"/>\n").arg(hrCol);
+            continue;
+        }
+
+        // 5. Headings
+        static const QRegularExpression headerRe(R"(^(#{1,6})\s+(.*)$)");
+        auto hMatch = headerRe.match(trimmed);
+        if (hMatch.hasMatch()) {
+            flushList();
+            int level = hMatch.captured(1).length();
+            QString rawTitle = hMatch.captured(2).trimmed();
+            QString title = processInline(rawTitle);
+            QStringList slugs = makeSlugs(rawTitle);
+
+            // Insert HTML anchors for all slug variations so markdown links match seamlessly
+            for (const QString& slug : slugs) {
+                out += QString("<a name=\"%1\" id=\"%1\"></a>").arg(slug);
+            }
+
+            QString mainSlug = slugs.isEmpty() ? QString("h_%1").arg(i) : slugs.first();
+
+            if (level == 1) {
+                out += QString("<h1 id=\"%1\" style=\"font-size: 20px; font-weight: bold; color: %2; margin: 24px 0 10px 0; padding-bottom: 6px; border-bottom: 1px solid %3;\">%4</h1>\n")
+                    .arg(mainSlug, fgHeader, borderCol, title);
+            } else if (level == 2) {
+                out += QString("<h2 id=\"%1\" style=\"font-size: 16px; font-weight: bold; color: %2; margin: 20px 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid %3;\">%4</h2>\n")
+                    .arg(mainSlug, fgHeader, borderCol, title);
+            } else if (level == 3) {
+                out += QString("<h3 id=\"%1\" style=\"font-size: 14px; font-weight: bold; color: %2; margin: 16px 0 6px 0;\">%3</h3>\n")
+                    .arg(mainSlug, linkCol, title);
+            } else {
+                out += QString("<h4 id=\"%1\" style=\"font-size: 13px; font-weight: bold; color: %2; margin: 12px 0 4px 0;\">%3</h4>\n")
+                    .arg(mainSlug, fgText, title);
+            }
+            continue;
+        }
+
+        // 6. Lists
+        static const QRegularExpression uListRe(R"(^[\*\-]\s+(.*)$)");
+        static const QRegularExpression oListRe(R"(^\d+\.\s+(.*)$)");
+        auto uMatch = uListRe.match(trimmed);
+        auto oMatch = oListRe.match(trimmed);
+
+        if (uMatch.hasMatch()) {
+            if (!inList || isOrdered) {
+                flushList();
+                inList = true;
+                isOrdered = false;
+                out += QString("<ul style=\"margin: 6px 0 12px 0; padding-left: 24px; line-height: 1.6; color: %1;\">\n").arg(fgText);
+            }
+            out += QString("  <li style=\"margin-bottom: 4px;\">%1</li>\n").arg(processInline(uMatch.captured(1)));
+            continue;
+        } else if (oMatch.hasMatch()) {
+            if (!inList || !isOrdered) {
+                flushList();
+                inList = true;
+                isOrdered = true;
+                out += QString("<ol style=\"margin: 6px 0 12px 0; padding-left: 24px; line-height: 1.6; color: %1;\">\n").arg(fgText);
+            }
+            out += QString("  <li style=\"margin-bottom: 4px;\">%1</li>\n").arg(processInline(oMatch.captured(1)));
+            continue;
+        } else {
+            flushList();
+        }
+
+        // 7. Regular blockquotes
+        if (trimmed.startsWith('>')) {
+            QString content = trimmed.mid(1).trimmed();
+            out += QString("<blockquote style=\"border-left: 3px solid %1; margin: 10px 0; padding: 4px 14px; color: %2; font-style: italic;\">%3</blockquote>\n")
+                .arg(linkCol, fgMuted, processInline(content));
+            continue;
+        }
+
+        // 8. Blank line / Empty paragraph
+        if (trimmed.isEmpty()) {
+            continue;
+        }
+
+        // 9. Standard body paragraph
+        out += QString("<p style=\"margin: 0 0 10px 0; line-height: 1.6;\">%1</p>\n").arg(processInline(trimmed));
+    }
+
+    flushList();
+    flushTable();
+    flushAlert();
+
+    out += "</body></html>";
+    return out;
 }
 
 void HelpManager::initializeCatalog()
