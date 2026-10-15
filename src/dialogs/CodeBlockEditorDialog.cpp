@@ -158,21 +158,15 @@ void CodeBlockTextEdit::keyPressEvent(QKeyEvent* e)
         e->accept();
         return;
     }
-    if (e->key() == Qt::Key_Backspace && !textCursor().hasSelection()) {
-        QTextCursor c = textCursor();
-        QString textBeforeCursor = c.block().text().left(c.positionInBlock());
-        if (!textBeforeCursor.isEmpty() && textBeforeCursor.trimmed().isEmpty()) {
-            int spacesToDelete = textBeforeCursor.length() % 4;
-            if (spacesToDelete == 0) spacesToDelete = 4;
-            c.beginEditBlock();
-            for (int i = 0; i < spacesToDelete; ++i) {
-                c.deletePreviousChar();
-            }
-            c.endEditBlock();
-            setTextCursor(c);
+    if (e->key() == Qt::Key_Backspace) {
+        if (handleBackspace()) {
             e->accept();
             return;
         }
+    }
+    if (handleTypeThrough(e)) {
+        e->accept();
+        return;
     }
     if (e->text() == "}") {
         if (handleClosingBrace()) {
@@ -180,8 +174,156 @@ void CodeBlockTextEdit::keyPressEvent(QKeyEvent* e)
             return;
         }
     }
+    if (handleAutoClose(e)) {
+        e->accept();
+        return;
+    }
 
     QPlainTextEdit::keyPressEvent(e);
+}
+
+bool CodeBlockTextEdit::handleAutoClose(QKeyEvent* e)
+{
+    QString txt = e->text();
+    if (txt.isEmpty()) return false;
+    QChar ch = txt.at(0);
+
+    QChar openChar;
+    QChar closeChar;
+
+    if (ch == '(') { openChar = '('; closeChar = ')'; }
+    else if (ch == '[') { openChar = '['; closeChar = ']'; }
+    else if (ch == '{') { openChar = '{'; closeChar = '}'; }
+    else if (ch == '"') { openChar = '"'; closeChar = '"'; }
+    else if (ch == '\'') { openChar = '\''; closeChar = '\''; }
+    else {
+        return false;
+    }
+
+    QTextCursor c = textCursor();
+
+    // 1. Wrap selection if active
+    if (c.hasSelection()) {
+        int selStart = c.selectionStart();
+        int selEnd = c.selectionEnd();
+        QString selectedText = c.selectedText();
+
+        c.beginEditBlock();
+        c.insertText(QString(openChar) + selectedText + QString(closeChar));
+        c.endEditBlock();
+
+        c.setPosition(selStart + 1);
+        c.setPosition(selEnd + 1, QTextCursor::KeepAnchor);
+        setTextCursor(c);
+        return true;
+    }
+
+    // 2. Check character right after cursor
+    QTextBlock block = c.block();
+    int posInBlock = c.positionInBlock();
+    QString lineText = block.text();
+    QChar charAfter = (posInBlock < lineText.length()) ? lineText.at(posInBlock) : QChar();
+
+    // For quotes, if cursor is already directly before that quote, step over
+    if ((ch == '"' || ch == '\'') && charAfter == ch) {
+        c.movePosition(QTextCursor::Right);
+        setTextCursor(c);
+        return true;
+    }
+
+    // Only auto-close if at end of line, followed by whitespace, or closing delimiter/punctuation
+    bool canAutoClose = charAfter.isNull() ||
+                        charAfter.isSpace() ||
+                        charAfter == ')' ||
+                        charAfter == ']' ||
+                        charAfter == '}' ||
+                        charAfter == ';' ||
+                        charAfter == ',' ||
+                        charAfter == ':';
+
+    if (!canAutoClose) {
+        return false;
+    }
+
+    c.beginEditBlock();
+    c.insertText(QString(openChar) + QString(closeChar));
+    c.endEditBlock();
+    c.movePosition(QTextCursor::Left);
+    setTextCursor(c);
+    return true;
+}
+
+bool CodeBlockTextEdit::handleTypeThrough(QKeyEvent* e)
+{
+    QString txt = e->text();
+    if (txt.isEmpty()) return false;
+    QChar ch = txt.at(0);
+
+    if (ch != ')' && ch != ']' && ch != '}') {
+        return false;
+    }
+
+    QTextCursor c = textCursor();
+    if (c.hasSelection()) return false;
+
+    QTextBlock block = c.block();
+    int posInBlock = c.positionInBlock();
+    QString lineText = block.text();
+
+    if (posInBlock < lineText.length() && lineText.at(posInBlock) == ch) {
+        c.movePosition(QTextCursor::Right);
+        setTextCursor(c);
+        return true;
+    }
+
+    return false;
+}
+
+bool CodeBlockTextEdit::handleBackspace()
+{
+    QTextCursor c = textCursor();
+    if (c.hasSelection()) return false;
+
+    QTextBlock block = c.block();
+    int posInBlock = c.positionInBlock();
+    QString lineText = block.text();
+
+    // 1. Matched delimiter pair deletion: () [] {} "" ''
+    if (posInBlock > 0 && posInBlock < lineText.length()) {
+        QChar charBefore = lineText.at(posInBlock - 1);
+        QChar charAfter = lineText.at(posInBlock);
+
+        bool isPair = (charBefore == '(' && charAfter == ')') ||
+                      (charBefore == '[' && charAfter == ']') ||
+                      (charBefore == '{' && charAfter == '}') ||
+                      (charBefore == '"' && charAfter == '"') ||
+                      (charBefore == '\'' && charAfter == '\'');
+
+        if (isPair) {
+            c.beginEditBlock();
+            c.deleteChar();         // Delete closing delimiter
+            c.deletePreviousChar(); // Delete opening delimiter
+            c.endEditBlock();
+            setTextCursor(c);
+            return true;
+        }
+    }
+
+    // 2. Indentation backspace: if preceded only by whitespace up to 4 spaces
+    QString textBeforeCursor = lineText.left(posInBlock);
+    if (!textBeforeCursor.isEmpty() && textBeforeCursor.trimmed().isEmpty()) {
+        int spacesToDelete = textBeforeCursor.length() % 4;
+        if (spacesToDelete == 0) spacesToDelete = 4;
+        c.beginEditBlock();
+        for (int i = 0; i < spacesToDelete; ++i) {
+            c.deletePreviousChar();
+        }
+        c.endEditBlock();
+        setTextCursor(c);
+        return true;
+    }
+
+    return false;
 }
 
 void CodeBlockTextEdit::handleReturn()

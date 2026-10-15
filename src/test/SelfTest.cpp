@@ -12566,6 +12566,47 @@ static void testCodeBlockAndExtendedMathElements()
         editor.handleReturn();
         TEST_ASSERT(editor.toPlainText() == "for (int i = 0; i < 4; ++i) {\n    \n}", "CodeBlockTextEdit: Return between '{' and '}' creates indented middle line");
         TEST_ASSERT(editor.textCursor().blockNumber() == 1, "Cursor positioned on middle indented line");
+
+        // 6. Auto-close '(' -> '()'
+        editor.clear();
+        QKeyEvent evParen(QEvent::KeyPress, Qt::Key_ParenLeft, Qt::NoModifier, "(");
+        bool handled = editor.handleAutoClose(&evParen);
+        TEST_ASSERT(handled, "CodeBlockTextEdit: '(' auto-closes");
+        TEST_ASSERT(editor.toPlainText() == "()", "CodeBlockTextEdit: '()' inserted");
+        TEST_ASSERT(editor.textCursor().position() == 1, "Cursor positioned between '(' and ')'");
+
+        // 7. Type-through closing ')'
+        QKeyEvent evCloseParen(QEvent::KeyPress, Qt::Key_ParenRight, Qt::NoModifier, ")");
+        handled = editor.handleTypeThrough(&evCloseParen);
+        TEST_ASSERT(handled, "CodeBlockTextEdit: ')' triggers type-through");
+        TEST_ASSERT(editor.toPlainText() == "()", "No duplicate ')' inserted");
+        TEST_ASSERT(editor.textCursor().position() == 2, "Cursor stepped past ')'");
+
+        // 8. Matched pair backspace deletion
+        editor.clear();
+        editor.handleAutoClose(&evParen);
+        TEST_ASSERT(editor.toPlainText() == "()", "Re-inserted '()'");
+        handled = editor.handleBackspace();
+        TEST_ASSERT(handled, "CodeBlockTextEdit: Matched backspace handled");
+        TEST_ASSERT(editor.toPlainText().isEmpty(), "Both '(' and ')' deleted on backspace");
+
+        // 9. Auto-close '[' and '{'
+        QKeyEvent evBracket(QEvent::KeyPress, Qt::Key_BracketLeft, Qt::NoModifier, "[");
+        editor.handleAutoClose(&evBracket);
+        TEST_ASSERT(editor.toPlainText() == "[]", "CodeBlockTextEdit: '[]' inserted on '['");
+
+        editor.clear();
+        QKeyEvent evBrace(QEvent::KeyPress, Qt::Key_BraceLeft, Qt::NoModifier, "{");
+        editor.handleAutoClose(&evBrace);
+        TEST_ASSERT(editor.toPlainText() == "{}", "CodeBlockTextEdit: '{}' inserted on '{'");
+
+        // 10. Selection wrapping
+        editor.setPlainText("a + b");
+        c = editor.textCursor();
+        c.select(QTextCursor::Document);
+        editor.setTextCursor(c);
+        editor.handleAutoClose(&evParen);
+        TEST_ASSERT(editor.toPlainText() == "(a + b)", "CodeBlockTextEdit: Selection wrapped with '(...)'");
     }
 
     delete cbBase;

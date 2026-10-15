@@ -55,6 +55,9 @@ public:
     void handleTab();
     void handleBacktab();
     bool handleClosingBrace();
+    bool handleAutoClose(QKeyEvent* e);
+    bool handleTypeThrough(QKeyEvent* e);
+    bool handleBackspace();
 
 protected:
     void keyPressEvent(QKeyEvent* e) override;
