@@ -1,0 +1,925 @@
+{
+    "board_profile": {
+        "custom_nodes": [
+            {
+                "author": "",
+                "bsp_function": "",
+                "c_function": "",
+                "c_header": "",
+                "category": "DISCO Display",
+                "color": "#00838f",
+                "custom_opcode": 128,
+                "description": "Animated horizontal bar graph on 480x272 TFT LCD",
+                "display_name": "LCD Bar Graph",
+                "function_id": 1,
+                "include_header": "",
+                "inputs": [
+                    {
+                        "data_type": "Bool",
+                        "direction": "input",
+                        "name": "Value"
+                    },
+                    {
+                        "data_type": "Bool",
+                        "direction": "input",
+                        "name": "Min"
+                    },
+                    {
+                        "data_type": "Bool",
+                        "direction": "input",
+                        "name": "Max"
+                    }
+                ],
+                "outputs": [
+                    {
+                        "data_type": "Bool",
+                        "direction": "input",
+                        "name": "OverRange"
+                    }
+                ],
+                "properties": [
+                    {
+                        "key": "bar_y",
+                        "label": "Screen Y (px)",
+                        "max": 1000,
+                        "min": 0,
+                        "type": "int"
+                    }
+                ],
+                "target_hardware": "",
+                "type_id": "DISCO_LCD_BarGraph",
+                "version": "1.0.0"
+            },
+            {
+                "author": "",
+                "bsp_function": "",
+                "c_function": "",
+                "c_header": "",
+                "category": "DISCO Sound",
+                "color": "#d32f2f",
+                "custom_opcode": 128,
+                "description": "Audible alarm tone generator via WM8994 audio codec",
+                "display_name": "Alarm Annunciator",
+                "function_id": 3,
+                "include_header": "",
+                "inputs": [
+                    {
+                        "data_type": "Bool",
+                        "direction": "input",
+                        "name": "Trigger"
+                    }
+                ],
+                "outputs": [
+                    {
+                        "data_type": "Bool",
+                        "direction": "input",
+                        "name": "Active"
+                    }
+                ],
+                "properties": [
+                ],
+                "target_hardware": "",
+                "type_id": "DISCO_Audio_Buzzer",
+                "version": "1.0.0"
+            }
+        ],
+        "device": {
+            "firmware_version": "1.0",
+            "name": "STM32F746G-DISCO",
+            "protocol_version": 1
+        },
+        "features": {
+            "analog": true,
+            "complex": true,
+            "dsp": true,
+            "i2c_devices": 4,
+            "protection": true,
+            "serial_bus": true,
+            "spi_devices": 4
+        },
+        "limits": {
+            "active_slot": 0,
+            "config_slots": 2,
+            "max_aliases": 32,
+            "ns_per_abstract_cycle": 150,
+            "slot_nvram_bytes": 4096,
+            "slot_size_bytes": 16384,
+            "workspace_bytes": 65536
+        },
+        "pin_map": {
+            "analog": {
+                "inputs": {
+                    "%AIN0": {
+                        "alias": "POT_INPUT",
+                        "desc": "Arduino Header A0 (ADC1_IN0, 0-3.3V)"
+                    },
+                    "%AIN1": {
+                        "alias": "ADC_CH1",
+                        "desc": "Arduino Header A1 (ADC3_IN8, 0-3.3V)"
+                    },
+                    "%AIN2": {
+                        "alias": "ADC_CH2",
+                        "desc": "Arduino Header A2 (ADC3_IN7, 0-3.3V)"
+                    },
+                    "%AIN3": {
+                        "alias": "ADC_CH3",
+                        "desc": "Arduino Header A3 (ADC3_IN6, 0-3.3V)"
+                    },
+                    "%AIN4": {
+                        "alias": "ADC_CH4",
+                        "desc": "Analog Input 4 (0-3.3V)"
+                    },
+                    "%AIN5": {
+                        "alias": "ADC_CH5",
+                        "desc": "Analog Input 5 (0-3.3V)"
+                    }
+                },
+                "outputs": {
+                    "%AOUT0": {
+                        "alias": "DAC0",
+                        "desc": "Analog Output 0 (DAC1_OUT)"
+                    },
+                    "%AOUT1": {
+                        "alias": "DAC1",
+                        "desc": "Analog Output 1 (DAC2_OUT)"
+                    },
+                    "%AOUT10": {
+                        "alias": "AOUT10",
+                        "desc": "Analog Output 10"
+                    },
+                    "%AOUT11": {
+                        "alias": "AOUT11",
+                        "desc": "Analog Output 11"
+                    },
+                    "%AOUT12": {
+                        "alias": "AOUT12",
+                        "desc": "Analog Output 12"
+                    },
+                    "%AOUT13": {
+                        "alias": "AOUT13",
+                        "desc": "Analog Output 13"
+                    },
+                    "%AOUT14": {
+                        "alias": "AOUT14",
+                        "desc": "Analog Output 14"
+                    },
+                    "%AOUT15": {
+                        "alias": "AOUT15",
+                        "desc": "Analog Output 15"
+                    },
+                    "%AOUT2": {
+                        "alias": "AOUT2",
+                        "desc": "Analog Output 2"
+                    },
+                    "%AOUT3": {
+                        "alias": "AOUT3",
+                        "desc": "Analog Output 3"
+                    },
+                    "%AOUT4": {
+                        "alias": "AOUT4",
+                        "desc": "Analog Output 4"
+                    },
+                    "%AOUT5": {
+                        "alias": "AOUT5",
+                        "desc": "Analog Output 5"
+                    },
+                    "%AOUT6": {
+                        "alias": "AOUT6",
+                        "desc": "Analog Output 6"
+                    },
+                    "%AOUT7": {
+                        "alias": "AOUT7",
+                        "desc": "Analog Output 7"
+                    },
+                    "%AOUT8": {
+                        "alias": "AOUT8",
+                        "desc": "Analog Output 8"
+                    },
+                    "%AOUT9": {
+                        "alias": "AOUT9",
+                        "desc": "Analog Output 9"
+                    }
+                }
+            },
+            "digital": {
+                "inputs": {
+                    "%I0": {
+                        "alias": "BTN_USER",
+                        "desc": "Onboard Blue Pushbutton B1 (active-high)",
+                        "mode": "Pull-Up"
+                    },
+                    "%I1": {
+                        "alias": "LIMIT_SW_FWD",
+                        "desc": "Arduino Header D2 Digital Input",
+                        "mode": "Pull-Up"
+                    },
+                    "%I10": {
+                        "alias": "IN10",
+                        "desc": "Digital Input 10",
+                        "mode": "Pull-Up"
+                    },
+                    "%I11": {
+                        "alias": "IN11",
+                        "desc": "Digital Input 11",
+                        "mode": "Pull-Up"
+                    },
+                    "%I12": {
+                        "alias": "IN12",
+                        "desc": "Digital Input 12",
+                        "mode": "Pull-Up"
+                    },
+                    "%I13": {
+                        "alias": "IN13",
+                        "desc": "Digital Input 13",
+                        "mode": "Pull-Up"
+                    },
+                    "%I14": {
+                        "alias": "IN14",
+                        "desc": "Digital Input 14",
+                        "mode": "Pull-Up"
+                    },
+                    "%I15": {
+                        "alias": "IN15",
+                        "desc": "Digital Input 15",
+                        "mode": "Pull-Up"
+                    },
+                    "%I2": {
+                        "alias": "LIMIT_SW_REV",
+                        "desc": "Arduino Header D4 Digital Input",
+                        "mode": "Pull-Up"
+                    },
+                    "%I3": {
+                        "alias": "ESTOP",
+                        "desc": "Arduino Header D7 Emergency Stop",
+                        "mode": "Pull-Up"
+                    },
+                    "%I4": {
+                        "alias": "TOUCH_START",
+                        "desc": "Screen Soft Button: START",
+                        "mode": "Pull-Up"
+                    },
+                    "%I5": {
+                        "alias": "TOUCH_STOP",
+                        "desc": "Screen Soft Button: STOP",
+                        "mode": "Pull-Up"
+                    },
+                    "%I6": {
+                        "alias": "TOUCH_TRIP",
+                        "desc": "Screen Soft Button: TRIP INJECT",
+                        "mode": "Pull-Up"
+                    },
+                    "%I7": {
+                        "alias": "IN7",
+                        "desc": "Digital Input 7",
+                        "mode": "Pull-Up"
+                    },
+                    "%I8": {
+                        "alias": "IN8",
+                        "desc": "Digital Input 8",
+                        "mode": "Pull-Up"
+                    },
+                    "%I9": {
+                        "alias": "IN9",
+                        "desc": "Digital Input 9",
+                        "mode": "Pull-Up"
+                    }
+                },
+                "outputs": {
+                    "%Q0": {
+                        "alias": "LED_USER",
+                        "desc": "Onboard Green LED LD1",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q1": {
+                        "alias": "RELAY_MOTOR",
+                        "desc": "Arduino Header D8 Motor Contactor",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q10": {
+                        "alias": "OUT10",
+                        "desc": "Digital Output 10",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q11": {
+                        "alias": "OUT11",
+                        "desc": "Digital Output 11",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q12": {
+                        "alias": "OUT12",
+                        "desc": "Digital Output 12",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q13": {
+                        "alias": "OUT13",
+                        "desc": "Digital Output 13",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q14": {
+                        "alias": "OUT14",
+                        "desc": "Digital Output 14",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q15": {
+                        "alias": "OUT15",
+                        "desc": "Digital Output 15",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q2": {
+                        "alias": "RELAY_AUX",
+                        "desc": "Arduino Header D12 Auxiliary Relay",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q3": {
+                        "alias": "ALARM_BEACON",
+                        "desc": "Arduino Header D5 Alarm Indicator",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q4": {
+                        "alias": "OUT4",
+                        "desc": "Digital Output 4",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q5": {
+                        "alias": "OUT5",
+                        "desc": "Digital Output 5",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q6": {
+                        "alias": "OUT6",
+                        "desc": "Digital Output 6",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q7": {
+                        "alias": "OUT7",
+                        "desc": "Digital Output 7",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q8": {
+                        "alias": "OUT8",
+                        "desc": "Digital Output 8",
+                        "mode": "Push-Pull"
+                    },
+                    "%Q9": {
+                        "alias": "OUT9",
+                        "desc": "Digital Output 9",
+                        "mode": "Push-Pull"
+                    }
+                }
+            }
+        }
+    },
+    "created": "2026-10-13T22:34:15",
+    "format": "LogicElementsProject",
+    "graphs": [
+        {
+            "connections": [
+                {
+                    "fromNodeId": "{20cb3a84-8911-40ff-a3f7-b6f4071a438b}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{2708bb0f-19b4-48b8-9690-1cf559de5a33}",
+                    "toPinName": "in"
+                },
+                {
+                    "fromNodeId": "{7a24bf68-bf8b-40a0-bbde-f0a32a3910ef}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{2708bb0f-19b4-48b8-9690-1cf559de5a33}",
+                    "toPinName": "A"
+                },
+                {
+                    "fromNodeId": "{2708bb0f-19b4-48b8-9690-1cf559de5a33}",
+                    "fromPinName": "out",
+                    "toNodeId": "{b91ff754-1508-48a9-8c31-a6a85e76d3ac}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{b91ff754-1508-48a9-8c31-a6a85e76d3ac}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{e6245c9b-2ea2-4107-bd14-4fc5340b67cb}",
+                    "toPinName": "In"
+                }
+            ],
+            "name": "Circuit 1",
+            "nodes": [
+                {
+                    "id": "{20cb3a84-8911-40ff-a3f7-b6f4071a438b}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": -340,
+                        "y": 60
+                    },
+                    "properties": {
+                        "address": "%I4",
+                        "alias": "IN4",
+                        "ser": true,
+                        "serEnabled": true,
+                        "serTrigger": "both",
+                        "ser_trigger": "both"
+                    },
+                    "title": "IN4",
+                    "type": "DigitalInput"
+                },
+                {
+                    "id": "{7a24bf68-bf8b-40a0-bbde-f0a32a3910ef}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": -340,
+                        "y": -60
+                    },
+                    "properties": {
+                        "address": "%I0",
+                        "alias": "IN0",
+                        "ser": true,
+                        "serEnabled": true,
+                        "serTrigger": "both",
+                        "ser_trigger": "both"
+                    },
+                    "title": "IN0",
+                    "type": "DigitalInput"
+                },
+                {
+                    "id": "{e6245c9b-2ea2-4107-bd14-4fc5340b67cb}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 420,
+                        "y": -60
+                    },
+                    "properties": {
+                        "address": "%Q0",
+                        "alias": "OUT0",
+                        "safe_state": 0,
+                        "ser": true,
+                        "serEnabled": true,
+                        "serTrigger": "both",
+                        "ser_trigger": "both"
+                    },
+                    "title": "OUT0",
+                    "type": "DigitalOutput"
+                },
+                {
+                    "id": "{b91ff754-1508-48a9-8c31-a6a85e76d3ac}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 240,
+                        "y": -60
+                    },
+                    "properties": {
+                        "address": "%%M0",
+                        "alias": "B_REG1",
+                        "register_mode": "Normal"
+                    },
+                    "title": "B_REG1",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{2708bb0f-19b4-48b8-9690-1cf559de5a33}",
+                    "module_id": "{50f208fc-4ec2-4a77-a6f6-897e273db289}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "A",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "in",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": -60
+                    },
+                    "properties": {
+                    },
+                    "title": "Latch",
+                    "type": "Module"
+                }
+            ]
+        }
+    ],
+    "modules": [
+        {
+            "created": "2026-10-13T10:59:52",
+            "description": "",
+            "inputPins": [
+                {
+                    "connectedToInternalNodeId": "{6cd6d54b-6dec-4ca7-8b6b-254debc80244}",
+                    "connectedToInternalPinName": "out",
+                    "dataType": 0,
+                    "name": "A"
+                },
+                {
+                    "connectedToInternalNodeId": "{6265fbee-1237-4475-bca6-f2071d1dcd7a}",
+                    "connectedToInternalPinName": "out",
+                    "dataType": 0,
+                    "name": "in"
+                }
+            ],
+            "internalGraph": {
+                "connections": [
+                    {
+                        "fromNodeId": "{6e197335-237c-4bf8-9526-f5327d3a7b24}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{6829ab0b-a876-4beb-994a-f13522da8880}",
+                        "toPinName": "B"
+                    },
+                    {
+                        "fromNodeId": "{6829ab0b-a876-4beb-994a-f13522da8880}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{43b5cfe5-da8e-4865-9741-96254d0d801e}",
+                        "toPinName": "B"
+                    },
+                    {
+                        "fromNodeId": "{43b5cfe5-da8e-4865-9741-96254d0d801e}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{6829ab0b-a876-4beb-994a-f13522da8880}",
+                        "toPinName": "A"
+                    },
+                    {
+                        "fromNodeId": "{6265fbee-1237-4475-bca6-f2071d1dcd7a}",
+                        "fromPinName": "out",
+                        "toNodeId": "{6e197335-237c-4bf8-9526-f5327d3a7b24}",
+                        "toPinName": "In"
+                    },
+                    {
+                        "fromNodeId": "{6cd6d54b-6dec-4ca7-8b6b-254debc80244}",
+                        "fromPinName": "out",
+                        "toNodeId": "{43b5cfe5-da8e-4865-9741-96254d0d801e}",
+                        "toPinName": "A"
+                    },
+                    {
+                        "fromNodeId": "{43b5cfe5-da8e-4865-9741-96254d0d801e}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{132cd5f9-cac7-4466-aadd-d6cb6c500b76}",
+                        "toPinName": "in"
+                    }
+                ],
+                "name": "Latch",
+                "nodes": [
+                    {
+                        "id": "{6829ab0b-a876-4beb-994a-f13522da8880}",
+                        "pins": [
+                            {
+                                "dataType": 0,
+                                "name": "A",
+                                "type": "input"
+                            },
+                            {
+                                "dataType": 0,
+                                "name": "B",
+                                "type": "input"
+                            },
+                            {
+                                "dataType": 0,
+                                "name": "Out",
+                                "type": "output"
+                            }
+                        ],
+                        "position": {
+                            "x": 423.95,
+                            "y": 410.79999999999995
+                        },
+                        "properties": {
+                        },
+                        "title": "AND",
+                        "type": "AND"
+                    },
+                    {
+                        "id": "{43b5cfe5-da8e-4865-9741-96254d0d801e}",
+                        "pins": [
+                            {
+                                "dataType": 0,
+                                "name": "A",
+                                "type": "input"
+                            },
+                            {
+                                "dataType": 0,
+                                "name": "B",
+                                "type": "input"
+                            },
+                            {
+                                "dataType": 0,
+                                "name": "Out",
+                                "type": "output"
+                            }
+                        ],
+                        "position": {
+                            "x": 417.75,
+                            "y": 100
+                        },
+                        "properties": {
+                        },
+                        "title": "OR",
+                        "type": "OR"
+                    },
+                    {
+                        "id": "{6e197335-237c-4bf8-9526-f5327d3a7b24}",
+                        "pins": [
+                            {
+                                "dataType": 0,
+                                "name": "In",
+                                "type": "input"
+                            },
+                            {
+                                "dataType": 0,
+                                "name": "Out",
+                                "type": "output"
+                            }
+                        ],
+                        "position": {
+                            "x": 200.00000000000003,
+                            "y": 435.04999999999995
+                        },
+                        "properties": {
+                        },
+                        "title": "NOT",
+                        "type": "NOT"
+                    },
+                    {
+                        "id": "{6265fbee-1237-4475-bca6-f2071d1dcd7a}",
+                        "pins": [
+                            {
+                                "dataType": 0,
+                                "name": "out",
+                                "type": "output"
+                            }
+                        ],
+                        "position": {
+                            "x": 40.00000000000003,
+                            "y": 435.04999999999995
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "in"
+                        },
+                        "title": "in",
+                        "type": "PortInput"
+                    },
+                    {
+                        "id": "{6cd6d54b-6dec-4ca7-8b6b-254debc80244}",
+                        "pins": [
+                            {
+                                "dataType": 0,
+                                "name": "out",
+                                "type": "output"
+                            }
+                        ],
+                        "position": {
+                            "x": 257.75,
+                            "y": 100
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "A"
+                        },
+                        "title": "A",
+                        "type": "PortInput"
+                    },
+                    {
+                        "id": "{132cd5f9-cac7-4466-aadd-d6cb6c500b76}",
+                        "pins": [
+                            {
+                                "dataType": 0,
+                                "name": "in",
+                                "type": "input"
+                            }
+                        ],
+                        "position": {
+                            "x": 617.75,
+                            "y": 100
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "out"
+                        },
+                        "title": "out",
+                        "type": "PortOutput"
+                    }
+                ]
+            },
+            "modified": "2026-10-13T10:59:52",
+            "moduleId": "{50f208fc-4ec2-4a77-a6f6-897e273db289}",
+            "moduleName": "Latch",
+            "outputPins": [
+                {
+                    "connectedToInternalNodeId": "{132cd5f9-cac7-4466-aadd-d6cb6c500b76}",
+                    "connectedToInternalPinName": "in",
+                    "dataType": 0,
+                    "name": "out"
+                }
+            ],
+            "parameters": [
+            ],
+            "variables": [
+            ],
+            "version": "1.0"
+        }
+    ],
+    "pin_aliases": {
+        "%I0": "IN0",
+        "%I1": "IN1",
+        "%I10": "IN10",
+        "%I11": "IN11",
+        "%I12": "IN12",
+        "%I13": "IN13",
+        "%I14": "IN14",
+        "%I15": "IN15",
+        "%I2": "IN2",
+        "%I3": "IN3",
+        "%I4": "IN4",
+        "%I5": "IN5",
+        "%I6": "IN6",
+        "%I7": "IN7",
+        "%I8": "IN8",
+        "%I9": "IN9",
+        "%Q0": "OUT0",
+        "%Q1": "OUT1",
+        "%Q10": "OUT10",
+        "%Q11": "OUT11",
+        "%Q12": "OUT12",
+        "%Q13": "OUT13",
+        "%Q14": "OUT14",
+        "%Q15": "OUT15",
+        "%Q2": "OUT2",
+        "%Q3": "OUT3",
+        "%Q4": "OUT4",
+        "%Q5": "OUT5",
+        "%Q6": "OUT6",
+        "%Q7": "OUT7",
+        "%Q8": "OUT8",
+        "%Q9": "OUT9",
+        "AIN0": "AIN0",
+        "AIN1": "AIN1",
+        "AIN2": "AIN2",
+        "AIN3": "AIN3",
+        "AIN4": "AIN4",
+        "AIN5": "AIN5",
+        "AOUT0": "AOUT0",
+        "AOUT1": "AOUT1"
+    },
+    "pin_debounces": {
+        "%I0": 20,
+        "%I1": 20,
+        "%I10": 20,
+        "%I11": 20,
+        "%I12": 20,
+        "%I13": 20,
+        "%I14": 20,
+        "%I15": 20,
+        "%I2": 20,
+        "%I3": 20,
+        "%I4": 20,
+        "%I5": 20,
+        "%I6": 20,
+        "%I7": 20,
+        "%I8": 20,
+        "%I9": 20
+    },
+    "project": {
+        "createdDate": "2026-09-24T14:48:01",
+        "description": "Logic Elements Project",
+        "modifiedDate": "2026-10-13T22:33:27",
+        "name": "Untitled Project",
+        "optLevel": 3,
+        "safety_margin_pct": 150,
+        "scan_rate_hz": 4800,
+        "targetDevice": "STM32F746G-DISCO",
+        "version": "1.0.0"
+    },
+    "ser": {
+        "capacity": 64,
+        "channels": [
+            {
+                "address": "%I0",
+                "trigger": "both"
+            },
+            {
+                "address": "%I4",
+                "trigger": "both"
+            },
+            {
+                "address": "%Q0",
+                "trigger": "both"
+            },
+            {
+                "address": "%Q1",
+                "trigger": "rising"
+            },
+            {
+                "address": "%M0",
+                "trigger": "both"
+            },
+            {
+                "address": "%M1",
+                "trigger": "both"
+            }
+        ],
+        "enabled": true
+    },
+    "variables": [
+        {
+            "created": "2026-10-09T09:17:06",
+            "currentValue": 0,
+            "dataType": 2,
+            "defaultValue": "0.0",
+            "description": "User variable",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "2026-10-09T09:17:06",
+            "name": "VAR_3",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{15b5ba40-22c1-47d6-9faf-2fa442ce764c}",
+            "version": "1.0"
+        },
+        {
+            "created": "2026-10-08T14:22:54",
+            "currentValue": 5,
+            "dataType": 2,
+            "defaultValue": "5",
+            "description": "Comparator value",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "2026-10-08T14:22:54",
+            "name": "COMP_0",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{1c3f69ed-e31a-4e3f-88d3-a94a077ed725}",
+            "version": "1.0"
+        },
+        {
+            "created": "2026-10-09T09:09:36",
+            "currentValue": 0,
+            "dataType": 2,
+            "defaultValue": "0.0",
+            "description": "User variable",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "2026-10-09T09:09:36",
+            "name": "VAR_2",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{23354afa-54d0-4d24-8710-5795525a0491}",
+            "version": "1.0"
+        },
+        {
+            "created": "2026-10-09T09:17:06",
+            "currentValue": 0,
+            "dataType": 2,
+            "defaultValue": "0.0",
+            "description": "User variable",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "2026-10-09T09:17:06",
+            "name": "VAR_1",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{fcc7305b-2378-4ca7-b8da-c4854a740a34}",
+            "version": "1.0"
+        }
+    ],
+    "version": "1.0"
+}

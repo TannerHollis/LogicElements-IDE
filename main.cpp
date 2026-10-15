@@ -1,0 +1,104 @@
+#include "stdafx.h"
+#include "LogicElementsUI.h"
+#include "src/test/SelfTest.h"
+#include <QtWidgets/QApplication>
+#include <QtGui/QSurfaceFormat>
+#include <QtCore/QString>
+#include <iostream>
+
+#ifdef _WIN32
+#include <windows.h>
+#include <dbghelp.h>
+#pragma comment(lib, "dbghelp.lib")
+
+static bool s_isTestMode = false;
+
+static LONG WINAPI unhandledCrashFilter(EXCEPTION_POINTERS* ep)
+{
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    char dumpPath[MAX_PATH];
+    sprintf_s(dumpPath, "crash_%04d%02d%02d_%02d%02d%02d.dmp",
+              st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+
+    HANDLE hFile = CreateFileA(dumpPath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hFile != INVALID_HANDLE_VALUE) {
+        MINIDUMP_EXCEPTION_INFORMATION mei;
+        mei.ThreadId = GetCurrentThreadId();
+        mei.ExceptionPointers = ep;
+        mei.ClientPointers = FALSE;
+        MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hFile, MiniDumpNormal, &mei, NULL, NULL);
+        CloseHandle(hFile);
+    }
+
+    char msg[1024];
+    sprintf_s(msg,
+              "LogicElementsUI encountered an unhandled exception:\n\n"
+              "  Exception Code: 0x%08lX\n"
+              "  Fault Address:  0x%p\n\n"
+              "A crash minidump has been saved to:\n  %s\n\n"
+              "You can open this .dmp file in Visual Studio to view the exact call stack.",
+              ep->ExceptionRecord->ExceptionCode,
+              ep->ExceptionRecord->ExceptionAddress,
+              dumpPath);
+
+    if (s_isTestMode) {
+        std::cerr << "\n" << msg << std::endl;
+        std::cerr.flush();
+    } else {
+        MessageBoxA(NULL, msg, "LogicElementsUI - Crash Detected", MB_OK | MB_ICONERROR);
+    }
+
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+#endif
+
+int main(int argc, char *argv[])
+{
+#ifdef _WIN32
+    SetUnhandledExceptionFilter(unhandledCrashFilter);
+#endif
+
+    // Configure standard surface format for hardware accelerated viewports (QOpenGLWidget)
+    QSurfaceFormat defaultFmt = QSurfaceFormat::defaultFormat();
+    defaultFmt.setDepthBufferSize(24);
+    defaultFmt.setStencilBufferSize(8);
+    defaultFmt.setSamples(4);
+    QSurfaceFormat::setDefaultFormat(defaultFmt);
+
+    for (int i = 1; i < argc; ++i) {
+        if (QString(argv[i]) == "--test" || QString(argv[i]) == "-t" || QString(argv[i]) == "--self-test") {
+            s_isTestMode = true;
+            LogicElementsUI::setAutoLoadLastProject(false);
+#ifdef _WIN32
+            HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+            if (!hOut || hOut == INVALID_HANDLE_VALUE || GetFileType(hOut) == FILE_TYPE_UNKNOWN) {
+                if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+                    FILE* fp;
+                    freopen_s(&fp, "CONOUT$", "w", stdout);
+                    freopen_s(&fp, "CONOUT$", "w", stderr);
+                }
+            }
+#endif
+            QApplication app(argc, argv);
+            return LogicElements::runSelfTests();
+        }
+    }
+
+    QApplication app(argc, argv);
+    app.setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
+    LogicElementsUI window;
+
+    // If a project file was provided as command line argument, open it
+    for (int i = 1; i < argc; ++i) {
+        QString arg = QString::fromLocal8Bit(argv[i]);
+        if (!arg.startsWith("-") && QFile::exists(arg)) {
+            window.openProjectFile(arg);
+            break;
+        }
+    }
+
+    window.show();
+    return app.exec();
+}
+

@@ -1,0 +1,153 @@
+# Test Bench Coverage Matrix
+
+This document is the coverage contract for the LogicElements test bench. It maps
+every runtime subsystem and compiler feature to the test(s) that exercise it, so
+a new feature or regression has a known home. Any opcode marked **RUN** is
+executed on the VM (behavior asserted); **ASM** means the assembly-fixture suite
+verifies correct opcode emission; **EMIT** means a compiler test proves the
+circuit compiles into expected bytecode/state.
+
+## Suites
+
+| Suite | Binary | Assertions (current) | Focus |
+| :--- | :--- | :--- | :--- |
+| Runtime | `test_c_runtime.c` | 450 | opcode behavior, loader/CRC, comms, storage, CLI, pulses |
+| Compiler | `test_compiler.cpp` | 47 tests | JSON -> bytecode pipeline, optimizer, aliases, gate decomposition, error paths |
+| Assembly | `test_element_assembly.c` | 80 oracle rows | element -> opcode emission parity |
+
+## Opcode coverage
+
+| Opcode family | ASM | Compiler EMIT/RUN | Runtime RUN | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| MOVE / NOT / AND / OR | Y | Y | Y | truth tables + invert modifiers |
+| XOR / NAND / NOR | Y | Y | Y | full truth tables |
+| Multi-input gates (AND/OR/XOR/NAND/NOR) | Y | Y | Y | N=2..5 exhaustive truth + 0/1-input identity; left-fold -> N-1 instr |
+| MUX | Y | Y | Y | scalar out=in_a; N-arity via test_mux_block |
+| RTRIG / FTRIG | Y | Y | Y | rising/falling edge incl. re-arm |
+| SR / RS | Y | Y | Y | set/reset dominance |
+| TON / TOF / TP | Y | Y | Y | bake-in + heap binding |
+| CTU / CTD / CTUD | Y | Y | Y | count up/down/dual, preset |
+| MOVE_F..MAX_F | Y | Y | Y | div-by-0 guard, NaN, -0 sign |
+| SCALE_F | Y | Y | Y | linear remap + clamp |
+| CLAMP_F | Y | Y | - | block builtin |
+| CADD/CSUB/CMUL/CDIV/MOVE_C | Y | Y | Y | LE_ENABLE_COMPLEX-gated |
+| CMP_GT/LT/GE/LE/EQ/NE | Y | Y | Y | 1e-6 EQ, INVERT_OUT |
+| PID | Y | Y | - | state bake-in |
+| OVERCURRENT | Y | Y | Y | ANSI-51 curve + clear |
+| Rect/Polar conversions (6) | Y | Y | Y | |
+| PHASOR_1P | Y | Y | Y | DFT golden |
+| PHASOR_3P | Y | Y | Y | 3x DFT golden (shared sync/freq) |
+| FREQ_EST | Y | Y | Y | 81U/81O tracking + fallback + cadence |
+| SYM_COMP | Y | Y | Y | seq 0/1/2 |
+| DIST_21 | Y | Y | Y | Mho zone trip + baked reach |
+| DIFF_87 | Y | Y | Y | N-input dual-slope |
+| PHASE_COMP | Y | Y | Y | 33-transform |
+| I2C / SPI | Y | Y | Y | startup code + mock bus |
+| EXT_CALL | Y | Y | Y | sim fns 0x81..0x84 |
+| BLOCK | Y | Y | Y | variable-arity dispatch |
+| All 14 DSP ops | Y | Y | Y | compile + run per filter |
+
+## Deep runtime coverage (expansion)
+
+| Area | Test |
+| :--- | :--- |
+| CRC32 IEEE 802.3 | test_crc32_known_answers - known-answer 0xCBF43926, NULL/empty, bit-flip |
+| Loader negatives | test_loader_negative_paths - magic/version/truncation/OOB (block/state/alias)/CRC/capacity |
+| State-desc edges | test_loader_state_desc_edges - NONE/count-0 skip; timer bake-in; OOB index NULL |
+| Kind-count hardening | le_rt_state declared-count bounds - OOB index -> NULL |
+| Pulse semantics | test_pulse_duration_expiry + test_comms_pulse_command - arm/anchor/expiry, refresh, exhaustion, wire 0x41, const NACK |
+| Comms negatives | test_comms_negative_paths - unknown cmd, oversize, OOB chunk, empty PROG_END |
+| Edge/latch/compare | test_edge_latch_compare_opcodes + test_gates_mux_compare_opcodes |
+| Float edge cases | test_float_edge_cases + test_scale_opcode_with_state |
+| Arena access | test_arena_boundary_access + test_arena_unaligned_reject |
+| Storage integrity | test_storage_corrupt_slot - corruption detected, siblings isolated |
+| CLI surface | test_cli_new_surface - force mnemonics, pulse durations, junk input |
+
+## Compiler coverage (expansion)
+
+| Area | Test |
+| :--- | :--- |
+| Hard error paths | test_json_error_paths (malformed JSON, non-object root) |
+| Lenient-contract locks | test_net_error_paths (dangling/self-loop tolerated + defaults; unknown types emit 0 instr) |
+| Alias validation | test_alias_error_paths (name length, unresolvable target, 33-alias table resolves) |
+| Determinism | test_binary_determinism (byte-identical repeat compiles) |
+| Header format | test_binary_header_fields (40-byte header, all count fields, rsvd==0) |
+| Disassembly | test_disasm_content (%IN/%OUT/%F mnemonics + alias table) |
+| Optimizer guards | test_dce_preserves_stateful + test_inversion_combinations |
+| Full pipeline | test_integrated_pipeline_step (multi-scan DIN->TON->AND->DOUT + float->CMP->DOUT) |
+| Capacity contract | test_register_limits_load_reject (compile ok, loader LE_ERR_CAPACITY) |
+| Wire end-to-end | test_comms_upload_endtoend (compile -> PROG upload -> run -> GET_IMAGE) |
+
+## LogicElementsUI Self-Test Suite
+
+Integrated Qt UI self-tests run via `LogicElementsUI.exe --test`. As of the most recent build: **1583 / 1583 assertions pass (0 failed)** across 37 test suites.
+
+| # | Test Suite | Assertions | Scope |
+| :--- | :--- | :--- | :--- |
+| 1 | Node Creation & Pin Layout | ~30 | NodeBase ctor, pin count per type, bounding rects |
+| 2 | Wire Routing & Connection | ~25 | WireItem routing, pin pairing, connection validity |
+| 3 | Canvas Serialization (JSON) | ~40 | Round-trip circuit JSON save/load, node positions, connections |
+| 4 | Compiler: Basic Logic | ~35 | AND/OR/NOT/XOR emit correct bytecode |
+| 5 | Compiler: Timer Elements | ~30 | TON/TOF/TP preset baking, state image |
+| 6 | Compiler: Counters | ~20 | CTU/CTD/CTUD preset baking |
+| 7 | Compiler: Arithmetic | ~25 | ADD/SUB/MUL/DIV/SCALE emit, float path |
+| 8 | Compiler: Comparison | ~18 | CMP_GT/LT/EQ/NE/GE/LE emit |
+| 9 | Compiler: PID | ~15 | PID state baking, gain ordering |
+| 10 | Compiler: DSP Filters | ~30 | LPF/BIQUAD/MOVING_AVG/RMS baking |
+| 11 | Compiler: Protection Elements | ~30 | OVERCURRENT_51/DIFF_87/DIST_21/PHASOR_1P/PHASOR_3P/FREQ_EST |
+| 12 | Compiler: Complex & Phasor | ~20 | CADD/CSUB/CMUL/CDIV/SYM_COMP/PHASE_COMP |
+| 13 | Compiler: Tags & Registers | ~20 | DigitalIn/Out/AnalogIn/BoolReg/FloatReg wire names |
+| 14 | Compiler: Capacity Limits | ~25 | Register count overflow, workspace overflow → compile error |
+| 15 | NodeFactory Registry | ~30 | All 78 registered types present, createNode, isValidNodeType |
+| 16 | NodeFactory Palette | ~20 | getAvailableNodeTypes sort, category grouping |
+| 17 | NodeFactory Metadata | ~25 | displayName, category, color, icon for key types |
+| 18 | Properties Panel | ~30 | rebuildPanel for TON/PID/OVERCURRENT_51, field count, doc footer |
+| 19 | Node Palette Panel | ~20 | Tree population, drag MIME type, right-click menu presence |
+| 20 | Project Save / Load Round-Trip | ~45 | Full .leproj JSON: nodes, wires, canvas state, variables |
+| 21 | Project Model Integration | ~30 | ProjectModel fields, slot count, embedded board profile |
+| 22 | Compiler: Variable Bindings | ~18 | Variable references in TON preset, CONST value, SCALE in_max |
+| 23 | Undo / Redo Stack | ~20 | Add/delete/move node undoable, redo restores |
+| 24 | Multi-Select & Group | ~15 | Multi-select rubber band, group move, copy-paste |
+| 25 | Canvas Zoom & Pan | ~10 | Zoom in/out bounds, pan offset persistence |
+| 26 | Status Bar & Notifications | ~15 | Compile success/failure banner, error count label |
+| 27 | System Log Dock | ~20 | Log lines appended, error highlight, dock visibility on failure |
+| 28 | Board Panel & Profiles | ~35 | Built-in profiles: RP2040/RP2350/STM32, I/O limits, workspace |
+| 29 | Compiler: Board Capability Guards | ~30 | DSP-disabled board rejects DSP circuits, analog cap enforced |
+| 30 | Scan Rate / Timing Budget | ~12 | Compilation fails when scan rate violates timing budget |
+| 31 | CLI Comms Delegation | ~15 | `le.exe` path resolution, buildPacket CRC, upload paths |
+| 32 | Host Comms: CRC & Packet Format | ~12 | computeCrc16 matches le_host_crc16, packet header fields |
+| 33 | Dock Size Stability | ~20 | InspectorDock sizeHint/minimumSizeHint, user-resize persistence |
+| 34 | Right-Column Dock Resize | ~21 | 340 px default, tab-switch stability, user adjustment to 410 px |
+| 35 | Variable Property Bindings | ~33 | Live sync, compilation resolution, JSON round-trip |
+| 36 | Host Comms & Board Profiles | ~27 | CRC, packet, upload paths, RP2350 profile fields |
+| 37 | Tooltips, Docs & OVERCURRENT Dedup | **77** | Rich tooltips all 78 types, ElementDocDialog, OVERCURRENT alias, catalog coverage |
+
+> [!NOTE]
+> Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.
+
+### Running the UI suite
+
+```powershell
+# Release build
+.\x64\Release\LogicElementsUI.exe --test
+
+# Or pipe to grep for failures only
+.\x64\Release\LogicElementsUI.exe --test 2>&1 | Select-String "FAIL|Summary"
+```
+
+Results are also written to `selftest_results.txt` in the working directory.
+
+## How to run
+
+    cmake -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build --config Release
+    ctest --test-dir build -C Release --output-on-failure
+
+## Keeping this matrix honest
+
+- Every element fixture in tests/element_fixtures/ must have a row in the
+  g_oracle[] table in tests/test_element_assembly.c (and vice versa).
+- New opcodes must land in **two** of the three columns (ASM or compiler RUN,
+  plus a runtime behavior check) before this matrix is considered updated.
+- The runtime "Results" line and compiler "Summary" line are the source of
+  truth for the assertion counts above.

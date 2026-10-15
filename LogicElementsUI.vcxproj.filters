@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>qml;cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>qrc;rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Form Files">
+      <UniqueIdentifier>{99349809-55BA-4b9d-BF79-8FDBB0286EB3}</UniqueIdentifier>
+      <Extensions>ui</Extensions>
+    </Filter>
+    <Filter Include="Translation Files">
+      <UniqueIdentifier>{639EADAA-A684-42e4-A9AD-28FC9BCB8F7C}</UniqueIdentifier>
+      <Extensions>ts</Extensions>
+    </Filter>
+    <Filter Include="Canvas">
+      <UniqueIdentifier>{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Nodes">
+      <UniqueIdentifier>{B2C3D4E5-F6G7-8901-BCDE-F23456789012}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Elements">
+      <UniqueIdentifier>{C3D4E5F6-G7H8-9012-CDEF-345678901234}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Panels">
+      <UniqueIdentifier>{D4E5F6G7-H8I9-0123-DEFG-456789012345}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Models">
+      <UniqueIdentifier>{E5F6G7H8-I9J0-1234-EFGH-567890123456}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Serialization">
+      <UniqueIdentifier>{F6G7H8I9-J0K1-2345-FGHI-678901234567}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Boards">
+      <UniqueIdentifier>{0A1B2C3D-4E5F-6789-ABCD-EF0123456789}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Compiler">
+      <UniqueIdentifier>{1B2C3D4E-5F6A-7890-BCDE-F0123456789A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Comms">
+      <UniqueIdentifier>{2C3D4E5F-6A7B-8901-CDEF-0123456789AB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Viewers">
+      <UniqueIdentifier>{3D4E5F6A-7B8C-9012-DEFA-123456789ABC}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="LogicElementsUI.qrc">
+      <Filter>Resource Files</Filter>
+    </QtRcc>
+    <QtUic Include="LogicElementsUI.ui">
+      <Filter>Form Files</Filter>
+    </QtUic>
+    <QtMoc Include="LogicElementsUI.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <ClCompile Include="LogicElementsUI.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="stdafx.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Common.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="stdafx.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <!-- Canvas System -->
+    <ClCompile Include="src\canvas\NodeGraphicsScene.cpp">
+      <Filter>Canvas</Filter>
+    </ClCompile>
+    <ClCompile Include="src\canvas\NodeGraphicsView.cpp">
+      <Filter>Canvas</Filter>
+    </ClCompile>
+    <!-- Node System -->
+    <ClCompile Include="src\nodes\NodeBase.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\NodePin.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClInclude Include="src\nodes\NodeConnection.h">
+      <Filter>Nodes</Filter>
+    </ClInclude>
+    <ClCompile Include="src\nodes\NodeConnection.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\NodeFactory.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\CustomNodeDefinition.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClInclude Include="src\nodes\CustomNodeDefinition.h">
+      <Filter>Nodes</Filter>
+    </ClInclude>
+    <!-- Logic Elements -->
+    <ClCompile Include="src\elements\LogicNodes.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\PortNodes.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\CustomNode.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <QtMoc Include="src\elements\CustomNode.h">
+      <Filter>Elements</Filter>
+    </QtMoc>
+    <!-- UI Panels -->
+    <ClCompile Include="src\panels\ProjectTreePanel.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\NodePalettePanel.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\ConsolePanel.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <!-- Data Models -->
+    <ClCompile Include="src\models\ProjectModel.cpp">
+      <Filter>Models</Filter>
+    </ClCompile>
+    <ClCompile Include="src\models\NodeGraph.cpp">
+      <Filter>Models</Filter>
+    </ClCompile>
+    <!-- Serialization -->
+    <ClCompile Include="src\serialization\JsonSerializer.cpp">
+      <Filter>Serialization</Filter>
+    </ClCompile>
+    <!-- MOC Files -->
+    <QtMoc Include="src\canvas\NodeGraphicsScene.h">
+      <Filter>Canvas</Filter>
+    </QtMoc>
+    <QtMoc Include="src\canvas\NodeGraphicsView.h">
+      <Filter>Canvas</Filter>
+    </QtMoc>
+    <QtMoc Include="src\nodes\NodeBase.h">
+      <Filter>Nodes</Filter>
+    </QtMoc>
+    <QtMoc Include="src\nodes\NodePin.h">
+      <Filter>Nodes</Filter>
+    </QtMoc>
+    <QtMoc Include="src\nodes\NodeFactory.h">
+      <Filter>Nodes</Filter>
+    </QtMoc>
+    <QtMoc Include="src\elements\LogicNodes.h">
+      <Filter>Elements</Filter>
+    </QtMoc>
+    <QtMoc Include="src\elements\PortNodes.h">
+      <Filter>Elements</Filter>
+    </QtMoc>
+    <QtMoc Include="src\panels\ProjectTreePanel.h">
+      <Filter>Panels</Filter>
+    </QtMoc>
+    <QtMoc Include="src\panels\NodePalettePanel.h">
+      <Filter>Panels</Filter>
+    </QtMoc>
+    <QtMoc Include="src\panels\PropertiesPanel.h">
+      <Filter>Panels</Filter>
+    </QtMoc>
+    <QtMoc Include="src\panels\ConsolePanel.h">
+      <Filter>Panels</Filter>
+    </QtMoc>
+    <QtMoc Include="src\models\ProjectModel.h">
+      <Filter>Models</Filter>
+    </QtMoc>
+    <QtMoc Include="src\models\NodeGraph.h">
+      <Filter>Models</Filter>
+    </QtMoc>
+    <QtMoc Include="src\serialization\JsonSerializer.h">
+      <Filter>Serialization</Filter>
+    </QtMoc>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\panels\ModulePanel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\VariablePanel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\clipboard\ClipboardManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleDefinition.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleNode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleCreationDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleEditorWindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\variables\VariableDefinition.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\variables\VariableManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\variables\VariableNode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\variables\VariableReferenceNode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\canvas\SelectionManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\canvas\ConnectionManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\canvas\GridRenderer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\canvas\EventHandler.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\traits\DataTypeManageable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\ElementDocDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\Logger.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\HelpManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\GpuUtils.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\variables\VariableEvaluator.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boards\ProjectSettingsDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\styles\ThemeManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="src\dialogs\LowFpsPromptDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\dialogs\ApplicationOptionsDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\styles\ThemeManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\clipboard\ClipboardManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\modules\ModuleDefinition.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\modules\ModuleManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\modules\ModuleNode.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\modules\ModuleCreationDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\modules\ModuleEditorWindow.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\modules\ModuleEditChoiceDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\modules\ModuleDefinitionDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\variables\VariableDefinition.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\variables\VariableManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\variables\VariableNode.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\variables\VariableReferenceNode.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\panels\ModulePanel.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\panels\VariablePanel.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\boards\ProjectSettingsDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\canvas\SelectionManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\canvas\ConnectionManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\canvas\GridRenderer.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\canvas\EventHandler.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\panels\ElementDocDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\boards\BoardProfile.cpp">
+      <Filter>Boards</Filter>
+    </ClCompile>
+    <ClInclude Include="src\boards\BoardProfile.h">
+      <Filter>Boards</Filter>
+    </ClInclude>
+    <ClCompile Include="src\boards\BoardPanel.cpp">
+      <Filter>Boards</Filter>
+    </ClCompile>
+    <QtMoc Include="src\boards\BoardPanel.h">
+      <Filter>Boards</Filter>
+    </QtMoc>
+    <ClCompile Include="src\boards\CustomNodeEditorDialog.cpp">
+      <Filter>Boards</Filter>
+    </ClCompile>
+    <QtMoc Include="src\boards\CustomNodeEditorDialog.h">
+      <Filter>Boards</Filter>
+    </QtMoc>
+    <ClCompile Include="src\compiler\CircuitCompiler.cpp">
+      <Filter>Compiler</Filter>
+    </ClCompile>
+    <ClInclude Include="src\compiler\CircuitCompiler.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClCompile Include="src\comms\BoardComms.cpp">
+      <Filter>Comms</Filter>
+    </ClCompile>
+    <QtMoc Include="src\comms\BoardComms.h">
+      <Filter>Comms</Filter>
+    </QtMoc>
+    <ClCompile Include="src\test\SelfTest.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="src\test\SelfTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="src\viewers\SerViewerDialog.cpp">
+      <Filter>Viewers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\viewers\SerViewerDialog.h">
+      <Filter>Viewers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\viewers\WaveformPlotWidget.cpp">
+      <Filter>Viewers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\viewers\WaveformPlotWidget.h">
+      <Filter>Viewers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\viewers\EventViewerDialog.cpp">
+      <Filter>Viewers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\viewers\EventViewerDialog.h">
+      <Filter>Viewers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\viewers\InteractiveDisassemblyViewer.cpp">
+      <Filter>Viewers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\viewers\InteractiveDisassemblyViewer.h">
+      <Filter>Viewers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\panels\DspPlotWidget.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <QtMoc Include="src\panels\DspPlotWidget.h">
+      <Filter>Panels</Filter>
+    </QtMoc>
+    <ClCompile Include="src\panels\DspFilterDesignerDialog.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <QtMoc Include="src\panels\DspFilterDesignerDialog.h">
+      <Filter>Panels</Filter>
+    </QtMoc>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\utils\HelpManager.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\utils\GpuUtils.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\variables\VariableEvaluator.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="LogicElementsUI.rc">
+      <Filter>Resource Files</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+</Project>

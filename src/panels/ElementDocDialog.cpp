@@ -1,0 +1,336 @@
+#include "stdafx.h"
+#include "ElementDocDialog.h"
+#include "../nodes/NodeFactory.h"
+#include "../styles/ThemeManager.h"
+#include <QtWidgets/QVBoxLayout>
+#include <QtWidgets/QHBoxLayout>
+#include <QtWidgets/QHeaderView>
+#include <QtWidgets/QApplication>
+#include <QtGui/QClipboard>
+#include <QtGui/QDesktopServices>
+#include <QtCore/QUrl>
+#include <QtCore/QFileInfo>
+
+ElementDocDialog::ElementDocDialog(QWidget* parent)
+    : QDialog(parent)
+    , m_searchEdit(nullptr)
+    , m_navTree(nullptr)
+    , m_docBrowser(nullptr)
+    , m_breadcrumbLabel(nullptr)
+    , m_openExternalBtn(nullptr)
+    , m_copyBtn(nullptr)
+    , m_closeBtn(nullptr)
+{
+    setWindowTitle("LogicElements Documentation & Element Reference");
+    resize(1000, 700);
+    setupUI();
+    populateNavTree();
+    selectGuideInTree("USER_MANUAL.md");
+}
+
+ElementDocDialog::~ElementDocDialog()
+{
+}
+
+void ElementDocDialog::setupUI()
+{
+    const auto& theme = ThemeManager::instance()->currentTheme();
+
+    QVBoxLayout* mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(10, 10, 10, 10);
+    mainLayout->setSpacing(8);
+
+    // Top action bar
+    QHBoxLayout* topBar = new QHBoxLayout();
+    topBar->setSpacing(10);
+
+    m_searchEdit = new QLineEdit(this);
+    m_searchEdit->setPlaceholderText("Search elements, pins, parameters, or guides (e.g. 51, PID, LPF, timer)...");
+    m_searchEdit->setClearButtonEnabled(true);
+    connect(m_searchEdit, &QLineEdit::textChanged, this, &ElementDocDialog::onSearchTextChanged);
+    topBar->addWidget(m_searchEdit, 2);
+
+    m_breadcrumbLabel = new QLabel("Documentation", this);
+    m_breadcrumbLabel->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: bold;").arg(theme.textSecondary.name()));
+    topBar->addWidget(m_breadcrumbLabel, 3);
+
+    m_openExternalBtn = new QPushButton("Open Guide Externally", this);
+    m_openExternalBtn->setToolTip("Open the current markdown guide in your default system markdown viewer or browser");
+    connect(m_openExternalBtn, &QPushButton::clicked, this, &ElementDocDialog::onOpenExternalClicked);
+    topBar->addWidget(m_openExternalBtn);
+
+    m_copyBtn = new QPushButton("Copy Text", this);
+    m_copyBtn->setToolTip("Copy the active document text to clipboard");
+    connect(m_copyBtn, &QPushButton::clicked, this, &ElementDocDialog::onCopyClicked);
+    topBar->addWidget(m_copyBtn);
+
+    m_closeBtn = new QPushButton("Close", this);
+    connect(m_closeBtn, &QPushButton::clicked, this, &QDialog::accept);
+    topBar->addWidget(m_closeBtn);
+
+    mainLayout->addLayout(topBar);
+
+    // Main Splitter: Tree (left) + Browser (right)
+    QSplitter* splitter = new QSplitter(Qt::Horizontal, this);
+
+    m_navTree = new QTreeWidget(splitter);
+    m_navTree->setHeaderHidden(true);
+    m_navTree->setRootIsDecorated(true);
+    m_navTree->setAnimated(true);
+    connect(m_navTree, &QTreeWidget::itemSelectionChanged, this, &ElementDocDialog::onItemSelectionChanged);
+
+    m_docBrowser = new QTextBrowser(splitter);
+    m_docBrowser->setOpenExternalLinks(false);
+    connect(m_docBrowser, &QTextBrowser::anchorClicked, this, &ElementDocDialog::onAnchorClicked);
+
+    splitter->addWidget(m_navTree);
+    splitter->addWidget(m_docBrowser);
+    splitter->setStretchFactor(0, 1);
+    splitter->setStretchFactor(1, 3);
+    splitter->setSizes(QList<int>() << 280 << 700);
+
+    mainLayout->addWidget(splitter, 1);
+}
+
+void ElementDocDialog::populateNavTree()
+{
+    m_navTree->clear();
+
+    const auto& theme = ThemeManager::instance()->currentTheme();
+
+    struct GuideDef {
+        QString file;
+        QString title;
+    };
+
+    // Helper to add guide group
+    auto addGuideGroup = [this, &theme](const QString& title, const QList<GuideDef>& guideList) {
+        QTreeWidgetItem* root = new QTreeWidgetItem(m_navTree);
+        root->setText(0, title);
+        root->setFont(0, QFont("Segoe UI", 10, QFont::Bold));
+        root->setForeground(0, theme.textPrimary);
+
+        for (const auto& g : guideList) {
+            QTreeWidgetItem* item = new QTreeWidgetItem(root);
+            item->setText(0, g.title);
+            item->setData(0, Qt::UserRole, "guide");
+            item->setData(0, Qt::UserRole + 1, g.file);
+            item->setForeground(0, theme.textSecondary);
+        }
+        return root;
+    };
+
+    // 1. User Manuals & Getting Started
+    addGuideGroup("User Manuals and Getting Started", {
+        {"USER_MANUAL.md", "User Manual and Getting Started Guide"},
+        {"MODULES_AND_VARIABLES_GUIDE.md", "Hierarchical Modules and Variables Guide"}
+    });
+
+    // 2. Engineering & Protection Guides
+    addGuideGroup("Engineering and Protection Guides", {
+        {"DSP_AND_PROTECTION_GUIDE.md", "DSP and Electrical Protection Guide"},
+        {"ELEMENTS.md", "Element Reference Catalog"}
+    });
+
+    // 3. System & Hardware Specifications
+    addGuideGroup("System and Platform Specifications", {
+        {"COMPILER_GUIDE.md", "Compiler and Virtual Machine Guide"},
+        {"PLATFORM_GUIDE.md", "Platform and Hardware Specifications"},
+        {"CUSTOM_NODES_GUIDE.md", "Custom Nodes Architecture Guide"},
+        {"COMMUNICATIONS_BOARD_PROFILES.md", "Board Profiles and Communications Guide"},
+        {"ARCHITECTURE.md", "System Architecture"}
+    });
+
+    // 4. Elements Catalog Section
+    QTreeWidgetItem* elementsRoot = new QTreeWidgetItem(m_navTree);
+    elementsRoot->setText(0, "Elements Catalog");
+    elementsRoot->setFont(0, QFont("Segoe UI", 10, QFont::Bold));
+    elementsRoot->setForeground(0, theme.textPrimary);
+
+    QStringList categories = HelpManager::getCategories();
+    for (const QString& cat : categories) {
+        QList<ElementDocInfo> elems = HelpManager::getElementsByCategory(cat);
+        if (elems.isEmpty()) continue;
+
+        QTreeWidgetItem* catItem = new QTreeWidgetItem(elementsRoot);
+        catItem->setText(0, QString("%1 (%2)").arg(cat).arg(elems.size()));
+        catItem->setData(0, Qt::UserRole, "category");
+        catItem->setFont(0, QFont("Segoe UI", 9, QFont::Bold));
+        catItem->setForeground(0, theme.textPrimary);
+
+        for (const ElementDocInfo& info : elems) {
+            QTreeWidgetItem* elemItem = new QTreeWidgetItem(catItem);
+            QString label = info.displayName;
+            if (!info.standard.isEmpty()) {
+                label = QString("%1 [%2]").arg(info.displayName, info.standard);
+            }
+            elemItem->setText(0, label);
+            elemItem->setData(0, Qt::UserRole, "element");
+            elemItem->setData(0, Qt::UserRole + 1, info.typeId);
+            elemItem->setForeground(0, theme.textSecondary);
+        }
+    }
+
+    m_navTree->expandAll();
+}
+
+void ElementDocDialog::showElement(const QString& typeId)
+{
+    selectElementInTree(typeId);
+}
+
+void ElementDocDialog::showGuide(const QString& guideName)
+{
+    selectGuideInTree(guideName);
+}
+
+void ElementDocDialog::selectElementInTree(const QString& typeId)
+{
+    QString lookup = typeId;
+    if (lookup == "OVERCURRENT") lookup = "OVERCURRENT_51";
+
+    std::function<bool(QTreeWidgetItem*)> search = [&](QTreeWidgetItem* item) -> bool {
+        if (item->data(0, Qt::UserRole).toString() == "element" &&
+            item->data(0, Qt::UserRole + 1).toString().compare(lookup, Qt::CaseInsensitive) == 0) {
+            m_navTree->setCurrentItem(item);
+            return true;
+        }
+        for (int i = 0; i < item->childCount(); ++i) {
+            if (search(item->child(i))) return true;
+        }
+        return false;
+    };
+
+    for (int i = 0; i < m_navTree->topLevelItemCount(); ++i) {
+        if (search(m_navTree->topLevelItem(i))) return;
+    }
+
+    // Fallback: render directly if not in tree
+    m_currentSelectedType = lookup;
+    m_currentSelectedGuide.clear();
+    renderCurrentSelection();
+}
+
+void ElementDocDialog::selectGuideInTree(const QString& guideName)
+{
+    std::function<bool(QTreeWidgetItem*)> search = [&](QTreeWidgetItem* item) -> bool {
+        if (item->data(0, Qt::UserRole).toString() == "guide" &&
+            item->data(0, Qt::UserRole + 1).toString().compare(guideName, Qt::CaseInsensitive) == 0) {
+            m_navTree->setCurrentItem(item);
+            return true;
+        }
+        for (int i = 0; i < item->childCount(); ++i) {
+            if (search(item->child(i))) return true;
+        }
+        return false;
+    };
+
+    for (int i = 0; i < m_navTree->topLevelItemCount(); ++i) {
+        if (search(m_navTree->topLevelItem(i))) return;
+    }
+
+    m_currentSelectedGuide = guideName;
+    m_currentSelectedType.clear();
+    renderCurrentSelection();
+}
+
+void ElementDocDialog::onItemSelectionChanged()
+{
+    QTreeWidgetItem* item = m_navTree->currentItem();
+    if (!item) return;
+
+    QString role = item->data(0, Qt::UserRole).toString();
+    if (role == "element") {
+        m_currentSelectedType = item->data(0, Qt::UserRole + 1).toString();
+        m_currentSelectedGuide.clear();
+        renderCurrentSelection();
+    } else if (role == "guide") {
+        m_currentSelectedGuide = item->data(0, Qt::UserRole + 1).toString();
+        m_currentSelectedType.clear();
+        renderCurrentSelection();
+    }
+}
+
+void ElementDocDialog::renderCurrentSelection()
+{
+    if (!m_currentSelectedType.isEmpty()) {
+        ElementDocInfo info = HelpManager::getElementInfo(m_currentSelectedType);
+        m_breadcrumbLabel->setText(QString("Elements > %1 > %2").arg(info.category, info.displayName));
+        m_currentMarkdownRaw = info.summary + "\n\n" + info.detailedDescription;
+        m_docBrowser->setHtml(HelpManager::generateElementHtml(info));
+    } else if (!m_currentSelectedGuide.isEmpty()) {
+        m_breadcrumbLabel->setText(QString("Guides > %1").arg(m_currentSelectedGuide));
+        m_currentMarkdownRaw = HelpManager::loadMarkdownFile(m_currentSelectedGuide);
+        m_docBrowser->setMarkdown(m_currentMarkdownRaw);
+    }
+}
+
+void ElementDocDialog::onSearchTextChanged(const QString& text)
+{
+    QString query = text.trimmed().toLower();
+
+    std::function<bool(QTreeWidgetItem*)> filterItem = [&](QTreeWidgetItem* item) -> bool {
+        bool anyChildVisible = false;
+        for (int i = 0; i < item->childCount(); ++i) {
+            if (filterItem(item->child(i))) {
+                anyChildVisible = true;
+            }
+        }
+
+        QString itemText = item->text(0).toLower();
+        QString typeId = item->data(0, Qt::UserRole + 1).toString().toLower();
+        bool selfMatches = query.isEmpty() || itemText.contains(query) || typeId.contains(query);
+
+        bool isVisible = anyChildVisible || (item->childCount() == 0 && selfMatches);
+        item->setHidden(!isVisible);
+        if (isVisible && !query.isEmpty() && anyChildVisible) {
+            item->setExpanded(true);
+        }
+        return isVisible;
+    };
+
+    for (int i = 0; i < m_navTree->topLevelItemCount(); ++i) {
+        QTreeWidgetItem* top = m_navTree->topLevelItem(i);
+        filterItem(top);
+    }
+}
+
+void ElementDocDialog::onOpenExternalClicked()
+{
+    QString file = m_currentSelectedGuide;
+    if (file.isEmpty() && !m_currentSelectedType.isEmpty()) {
+        ElementDocInfo info = HelpManager::getElementInfo(m_currentSelectedType);
+        file = info.markdownFile.isEmpty() ? "ELEMENTS.md" : info.markdownFile;
+    }
+    if (file.isEmpty()) file = "ELEMENTS.md";
+
+    QString path = HelpManager::getGuideFilePath(file);
+    if (!path.isEmpty()) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    }
+}
+
+void ElementDocDialog::onCopyClicked()
+{
+    if (!m_currentMarkdownRaw.isEmpty()) {
+        QApplication::clipboard()->setText(m_currentMarkdownRaw);
+    } else {
+        QApplication::clipboard()->setText(m_docBrowser->toPlainText());
+    }
+}
+
+void ElementDocDialog::onAnchorClicked(const QUrl& link)
+{
+    QString scheme = link.scheme();
+    QString path = link.path();
+    QString anchor = link.fragment();
+
+    if (link.toString().startsWith("doc:")) {
+        QString typeId = link.toString().mid(4);
+        showElement(typeId);
+    } else if (!anchor.isEmpty()) {
+        m_docBrowser->scrollToAnchor(anchor);
+    } else if (scheme.startsWith("http")) {
+        QDesktopServices::openUrl(link);
+    }
+}

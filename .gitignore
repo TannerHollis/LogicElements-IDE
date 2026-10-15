@@ -1,0 +1,30 @@
+# Visual Studio / MSBuild
+.vs/
+x64/
+Debug/
+Release/
+*.obj
+*.exe
+*.pdb
+*.idb
+*.ilk
+*.log
+*.tlog
+*.lastcodeanalysissucceeded
+*.aps
+*.user
+
+# Temporary and test logs/dumps
+scratch/
+selftest_results.txt
+selftest_run.log
+test_run.log
+test_run.lebin
+test_output.lebin
+test_tabbar_hover.png
+test_tabbar_rendered.png
+test_port.cpp
+test_port.exe
+test_port.obj
+test_diag.cpp
+test_qports.cpp

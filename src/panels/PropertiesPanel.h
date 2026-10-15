@@ -1,0 +1,156 @@
+#pragma once
+
+#include "../Common.h"
+#include "../boards/BoardProfile.h"
+#include "../nodes/NodeBase.h"
+#include <QtCore/QPointer>
+#include <QtWidgets/QWidget>
+#include <QtWidgets/QVBoxLayout>
+#include <QtWidgets/QHBoxLayout>
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QLineEdit>
+#include <QtWidgets/QSpinBox>
+#include <QtWidgets/QDoubleSpinBox>
+#include <QtWidgets/QComboBox>
+#include <QtWidgets/QCheckBox>
+#include <QtWidgets/QPushButton>
+#include <QtWidgets/QTableWidget>
+
+class NodeBase;
+class DigitalInputNode;
+class DigitalOutputNode;
+class AnalogInputNode;
+class AnalogOutputNode;
+class BoolRegisterNode;
+class IntRegisterNode;
+class FloatRegisterNode;
+class ComplexRegisterNode;
+class ConstantNode;
+class ScaleNode;
+class ClampNode;
+class PidNode;
+class OvercurrentNode;
+class Diff87Node;
+class Dist21Node;
+class FreqEstNode;
+class PhaseCompNode;
+class I2CNode;
+class SpiNode;
+class TagNode;
+class CustomNode;
+class PortInputNode;
+class PortOutputNode;
+class LpfNode;
+class BiquadNode;
+class FirFilterNode;
+class MovingAvgNode;
+class RateLimiterNode;
+class DeadbandNode;
+class WashoutNode;
+class PeakDetectorNode;
+class RmsNode;
+class CodeBlockNode;
+
+class PropertiesPanel : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit PropertiesPanel(QWidget* parent = nullptr);
+    ~PropertiesPanel();
+
+    void setNode(NodeBase* node);
+    NodeBase* currentNode() const { return m_currentNode.data(); }
+    void clearNode();
+
+    void setBoardProfile(const BoardProfile& profile);
+    const BoardProfile& boardProfile() const { return m_boardProfile; }
+    double scanRateHz() const { return m_scanRateHz; }
+    void setScanRateHz(double hz) { m_scanRateHz = hz > 0.0 ? hz : 1000.0; }
+    void updateProperties();
+    QTableWidget* propertiesTable() const { return m_propertiesTable; }
+
+    QSize sizeHint() const override { return QSize(320, 600); }
+    QSize minimumSizeHint() const override { return QSize(180, 100); }
+
+signals:
+    void propertyChanged(const QString& name, const QVariant& value);
+    void pulseRequested(const QString& target, float seconds);
+
+private slots:
+    void onPropertyChanged();
+    void onNodeSelectionChanged(NodeBase* node);
+    void onCellChanged(int row, int column);
+    void onDataTypeChanged(const QString& nodeType, const QString& newValue);
+
+private:
+    void setupUI();
+    void clearProperties();
+    void scheduleUpdateProperties();
+
+    void rebuildPanel();
+    QWidget* buildCompactHeader();
+    void populateTable();
+
+    // Table row helpers
+    void addTableRow(const QString& label, QWidget* editorWidget);
+    void addTableRow(const QString& label, const QString& textValue);
+    void addPlotTableRow(QWidget* plotWidget, int height = 135);
+    QWidget* createBoundPropertyEditor(const QString& propKey, QWidget* literalEditor, std::function<void(const QVariant&)> onLiteralValueChanged = nullptr);
+    void addBoundTableRow(const QString& label, const QString& propKey, QWidget* literalEditor, std::function<void(const QVariant&)> onLiteralValueChanged = nullptr);
+
+    // Specialized element property builders
+    void populateTagProperties(TagNode* node);
+    void populateDigitalInputProperties(DigitalInputNode* node);
+    void populateDigitalOutputProperties(DigitalOutputNode* node);
+    void populateAnalogInputProperties(AnalogInputNode* node);
+    void populateAnalogOutputProperties(AnalogOutputNode* node);
+    void populatePortInputProperties(PortInputNode* node);
+    void populatePortOutputProperties(PortOutputNode* node);
+    void populateBoolRegisterProperties(BoolRegisterNode* node);
+    void populateIntRegisterProperties(IntRegisterNode* node);
+    void populateFloatRegisterProperties(FloatRegisterNode* node);
+    void populateComplexRegisterProperties(ComplexRegisterNode* node);
+    void populateConstantProperties(ConstantNode* node);
+    void populateTimerProperties(NodeBase* node);
+    void populateCounterProperties(NodeBase* node);
+    void populateScaleProperties(ScaleNode* node);
+    void populateClampProperties(ClampNode* node);
+    void populateComparatorProperties(NodeBase* node);
+    void populateArithmeticProperties(NodeBase* node);
+    void populateLogicGateProperties(NodeBase* node);
+    void populateLatchTriggerProperties(NodeBase* node);
+    void populatePidProperties(PidNode* node);
+    void populateOvercurrentProperties(OvercurrentNode* node);
+    void populateDiff87Properties(Diff87Node* node);
+    void populateDist21Properties(Dist21Node* node);
+    void populatePhasorProperties(NodeBase* node);
+    void populateFreqEstProperties(FreqEstNode* node);
+    void populatePhaseCompProperties(PhaseCompNode* node);
+    void populateI2CProperties(I2CNode* node);
+    void populateSpiProperties(SpiNode* node);
+    void populateDspProperties(NodeBase* node);
+    void populateCustomNodeProperties(CustomNode* node);
+    void populateVariableProperties(NodeBase* node);
+    void populateModuleProperties(class ModuleNode* node);
+    void populateCodeBlockProperties(CodeBlockNode* node);
+    void populateGenericProperties();
+    void populateSerAndEventRecorderProperties(NodeBase* node);
+    void populatePinSummary();
+
+    void notifyNodeChanged(const QString& propName, const QVariant& val);
+
+    QPointer<NodeBase> m_currentNode;
+    BoardProfile m_boardProfile;
+    double m_scanRateHz = 1000.0;
+    bool m_updating;
+
+    // UI elements
+    QVBoxLayout* m_mainLayout;
+    QLabel* m_emptyStateLabel;
+    QWidget* m_headerWidget;
+    QLabel* m_headerTitleLabel = nullptr;
+    QTableWidget* m_propertiesTable;
+    QMap<QString, int> m_propertyRows;
+};
+

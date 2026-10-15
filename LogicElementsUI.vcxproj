@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{C0957813-C95A-41B8-8861-9C904AF9BB8A}</ProjectGuid>
+    <Keyword>QtVS_v304</Keyword>
+    <WindowsTargetPlatformVersion Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">10.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformVersion Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">10.0</WindowsTargetPlatformVersion>
+    <QtMsBuild Condition="'$(QtMsBuild)'=='' OR !Exists('$(QtMsBuild)\qt.targets')">$(LOCALAPPDATA)\QtMsBuild</QtMsBuild>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Condition="Exists('$(QtMsBuild)\qt_defaults.props')">
+    <Import Project="$(QtMsBuild)\qt_defaults.props" />
+  </ImportGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
+    <QtInstall>6.9.0_msvc2022_64</QtInstall>
+    <QtModules>core;gui;openglwidgets;serialport;svg;widgets</QtModules>
+    <QtBuildConfig>debug</QtBuildConfig>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="QtSettings">
+    <QtInstall>6.9.0_msvc2022_64</QtInstall>
+    <QtModules>core;gui;openglwidgets;serialport;svg;widgets</QtModules>
+    <QtBuildConfig>release</QtBuildConfig>
+  </PropertyGroup>
+  <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') or !Exists('$(QtMsBuild)\qt.props')">
+    <Message Importance="High" Text="QtMsBuild: could not locate qt.targets, qt.props; project may not build correctly." />
+  </Target>
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(QtMsBuild)\Qt.props" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(QtMsBuild)\Qt.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="Configuration">
+    <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <AdditionalOptions>/bigobj /FS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\src\compiler\include;C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\src\runtime\include;C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\src\cli\comms\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>LE_COMPILER_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)lib\Debug;C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\build\Debug;$(ProjectDir)lib;$(ProjectDir)lib\Release;C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\build\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>LogicElements.lib;le_compiler_static.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <QtMoc>
+      <PrependInclude>stdafx.h;%(PrependInclude)</PrependInclude>
+    </QtMoc>
+    <PostBuildEvent>
+      <Command>if exist "$(QTDIR)\bin\windeployqt.exe" ("$(QTDIR)\bin\windeployqt.exe" --debug --no-translations "$(TargetPath)") else if exist "C:\Qt\6.9.0\msvc2022_64\bin\windeployqt.exe" ("C:\Qt\6.9.0\msvc2022_64\bin\windeployqt.exe" --debug --no-translations "$(TargetPath)")</Command>
+      <Message>Deploying Qt binaries with windeployqt...</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="Configuration">
+    <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <AdditionalOptions>/bigobj /FS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\src\compiler\include;C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\src\runtime\include;C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\src\cli\comms\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>LE_COMPILER_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalLibraryDirectories>C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\build\Release;C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\build\Debug;$(ProjectDir)lib\Release;$(ProjectDir)lib\Debug;$(ProjectDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>LogicElements.lib;le_compiler_static.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <QtMoc>
+      <PrependInclude>stdafx.h;%(PrependInclude)</PrependInclude>
+    </QtMoc>
+    <PostBuildEvent>
+      <Command>if exist "$(QTDIR)\bin\windeployqt.exe" ("$(QTDIR)\bin\windeployqt.exe" --release --no-translations "$(TargetPath)") else if exist "C:\Qt\6.9.0\msvc2022_64\bin\windeployqt.exe" ("C:\Qt\6.9.0\msvc2022_64\bin\windeployqt.exe" --release --no-translations "$(TargetPath)")</Command>
+      <Message>Deploying Qt binaries with windeployqt...</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <QtRcc Include="LogicElementsUI.qrc" />
+    <QtUic Include="LogicElementsUI.ui" />
+    <QtMoc Include="LogicElementsUI.h" />
+    <ResourceCompile Include="LogicElementsUI.rc" />
+    <ClCompile Include="LogicElementsUI.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="src\Common.h" />
+    <ClCompile Include="stdafx.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">Create</PrecompiledHeader>
+    </ClCompile>
+    <!-- Canvas System -->
+    <ClCompile Include="src\canvas\NodeGraphicsScene.cpp" />
+    <ClCompile Include="src\canvas\NodeGraphicsView.cpp" />
+    <ClCompile Include="src\canvas\SelectionManager.cpp" />
+    <ClCompile Include="src\canvas\ConnectionManager.cpp" />
+    <ClCompile Include="src\canvas\GridRenderer.cpp" />
+    <ClCompile Include="src\canvas\EventHandler.cpp" />
+    <ClCompile Include="src\canvas\PerformanceBannerWidget.cpp" />
+    <!-- Node System -->
+    <ClCompile Include="src\nodes\NodeBase.cpp" />
+    <ClCompile Include="src\nodes\NodePin.cpp" />
+    <ClInclude Include="src\nodes\NodeConnection.h" />
+    <ClCompile Include="src\nodes\NodeConnection.cpp" />
+    <ClCompile Include="src\nodes\NodeFactory.cpp" />
+    <!-- Node Traits -->
+    <ClCompile Include="src\nodes\traits\DataTypeManageable.cpp" />
+    <!-- Logic Elements -->
+    <ClCompile Include="src\elements\LogicNodes.cpp" />
+    <ClCompile Include="src\elements\PortNodes.cpp" />
+    <ClCompile Include="src\elements\CodeBlockNode.cpp" />
+    <!-- UI Panels -->
+    <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
+    <ClCompile Include="src\panels\NodePalettePanel.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel.cpp" />
+    <ClCompile Include="src\panels\ConsolePanel.cpp" />
+    <ClCompile Include="src\panels\ElementDocDialog.cpp" />
+    <ClCompile Include="src\panels\ModulePanel.cpp" />
+    <ClCompile Include="src\panels\VariablePanel.cpp" />
+    <!-- Data Models -->
+    <ClCompile Include="src\models\ProjectModel.cpp" />
+    <ClCompile Include="src\models\NodeGraph.cpp" />
+    <!-- Serialization -->
+    <ClCompile Include="src\serialization\JsonSerializer.cpp" />
+    <!-- Utils -->
+    <ClCompile Include="src\utils\Logger.cpp" />
+    <ClCompile Include="src\utils\HelpManager.cpp" />
+    <ClInclude Include="src\utils\HelpManager.h" />
+    <ClCompile Include="src\utils\GpuUtils.cpp" />
+    <ClInclude Include="src\utils\GpuUtils.h" />
+    <!-- Clipboard System -->
+    <ClCompile Include="src\clipboard\ClipboardManager.cpp" />
+    <!-- Module System -->
+    <ClCompile Include="src\modules\ModuleDefinition.cpp" />
+    <ClCompile Include="src\modules\ModuleManager.cpp" />
+    <ClCompile Include="src\modules\ModuleNode.cpp" />
+    <ClCompile Include="src\modules\ModuleCreationDialog.cpp" />
+    <ClCompile Include="src\modules\ModuleEditorWindow.cpp" />
+    <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp" />
+    <!-- Variable System -->
+    <ClCompile Include="src\variables\VariableDefinition.cpp" />
+    <ClCompile Include="src\variables\VariableManager.cpp" />
+    <ClCompile Include="src\variables\VariableNode.cpp" />
+    <ClCompile Include="src\variables\VariableReferenceNode.cpp" />
+    <ClCompile Include="src\variables\VariableEvaluator.cpp" />
+    <ClInclude Include="src\variables\VariableEvaluator.h" />
+    <!-- Board Management -->
+    <ClCompile Include="src\boards\BoardProfile.cpp" />
+    <ClCompile Include="src\boards\BoardPanel.cpp" />
+    <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
+    <ClInclude Include="src\boards\BoardProfile.h" />
+    <!-- Custom Nodes System -->
+    <ClCompile Include="src\nodes\CustomNodeDefinition.cpp" />
+    <ClInclude Include="src\nodes\CustomNodeDefinition.h" />
+    <ClCompile Include="src\elements\CustomNode.cpp" />
+    <ClCompile Include="src\boards\CustomNodeEditorDialog.cpp" />
+    <!-- Compiler -->
+    <ClCompile Include="src\compiler\CircuitCompiler.cpp" />
+    <ClInclude Include="src\compiler\CircuitCompiler.h" />
+    <!-- Communications -->
+    <ClCompile Include="src\comms\BoardComms.cpp" />
+    <!-- Self Test -->
+    <ClCompile Include="src\test\SelfTest.cpp" />
+    <ClInclude Include="src\test\SelfTest.h" />
+    <ClCompile Include="src\viewers\SerViewerDialog.cpp" />
+    <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
+    <ClCompile Include="src\viewers\EventViewerDialog.cpp" />
+    <ClCompile Include="src\viewers\InteractiveDisassemblyViewer.cpp" />
+    <ClCompile Include="src\panels\DspPlotWidget.cpp" />
+    <ClCompile Include="src\panels\DspFilterDesignerDialog.cpp" />
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp" />
+    <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
+    <ClCompile Include="src\styles\ThemeManager.cpp" />
+  </ItemGroup>
+  <!-- MOC Files -->
+  <ItemGroup>
+    <QtMoc Include="src\elements\CodeBlockNode.h" />
+    <QtMoc Include="src\dialogs\CodeBlockEditorDialog.h" />
+    <QtMoc Include="src\dialogs\LowFpsPromptDialog.h" />
+    <QtMoc Include="src\styles\ThemeManager.h" />
+    <QtMoc Include="src\dialogs\ApplicationOptionsDialog.h" />
+    <QtMoc Include="src\boards\BoardPanel.h" />
+    <QtMoc Include="src\boards\ProjectSettingsDialog.h" />
+    <QtMoc Include="src\boards\CustomNodeEditorDialog.h" />
+    <QtMoc Include="src\elements\CustomNode.h" />
+    <QtMoc Include="src\comms\BoardComms.h" />
+    <QtMoc Include="src\canvas\NodeGraphicsScene.h" />
+    <QtMoc Include="src\canvas\NodeGraphicsView.h" />
+    <QtMoc Include="src\canvas\SelectionManager.h" />
+    <QtMoc Include="src\canvas\ConnectionManager.h" />
+    <QtMoc Include="src\canvas\GridRenderer.h" />
+    <QtMoc Include="src\canvas\EventHandler.h" />
+    <QtMoc Include="src\canvas\PerformanceBannerWidget.h" />
+    <QtMoc Include="src\nodes\NodeBase.h" />
+    <QtMoc Include="src\nodes\NodePin.h" />
+    <QtMoc Include="src\nodes\NodeFactory.h" />
+    <QtMoc Include="src\elements\LogicNodes.h" />
+    <QtMoc Include="src\elements\PortNodes.h" />
+    <QtMoc Include="src\panels\ProjectTreePanel.h" />
+    <QtMoc Include="src\panels\NodePalettePanel.h" />
+    <QtMoc Include="src\panels\PropertiesPanel.h" />
+    <QtMoc Include="src\panels\ConsolePanel.h" />
+    <QtMoc Include="src\models\ProjectModel.h" />
+    <QtMoc Include="src\models\NodeGraph.h" />
+    <QtMoc Include="src\serialization\JsonSerializer.h" />
+    <!-- Clipboard System MOC -->
+    <QtMoc Include="src\clipboard\ClipboardManager.h" />
+    <!-- Module System MOC -->
+    <QtMoc Include="src\modules\ModuleDefinition.h" />
+    <QtMoc Include="src\modules\ModuleManager.h" />
+    <QtMoc Include="src\modules\ModuleNode.h" />
+    <QtMoc Include="src\modules\ModuleCreationDialog.h" />
+    <QtMoc Include="src\modules\ModuleEditorWindow.h" />
+    <QtMoc Include="src\modules\ModuleEditChoiceDialog.h" />
+    <QtMoc Include="src\modules\ModuleDefinitionDialog.h" />
+    <!-- Variable System MOC -->
+    <QtMoc Include="src\variables\VariableDefinition.h" />
+    <QtMoc Include="src\variables\VariableManager.h" />
+    <QtMoc Include="src\variables\VariableNode.h" />
+    <QtMoc Include="src\variables\VariableReferenceNode.h" />
+    <!-- Panel System MOC -->
+    <QtMoc Include="src\panels\ElementDocDialog.h" />
+    <QtMoc Include="src\panels\ModulePanel.h" />
+    <QtMoc Include="src\panels\VariablePanel.h" />
+    <QtMoc Include="src\panels\DspPlotWidget.h" />
+    <QtMoc Include="src\panels\DspFilterDesignerDialog.h" />
+    <!-- Viewers MOC -->
+    <QtMoc Include="src\viewers\SerViewerDialog.h" />
+    <QtMoc Include="src\viewers\WaveformPlotWidget.h" />
+    <QtMoc Include="src\viewers\EventViewerDialog.h" />
+    <QtMoc Include="src\viewers\InteractiveDisassemblyViewer.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
+    <Import Project="$(QtMsBuild)\qt.targets" />
+  </ImportGroup>
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

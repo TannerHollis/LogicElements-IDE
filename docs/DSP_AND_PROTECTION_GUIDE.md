@@ -1,0 +1,173 @@
+# DSP & Electrical Protection Engineering Guide
+
+This guide provides an in-depth reference for control engineers, relay technicians, and embedded DSP designers utilizing **LogicElements Studio**.
+
+---
+
+# Table of Contents
+
+1. [Electrical Protection Suite Overview](#1-electrical-protection-suite-overview)
+2. [ANSI 51: Time-Overcurrent Protection](#2-ansi-51-time-overcurrent-protection)
+3. [ANSI 87: Percentage Differential Protection](#3-ansi-87-percentage-differential-protection)
+4. [ANSI 21: Distance Protection & Mho Characteristics](#4-ansi-21-distance-protection--mho-characteristics)
+5. [ANSI 50, 27/59, 81 Protection Elements](#5-ansi-50-2759-81-protection-elements)
+6. [Phasor Estimation & Symmetrical Components](#6-phasor-estimation--symmetrical-components)
+7. [Digital Signal Processing (DSP) Suite](#7-digital-signal-processing-dsp-suite)
+8. [FIR & Biquad IIR Filter Design](#8-fir--biquad-iir-filter-design)
+9. [Signal Envelope, RMS & Frequency Tracking](#9-signal-envelope-rms--frequency-tracking)
+
+---
+
+# 1. Electrical Protection Suite Overview
+
+LogicElements Studio provides a utility-grade protection relay engine executing directly inside resource-constrained embedded microcontrollers. 
+
+### Why Deterministic Cyclic Scan Matters for Protection
+
+In power system protection, a trip decision delayed by 10 milliseconds can result in transformer tank rupture, generator stator damage, or wide-area grid instability. The LogicElements engine evaluates all protection elements on a strictly timed periodic scan (typically $1\text{ ms} = 1000\text{ Hz}$ or sub-millisecond rates on high-speed STM32/RP2040 platforms), ensuring deterministic clearing times without operating system overhead.
+
+---
+
+# 2. ANSI 51: Time-Overcurrent Protection
+
+The **`OVERCURRENT_51`** element implements standard inverse-time characteristic curves according to IEEE C37.112 and IEC 60255-151 standards.
+
+### Mathematical Formulation
+
+Operating time $t_{operate}$ is calculated dynamically as a function of the multiple of pickup current $M$:
+
+$$M = \frac{|I_{input}|}{I_{pickup}}$$
+
+For $M > 1.0$, the element accumulates operate time according to:
+
+$$t_{operate}(M) = \text{TimeDial} \times \left( \frac{A}{M^p - 1} + B \right)$$
+
+When current drops below pickup ($M < 1.0$), the element cools along an electromechanical or linear reset curve:
+
+$$t_{reset}(M) = \text{TimeDial} \times \left( \frac{t_{reset\_constant}}{1 - M^2} \right)$$
+
+### Standard Curve Parameters
+
+| Curve Name | Standard | $A$ | $B$ | $p$ | Reset Const | Typical Application |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **IEC Normal Inverse** | IEC 60255 | 0.14 | 0.00 | 0.02 | 13.5 | General feeder protection |
+| **IEC Very Inverse** | IEC 60255 | 13.50 | 0.00 | 1.00 | 4.6 | Feeders with high through-faults |
+| **IEC Extremely Inverse**| IEC 60255 | 80.00 | 0.00 | 2.00 | 4.6 | Transformer inrush / grading |
+| **IEEE Moderately Inv** | IEEE C37 | 0.0515| 0.114| 0.02 | 4.85 | Coordinated industrial breakers |
+| **IEEE Very Inverse** | IEEE C37 | 19.61 | 0.491| 2.00 | 21.6 | Fast coordination with fuses |
+| **IEEE Extremely Inv** | IEEE C37 | 28.2 | 0.1217| 2.00 | 29.1 | Distribution transformer protection |
+| **Definite Time** | Custom | 0.00 | Fixed| 0.00 | 0.0 | Instantaneous delayed backup |
+
+### Gated Directional Supervision
+
+The element features a dedicated boolean **Enable** pin. In directional overcurrent schemes, connect a directional element (such as an impedance or reverse power detector) to this pin. When `Enable = FALSE`, the element will immediately halt forward integration and cool along its reset curve.
+
+---
+
+# 3. ANSI 87: Percentage Differential Protection
+
+The **`DIFF_87`** block implements high-speed dual-slope percentage differential protection with restraint.
+
+### Operating and Restraint Currents
+
+For an $N$-terminal differential zone with complex phasor currents $\vec{I}_1, \vec{I}_2, \dots, \vec{I}_N$:
+
+$$\vec{I}_{operate} = \left| \sum_{k=1}^N \vec{I}_k \right|$$
+
+$$I_{restraint} = \frac{1}{2} \sum_{k=1}^N |\vec{I}_k|$$
+
+### Dual-Slope Characteristic
+
+```
+  Operate Current (I_op)
+       ▲
+       │                                     / Slope 2 (slp2 = 70%)
+       │                                   /
+       │                    Slope 1      /
+       │                 (slp1 = 35%)  /
+       │                     ┌───────/
+       │                   / │
+       │                 /   │
+  o87p ┼───────────────/     │
+  (0.3)│               │     │
+       └───────────────┴─────┴─────────────────────────► Restraint Current (I_res)
+                       0    irs1 (Break 1 = 2.0 pu)
+```
+
+1. **Minimum Pickup ($o87p$)**: Guards against small magnetizing currents and zero-load noise.
+2. **Slope 1 ($slp1$)**: Operates up to breakpoint $irs1$ (typically $1.5 \dots 2.5\text{ pu}$). Compares differential current against restraint to compensate for nominal CT ratio errors and transformer off-nominal tap changer positions.
+3. **Slope 2 ($slp2$)**: Active above $irs1$ (typically $50\% \dots 80\%$). Highly desensitized against severe external through-faults causing deep CT core saturation.
+
+---
+
+# 4. ANSI 21: Distance Protection & Mho Characteristics
+
+The **`DIST_21`** element evaluates measured positive-sequence impedance against a mho circle or quadrilateral reach characteristic.
+
+### Mho Circle Formulation
+
+Given measured loop impedance $Z_{meas} = R + jX$:
+
+$$\text{Trip Zone}: \left| Z_{meas} - \frac{Z_{reach}}{2} \right| \le \left| \frac{Z_{reach}}{2} \right|$$
+
+Where:
+- $Z_{reach} = \text{Reach} \times e^{j \cdot \text{LineAngle}}$
+- **Zone 1 (Underreaching)**: Typically set to $80\% \dots 85\%$ of the line impedance with $0\text{ ms}$ delay.
+- **Zone 2 (Overreaching)**: Set to $120\% \dots 150\%$ of the line impedance with a $200 \dots 400\text{ ms}$ coordination delay.
+
+---
+
+# 5. ANSI 50, 27/59, 81 Protection Elements
+
+- **`OVERCURRENT_50` (Instantaneous Overcurrent)**: Trips in $< 1\text{ ms}$ whenever current magnitude exceeds a high-set threshold.
+- **`VOLTAGE_27` (Undervoltage)**: Detects phase or bus undervoltage for motor shedding and islanding.
+- **`VOLTAGE_59` (Overvoltage)**: Protects against load rejection and Ferranti effect overvoltages.
+- **`FREQ_81` (Under/Over Frequency)**: Accurate zero-crossing frequency estimation for grid tie and load shedding.
+
+---
+
+# 6. Phasor Estimation & Symmetrical Components
+
+- **`PHASOR_1P` & `PHASOR_3P`**: Converts raw sampled time-domain voltage/current waveforms into calibrated complex phasors $\vec{V} = V_{mag} \angle \theta$ using sliding Discrete Fourier Transform (DFT).
+- **`SYM_COMP` (Fortescue Symmetrical Components)**:
+  Decomposes 3-phase unbalanced phasors $(\vec{A}, \vec{B}, \vec{C})$ into:
+  $$\vec{V}_0 = \frac{1}{3} (\vec{A} + \vec{B} + \vec{C}) \quad \text{(Zero Sequence)}$$
+  $$\vec{V}_1 = \frac{1}{3} (\vec{A} + a\vec{B} + a^2\vec{C}) \quad \text{(Positive Sequence)}$$
+  $$\vec{V}_2 = \frac{1}{3} (\vec{A} + a^2\vec{B} + a\vec{C}) \quad \text{(Negative Sequence)}$$
+  Where $a = e^{j 120^\circ} = -\frac{1}{2} + j \frac{\sqrt{3}}{2}$.
+
+---
+
+# 7. Digital Signal Processing (DSP) Suite
+
+### Real-Time Mathematical Engine
+
+The DSP library in LogicElements executes using IEEE 754 32-bit single-precision floating point instructions. Stateful filters maintain internal delay lines across scan cycles without dynamic allocation.
+
+---
+
+# 8. FIR & Biquad IIR Filter Design
+
+### Biquad IIR Filter (`BIQUAD`)
+
+Implements a Direct Form II Transposed biquad section:
+
+$$y[n] = b_0 x[n] + b_1 x[n-1] + b_2 x[n-2] - a_1 y[n-1] - a_2 y[n-2]$$
+
+Use the built-in **DSP Filter Designer** to automatically generate coefficients for Butterworth, Chebyshev, and Bessel filters.
+
+### Finite Impulse Response Filter (`FIR_FILTER`)
+
+Implements an $M$-tap linear-phase convolution filter:
+
+$$y[n] = \sum_{k=0}^{M-1} h[k] x[n-k]$$
+
+Guarantees exact linear phase (constant group delay), eliminating phase distortion in critical waveform measurements.
+
+---
+
+# 9. Signal Envelope, RMS & Frequency Tracking
+
+- **`RMS`**: True RMS energy calculation over an arbitrary configurable window.
+- **`PEAK_DETECTOR`**: Measures peak instantaneous transients with zero attack delay.
+- **`FREQ_EST`**: High-precision zero-crossing frequency estimator with hysteresis to eliminate false triggers caused by harmonic distortion.
