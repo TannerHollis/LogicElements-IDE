@@ -2425,14 +2425,14 @@ void HelpManager::initializeCatalog()
         d.typeId = "CODE_BLOCK";
         d.displayName = "C-Style Code Block";
         d.category = "Embedded Code";
-        d.standard = "C-Style Hardware Synthesizable";
-        d.summary = "Synthesizable C-like embedded code block lowered deterministically to hardware primitives";
-        d.detailedDescription = "Allows authoring sequential and conditional logic in a high-level C-like syntax (supporting variables, assignments, if/else, ternary operators, math functions). During circuit compilation, the code block is expanded deterministically into discrete hardware primitives (ALU, MUX, registers, logic gates) without adding runtime interpreter overhead.";
-        d.formulaOrTiming = "Hardware-lowered AST: expressions become ALU nodes; conditionals become multiplexers; state becomes registers.";
+        d.standard = "C-Style Hardware Synthesizable (HDL)";
+        d.summary = "Programmatic circuit description using C syntax (synthesizes combinatorial logic, multiplexers, and state registers)";
+        d.detailedDescription = "Allows authoring circuit designs programmatically using familiar C-like syntax, functioning like a Hardware Description Language (HDL). Statements define combinatorial relationships, arithmetic dataflow, and multiplexer networks rather than sequential CPU instructions. During circuit compilation, the block is expanded deterministically into discrete hardware primitives (ALUs, MUXes, logic gates, and state registers) without adding runtime interpreter overhead.";
+        d.formulaOrTiming = "Hardware synthesis: expressions synthesize to combinatorial ALUs; conditionals synthesize to MUXes; static variables synthesize to state registers.";
         d.inputs = { {"in0", "Float / Int / Bool / Complex", "Configurable inputs defined in Code Block Editor"} };
         d.outputs = { {"out0", "Float / Int / Bool / Complex", "Configurable outputs defined in Code Block Editor"} };
         d.parameters = {
-            {"code", "String", "out0 = in0;", "C-style logic statements executed cyclically"},
+            {"code", "String", "out0 = in0;", "C-style circuit definition statements defining internal relationships"},
             {"inputs", "Array", "[]", "JSON array of input port definitions: [{name, type}]"},
             {"outputs", "Array", "[]", "JSON array of output port definitions: [{name, type}]"}
         };

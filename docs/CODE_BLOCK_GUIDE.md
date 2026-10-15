@@ -1,27 +1,55 @@
 # C-Style Code Block User Guide & Technical Reference
 
-The **C-Style Code Block** element allows you to author sequential, conditional, and algorithmic logic within the LogicElements schematic using standard C-like syntax. During circuit compilation, your code is deterministically lowered into discrete PLC virtual machine bytecode and hardware primitives (ALUs, multiplexers, and retentive registers) with **zero interpreter overhead**.
+The **C-Style Code Block** element allows you to author complex circuit designs programmatically using familiar C-like syntax. Rather than running as a sequential software script on a CPU, the Code Block functions as a **Hardware Description Language (HDL)**: it defines **combinatorial logic, arithmetic relationships, multiplexers, and state registers** that synthesize directly into the circuit schematic with **zero runtime interpreter overhead**.
 
 ---
 
-## 1. Overview & Workspace Integration
+## 1. Core Concept: Circuit Design via HDL (Not Sequential Software)
+
+A common point of confusion is treating a Code Block like a sequential C program executed line-by-line over time. **A Code Block is a circuit description, not a microcontroller script.**
+
+```
++--------------------------------------------------------------------------------+
+|                             C-Style Code Block                                 |
+|                                                                                |
+|   You Write (C Syntax):                  Synthesizes To (Circuit Netlist):     |
+|   --------------------                   --------------------------------      |
+|   out = a + b * c;         ======>       [MUL] -> [ADD] -> [out]               |
+|                                                                                |
+|   y = cond ? in1 : in0;    ======>       [MUX (cond)]                          |
+|                                             |-- 0: in0                         |
+|                                             +-- 1: in1                         |
+|                                                                                |
+|   static bool s[5];        ======>       5 dedicated retentive registers       |
+|   s[4] = s[3];                           wired into the circuit graph          |
+|   out = s[4];                                                                  |
++--------------------------------------------------------------------------------+
+```
+
+### Key HDL Principles:
+1. **Combinatorial Dataflow**:
+   Expressions (e.g. `a + b * c`, `x && y`) define networks of arithmetic logic gates (`ADD`, `MUL`, `AND`). All combinatorial paths propagate data through the virtual machine scan without software instruction branching.
+2. **Multiplexers Instead of CPU Jumps**:
+   Conditionals (`if / else`, ternary `? :`) do not jump or skip execution time. They synthesize into **hardware multiplexers (MUXes)** where all candidate signals are evaluated and selected based on boolean conditions.
+3. **Compile-Time Loop Unrolling**:
+   Loops (`for`) with constant bounds are **unrolled at compile time**, instantiating parallel hardware structures (analogous to `generate for` loops in Verilog or VHDL).
+4. **Declarative State Connections**:
+   When you declare a `static` variable (such as `static bool s[5];`), you instantiate permanent state register nodes in the circuit graph. Statements like `s[4] = s[3];` connect input wires to those registers, while `out = s[4];` connects an output wire from that register. Because statements describe **connections**, statement order defines topology, not a sequential timeline.
+
+---
+
+## 2. Workspace Integration & Pin Configuration
 
 To add a Code Block to your schematic:
 1. Drag the **C-Style Code Block** element from the **Embedded Code** category in the Element Palette onto the canvas.
 2. Double-click the element body (or right-click and select **Edit Code...**) to open the **Code Block Editor**.
-3. Configure your input and output ports in the left panel, author your logic in the syntax-highlighted editor, click **Verify Syntax** to test-compile, and click **OK** to apply.
-
----
-
-## 2. Input & Output Signal Ports
-
-The left panel of the editor defines the external signal pins exposed on the canvas symbol.
+3. Configure your input and output ports in the left panel, author your circuit logic in the editor, click **Verify Syntax** to test-compile, and click **OK** to apply.
 
 ### Scalar Port Requirement
 > [!IMPORTANT]
-> **Input and output ports are strictly scalar signals** (`float`, `int`, `bool`, or `complex`). They represent physical terminal wires, analog channels, or discrete registers in the cyclic execution image. **Inputs and outputs cannot be declared as arrays.**
+> **Input and output ports are strictly scalar signals** (`float`, `int`, `bool`, or `complex`). They represent physical terminal wires, analog channels, or discrete registers in the cyclic execution image. **External ports cannot be declared as arrays.**
 >
-> If you need to process multi-channel data or vector elements, create discrete indexed scalar pins (e.g., `in_0`, `in_1`, `in_2`) and assign them to internal array buffers in your code.
+> If you need to interface with multi-channel data, create discrete scalar pins (e.g., `in_0`, `in_1`, `in_2`) and assign them to internal array buffers in your code.
 
 ### Supported Port Data Types
 - `float`: 32-bit single-precision IEEE 754 floating-point signal.
@@ -31,9 +59,9 @@ The left panel of the editor defines the external signal pins exposed on the can
 
 ---
 
-## 3. Arrays & Iteration in Code Blocks
+## 3. Arrays & Compile-Time Loop Unrolling
 
-While external I/O pins cannot be arrays, you can declare and use **internal scratchpad arrays** within the code block body for coefficient lookup, signal buffering, and iterative loops.
+You can declare internal arrays within the code block for coefficient tables, intermediate stage taps, and iterative structures.
 
 ### Array Declaration & Initialization
 ```c
@@ -45,8 +73,8 @@ coeffs[2] = 0.3;
 coeffs[3] = 0.4;
 ```
 
-### Iteration Loops
-You can iterate through arrays using standard bounded `for` loops:
+### Iteration Loops (Unrolled Hardware)
+Loops with constant bounds unroll during compilation into an expanded chain of arithmetic primitives:
 ```c
 float[4] coeffs;
 coeffs[0] = 0.25;
@@ -60,17 +88,18 @@ for (int i = 0; i < 4; ++i) {
 }
 out_filtered = acc;
 ```
+*At compile time, this loop unrolls into 4 multiply-accumulate (`FMA` / `ADD`) nodes with zero loop counter overhead.*
 
 ---
 
-## 4. Retentive Static Registers
+## 4. Retentive Static Registers (State Elements)
 
-By default, local variables declared inside a code block are temporary scratchpad values re-initialized on every scan cycle.
+By default, standard local variables are temporary internal wires whose values are synthesized into direct combinatorial connections.
 
-If you need a variable to retain its value between successive scan cycles (for instance, to track elapsed state, edge detection, or integrators), use the `static` storage qualifier:
+When you need a variable to retain its state across scan cycles (such as accumulators, edge detectors, integrators, or shift stages), declare it with the `static` storage qualifier:
 
 ```c
-// Retains value across scan cycles
+// Instantiates retentive state registers in the circuit
 static int scan_counter = 0;
 static float prev_input = 0.0;
 
@@ -82,17 +111,39 @@ out_delta = delta;
 out_scans = scan_counter;
 ```
 
+### Order-Independent Circuit Connections
+Because `static` variables represent dedicated hardware nodes, referencing them taps the register's output, and assigning to them wires the register's input. For example, both of the following circuit descriptions synthesize into the exact same 5-stage pipeline:
+
+```c
+// Style A: Output wired after shift
+static bool[5] s;
+for (int i = 4; i > 0; i--) {
+    s[i] = s[i - 1];
+}
+s[0] = in_a && in_b;
+out = s[4];
+```
+
+```c
+// Style B: Output wired before shift
+static bool[5] s;
+out = s[4];
+for (int i = 4; i > 0; i--) {
+    s[i] = s[i - 1];
+}
+s[0] = in_a && in_b;
+```
+*Both styles declare the identical circuit: `out` is wired to the 5th register (`s[4]`), and each register is fed by the previous stage.*
+
 ---
 
-## 5. Control Flow & Conditionals
+## 5. Control Flow & Multiplexer Synthesis
 
-The compiler supports full structured branching, including `if`, `else if`, `else`, nested conditions, and the ternary operator (`? :`).
+Branching constructs (`if`, `else if`, `else`, and `? :`) are synthesized directly into **multiplexer (MUX) logic**:
 
-### How Nested Ifs Compile
-In a cyclic scan PLC architecture, branching is lowered into **multiplexer logic** and **conditional register latches**:
-- The compiler computes the condition expression into a Boolean predicate.
-- True and false branches are evaluated and merged through conditional assignment primitives (`MUX` / `SEL`).
-- Nested conditionals form a cascaded priority selector chain, preserving exact execution order without non-deterministic jump latency.
+- The condition expression is evaluated into a boolean control signal.
+- The `then` and `else` expressions form the data inputs to the multiplexer.
+- Cascaded conditions synthesize into priority selector chains, guaranteeing deterministic execution time regardless of signal values.
 
 ```c
 if (enable) {
@@ -161,4 +212,4 @@ You can reference these variables by name directly in your code as **compile-tim
 Always click **Verify Syntax** before closing the dialog:
 - The internal compiler analyzes syntax, type consistency, and variable scoping.
 - If errors exist, the status banner highlights the exact line and reason for failure.
-- When valid, the compiler confirms `Syntax verification passed` with estimated instruction count.
+- When valid, the compiler confirms `Syntax valid: Lowers to N hardware instructions (M bytes binary)`.
