@@ -181,6 +181,6 @@ QFuture<void> future = QtConcurrent::run([this, lebinData, portName, baudRate]()
 
 1. [x] Compile `le_host_comms.lib` in `LogicElements` via CMake.
 2. [x] Verify `le.exe` subcommands (`compile`, `disasm`, `board --scan`, `upload`, `monitor`, `control`, `sim`).
-3. [ ] Add `le_host_comms.lib` to `LogicElementsUI.vcxproj`.
-4. [ ] Include `<le_comms.h>` and `<le_host_comms.h>` in `BoardComms.h`.
-5. [ ] Test live program upload and telemetry monitoring from both the `le` CLI and `LogicElementsUI`.
+3. [x] Add `le_host_comms.lib` to `LogicElementsUI.vcxproj`.
+4. [x] Include `<le_comms.h>` and `<le_host_comms.h>` in `BoardComms.h`.
+5. [x] Test live program upload and telemetry monitoring from both the `le` CLI and `LogicElementsUI`.

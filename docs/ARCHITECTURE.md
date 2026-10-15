@@ -254,3 +254,28 @@ The repository ships three automated suites (see root `CMakeLists.txt`):
 | `test_c_runtime` | Process image, opcodes, timers/counters, DSP, protection, loader/storage, comms, serial bus, blocks, phasors, workspace. |
 | `test_compiler` | Compilation, optimizer passes, multi-output selection, state-image binding, workspace-backed timer execution. |
 | `test_element_assembly` | One fixture per element -> compile + parse disassembly for the exact opcode (see [ElementFixtures.md](ElementFixtures.md)). |
+
+---
+
+## Desktop CAD Architecture (`LogicElementsUI`)
+
+`LogicElementsUI` provides the graphical CAD canvas, schematic editor, and embedded hardware workbench for the LogicElements platform. To ensure maintainability, rapid compilation, and clear separation of concerns, the primary window implementation is modularized across five focused translation units:
+
+```
+LogicElementsUI (QMainWindow)
+├── LogicElementsUI.cpp           (Core lifecycle, project I/O, undo/redo snapshots, view & grid)
+├── LogicElementsUI_Setup.cpp     (Actions, main/hardware toolbars, dock widgets, status bar, signal wiring)
+├── LogicElementsUI_Hardware.cpp  (Circuit compilation, firmware upload, live telemetry, SIL simulation, comms)
+├── LogicElementsUI_Modules.cpp   (Subcircuit extraction, module instances & editor tabs, overlays, region nodes)
+└── LogicElementsUI_Nodes.cpp     (Canvas node placement, hardware I/O address allocation, pin alias sync, custom nodes)
+```
+
+### Modular Compilation Units
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`LogicElementsUI.cpp`** | Project file I/O (`.leproj`), autosave timer, undo/redo history snapshots, zoom/fit/grid display settings, theme switching, dialog invocation. | `newProject`, `openProject`, `saveProject`, `captureProjectSnapshot`, `restoreProjectSnapshot`, `undo`, `redo`, `setGridStyle` |
+| **`LogicElementsUI_Setup.cpp`** | Menu and action generation, standard and hardware toolbars, dockable inspector layouts, status bar widgets, core Qt signal/slot connection matrix. | `createActions`, `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupPanelsMenu`, `setupStatusBar`, `setupConnections` |
+| **`LogicElementsUI_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le.exe`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
+| **`LogicElementsUI_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
+| **`LogicElementsUI_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |

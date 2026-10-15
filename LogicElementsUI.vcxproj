@@ -125,6 +125,10 @@
     <QtMoc Include="LogicElementsUI.h" />
     <ResourceCompile Include="LogicElementsUI.rc" />
     <ClCompile Include="LogicElementsUI.cpp" />
+    <ClCompile Include="LogicElementsUI_Setup.cpp" />
+    <ClCompile Include="LogicElementsUI_Hardware.cpp" />
+    <ClCompile Include="LogicElementsUI_Modules.cpp" />
+    <ClCompile Include="LogicElementsUI_Nodes.cpp" />
     <ClCompile Include="main.cpp" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="src\Common.h" />

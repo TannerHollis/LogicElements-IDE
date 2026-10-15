@@ -44,6 +44,15 @@ class SerViewerDialog;
 class EventViewerDialog;
 }
 
+// LogicElementsUI is the main application window and coordinating controller
+// for the LogicElements PLC CAD & Runtime IDE.
+//
+// The implementation of LogicElementsUI is organized across modular compilation units:
+//   - LogicElementsUI.cpp: Core lifecycle, project serialization, undo/redo, view zoom/align/grid.
+//   - LogicElementsUI_Setup.cpp: Action creation, toolbars, dock widgets, status bar, signal wiring.
+//   - LogicElementsUI_Hardware.cpp: Circuit compilation, firmware flashing, telemetry, live monitoring, SIL.
+//   - LogicElementsUI_Modules.cpp: Subcircuit extraction, module instances, overlays, module tabs.
+//   - LogicElementsUI_Nodes.cpp: Node canvas placement, pin alias sync, custom node registration.
 class LogicElementsUI : public QMainWindow
 {
     Q_OBJECT
