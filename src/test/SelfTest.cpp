@@ -12528,6 +12528,7 @@ static void testCodeBlockAndExtendedMathElements()
         TEST_ASSERT(viewer.activeHoveredRegister() == "%B[0]", "Active hovered register is %B[0]");
         TEST_ASSERT(viewer.toolTip() == "MOTOR_LATCH", "Tooltip resolves to MOTOR_LATCH for %B[0]");
         TEST_ASSERT(viewer.extraSelections().size() == 3, "3 ExtraSelections created highlighting all %B[0] instances");
+        TEST_ASSERT(viewer.extraSelections().first().format.underlineStyle() == QTextCharFormat::NoUnderline, "Register highlight has no underline");
 
         // Verify anchor hover on %IN[0]
         viewer.onAnchorHighlighted(QUrl("reg:%IN[0]"));

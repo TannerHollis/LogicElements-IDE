@@ -132,8 +132,7 @@ void InteractiveDisassemblyViewer::highlightRegister(const QString& reg)
         sel.cursor.setPosition(r.end, QTextCursor::KeepAnchor);
         sel.format.setBackground(hlColor);
         sel.format.setFontWeight(QFont::Bold);
-        sel.format.setUnderlineStyle(QTextCharFormat::SingleUnderline);
-        sel.format.setUnderlineColor(m_currentTheme.primaryAccent);
+        sel.format.setUnderlineStyle(QTextCharFormat::NoUnderline);
         selections.append(sel);
     }
 
@@ -237,8 +236,6 @@ QString InteractiveDisassemblyViewer::formatDisassemblyHtml(const QString& rawTe
     QString textCol = theme.textPrimary.name();
     QString mutedCol = theme.textSecondary.name();
     QString borderCol = theme.borderColor.name();
-    QString opcodeCol = theme.isDark ? "#BA68C8" : "#8E24AA";
-    QString regCol = theme.isDark ? "#64B5F6" : "#1976D2";
 
     static const QRegularExpression instLineRe(R"(^(\[\d{4}\])(\s+)(\S+)(.*)$)");
     static const QRegularExpression regRe(R"((%[A-Z0-9_]+\[\d+\]|%[A-Z0-9_]+|T_[A-Z0-9_]+\[\d+\]|DIN\[\d+\]|DOUT\[\d+\]|AIN\[\d+\]|AOUT\[\d+\]))");
@@ -271,14 +268,16 @@ QString InteractiveDisassemblyViewer::formatDisassemblyHtml(const QString& rawTe
                 QString alias = resolveAlias(reg);
                 QString titleAttr = alias.isEmpty() ? QString() : QString(" title=\"%1\"").arg(alias.toHtmlEscaped());
 
-                restHtml.append(QString("<a href=\"reg:%1\"%2 style=\"color: %3; text-decoration: none; font-weight: bold;\">%4</a>")
-                    .arg(reg, titleAttr, regCol, reg.toHtmlEscaped()));
+                // Registers appear as normal plain text until hovered
+                restHtml.append(QString("<a href=\"reg:%1\"%2 style=\"color: %3; text-decoration: none; font-weight: normal;\">%4</a>")
+                    .arg(reg, titleAttr, textCol, reg.toHtmlEscaped()));
                 lastPos = m.capturedEnd();
             }
             restHtml.append(rest.mid(lastPos).toHtmlEscaped());
 
-            QString lineHtml = QString("<span style=\"color: %1;\">%2</span>%3<span style=\"color: %4; font-weight: bold;\">%5</span>%6")
-                .arg(mutedCol, idxPart.toHtmlEscaped(), sp1.toHtmlEscaped(), opcodeCol, opcode.toHtmlEscaped(), restHtml);
+            // Opcode rendered as normal plain text (no special color or bolding)
+            QString lineHtml = QString("<span style=\"color: %1;\">%2</span>%3<span style=\"color: %4;\">%5</span>%6")
+                .arg(mutedCol, idxPart.toHtmlEscaped(), sp1.toHtmlEscaped(), textCol, opcode.toHtmlEscaped(), restHtml);
             htmlLines.append(lineHtml);
             continue;
         }
@@ -293,8 +292,8 @@ QString InteractiveDisassemblyViewer::formatDisassemblyHtml(const QString& rawTe
             QString reg = m.captured(1);
             QString alias = resolveAlias(reg);
             QString titleAttr = alias.isEmpty() ? QString() : QString(" title=\"%1\"").arg(alias.toHtmlEscaped());
-            otherHtml.append(QString("<a href=\"reg:%1\"%2 style=\"color: %3; text-decoration: none; font-weight: bold;\">%4</a>")
-                .arg(reg, titleAttr, regCol, reg.toHtmlEscaped()));
+            otherHtml.append(QString("<a href=\"reg:%1\"%2 style=\"color: %3; text-decoration: none; font-weight: normal;\">%4</a>")
+                .arg(reg, titleAttr, textCol, reg.toHtmlEscaped()));
             lastPos = m.capturedEnd();
         }
         otherHtml.append(line.mid(lastPos).toHtmlEscaped());
