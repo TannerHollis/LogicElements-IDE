@@ -12782,6 +12782,89 @@ static void testCodeBlockAndExtendedMathElements()
 
         // Restore original theme
         tm->applyTheme(originalThemeId.isEmpty() ? "vs_dark" : originalThemeId);
+
+        // 13. Preservation of Wires and Connections Across Code Edits and I/O Changes
+        {
+            NodeGraph graph("WirePreserveTest");
+            NodeGraphicsScene scene(&graph);
+
+            CodeBlockNode* cb = new CodeBlockNode();
+            cb->setNodeId("CB_PRESERVE");
+            graph.addNode(cb);
+            scene.addItem(cb);
+
+            ConstantNode* c1 = new ConstantNode();
+            c1->setNodeId("C1");
+            graph.addNode(c1);
+            scene.addItem(c1);
+
+            ConstantNode* c2 = new ConstantNode();
+            c2->setNodeId("C2");
+            graph.addNode(c2);
+            scene.addItem(c2);
+
+            DigitalOutputNode* outNode = new DigitalOutputNode();
+            outNode->setNodeId("OUT1");
+            graph.addNode(outNode);
+            scene.addItem(outNode);
+
+            NodePin* pinA = cb->getPinByName("in_a", PinType::Input);
+            NodePin* pinB = cb->getPinByName("in_b", PinType::Input);
+            NodePin* pinOut = cb->getPinByName("out", PinType::Output);
+            TEST_ASSERT(pinA != nullptr && pinB != nullptr && pinOut != nullptr, "CodeBlock pins found");
+
+            NodeConnection* wire1 = new NodeConnection(c1->outputPins().first(), pinA);
+            NodeConnection* wire2 = new NodeConnection(c2->outputPins().first(), pinB);
+            NodeConnection* wireOut = new NodeConnection(pinOut, outNode->inputPins().first());
+            graph.addConnection(wire1);
+            graph.addConnection(wire2);
+            graph.addConnection(wireOut);
+            scene.addItem(wire1);
+            scene.addItem(wire2);
+            scene.addItem(wireOut);
+
+            TEST_ASSERT(pinA->isConnected(), "pinA connected");
+            TEST_ASSERT(pinB->isConnected(), "pinB connected");
+            TEST_ASSERT(pinOut->isConnected(), "pinOut connected");
+            TEST_ASSERT(graph.connections().size() == 3, "Initial 3 connections created");
+
+            // A. Edit code without changing I/O -> Connections MUST remain 100% intact
+            cb->setCode("out = in_a * 2.0f + in_b;");
+            cb->rebuildPins();
+
+            TEST_ASSERT(cb->getPinByName("in_a", PinType::Input) == pinA, "pinA pointer preserved across code edit");
+            TEST_ASSERT(cb->getPinByName("in_b", PinType::Input) == pinB, "pinB pointer preserved across code edit");
+            TEST_ASSERT(cb->getPinByName("out", PinType::Output) == pinOut, "pinOut pointer preserved across code edit");
+            TEST_ASSERT(pinA->isConnected() && pinA->connections().contains(wire1), "wire1 intact on pinA after code edit");
+            TEST_ASSERT(pinB->isConnected() && pinB->connections().contains(wire2), "wire2 intact on pinB after code edit");
+            TEST_ASSERT(pinOut->isConnected() && pinOut->connections().contains(wireOut), "wireOut intact on pinOut after code edit");
+            TEST_ASSERT(graph.connections().size() == 3, "All 3 wires preserved after code edit");
+
+            // B. Add a 3rd input 'in_c' -> existing connections to in_a, in_b, out MUST remain intact
+            QVariantList newInputs = cb->inputsList();
+            newInputs.append(QVariantMap{{"name", "in_c"}, {"type", "float"}});
+            cb->setInputsList(newInputs);
+
+            TEST_ASSERT(cb->getPinByName("in_a", PinType::Input) == pinA, "pinA preserved after adding in_c");
+            TEST_ASSERT(cb->getPinByName("in_b", PinType::Input) == pinB, "pinB preserved after adding in_c");
+            TEST_ASSERT(cb->getPinByName("in_c", PinType::Input) != nullptr, "new pin in_c successfully added");
+            TEST_ASSERT(pinA->isConnected() && pinA->connections().contains(wire1), "wire1 intact on pinA after adding in_c");
+            TEST_ASSERT(pinB->isConnected() && pinB->connections().contains(wire2), "wire2 intact on pinB after adding in_c");
+            TEST_ASSERT(pinOut->isConnected() && pinOut->connections().contains(wireOut), "wireOut intact on pinOut after adding in_c");
+            TEST_ASSERT(graph.connections().size() == 3, "All 3 existing wires preserved after adding in_c");
+
+            // C. Remove 'in_b' -> in_a and out connections MUST remain intact, only in_b wire removed
+            QVariantList reducedInputs;
+            reducedInputs.append(QVariantMap{{"name", "in_a"}, {"type", "float"}});
+            reducedInputs.append(QVariantMap{{"name", "in_c"}, {"type", "float"}});
+            cb->setInputsList(reducedInputs);
+
+            TEST_ASSERT(cb->getPinByName("in_b", PinType::Input) == nullptr, "in_b removed");
+            TEST_ASSERT(cb->getPinByName("in_a", PinType::Input) == pinA, "pinA preserved after removing in_b");
+            TEST_ASSERT(pinA->isConnected() && pinA->connections().contains(wire1), "wire1 intact on pinA after removing in_b");
+            TEST_ASSERT(pinOut->isConnected() && pinOut->connections().contains(wireOut), "wireOut intact on pinOut after removing in_b");
+            TEST_ASSERT(graph.connections().size() == 2, "Only 1 connection removed, 2 intact");
+        }
     }
 
     delete cbBase;

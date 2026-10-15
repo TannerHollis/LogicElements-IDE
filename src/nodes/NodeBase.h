@@ -120,7 +120,7 @@ signals:
     void createRegionRequested();
     void tagNavigationRequested(NodeBase* targetNode);
 
-private slots:
+protected slots:
     void onPinClicked(NodePin* pin, QGraphicsSceneMouseEvent* event);
     void onPinDataTypeChanged(DataType newDataType);
 

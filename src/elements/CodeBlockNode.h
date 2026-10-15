@@ -22,11 +22,9 @@ public:
 
     void syncConfiguration() override;
     void openCodeBlockEditor();
+    void rebuildPins();
 
 protected:
     void mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) override;
     void contextMenuEvent(QGraphicsSceneContextMenuEvent* event) override;
-
-private:
-    void rebuildPins();
 };
