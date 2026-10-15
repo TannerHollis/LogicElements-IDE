@@ -541,11 +541,6 @@ void CodeBlockEditorDialog::setupUI()
 
     // Bottom standard dialog button box
     auto* btnBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    auto* helpBtn = btnBox->addButton(tr("Documentation"), QDialogButtonBox::HelpRole);
-    if (helpBtn) {
-        helpBtn->setIcon(QIcon(":/resources/icons/docs.svg"));
-    }
-    connect(btnBox, &QDialogButtonBox::helpRequested, this, &CodeBlockEditorDialog::onOpenDocs);
     connect(btnBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(btnBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     mainLayout->addWidget(btnBox);
