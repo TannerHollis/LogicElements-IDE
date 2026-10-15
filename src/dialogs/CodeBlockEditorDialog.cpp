@@ -24,6 +24,7 @@
 CodeBlockHighlighter::CodeBlockHighlighter(QTextDocument* parent, bool isDark)
     : QSyntaxHighlighter(parent)
     , m_isDark(isDark)
+    , m_theme(ThemeManager::instance()->currentTheme())
 {
     setupRules();
 }
@@ -37,14 +38,54 @@ void CodeBlockHighlighter::setDarkMode(bool isDark)
     }
 }
 
+void CodeBlockHighlighter::applyTheme(const ThemeColors& theme)
+{
+    m_theme = theme;
+    m_isDark = theme.isDark;
+    setupRules();
+    setScopedVariables(m_scopedVars);
+}
+
 void CodeBlockHighlighter::setupRules()
 {
     m_highlightingRules.clear();
     HighlightingRule rule;
 
+    QColor keywordCol;
+    QColor funcCol;
+    QColor numCol;
+    QColor commentCol;
+
+    if (m_theme.id == "matrix") {
+        keywordCol = QColor("#33FF85"); // vibrant matrix neon green
+        funcCol = QColor("#A3FFA3");    // light phosphor green
+        numCol = QColor("#00FF66");     // matrix green
+        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor("#76A576");
+    } else if (m_theme.id == "cyberpunk") {
+        keywordCol = QColor("#FF007F"); // neon magenta
+        funcCol = QColor("#00F0FF");    // neon cyan
+        numCol = QColor("#FFE600");     // cyber yellow
+        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor("#795290");
+    } else if (m_theme.id == "nordic_frost") {
+        keywordCol = QColor("#81A1C1"); // frost blue
+        funcCol = QColor("#88C0D0");    // glacial cyan
+        numCol = QColor("#B48EAD");     // frost purple
+        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor("#616E88");
+    } else if (m_isDark) {
+        keywordCol = m_theme.primaryAccent.isValid() ? m_theme.primaryAccent : QColor(100, 181, 246);
+        funcCol = m_theme.wireActive.isValid() ? m_theme.wireActive : QColor(255, 213, 79);
+        numCol = m_theme.pinFloat.isValid() ? m_theme.pinFloat : QColor(255, 183, 77);
+        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor(129, 199, 132);
+    } else {
+        keywordCol = m_theme.primaryAccent.isValid() ? m_theme.primaryAccent.darker(115) : QColor(25, 118, 210);
+        funcCol = m_theme.wireActive.isValid() ? m_theme.wireActive.darker(130) : QColor(230, 81, 0);
+        numCol = m_theme.pinFloat.isValid() ? m_theme.pinFloat.darker(120) : QColor(191, 54, 12);
+        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor(46, 125, 50);
+    }
+
     // Keywords
     QTextCharFormat keywordFormat;
-    keywordFormat.setForeground(m_isDark ? QColor(100, 181, 246) : QColor(25, 118, 210));
+    keywordFormat.setForeground(keywordCol);
     keywordFormat.setFontWeight(QFont::Bold);
     const QStringList keywordPatterns = {
         QStringLiteral("\\bbool\\b"), QStringLiteral("\\bint\\b"), QStringLiteral("\\bfloat\\b"),
@@ -60,7 +101,7 @@ void CodeBlockHighlighter::setupRules()
 
     // Built-in Math and DSP Functions
     QTextCharFormat funcFormat;
-    funcFormat.setForeground(m_isDark ? QColor(255, 213, 79) : QColor(230, 81, 0));
+    funcFormat.setForeground(funcCol);
     funcFormat.setFontWeight(QFont::Bold);
     const QStringList funcPatterns = {
         QStringLiteral("\\bsin\\b"), QStringLiteral("\\bcos\\b"), QStringLiteral("\\btan\\b"),
@@ -78,13 +119,13 @@ void CodeBlockHighlighter::setupRules()
 
     // Numbers (integers and floats)
     QTextCharFormat numberFormat;
-    numberFormat.setForeground(m_isDark ? QColor(255, 183, 77) : QColor(191, 54, 12));
+    numberFormat.setForeground(numCol);
     rule.pattern = QRegularExpression(QStringLiteral("\\b[0-9]+(\\.[0-9]+)?(f|F)?\\b"));
     rule.format = numberFormat;
     m_highlightingRules.append(rule);
 
     // Comments
-    m_commentFormat.setForeground(m_isDark ? QColor(129, 199, 132) : QColor(46, 125, 50));
+    m_commentFormat.setForeground(commentCol);
     m_commentFormat.setFontItalic(true);
 }
 
@@ -93,7 +134,21 @@ void CodeBlockHighlighter::setScopedVariables(const QStringList& varNames)
     m_scopedVars = varNames;
     m_variableRules.clear();
     QTextCharFormat varFormat;
-    varFormat.setForeground(m_isDark ? QColor(179, 136, 255) : QColor(106, 27, 154));
+
+    QColor varCol;
+    if (m_theme.id == "matrix") {
+        varCol = QColor("#D0F5D0");
+    } else if (m_theme.id == "cyberpunk") {
+        varCol = QColor("#00FFA3");
+    } else if (m_theme.id == "nordic_frost") {
+        varCol = QColor("#A3BE8C");
+    } else if (m_isDark) {
+        varCol = m_theme.pinComplex.isValid() ? m_theme.pinComplex : QColor(179, 136, 255);
+    } else {
+        varCol = m_theme.pinComplex.isValid() ? m_theme.pinComplex.darker(120) : QColor(106, 27, 154);
+    }
+
+    varFormat.setForeground(varCol);
     varFormat.setFontWeight(QFont::Bold);
 
     for (const QString& v : varNames) {
@@ -194,6 +249,32 @@ void CodeBlockTextEdit::resizeEvent(QResizeEvent* event)
     m_lineNumberArea->setGeometry(QRect(cr.left(), cr.top(), lineNumberAreaWidth(), cr.height()));
 }
 
+void CodeBlockTextEdit::applyTheme(const ThemeColors& theme)
+{
+    QString editorBg = theme.surfaceBg.isValid() ? theme.surfaceBg.name() : (theme.isDark ? "#1E1E24" : "#F8F9FA");
+    QString editorFg = theme.textPrimary.isValid() ? theme.textPrimary.name() : (theme.isDark ? "#ECEFF1" : "#212121");
+    QString borderCol = theme.borderColor.isValid() ? theme.borderColor.name() : (theme.isDark ? "#2D2D35" : "#D0D0D5");
+    QString selBg = theme.selectionBg.isValid() ? theme.selectionBg.name() : theme.primaryAccent.name();
+    QString selFg = theme.isDark ? "#FFFFFF" : "#000000";
+
+    setStyleSheet(QString(
+        "QPlainTextEdit {"
+        "  background-color: %1;"
+        "  color: %2;"
+        "  border: 1px solid %3;"
+        "  border-radius: 4px;"
+        "  padding: 0px;"
+        "  selection-background-color: %4;"
+        "  selection-color: %5;"
+        "}"
+    ).arg(editorBg, editorFg, borderCol, selBg, selFg));
+
+    highlightCurrentLine();
+    if (m_lineNumberArea) {
+        m_lineNumberArea->update();
+    }
+}
+
 void CodeBlockTextEdit::highlightCurrentLine()
 {
     QList<QTextEdit::ExtraSelection> extraSelections;
@@ -202,6 +283,13 @@ void CodeBlockTextEdit::highlightCurrentLine()
         QTextEdit::ExtraSelection selection;
         const ThemeColors& t = ThemeManager::instance()->currentTheme();
         QColor lineColor = t.isDark ? QColor(255, 255, 255, 10) : QColor(0, 0, 0, 8);
+        if (t.id == "matrix") {
+            lineColor = QColor(0, 255, 102, 22);
+        } else if (t.id == "cyberpunk") {
+            lineColor = QColor(255, 0, 127, 22);
+        } else if (t.id == "nordic_frost") {
+            lineColor = QColor(136, 192, 208, 22);
+        }
 
         selection.format.setBackground(lineColor);
         selection.format.setProperty(QTextFormat::FullWidthSelection, true);
@@ -221,10 +309,11 @@ void CodeBlockTextEdit::lineNumberAreaPaintEvent(QPaintEvent* event)
     QPainter painter(m_lineNumberArea);
     const ThemeColors& t = ThemeManager::instance()->currentTheme();
 
-    QColor gutterBg = t.isDark ? QColor("#18181D") : QColor("#F0F0F3");
-    QColor lineNumFg = t.isDark ? QColor("#5C6370") : QColor("#9E9E9E");
-    QColor currLineNumFg = t.isDark ? QColor("#ECEFF1") : QColor("#212121");
-    QColor borderColor = t.isDark ? QColor("#2D2D35") : QColor("#D0D0D5");
+    QColor gutterBg = t.isDark ? (t.windowBg.isValid() ? t.windowBg : QColor("#18181D"))
+                               : (t.surfaceVariantBg.isValid() ? t.surfaceVariantBg : QColor("#F0F0F3"));
+    QColor lineNumFg = t.textSecondary.isValid() ? t.textSecondary : (t.isDark ? QColor("#5C6370") : QColor("#9E9E9E"));
+    QColor currLineNumFg = t.primaryAccent.isValid() ? t.primaryAccent : (t.isDark ? QColor("#ECEFF1") : QColor("#212121"));
+    QColor borderColor = t.borderColor.isValid() ? t.borderColor : (t.isDark ? QColor("#2D2D35") : QColor("#D0D0D5"));
 
     painter.fillRect(event->rect(), gutterBg);
 
@@ -729,11 +818,11 @@ void CodeBlockEditorDialog::setupUI()
     varLayout->setContentsMargins(8, 8, 8, 8);
     varLayout->setSpacing(8);
 
-    auto* varInfo = new QLabel(
+    m_varInfoLabel = new QLabel(
         tr("In-scope variables available as compile-time constants:"), varWidget);
-    varInfo->setWordWrap(true);
-    varInfo->setStyleSheet(QString("color: %1; font-size: 11px;").arg(t.textSecondary.name()));
-    varLayout->addWidget(varInfo);
+    m_varInfoLabel->setWordWrap(true);
+    m_varInfoLabel->setStyleSheet(QString("color: %1; font-size: 11px;").arg(t.textSecondary.name()));
+    varLayout->addWidget(m_varInfoLabel);
 
     m_varSearchEdit = new QLineEdit(varWidget);
     m_varSearchEdit->setPlaceholderText(tr("Filter variables..."));
@@ -775,21 +864,14 @@ void CodeBlockEditorDialog::setupUI()
     // Editor top toolbar
     auto* toolLayout = new QHBoxLayout();
 
-    auto* docsBtn = new QPushButton(QIcon(":/resources/icons/docs.svg"), tr("Documentation"), editorWidget);
-    docsBtn->setToolTip(tr("Open the C-Style Code Block User Guide and technical reference"));
-    docsBtn->setStyleSheet(QString(
-        "QPushButton { background-color: %1; color: %2; font-weight: bold; padding: 5px 14px; border-radius: 3px; border: 1px solid %3; font-size: 12px; }"
-        "QPushButton:hover { background-color: %4; }"
-    ).arg(t.surfaceBg.name(), t.textPrimary.name(), t.borderColor.name(), t.surfaceVariantBg.name()));
-    connect(docsBtn, &QPushButton::clicked, this, &CodeBlockEditorDialog::onOpenDocs);
-    toolLayout->addWidget(docsBtn);
+    m_docsBtn = new QPushButton(QIcon(":/resources/icons/docs.svg"), tr("Documentation"), editorWidget);
+    m_docsBtn->setToolTip(tr("Open the C-Style Code Block User Guide and technical reference"));
+    connect(m_docsBtn, &QPushButton::clicked, this, &CodeBlockEditorDialog::onOpenDocs);
+    toolLayout->addWidget(m_docsBtn);
 
     toolLayout->addStretch();
 
     m_validateBtn = new QPushButton(tr("Verify Syntax"), editorWidget);
-    m_validateBtn->setStyleSheet(QString(
-        "background-color: %1; color: #FFFFFF; font-weight: bold; padding: 5px 16px; border-radius: 3px; border: none; font-size: 12px;"
-    ).arg(t.primaryAccent.name()));
     connect(m_validateBtn, &QPushButton::clicked, this, &CodeBlockEditorDialog::onValidateCode);
     toolLayout->addWidget(m_validateBtn);
     editorLayout->addLayout(toolLayout);
@@ -802,20 +884,12 @@ void CodeBlockEditorDialog::setupUI()
     m_codeEditor->setTabStopDistance(QFontMetricsF(codeFont).horizontalAdvance(' ') * 4);
     m_codeEditor->setLineWrapMode(QPlainTextEdit::NoWrap);
 
-    QString editorBg = t.isDark ? "#1E1E24" : "#F8F9FA";
-    QString editorFg = t.isDark ? "#ECEFF1" : "#212121";
-    m_codeEditor->setStyleSheet(QString(
-        "QPlainTextEdit { background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 0px; }"
-    ).arg(editorBg, editorFg, t.borderColor.name()));
     m_highlighter = new CodeBlockHighlighter(m_codeEditor->document(), t.isDark);
     editorLayout->addWidget(m_codeEditor);
 
     // Status / Compiler banner
     m_statusLabel = new QLabel(tr("Click 'Verify Syntax' to test compile the code block."), editorWidget);
     m_statusLabel->setWordWrap(true);
-    m_statusLabel->setStyleSheet(QString(
-        "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px; font-size: 11px;"
-    ).arg(t.textSecondary.name(), t.surfaceBg.name(), t.borderColor.name()));
     editorLayout->addWidget(m_statusLabel);
 
     splitter->addWidget(editorWidget);
@@ -828,6 +902,62 @@ void CodeBlockEditorDialog::setupUI()
     connect(btnBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(btnBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     mainLayout->addWidget(btnBox);
+
+    connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, &CodeBlockEditorDialog::applyTheme);
+    applyTheme(t);
+}
+
+void CodeBlockEditorDialog::applyTheme(const ThemeColors& theme)
+{
+    // Dialog level styling
+    setStyleSheet(QString(
+        "QDialog { background-color: %1; color: %2; }"
+        "QGroupBox { font-weight: bold; border: 1px solid %3; border-radius: 4px; margin-top: 10px; padding-top: 10px; background-color: %4; }"
+        "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; padding: 0 4px; color: %2; }"
+        "QTableWidget { background-color: %4; color: %2; gridline-color: %3; border: 1px solid %3; border-radius: 4px; selection-background-color: %7; selection-color: #FFFFFF; }"
+        "QHeaderView::section { background-color: %5; color: %6; border: 1px solid %3; padding: 4px 6px; font-weight: bold; font-size: 11px; }"
+        "QComboBox { background-color: %5; color: %2; border: 1px solid %3; border-radius: 3px; padding: 3px 8px; font-size: 11px; }"
+        "QPushButton { background-color: %5; color: %2; border: 1px solid %3; border-radius: 3px; padding: 5px 14px; font-size: 12px; }"
+        "QPushButton:hover { border-color: %7; }"
+        "QPushButton:pressed { background-color: %7; color: #FFFFFF; }"
+        "QDialogButtonBox QPushButton { min-width: 80px; }"
+    ).arg(theme.windowBg.name(), theme.textPrimary.name(), theme.borderColor.name(),
+          theme.surfaceBg.name(), theme.surfaceVariantBg.name(), theme.textSecondary.name(), theme.primaryAccent.name()));
+
+    if (m_codeEditor) {
+        m_codeEditor->applyTheme(theme);
+    }
+    if (m_highlighter) {
+        m_highlighter->applyTheme(theme);
+    }
+    if (m_validateBtn) {
+        m_validateBtn->setStyleSheet(QString(
+            "QPushButton { background-color: %1; color: %2; font-weight: bold; padding: 5px 16px; border-radius: 3px; border: none; font-size: 12px; }"
+            "QPushButton:hover { background-color: %3; }"
+        ).arg(theme.primaryAccent.name(),
+              (theme.primaryAccent.lightness() > 140) ? "#000000" : "#FFFFFF",
+              theme.accentHover.name()));
+    }
+    if (m_statusLabel) {
+        m_statusLabel->setStyleSheet(QString(
+            "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px; font-size: 11px;"
+        ).arg(theme.textSecondary.name(), theme.surfaceBg.name(), theme.borderColor.name()));
+    }
+    if (m_docsBtn) {
+        m_docsBtn->setStyleSheet(QString(
+            "QPushButton { background-color: %1; color: %2; font-weight: bold; padding: 5px 14px; border-radius: 3px; border: 1px solid %3; font-size: 12px; }"
+            "QPushButton:hover { background-color: %4; }"
+        ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(), theme.surfaceVariantBg.name()));
+    }
+    if (m_varInfoLabel) {
+        m_varInfoLabel->setStyleSheet(QString("color: %1; font-size: 11px;").arg(theme.textSecondary.name()));
+    }
+    if (m_varSearchEdit) {
+        m_varSearchEdit->setStyleSheet(QString(
+            "QLineEdit { background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: 4px; font-size: 12px; }"
+            "QLineEdit:focus { border: 1px solid %4; }"
+        ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(), theme.primaryAccent.name()));
+    }
 }
 
 void CodeBlockEditorDialog::onOpenDocs()

@@ -23,6 +23,9 @@ public:
     void showElement(const QString& typeId);
     void showGuide(const QString& guideName);
 
+public slots:
+    void applyTheme(const ThemeColors& theme);
+
 private slots:
     void onSearchTextChanged(const QString& text);
     void onItemSelectionChanged();

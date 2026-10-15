@@ -12730,6 +12730,58 @@ static void testCodeBlockAndExtendedMathElements()
         editor.setPlainText(manyLines.join("\n"));
         int wTripleDigits = editor.lineNumberAreaWidth();
         TEST_ASSERT(wTripleDigits > wSingleLine, "CodeBlockTextEdit: Gutter expands dynamically for 3-digit line numbers");
+
+        // 12. Theme Reactivity: CodeBlockEditorDialog and ElementDocDialog
+        ThemeManager* tm = ThemeManager::instance();
+        QString originalThemeId = tm->currentThemeId();
+
+        CodeBlockEditorDialog cbDlg("out = in_a + in_b;",
+                                    {QVariantMap{{"name", "in_a"}, {"type", "float"}}, QVariantMap{{"name", "in_b"}, {"type", "float"}}},
+                                    {QVariantMap{{"name", "out"}, {"type", "float"}}});
+
+        ElementDocDialog docDlg;
+        docDlg.showElement("ADD");
+
+        // Switch to Matrix Terminal theme
+        tm->applyTheme("matrix");
+        ThemeColors matrix = tm->preset("matrix");
+
+        // Code editor verification
+        auto* cbEditor = cbDlg.findChild<CodeBlockTextEdit*>();
+        TEST_ASSERT(cbEditor != nullptr, "CodeBlockTextEdit found in dialog");
+        TEST_ASSERT(cbEditor->styleSheet().contains(matrix.surfaceBg.name()),
+                    QString("Code editor background updated to matrix surfaceBg (%1)").arg(matrix.surfaceBg.name()));
+        TEST_ASSERT(cbEditor->styleSheet().contains(matrix.textPrimary.name()),
+                    QString("Code editor text updated to matrix textPrimary (%1)").arg(matrix.textPrimary.name()));
+
+        // Element doc verification
+        auto* docBrowser = docDlg.findChild<QTextBrowser*>();
+        TEST_ASSERT(docBrowser != nullptr, "QTextBrowser found in doc dialog");
+        TEST_ASSERT(docBrowser->styleSheet().contains(matrix.surfaceBg.name()),
+                    QString("Doc browser background updated to matrix surfaceBg (%1)").arg(matrix.surfaceBg.name()));
+        TEST_ASSERT(docBrowser->toHtml().contains(matrix.surfaceBg.name()) || docBrowser->toHtml().contains(matrix.primaryAccent.name()),
+                    "Doc browser HTML renders matrix palette colors");
+
+        // Switch to Studio Light theme
+        tm->applyTheme("studio_light");
+        ThemeColors light = tm->preset("studio_light");
+
+        TEST_ASSERT(cbEditor->styleSheet().contains(light.surfaceBg.name()),
+                    QString("Code editor background updated to light surfaceBg (%1)").arg(light.surfaceBg.name()));
+        TEST_ASSERT(docBrowser->styleSheet().contains(light.surfaceBg.name()),
+                    QString("Doc browser background updated to light surfaceBg (%1)").arg(light.surfaceBg.name()));
+
+        // Switch to Cyberpunk theme
+        tm->applyTheme("cyberpunk");
+        ThemeColors cyber = tm->preset("cyberpunk");
+
+        TEST_ASSERT(cbEditor->styleSheet().contains(cyber.surfaceBg.name()),
+                    QString("Code editor background updated to cyberpunk surfaceBg (%1)").arg(cyber.surfaceBg.name()));
+        TEST_ASSERT(docBrowser->styleSheet().contains(cyber.surfaceBg.name()),
+                    QString("Doc browser background updated to cyberpunk surfaceBg (%1)").arg(cyber.surfaceBg.name()));
+
+        // Restore original theme
+        tm->applyTheme(originalThemeId.isEmpty() ? "vs_dark" : originalThemeId);
     }
 
     delete cbBase;

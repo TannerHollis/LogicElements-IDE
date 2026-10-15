@@ -19,6 +19,7 @@
 #include <QtGui/QResizeEvent>
 #include <QtGui/QPaintEvent>
 #include <QtGui/QMouseEvent>
+#include "../styles/ThemeManager.h"
 
 class CodeBlockHighlighter : public QSyntaxHighlighter
 {
@@ -27,6 +28,7 @@ public:
     explicit CodeBlockHighlighter(QTextDocument* parent = nullptr, bool isDark = true);
     void setScopedVariables(const QStringList& varNames);
     void setDarkMode(bool isDark);
+    void applyTheme(const ThemeColors& theme);
 
 protected:
     void highlightBlock(const QString& text) override;
@@ -35,6 +37,7 @@ private:
     void setupRules();
 
     bool m_isDark{true};
+    ThemeColors m_theme;
     QStringList m_scopedVars;
     struct HighlightingRule {
         QRegularExpression pattern;
@@ -58,6 +61,8 @@ class CodeBlockTextEdit : public QPlainTextEdit
 public:
     explicit CodeBlockTextEdit(QWidget* parent = nullptr);
     ~CodeBlockTextEdit() override = default;
+
+    void applyTheme(const ThemeColors& theme);
 
     void lineNumberAreaPaintEvent(QPaintEvent* event);
     void lineNumberAreaMousePressEvent(QMouseEvent* event);
@@ -135,6 +140,7 @@ public:
 
 public slots:
     void onValidateCode();
+    void applyTheme(const ThemeColors& theme);
 
 private slots:
     void onAddInput();
@@ -154,10 +160,12 @@ private:
     QTableWidget* m_outputsTable{nullptr};
     QTableWidget* m_variablesTable{nullptr};
     QLineEdit* m_varSearchEdit{nullptr};
+    QLabel* m_varInfoLabel{nullptr};
     CodeBlockTextEdit* m_codeEditor{nullptr};
     CodeBlockHighlighter* m_highlighter{nullptr};
     QLabel* m_statusLabel{nullptr};
     QPushButton* m_validateBtn{nullptr};
+    QPushButton* m_docsBtn{nullptr};
 
     QString m_activeCircuit;
     QString m_activeModule;

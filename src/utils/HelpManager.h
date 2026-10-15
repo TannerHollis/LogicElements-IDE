@@ -7,7 +7,7 @@
 #include <QtCore/QObject>
 #include <QtWidgets/QWidget>
 
-struct ThemeColors;
+#include "../styles/ThemeManager.h"
 
 /**
  * @brief Pin documentation item
@@ -87,6 +87,7 @@ public:
     static QStringList getAvailableGuides();
 
     // Formatted element documentation page
+    static QString generateElementHtml(const ElementDocInfo& info, const ThemeColors& theme);
     static QString generateElementHtml(const ElementDocInfo& info);
 
     // Markdown-to-HTML conversion with theme-aware styling and anchor support

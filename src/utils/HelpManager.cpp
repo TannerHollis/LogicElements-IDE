@@ -282,61 +282,91 @@ QString HelpManager::generateRichTooltip(const QString& typeId)
 
 QString HelpManager::generateElementHtml(const ElementDocInfo& info)
 {
+    return generateElementHtml(info, ThemeManager::instance()->currentTheme());
+}
+
+QString HelpManager::generateElementHtml(const ElementDocInfo& info, const ThemeColors& theme)
+{
+    bool isDark = theme.isDark;
+    QString bgPage = theme.surfaceBg.isValid() ? theme.surfaceBg.name() : (isDark ? "#18181D" : "#FFFFFF");
+    QString fgText = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#D8D8E0" : "#242428");
+    QString fgMuted = theme.textSecondary.isValid() ? theme.textSecondary.name() : (isDark ? "#9CA3AF" : "#6B7280");
+    QString fgHeader = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#FFFFFF" : "#111827");
+    QString borderCol = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "#2E2E38" : "#E2E2E8");
+    QString codeBg = theme.windowBg.isValid() ? theme.windowBg.name() : (isDark ? "#16161B" : "#F8F8FB");
+    QString accentCol = theme.primaryAccent.isValid() ? theme.primaryAccent.name() : (isDark ? "#38BDF8" : "#0284C7");
+    QString accentFg = (theme.primaryAccent.lightness() > 140) ? "#000000" : "#FFFFFF";
+    QString tableThBg = theme.surfaceVariantBg.isValid() ? theme.surfaceVariantBg.name() : (isDark ? "#202028" : "#F1F3F6");
+    QString cardBg = theme.surfaceVariantBg.isValid() ? theme.surfaceVariantBg.name() : (isDark ? "#22222B" : "#F1F1F5");
+
     QString html;
-    html += "<div style='font-family: Segoe UI, sans-serif; color: #d4d4d4; line-height: 1.5; padding: 8px;'>";
+    html += QString("<div style='font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; background-color: %1; color: %2; line-height: 1.5; padding: 12px;'>")
+        .arg(bgPage, fgText);
 
     // Title and Badges
-    html += "<div style='margin-bottom: 12px; border-bottom: 1px solid #3e3e42; padding-bottom: 8px;'>";
-    html += QString("<h1 style='color: #ffffff; margin: 0 0 6px 0; font-size: 20px;'>%1</h1>").arg(info.displayName);
+    html += QString("<div style='margin-bottom: 12px; border-bottom: 1px solid %1; padding-bottom: 8px;'>").arg(borderCol);
+    html += QString("<h1 style='color: %1; margin: 0 0 6px 0; font-size: 20px;'>%2</h1>").arg(fgHeader, info.displayName);
     html += "<div>";
     if (!info.standard.isEmpty()) {
-        html += QString("<span style='background-color: #6a1b9a; color: #ffffff; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-right: 6px;'>%1</span>").arg(info.standard);
+        html += QString("<span style='background-color: #6A1B9A; color: #FFFFFF; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-right: 6px;'>%1</span>").arg(info.standard);
     }
-    html += QString("<span style='background-color: #0e639c; color: #ffffff; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-right: 6px;'>%1</span>").arg(info.category);
-    html += QString("<span style='background-color: #333333; color: #aaaaaa; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-family: Consolas;'>Type: %1</span>").arg(info.typeId);
+    html += QString("<span style='background-color: %1; color: %2; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-right: 6px;'>%3</span>")
+        .arg(accentCol, accentFg, info.category);
+    html += QString("<span style='background-color: %1; color: %2; border: 1px solid %3; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-family: Consolas;'>Type: %4</span>")
+        .arg(cardBg, fgMuted, borderCol, info.typeId);
     html += "</div>";
     html += "</div>";
 
     // Summary & Detailed Description
     html += "<div style='margin-bottom: 16px;'>";
-    html += QString("<p style='font-size: 13px; color: #cccccc;'>%1</p>").arg(info.detailedDescription.isEmpty() ? info.summary : info.detailedDescription);
+    html += QString("<p style='font-size: 13px; color: %1;'>%2</p>").arg(fgText, info.detailedDescription.isEmpty() ? info.summary : info.detailedDescription);
     html += "</div>";
 
     // Formula or Mathematical Model
     if (!info.formulaOrTiming.isEmpty()) {
         html += "<div style='margin-bottom: 16px;'>";
-        html += "<h3 style='color: #4ec9b0; margin: 0 0 6px 0; font-size: 14px;'>Operating Model & Equations</h3>";
-        html += QString("<div style='background-color: #252526; border-left: 4px solid #007acc; padding: 8px 12px; font-family: Consolas, monospace; font-size: 12px; color: #9cdcfe;'>%1</div>").arg(info.formulaOrTiming);
+        html += QString("<h3 style='color: %1; margin: 0 0 6px 0; font-size: 14px;'>Operating Model & Equations</h3>").arg(accentCol);
+        html += QString("<div style='background-color: %1; border-left: 4px solid %2; border: 1px solid %3; padding: 8px 12px; font-family: Consolas, monospace; font-size: 12px; color: %4;'>%5</div>")
+            .arg(cardBg, accentCol, borderCol, fgText, info.formulaOrTiming);
         html += "</div>";
     }
 
     // Pin Specifications
     if (!info.inputs.isEmpty() || !info.outputs.isEmpty()) {
         html += "<div style='margin-bottom: 16px;'>";
-        html += "<h3 style='color: #569cd6; margin: 0 0 6px 0; font-size: 14px;'>Pin Connections & Interfaces</h3>";
-        html += "<table style='width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 12px;'>";
-        html += "<tr style='background-color: #2d2d30; color: #ffffff; text-align: left;'>";
-        html += "<th style='padding: 6px 8px; border: 1px solid #3e3e42;'>Direction</th>";
-        html += "<th style='padding: 6px 8px; border: 1px solid #3e3e42;'>Pin Name</th>";
-        html += "<th style='padding: 6px 8px; border: 1px solid #3e3e42;'>Data Type</th>";
-        html += "<th style='padding: 6px 8px; border: 1px solid #3e3e42;'>Description</th>";
+        html += QString("<h3 style='color: %1; margin: 0 0 6px 0; font-size: 14px;'>Pin Connections & Interfaces</h3>").arg(accentCol);
+        html += QString("<table style='width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 12px; border: 1px solid %1;'>").arg(borderCol);
+        html += QString("<tr style='background-color: %1; color: %2; text-align: left;'>").arg(tableThBg, fgHeader);
+        html += QString("<th style='padding: 6px 8px; border: 1px solid %1;'>Direction</th>").arg(borderCol);
+        html += QString("<th style='padding: 6px 8px; border: 1px solid %1;'>Pin Name</th>").arg(borderCol);
+        html += QString("<th style='padding: 6px 8px; border: 1px solid %1;'>Data Type</th>").arg(borderCol);
+        html += QString("<th style='padding: 6px 8px; border: 1px solid %1;'>Description</th>").arg(borderCol);
         html += "</tr>";
 
+        QString pinInCol = theme.pinFloat.isValid() ? theme.pinFloat.name() : "#4CAF50";
+        QString pinOutCol = theme.primaryAccent.isValid() ? theme.primaryAccent.name() : "#2196F3";
+        QString typeCol = theme.wireActive.isValid() ? theme.wireActive.name() : (isDark ? "#9CDCFE" : "#0284C7");
+
+        int rowIdx = 0;
         for (const PinDocInfo& p : info.inputs) {
-            html += "<tr style='border-bottom: 1px solid #333333;'>";
-            html += "<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #4caf50;'><b>INPUT</b></td>";
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; font-family: Consolas; font-weight: bold; color: #ffffff;'>%1</td>").arg(p.name);
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #9cdcfe;'>%1</td>").arg(p.type);
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #cccccc;'>%1</td>").arg(p.description);
+            QString rowBg = (rowIdx % 2 == 1) ? tableThBg : bgPage;
+            html += QString("<tr style='background-color: %1;'>").arg(rowBg);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'><b>INPUT</b></td>").arg(borderCol, pinInCol);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; font-family: Consolas; font-weight: bold; color: %2;'>%3</td>").arg(borderCol, fgHeader, p.name);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'>%3</td>").arg(borderCol, typeCol, p.type);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'>%3</td>").arg(borderCol, fgText, p.description);
             html += "</tr>";
+            rowIdx++;
         }
         for (const PinDocInfo& p : info.outputs) {
-            html += "<tr style='border-bottom: 1px solid #333333;'>";
-            html += "<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #2196f3;'><b>OUTPUT</b></td>";
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; font-family: Consolas; font-weight: bold; color: #ffffff;'>%1</td>").arg(p.name);
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #9cdcfe;'>%1</td>").arg(p.type);
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #cccccc;'>%1</td>").arg(p.description);
+            QString rowBg = (rowIdx % 2 == 1) ? tableThBg : bgPage;
+            html += QString("<tr style='background-color: %1;'>").arg(rowBg);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'><b>OUTPUT</b></td>").arg(borderCol, pinOutCol);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; font-family: Consolas; font-weight: bold; color: %2;'>%3</td>").arg(borderCol, fgHeader, p.name);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'>%3</td>").arg(borderCol, typeCol, p.type);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'>%3</td>").arg(borderCol, fgText, p.description);
             html += "</tr>";
+            rowIdx++;
         }
         html += "</table>";
         html += "</div>";
@@ -345,23 +375,26 @@ QString HelpManager::generateElementHtml(const ElementDocInfo& info)
     // Configurable Parameters (Baked State)
     if (!info.parameters.isEmpty()) {
         html += "<div style='margin-bottom: 16px;'>";
-        html += "<h3 style='color: #ce9178; margin: 0 0 6px 0; font-size: 14px;'>Configurable Properties (Baked Runtime State)</h3>";
-        html += "<p style='font-size: 11px; color: #888888; margin: 0 0 6px 0;'>These properties are baked into the <code>.lebin</code> state image at compile time and directly loaded into target RAM.</p>";
-        html += "<table style='width: 100%; border-collapse: collapse; font-size: 12px;'>";
-        html += "<tr style='background-color: #2d2d30; color: #ffffff; text-align: left;'>";
-        html += "<th style='padding: 6px 8px; border: 1px solid #3e3e42;'>Property Key</th>";
-        html += "<th style='padding: 6px 8px; border: 1px solid #3e3e42;'>Type</th>";
-        html += "<th style='padding: 6px 8px; border: 1px solid #3e3e42;'>Default</th>";
-        html += "<th style='padding: 6px 8px; border: 1px solid #3e3e42;'>Description</th>";
+        html += QString("<h3 style='color: %1; margin: 0 0 6px 0; font-size: 14px;'>Configurable Properties (Baked Runtime State)</h3>").arg(accentCol);
+        html += QString("<p style='font-size: 11px; color: %1; margin: 0 0 6px 0;'>These properties are baked into the <code>.lebin</code> state image at compile time and directly loaded into target RAM.</p>").arg(fgMuted);
+        html += QString("<table style='width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid %1;'>").arg(borderCol);
+        html += QString("<tr style='background-color: %1; color: %2; text-align: left;'>").arg(tableThBg, fgHeader);
+        html += QString("<th style='padding: 6px 8px; border: 1px solid %1;'>Property Key</th>").arg(borderCol);
+        html += QString("<th style='padding: 6px 8px; border: 1px solid %1;'>Type</th>").arg(borderCol);
+        html += QString("<th style='padding: 6px 8px; border: 1px solid %1;'>Default</th>").arg(borderCol);
+        html += QString("<th style='padding: 6px 8px; border: 1px solid %1;'>Description</th>").arg(borderCol);
         html += "</tr>";
 
+        int rowIdx = 0;
         for (const ParamDocInfo& p : info.parameters) {
-            html += "<tr style='border-bottom: 1px solid #333333;'>";
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; font-family: Consolas; color: #9cdcfe;'><b>%1</b></td>").arg(p.name);
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #dcdcaa;'>%1</td>").arg(p.type);
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #b5cea8;'>%1</td>").arg(p.defaultValue);
-            html += QString("<td style='padding: 5px 8px; border: 1px solid #3e3e42; color: #cccccc;'>%1</td>").arg(p.description);
+            QString rowBg = (rowIdx % 2 == 1) ? tableThBg : bgPage;
+            html += QString("<tr style='background-color: %1;'>").arg(rowBg);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; font-family: Consolas; color: %2;'><b>%3</b></td>").arg(borderCol, accentCol, p.name);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'>%3</td>").arg(borderCol, fgMuted, p.type);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'>%3</td>").arg(borderCol, theme.pinFloat.isValid() ? theme.pinFloat.name() : "#B5CEA8", p.defaultValue);
+            html += QString("<td style='padding: 5px 8px; border: 1px solid %1; color: %2;'>%3</td>").arg(borderCol, fgText, p.description);
             html += "</tr>";
+            rowIdx++;
         }
         html += "</table>";
         html += "</div>";
@@ -370,22 +403,25 @@ QString HelpManager::generateElementHtml(const ElementDocInfo& info)
     // JSON Circuit Example
     if (!info.exampleJson.isEmpty()) {
         html += "<div style='margin-bottom: 16px;'>";
-        html += "<h3 style='color: #dcdcaa; margin: 0 0 6px 0; font-size: 14px;'>Circuit JSON Specification</h3>";
-        html += QString("<pre style='background-color: #1e1e1e; border: 1px solid #3e3e42; border-radius: 4px; padding: 8px 12px; font-family: Consolas; font-size: 11px; color: #9cdcfe;'>%1</pre>").arg(info.exampleJson.toHtmlEscaped());
+        html += QString("<h3 style='color: %1; margin: 0 0 6px 0; font-size: 14px;'>Circuit JSON Specification</h3>").arg(accentCol);
+        html += QString("<pre style='background-color: %1; border: 1px solid %2; border-radius: 4px; padding: 8px 12px; font-family: Consolas; font-size: 11px; color: %3;'>%4</pre>")
+            .arg(codeBg, borderCol, fgText, info.exampleJson.toHtmlEscaped());
         html += "</div>";
     }
 
     // Lowered Bytecode Disassembly Example
     if (!info.exampleDisasm.isEmpty()) {
         html += "<div style='margin-bottom: 16px;'>";
-        html += "<h3 style='color: #4ec9b0; margin: 0 0 6px 0; font-size: 14px;'>Lowered VM Bytecode Disassembly (-O0)</h3>";
-        html += QString("<pre style='background-color: #1e1e1e; border: 1px solid #3e3e42; border-radius: 4px; padding: 8px 12px; font-family: Consolas; font-size: 11px; color: #ce9178;'>%1</pre>").arg(info.exampleDisasm.toHtmlEscaped());
+        html += QString("<h3 style='color: %1; margin: 0 0 6px 0; font-size: 14px;'>Lowered VM Bytecode Disassembly (-O0)</h3>").arg(accentCol);
+        html += QString("<pre style='background-color: %1; border: 1px solid %2; border-radius: 4px; padding: 8px 12px; font-family: Consolas; font-size: 11px; color: %3;'>%4</pre>")
+            .arg(codeBg, borderCol, fgText, info.exampleDisasm.toHtmlEscaped());
         html += "</div>";
     }
 
     // Guide Reference Link
-    html += "<div style='margin-top: 20px; padding: 8px; background-color: #252526; border-radius: 4px; font-size: 11px; color: #888888;'>";
-    html += QString("Documented in detail inside <b><code>docs/%1</code></b>. Click the <i>Open Guide</i> button above to view full source guide.").arg(info.markdownFile.isEmpty() ? "ELEMENTS.md" : info.markdownFile);
+    html += QString("<div style='margin-top: 20px; padding: 8px; background-color: %1; border: 1px solid %2; border-radius: 4px; font-size: 11px; color: %3;'>")
+        .arg(cardBg, borderCol, fgMuted);
+    html += QString("Documented in detail inside <b><code>docs/%1</code></b>. Click the <i>Open Guide Externally</i> button above to view full source guide.").arg(info.markdownFile.isEmpty() ? "ELEMENTS.md" : info.markdownFile);
     html += "</div>";
 
     html += "</div>";
@@ -395,21 +431,21 @@ QString HelpManager::generateElementHtml(const ElementDocInfo& info)
 QString HelpManager::markdownToRichHtml(const QString& markdown, const ThemeColors& theme)
 {
     bool isDark = theme.isDark;
-    QString bgPage = isDark ? "#18181D" : "#FFFFFF";
-    QString fgText = isDark ? "#D8D8E0" : "#242428";
-    QString fgMuted = isDark ? "#9CA3AF" : "#6B7280";
-    QString fgHeader = isDark ? "#FFFFFF" : "#111827";
-    QString borderCol = isDark ? "#2E2E38" : "#E2E2E8";
-    QString hrCol = isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.10)";
-    QString codeBg = isDark ? "#22222B" : "#F1F1F5";
-    QString codeFg = isDark ? "#F6C177" : "#B45309";
-    QString codeBorder = isDark ? "#363644" : "#E0E0E6";
-    QString preBg = isDark ? "#16161B" : "#F8F8FB";
-    QString preBorder = isDark ? "#2B2B36" : "#E2E2E8";
-    QString preFg = isDark ? "#E2E8F0" : "#1E293B";
-    QString tableThBg = isDark ? "#202028" : "#F1F3F6";
-    QString tableAltBg = isDark ? "#1B1B21" : "#FAFAFC";
-    QString linkCol = isDark ? "#38BDF8" : "#0284C7";
+    QString bgPage = theme.surfaceBg.isValid() ? theme.surfaceBg.name() : (isDark ? "#18181D" : "#FFFFFF");
+    QString fgText = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#D8D8E0" : "#242428");
+    QString fgMuted = theme.textSecondary.isValid() ? theme.textSecondary.name() : (isDark ? "#9CA3AF" : "#6B7280");
+    QString fgHeader = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#FFFFFF" : "#111827");
+    QString borderCol = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "#2E2E38" : "#E2E2E8");
+    QString hrCol = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.10)");
+    QString codeBg = theme.surfaceVariantBg.isValid() ? theme.surfaceVariantBg.name() : (isDark ? "#22222B" : "#F1F1F5");
+    QString codeFg = theme.wireActive.isValid() ? theme.wireActive.name() : (isDark ? "#F6C177" : "#B45309");
+    QString codeBorder = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "#363644" : "#E0E0E6");
+    QString preBg = theme.windowBg.isValid() ? theme.windowBg.name() : (isDark ? "#16161B" : "#F8F8FB");
+    QString preBorder = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "#2B2B36" : "#E2E2E8");
+    QString preFg = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#E2E8F0" : "#1E293B");
+    QString tableThBg = theme.surfaceVariantBg.isValid() ? theme.surfaceVariantBg.name() : (isDark ? "#202028" : "#F1F3F6");
+    QString tableAltBg = theme.windowBg.isValid() ? theme.windowBg.name() : (isDark ? "#1B1B21" : "#FAFAFC");
+    QString linkCol = theme.primaryAccent.isValid() ? theme.primaryAccent.name() : (isDark ? "#38BDF8" : "#0284C7");
 
     // Helper for inline text transformations
     auto processInline = [&](QString text) -> QString {

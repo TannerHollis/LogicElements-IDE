@@ -93,21 +93,6 @@ void ElementDocDialog::setupUI()
     m_docBrowser->setFont(docFont);
     m_docBrowser->document()->setDefaultFont(docFont);
 
-    QString docBg = theme.isDark ? "#18181D" : "#FFFFFF";
-    QString docFg = theme.isDark ? "#D8D8E0" : "#242428";
-    m_docBrowser->setStyleSheet(QString(
-        "QTextBrowser {"
-        "  background-color: %1;"
-        "  color: %2;"
-        "  border: 1px solid %3;"
-        "  border-radius: 6px;"
-        "  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;"
-        "  font-size: 13.5px;"
-        "  selection-background-color: %4;"
-        "  selection-color: #FFFFFF;"
-        "}"
-    ).arg(docBg, docFg, theme.borderColor.name(), theme.primaryAccent.name()));
-
     splitter->addWidget(m_navTree);
     splitter->addWidget(m_docBrowser);
     splitter->setStretchFactor(0, 1);
@@ -115,6 +100,9 @@ void ElementDocDialog::setupUI()
     splitter->setSizes(QList<int>() << 340 << 660);
 
     mainLayout->addWidget(splitter, 1);
+
+    connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, &ElementDocDialog::applyTheme);
+    applyTheme(theme);
 }
 
 void ElementDocDialog::populateNavTree()
@@ -279,6 +267,82 @@ void ElementDocDialog::onItemSelectionChanged()
     }
 }
 
+void ElementDocDialog::applyTheme(const ThemeColors& theme)
+{
+    // 1. Breadcrumb label
+    if (m_breadcrumbLabel) {
+        m_breadcrumbLabel->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: bold;").arg(theme.textSecondary.name()));
+    }
+
+    // 2. Buttons
+    QString btnStyle = QString(
+        "QPushButton { background-color: %1; color: %2; border: 1px solid %3; padding: 5px 12px; border-radius: 3px; font-size: 12px; }"
+        "QPushButton:hover { background-color: %4; }"
+    ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(), theme.surfaceVariantBg.name());
+
+    if (m_openExternalBtn) m_openExternalBtn->setStyleSheet(btnStyle);
+    if (m_copyBtn) m_copyBtn->setStyleSheet(btnStyle);
+    if (m_closeBtn) m_closeBtn->setStyleSheet(btnStyle);
+
+    // 3. Search Edit
+    if (m_searchEdit) {
+        m_searchEdit->setStyleSheet(QString(
+            "QLineEdit { background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 5px 8px; font-size: 12px; }"
+            "QLineEdit:focus { border: 1px solid %4; }"
+        ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(), theme.primaryAccent.name()));
+    }
+
+    // 4. Nav Tree
+    if (m_navTree) {
+        m_navTree->setStyleSheet(QString(
+            "QTreeWidget { background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 4px; }"
+            "QTreeWidget::item { padding: 4px 2px; border-radius: 3px; }"
+            "QTreeWidget::item:selected { background-color: %4; color: %5; }"
+            "QTreeWidget::item:hover:!selected { background-color: %6; }"
+        ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(),
+              theme.primaryAccent.name(), (theme.primaryAccent.lightness() > 140) ? "#000000" : "#FFFFFF",
+              theme.surfaceVariantBg.name()));
+
+        std::function<void(QTreeWidgetItem*)> updateTreeColors = [&](QTreeWidgetItem* item) {
+            QString role = item->data(0, Qt::UserRole).toString();
+            if (role.isEmpty() || role == "category") {
+                item->setForeground(0, theme.textPrimary);
+            } else {
+                item->setForeground(0, theme.textSecondary);
+            }
+            for (int i = 0; i < item->childCount(); ++i) {
+                updateTreeColors(item->child(i));
+            }
+        };
+        for (int i = 0; i < m_navTree->topLevelItemCount(); ++i) {
+            updateTreeColors(m_navTree->topLevelItem(i));
+        }
+    }
+
+    // 5. Document Browser
+    if (m_docBrowser) {
+        m_docBrowser->setStyleSheet(QString(
+            "QTextBrowser {"
+            "  background-color: %1;"
+            "  color: %2;"
+            "  border: 1px solid %3;"
+            "  border-radius: 6px;"
+            "  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;"
+            "  font-size: 13.5px;"
+            "  selection-background-color: %4;"
+            "  selection-color: %5;"
+            "}"
+        ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(),
+              theme.primaryAccent.name(), (theme.primaryAccent.lightness() > 140) ? "#000000" : "#FFFFFF"));
+    }
+
+    // 6. Dialog background
+    setStyleSheet(QString("QDialog { background-color: %1; color: %2; }").arg(theme.windowBg.name(), theme.textPrimary.name()));
+
+    // 7. Re-render active document
+    renderCurrentSelection();
+}
+
 void ElementDocDialog::renderCurrentSelection()
 {
     const auto& theme = ThemeManager::instance()->currentTheme();
@@ -286,7 +350,7 @@ void ElementDocDialog::renderCurrentSelection()
         ElementDocInfo info = HelpManager::getElementInfo(m_currentSelectedType);
         m_breadcrumbLabel->setText(QString("Elements > %1 > %2").arg(info.category, info.displayName));
         m_currentMarkdownRaw = info.summary + "\n\n" + info.detailedDescription;
-        m_docBrowser->setHtml(HelpManager::generateElementHtml(info));
+        m_docBrowser->setHtml(HelpManager::generateElementHtml(info, theme));
     } else if (!m_currentSelectedGuide.isEmpty()) {
         m_breadcrumbLabel->setText(QString("Guides > %1").arg(m_currentSelectedGuide));
         m_currentMarkdownRaw = HelpManager::loadMarkdownFile(m_currentSelectedGuide);
