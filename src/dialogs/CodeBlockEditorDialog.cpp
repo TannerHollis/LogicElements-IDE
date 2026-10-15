@@ -139,6 +139,147 @@ void CodeBlockHighlighter::highlightBlock(const QString& text)
 CodeBlockTextEdit::CodeBlockTextEdit(QWidget* parent)
     : QPlainTextEdit(parent)
 {
+    m_lineNumberArea = new LineNumberArea(this);
+
+    connect(this, &CodeBlockTextEdit::blockCountChanged, this, &CodeBlockTextEdit::updateLineNumberAreaWidth);
+    connect(this, &CodeBlockTextEdit::updateRequest, this, &CodeBlockTextEdit::updateLineNumberArea);
+    connect(this, &CodeBlockTextEdit::cursorPositionChanged, this, &CodeBlockTextEdit::highlightCurrentLine);
+
+    updateLineNumberAreaWidth(0);
+    highlightCurrentLine();
+}
+
+void CodeBlockTextEdit::setFont(const QFont& font)
+{
+    QPlainTextEdit::setFont(font);
+    updateLineNumberAreaWidth(0);
+}
+
+int CodeBlockTextEdit::lineNumberAreaWidth() const
+{
+    int digits = 1;
+    int max = qMax(1, blockCount());
+    while (max >= 10) {
+        max /= 10;
+        digits++;
+    }
+    int digitWidth = fontMetrics().horizontalAdvance(QLatin1Char('9'));
+    // 20px padding (12px on left, 8px on right before separator)
+    return 20 + digitWidth * qMax(digits, 2);
+}
+
+void CodeBlockTextEdit::updateLineNumberAreaWidth(int /* newBlockCount */)
+{
+    setViewportMargins(lineNumberAreaWidth() + 4, 0, 0, 0);
+}
+
+void CodeBlockTextEdit::updateLineNumberArea(const QRect& rect, int dy)
+{
+    if (dy) {
+        m_lineNumberArea->scroll(0, dy);
+    } else {
+        m_lineNumberArea->update(0, rect.y(), m_lineNumberArea->width(), rect.height());
+    }
+
+    if (rect.contains(viewport()->rect())) {
+        updateLineNumberAreaWidth(0);
+    }
+}
+
+void CodeBlockTextEdit::resizeEvent(QResizeEvent* event)
+{
+    QPlainTextEdit::resizeEvent(event);
+
+    QRect cr = contentsRect();
+    m_lineNumberArea->setGeometry(QRect(cr.left(), cr.top(), lineNumberAreaWidth(), cr.height()));
+}
+
+void CodeBlockTextEdit::highlightCurrentLine()
+{
+    QList<QTextEdit::ExtraSelection> extraSelections;
+
+    if (!isReadOnly()) {
+        QTextEdit::ExtraSelection selection;
+        const ThemeColors& t = ThemeManager::instance()->currentTheme();
+        QColor lineColor = t.isDark ? QColor(255, 255, 255, 10) : QColor(0, 0, 0, 8);
+
+        selection.format.setBackground(lineColor);
+        selection.format.setProperty(QTextFormat::FullWidthSelection, true);
+        selection.cursor = textCursor();
+        selection.cursor.clearSelection();
+        extraSelections.append(selection);
+    }
+
+    setExtraSelections(extraSelections);
+    if (m_lineNumberArea) {
+        m_lineNumberArea->update();
+    }
+}
+
+void CodeBlockTextEdit::lineNumberAreaPaintEvent(QPaintEvent* event)
+{
+    QPainter painter(m_lineNumberArea);
+    const ThemeColors& t = ThemeManager::instance()->currentTheme();
+
+    QColor gutterBg = t.isDark ? QColor("#18181D") : QColor("#F0F0F3");
+    QColor lineNumFg = t.isDark ? QColor("#5C6370") : QColor("#9E9E9E");
+    QColor currLineNumFg = t.isDark ? QColor("#ECEFF1") : QColor("#212121");
+    QColor borderColor = t.isDark ? QColor("#2D2D35") : QColor("#D0D0D5");
+
+    painter.fillRect(event->rect(), gutterBg);
+
+    // Right dividing border line separating gutter from code
+    painter.setPen(borderColor);
+    painter.drawLine(m_lineNumberArea->width() - 1, event->rect().top(),
+                     m_lineNumberArea->width() - 1, event->rect().bottom());
+
+    QTextBlock block = firstVisibleBlock();
+    int blockNumber = block.blockNumber();
+    int top = qRound(blockBoundingGeometry(block).translated(contentOffset()).top());
+    int bottom = top + qRound(blockBoundingRect(block).height());
+    int currentBlockNum = textCursor().blockNumber();
+
+    while (block.isValid() && top <= event->rect().bottom()) {
+        if (block.isVisible() && bottom >= event->rect().top()) {
+            QString number = QString::number(blockNumber + 1);
+            if (blockNumber == currentBlockNum) {
+                painter.setPen(currLineNumFg);
+                QFont f = font();
+                f.setBold(true);
+                painter.setFont(f);
+            } else {
+                painter.setPen(lineNumFg);
+                painter.setFont(font());
+            }
+            painter.drawText(0, top, m_lineNumberArea->width() - 8, fontMetrics().height(),
+                             Qt::AlignRight | Qt::AlignVCenter, number);
+        }
+
+        block = block.next();
+        top = bottom;
+        bottom = top + qRound(blockBoundingRect(block).height());
+        ++blockNumber;
+    }
+}
+
+void CodeBlockTextEdit::lineNumberAreaMousePressEvent(QMouseEvent* event)
+{
+    QTextBlock block = firstVisibleBlock();
+    int top = qRound(blockBoundingGeometry(block).translated(contentOffset()).top());
+    int bottom = top + qRound(blockBoundingRect(block).height());
+    int y = event->pos().y();
+    while (block.isValid()) {
+        if (y >= top && y <= bottom) {
+            QTextCursor cursor(block);
+            cursor.movePosition(QTextCursor::StartOfBlock);
+            cursor.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+            setTextCursor(cursor);
+            break;
+        }
+        block = block.next();
+        top = bottom;
+        bottom = top + qRound(blockBoundingRect(block).height());
+    }
 }
 
 void CodeBlockTextEdit::keyPressEvent(QKeyEvent* e)
@@ -659,11 +800,12 @@ void CodeBlockEditorDialog::setupUI()
     codeFont.setStyleHint(QFont::Monospace);
     m_codeEditor->setFont(codeFont);
     m_codeEditor->setTabStopDistance(QFontMetricsF(codeFont).horizontalAdvance(' ') * 4);
+    m_codeEditor->setLineWrapMode(QPlainTextEdit::NoWrap);
 
     QString editorBg = t.isDark ? "#1E1E24" : "#F8F9FA";
     QString editorFg = t.isDark ? "#ECEFF1" : "#212121";
     m_codeEditor->setStyleSheet(QString(
-        "QPlainTextEdit { background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 6px; }"
+        "QPlainTextEdit { background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 0px; }"
     ).arg(editorBg, editorFg, t.borderColor.name()));
     m_highlighter = new CodeBlockHighlighter(m_codeEditor->document(), t.isDark);
     editorLayout->addWidget(m_codeEditor);

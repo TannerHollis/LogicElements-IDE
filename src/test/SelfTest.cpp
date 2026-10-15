@@ -12607,6 +12607,19 @@ static void testCodeBlockAndExtendedMathElements()
         editor.setTextCursor(c);
         editor.handleAutoClose(&evParen);
         TEST_ASSERT(editor.toPlainText() == "(a + b)", "CodeBlockTextEdit: Selection wrapped with '(...)'");
+
+        // 11. Line Numbering and Gutter Width scaling
+        int wSingleLine = editor.lineNumberAreaWidth();
+        TEST_ASSERT(wSingleLine > 0, "CodeBlockTextEdit: Line number area width is positive");
+
+        // Add 150 lines to trigger 3-digit gutter width expansion
+        QStringList manyLines;
+        for (int i = 1; i <= 150; ++i) {
+            manyLines.append(QString("int line_%1 = %1;").arg(i));
+        }
+        editor.setPlainText(manyLines.join("\n"));
+        int wTripleDigits = editor.lineNumberAreaWidth();
+        TEST_ASSERT(wTripleDigits > wSingleLine, "CodeBlockTextEdit: Gutter expands dynamically for 3-digit line numbers");
     }
 
     delete cbBase;
