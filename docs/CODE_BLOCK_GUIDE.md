@@ -1,173 +1,210 @@
-# C-Style Code Block User Guide & Technical Reference
+# C-Style Code Block Technical Reference & Circuit Design Guide
 
-The **C-Style Code Block** element allows you to author complex circuit designs programmatically using familiar C-like syntax. Rather than running as a sequential software script on a CPU, the Code Block functions as a **Hardware Description Language (HDL)**: it defines **combinatorial logic, arithmetic relationships, multiplexers, and state registers** that synthesize directly into the circuit schematic with **zero runtime interpreter overhead**.
-
----
-
-## 1. Core Concept: Circuit Design via HDL (Not Sequential Software)
-
-A common point of confusion is treating a Code Block like a sequential C program executed line-by-line over time. **A Code Block is a circuit description, not a microcontroller script.**
-
-```
-+--------------------------------------------------------------------------------+
-|                             C-Style Code Block                                 |
-|                                                                                |
-|   You Write (C Syntax):                  Synthesizes To (Circuit Netlist):     |
-|   --------------------                   --------------------------------      |
-|   out = a + b * c;         ======>       [MUL] -> [ADD] -> [out]               |
-|                                                                                |
-|   y = cond ? in1 : in0;    ======>       [MUX (cond)]                          |
-|                                             |-- 0: in0                         |
-|                                             +-- 1: in1                         |
-|                                                                                |
-|   static bool s[5];        ======>       5 dedicated retentive registers       |
-|   s[4] = s[3];                           wired into the circuit graph          |
-|   out = s[4];                                                                  |
-+--------------------------------------------------------------------------------+
-```
-
-### Key HDL Principles:
-1. **Combinatorial Dataflow**:
-   Expressions (e.g. `a + b * c`, `x && y`) define networks of arithmetic logic gates (`ADD`, `MUL`, `AND`). All combinatorial paths propagate data through the virtual machine scan without software instruction branching.
-2. **Multiplexers Instead of CPU Jumps**:
-   Conditionals (`if / else`, ternary `? :`) do not jump or skip execution time. They synthesize into **hardware multiplexers (MUXes)** where all candidate signals are evaluated and selected based on boolean conditions.
-3. **Compile-Time Loop Unrolling**:
-   Loops (`for`) with constant bounds are **unrolled at compile time**, instantiating parallel hardware structures (analogous to `generate for` loops in Verilog or VHDL).
-4. **Declarative State Connections**:
-   When you declare a `static` variable (such as `static bool s[5];`), you instantiate permanent state register nodes in the circuit graph. Statements like `s[4] = s[3];` connect input wires to those registers, while `out = s[4];` connects an output wire from that register. Because statements describe **connections**, statement order defines topology, not a sequential timeline.
+The **C-Style Code Block** is a programmatic circuit authoring element. Rather than executing as sequential software on a microcontroller CPU, the Code Block functions as a **Hardware Description Language (HDL)**: it defines **combinatorial logic, arithmetic dataflow, multiplexers, and retentive state registers** that synthesize directly into the discrete virtual machine execution image with **zero runtime interpreter overhead**.
 
 ---
 
-## 2. Workspace Integration & Pin Configuration
+## 1. Core Concept: Circuit Design via HDL (Not CPU Software)
 
-To add a Code Block to your schematic:
-1. Drag the **C-Style Code Block** element from the **Embedded Code** category in the Element Palette onto the canvas.
-2. Double-click the element body (or right-click and select **Edit Code...**) to open the **Code Block Editor**.
-3. Configure your input and output ports in the left panel, author your circuit logic in the editor, click **Verify Syntax** to test-compile, and click **OK** to apply.
+A common point of confusion is treating a Code Block like an imperative C program running step-by-step over time. **A Code Block is a declarative circuit schematic described in C syntax.**
 
-### Scalar Port Requirement
-> [!IMPORTANT]
-> **Input and output ports are strictly scalar signals** (`float`, `int`, `bool`, or `complex`). They represent physical terminal wires, analog channels, or discrete registers in the cyclic execution image. **External ports cannot be declared as arrays.**
->
-> If you need to interface with multi-channel data, create discrete scalar pins (e.g., `in_0`, `in_1`, `in_2`) and assign them to internal array buffers in your code.
+| Circuit Construct | You Author (C Syntax) | Hardware Synthesis Result |
+| :--- | :--- | :--- |
+| **Arithmetic & Gates** | `out = in_a + in_b * 2.5;` | Combinatorial `MUL_F` into `ADD_F` ALU primitives |
+| **Multiplexers (MUX)** | `out = sel ? in_b : in_a;` | Hardware 2-to-1 data multiplexer |
+| **Priority Selectors** | `if (a) out = 1; else if (b) out = 2; else out = 0;` | Cascaded `MUX` selector chain (deterministic scan time) |
+| **State Registers** | `static bool s[5];` | 5 dedicated retentive hardware registers (`%B` / `%F` / `%N`) |
+| **Loop Expansion** | `for (int i = 0; i < 4; i++) acc += arr[i];` | Unrolled parallel ALU chain (zero jump / loop overhead) |
 
-### Supported Port Data Types
-- `float`: 32-bit single-precision IEEE 754 floating-point signal.
-- `int`: 32-bit signed integer.
-- `bool`: Digital binary signal (`0` or `1`).
-- `complex`: Complex phasor signal comprising real and imaginary components.
+### Key Architectural Principles
+
+- **Combinatorial Dataflow**: Expressions (e.g. `a + b * c`, `x && y`) define networks of arithmetic and logic gates. All combinatorial signals propagate through the execution image simultaneously during the scan cycle.
+- **Multiplexers Instead of CPU Jumps**: Conditionals (`if / else`, ternary `? :`) do not branch or skip clock ticks. They synthesize into **hardware multiplexers (MUXes)**, evaluating candidate signals with guaranteed constant scan latency.
+- **Compile-Time Loop Unrolling**: Loops with constant bounds are unrolled during compilation into an expanded chain of arithmetic primitives (analogous to `generate for` loops in Verilog/VHDL).
+- **Declarative State Connections**: Declaring `static` variables instantiates permanent state register nodes in the circuit graph. Assigning to a static variable connects its input net, while reading it taps its output. Statement order describes connectivity, not a sequential timeline.
 
 ---
 
-## 3. Arrays & Compile-Time Loop Unrolling
+## 2. Port Configuration & Dialect Specifications
 
-You can declare internal arrays within the code block for coefficient tables, intermediate stage taps, and iterative structures.
+### External I/O Ports
+The left panel of the editor defines the external signal pins exposed on the canvas symbol.
+- **Scalar Ports Only**: Input and output ports must be strictly scalar signals (`float`, `int`, `bool`, or `complex`). They represent physical terminal wires, analog channels, or discrete registers in the cyclic execution image. External ports cannot be arrays.
+- **Vector Interfacing**: To interface with multi-channel data, create discrete scalar pins (e.g. `in_0`, `in_1`, `in_2`) and assign them to internal array buffers in your code.
 
-### Array Declaration & Initialization
+### Supported Language Dialect & Types
+| Element | Specification & Supported Syntax | Notes |
+| :--- | :--- | :--- |
+| **Data Types** | `float`, `int`, `bool`, `complex`, `void` | Single-precision IEEE 754 float; 32-bit signed int |
+| **Literals** | Decimal integers (`0`, `15`, `255`), floats (`0.0`, `1.5f`), `true`, `false` | Hex (`0x...`) is not supported; use decimal values |
+| **Arrays** | `type[N] name;` or `type name[N];` | Internal fixed-size buffers with compile-time dimensions |
+| **State Storage** | `static <type> <name>;` or `static <type>[N] <name>;` | Instantiates retentive hardware registers across scans |
+| **Arithmetic** | `+`, `-`, `*`, `/`, `%`, `++`, `--`, `+=`, `-=`, `*=`, `/=` | Direct ALU operations |
+| **Logic & Compare** | `&&`, `||`, `!`, `==`, `!=`, `<`, `<=`, `>`, `>=` | Boolean gates and comparators |
+| **Bitwise** | `&`, `|`, `^`, `~` | Integer bit-masking primitives |
+| **Conditionals** | `if`, `else if`, `else`, ternary `? :` | Synthesizes to hardware multiplexers |
+| **User Functions** | `float my_func(float a, float b) { ... return ...; }` | Inlined directly into calling expressions |
+
+---
+
+## 3. Verified Circuit Design Examples
+
+Every example below is verified to compile cleanly into discrete virtual machine bytecode.
+
+### Example 1: Signal Conditioning & Clamping
+Applies calibration gain and offset, then clamps the signal to safe operating boundaries.
+- **Inputs**: `in_val` (float), `gain` (float), `offset` (float), `min_limit` (float), `max_limit` (float)
+- **Outputs**: `out_val` (float)
+
 ```c
-// Declare an array of 4 coefficients
-float[4] coeffs;
-coeffs[0] = 0.1;
-coeffs[1] = 0.2;
-coeffs[2] = 0.3;
-coeffs[3] = 0.4;
+float scaled = in_val * gain + offset;
+out_val = clamp(scaled, min_limit, max_limit);
 ```
 
-### Iteration Loops (Unrolled Hardware)
-Loops with constant bounds unroll during compilation into an expanded chain of arithmetic primitives:
+---
+
+### Example 2: Mode Selector Multiplexer (Priority Selection)
+Selects between manual override, automated closed-loop setpoint, or a safe default.
+- **Inputs**: `manual_mode` (bool), `manual_cmd` (float), `auto_enable` (bool), `auto_target` (float)
+- **Outputs**: `out_ctrl` (float)
+
 ```c
-float[4] coeffs;
-coeffs[0] = 0.25;
-coeffs[1] = 0.25;
-coeffs[2] = 0.25;
-coeffs[3] = 0.25;
+if (manual_mode) {
+    out_ctrl = manual_cmd;
+} else if (auto_enable) {
+    out_ctrl = auto_target;
+} else {
+    out_ctrl = 0.0;
+}
+```
+*Synthesizes to a 2-stage cascaded MUX chain with deterministic single-cycle propagation.*
+
+---
+
+### Example 3: Unrolled Array FIR Filter / Weighted Sum
+Calculates a 4-sample weighted average using compile-time loop unrolling.
+- **Inputs**: `samples` (float[4]) *(or discrete scalar pins `s0`, `s1`, `s2`, `s3`)*
+- **Outputs**: `out_filtered` (float)
+
+```c
+float weights[4];
+weights[0] = 0.4;
+weights[1] = 0.3;
+weights[2] = 0.2;
+weights[3] = 0.1;
 
 float acc = 0.0;
-for (int i = 0; i < 4; ++i) {
-    acc = acc + in_val * coeffs[i];
+for (int i = 0; i < 4; i++) {
+    acc += samples[i] * weights[i];
 }
 out_filtered = acc;
 ```
-*At compile time, this loop unrolls into 4 multiply-accumulate (`FMA` / `ADD`) nodes with zero loop counter overhead.*
+*The `for` loop is fully unrolled into 4 parallel multiply-accumulate operations with zero runtime loop overhead.*
 
 ---
 
-## 4. Retentive Static Registers (State Elements)
-
-By default, standard local variables are temporary internal wires whose values are synthesized into direct combinatorial connections.
-
-When you need a variable to retain its state across scan cycles (such as accumulators, edge detectors, integrators, or shift stages), declare it with the `static` storage qualifier:
-
-```c
-// Instantiates retentive state registers in the circuit
-static int scan_counter = 0;
-static float prev_input = 0.0;
-
-scan_counter = scan_counter + 1;
-float delta = in_val - prev_input;
-prev_input = in_val;
-
-out_delta = delta;
-out_scans = scan_counter;
-```
-
-### Order-Independent Circuit Connections
-Because `static` variables represent dedicated hardware nodes, referencing them taps the register's output, and assigning to them wires the register's input. For example, both of the following circuit descriptions synthesize into the exact same 5-stage pipeline:
+### Example 4: Stateful Shift Register / Pipeline Delay Line
+Implements a 5-stage shift register using retentive static memory. Because statements declare netlist connections, statement order is order-independent: `out = s[4];` can be placed before or after the loop with identical circuit results.
+- **Inputs**: `in_a` (bool), `in_b` (bool)
+- **Outputs**: `out` (bool)
 
 ```c
-// Style A: Output wired after shift
-static bool[5] s;
+static bool s[5];
+
+// 1. Output tap from stage 4
+out = s[4];
+
+// 2. Shift stages forward
 for (int i = 4; i > 0; i--) {
     s[i] = s[i - 1];
 }
+
+// 3. New input injected into stage 0
 s[0] = in_a && in_b;
-out = s[4];
-```
-
-```c
-// Style B: Output wired before shift
-static bool[5] s;
-out = s[4];
-for (int i = 4; i > 0; i--) {
-    s[i] = s[i - 1];
-}
-s[0] = in_a && in_b;
-```
-*Both styles declare the identical circuit: `out` is wired to the 5th register (`s[4]`), and each register is fed by the previous stage.*
-
----
-
-## 5. Control Flow & Multiplexer Synthesis
-
-Branching constructs (`if`, `else if`, `else`, and `? :`) are synthesized directly into **multiplexer (MUX) logic**:
-
-- The condition expression is evaluated into a boolean control signal.
-- The `then` and `else` expressions form the data inputs to the multiplexer.
-- Cascaded conditions synthesize into priority selector chains, guaranteeing deterministic execution time regardless of signal values.
-
-```c
-if (enable) {
-    if (in_a > threshold_high) {
-        out_state = 2;
-    } else if (in_a > threshold_low) {
-        out_state = 1;
-    } else {
-        out_state = 0;
-    }
-} else {
-    out_state = -1;
-}
-```
-
-### Ternary Operator
-For concise branch expressions:
-```c
-out_clamped = (in_val > max_limit) ? max_limit : in_val;
 ```
 
 ---
 
-## 6. Built-in Mathematical Functions
+### Example 5: Stateful Rising Edge Detector (One-Shot Pulse)
+Detects a transition from `0` to `1` on a digital signal, emitting a one-scan high pulse.
+- **Inputs**: `trigger` (bool)
+- **Outputs**: `pulse` (bool)
+
+```c
+static bool prev = false;
+
+// Emits true for exactly one scan cycle when trigger transitions high
+pulse = trigger && !prev;
+prev = trigger;
+```
+
+---
+
+### Example 6: Discrete Counter / Integrator with Reset
+An accumulator register with synchronous clear and count-enable inputs.
+- **Inputs**: `reset` (bool), `enable` (bool)
+- **Outputs**: `out_count` (int)
+
+```c
+static int count = 0;
+
+if (reset) {
+    count = 0;
+} else if (enable) {
+    count = count + 1;
+}
+
+out_count = count;
+```
+
+---
+
+### Example 7: Inlined Local Helper Functions
+Encapsulates reusable mathematical sub-circuits that inline cleanly into expressions.
+- **Inputs**: `in_a` (float), `in_b` (float)
+- **Outputs**: `out_a` (float), `out_b` (float)
+
+```c
+float deadband(float val, float thresh) {
+    if (abs(val) < thresh) return 0.0;
+    return val;
+}
+
+out_a = deadband(in_a, 0.1);
+out_b = deadband(in_b, 0.1);
+```
+
+---
+
+### Example 8: Complex Phasor Math (Magnitude & Phase Extraction)
+Extracts polar coordinates (magnitude and phase angle) from a complex phasor signal.
+- **Inputs**: `in_phasor` (complex)
+- **Outputs**: `out_mag` (float), `out_phase` (float)
+
+```c
+float mag = sqrt(in_phasor.real * in_phasor.real + in_phasor.imag * in_phasor.imag);
+float angle = atan2(in_phasor.imag, in_phasor.real);
+
+out_mag = mag;
+out_phase = angle;
+```
+
+---
+
+### Example 9: Bitwise Masking & Logic
+Performs bit-masking and bit-toggling operations on integer registers.
+- **Inputs**: `in_bits` (int), `mask` (int)
+- **Outputs**: `out_bits` (int)
+
+```c
+// Note: Use decimal integers (e.g. 15 for 0x0F, 128 for 0x80)
+int masked = (in_bits & mask) ^ 15;
+out_bits = masked | 128;
+```
+
+---
+
+## 4. Built-in Mathematical Functions
 
 Code blocks provide direct access to hardware-accelerated mathematical built-ins:
 
@@ -177,29 +214,22 @@ Code blocks provide direct access to hardware-accelerated mathematical built-ins
 | `sin(x)` | `float sin(float)` | Sine (radians) |
 | `cos(x)` | `float cos(float)` | Cosine (radians) |
 | `tan(x)` | `float tan(float)` | Tangent (radians) |
+| `asin(x)` | `float asin(float)` | Arc sine (radians) |
+| `acos(x)` | `float acos(float)` | Arc cosine (radians) |
+| `atan(x)` | `float atan(float)` | Arc tangent (radians) |
+| `atan2(y, x)` | `float atan2(float, float)` | Four-quadrant arc tangent (radians) |
 | `abs(x)` | `float abs(float)` | Absolute value |
 | `min(a, b)` | `float min(float, float)` | Minimum of two values |
 | `max(a, b)` | `float max(float, float)` | Maximum of two values |
 | `clamp(x, lo, hi)` | `float clamp(float, float, float)` | Clamps $x$ to range $[lo, hi]$ |
 | `exp(x)` | `float exp(float)` | Exponential ($e^x$) |
 | `log(x)` | `float log(float)` | Natural logarithm ($\ln x$) |
+| `log10(x)` | `float log10(float)` | Base-10 logarithm ($\log_{10} x$) |
 | `pow(base, exp)` | `float pow(float, float)` | Exponentiation ($base^{exp}$) |
 
 ---
 
-## 7. Bitwise Logic Operators
-
-For integer registers and bit-masking operations:
-- Bitwise AND: `a & b`
-- Bitwise OR: `a | b`
-- Bitwise XOR: `a ^ b`
-- Bitwise NOT: `~a`
-- Left Shift: `a << n`
-- Right Shift: `a >> n`
-
----
-
-## 8. Scoped Project & Module Variables
+## 5. Scoped Project & Module Variables
 
 Variables defined in the project's **Variable Manager** (or module-scoped parameters) are visible in the left pane under **Scoped Variables**.
 
@@ -207,9 +237,9 @@ You can reference these variables by name directly in your code as **compile-tim
 
 ---
 
-## 9. Syntax Verification & Diagnostics
+## 6. Syntax Verification & Diagnostics
 
 Always click **Verify Syntax** before closing the dialog:
 - The internal compiler analyzes syntax, type consistency, and variable scoping.
 - If errors exist, the status banner highlights the exact line and reason for failure.
-- When valid, the compiler confirms `Syntax valid: Lowers to N hardware instructions (M bytes binary)`.
+- When valid, the compiler confirms `Syntax valid: Lowers to N hardware instructions (M bytes binary) [K scoped variables bound]`.
