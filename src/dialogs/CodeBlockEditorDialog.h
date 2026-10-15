@@ -13,6 +13,8 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QTabWidget>
 
+#include <QtGui/QKeyEvent>
+
 class CodeBlockHighlighter : public QSyntaxHighlighter
 {
     Q_OBJECT
@@ -36,6 +38,26 @@ private:
     QVector<HighlightingRule> m_highlightingRules;
     QVector<HighlightingRule> m_variableRules;
     QTextCharFormat m_commentFormat;
+};
+
+/**
+ * @class CodeBlockTextEdit
+ * @brief Plain text editor with smart auto-indentation and tab handling for C code blocks.
+ */
+class CodeBlockTextEdit : public QPlainTextEdit
+{
+    Q_OBJECT
+public:
+    explicit CodeBlockTextEdit(QWidget* parent = nullptr);
+    ~CodeBlockTextEdit() override = default;
+
+    void handleReturn();
+    void handleTab();
+    void handleBacktab();
+    bool handleClosingBrace();
+
+protected:
+    void keyPressEvent(QKeyEvent* e) override;
 };
 
 class CodeBlockEditorDialog : public QDialog
@@ -79,7 +101,7 @@ private:
     QTableWidget* m_outputsTable{nullptr};
     QTableWidget* m_variablesTable{nullptr};
     QLineEdit* m_varSearchEdit{nullptr};
-    QPlainTextEdit* m_codeEditor{nullptr};
+    CodeBlockTextEdit* m_codeEditor{nullptr};
     CodeBlockHighlighter* m_highlighter{nullptr};
     QLabel* m_statusLabel{nullptr};
     QPushButton* m_validateBtn{nullptr};

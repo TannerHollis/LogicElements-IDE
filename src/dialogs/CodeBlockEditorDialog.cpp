@@ -133,6 +133,200 @@ void CodeBlockHighlighter::highlightBlock(const QString& text)
 }
 
 // =============================================================================
+// CodeBlockTextEdit: Smart Indentation & Code Formatting
+// =============================================================================
+
+CodeBlockTextEdit::CodeBlockTextEdit(QWidget* parent)
+    : QPlainTextEdit(parent)
+{
+}
+
+void CodeBlockTextEdit::keyPressEvent(QKeyEvent* e)
+{
+    if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
+        handleReturn();
+        e->accept();
+        return;
+    }
+    if (e->key() == Qt::Key_Tab) {
+        handleTab();
+        e->accept();
+        return;
+    }
+    if (e->key() == Qt::Key_Backtab) {
+        handleBacktab();
+        e->accept();
+        return;
+    }
+    if (e->key() == Qt::Key_Backspace && !textCursor().hasSelection()) {
+        QTextCursor c = textCursor();
+        QString textBeforeCursor = c.block().text().left(c.positionInBlock());
+        if (!textBeforeCursor.isEmpty() && textBeforeCursor.trimmed().isEmpty()) {
+            int spacesToDelete = textBeforeCursor.length() % 4;
+            if (spacesToDelete == 0) spacesToDelete = 4;
+            c.beginEditBlock();
+            for (int i = 0; i < spacesToDelete; ++i) {
+                c.deletePreviousChar();
+            }
+            c.endEditBlock();
+            setTextCursor(c);
+            e->accept();
+            return;
+        }
+    }
+    if (e->text() == "}") {
+        if (handleClosingBrace()) {
+            e->accept();
+            return;
+        }
+    }
+
+    QPlainTextEdit::keyPressEvent(e);
+}
+
+void CodeBlockTextEdit::handleReturn()
+{
+    QTextCursor c = textCursor();
+    c.beginEditBlock();
+
+    if (c.hasSelection()) {
+        c.removeSelectedText();
+    }
+
+    QTextBlock currentBlock = c.block();
+    QString lineText = currentBlock.text();
+    int posInBlock = c.positionInBlock();
+
+    QString textBeforeCursor = lineText.left(posInBlock);
+    QString textAfterCursor = lineText.mid(posInBlock);
+
+    QString baseIndent;
+    for (QChar ch : textBeforeCursor) {
+        if (ch == ' ' || ch == '\t') {
+            baseIndent += ch;
+        } else {
+            break;
+        }
+    }
+
+    QString trimmedBefore = textBeforeCursor.trimmed();
+    QString trimmedAfter = textAfterCursor.trimmed();
+
+    if (trimmedBefore.endsWith('{') && trimmedAfter.startsWith('}')) {
+        QString extraIndent = baseIndent + "    ";
+        c.insertText("\n" + extraIndent + "\n" + baseIndent);
+        c.movePosition(QTextCursor::PreviousBlock);
+        c.movePosition(QTextCursor::EndOfBlock);
+    } else {
+        QString newIndent = baseIndent;
+        if (trimmedBefore.endsWith('{')) {
+            newIndent += "    ";
+        }
+        c.insertText("\n" + newIndent);
+    }
+
+    c.endEditBlock();
+    setTextCursor(c);
+    ensureCursorVisible();
+}
+
+void CodeBlockTextEdit::handleTab()
+{
+    QTextCursor c = textCursor();
+    if (c.hasSelection()) {
+        int start = c.selectionStart();
+        int end = c.selectionEnd();
+
+        QTextCursor startCursor(document());
+        startCursor.setPosition(start);
+        int startBlock = startCursor.blockNumber();
+
+        QTextCursor endCursor(document());
+        endCursor.setPosition(end);
+        int endBlock = endCursor.blockNumber();
+
+        c.beginEditBlock();
+        for (int b = startBlock; b <= endBlock; ++b) {
+            QTextBlock block = document()->findBlockByNumber(b);
+            if (block.isValid()) {
+                QTextCursor blockCursor(block);
+                blockCursor.insertText("    ");
+            }
+        }
+        c.endEditBlock();
+    } else {
+        int posInBlock = c.positionInBlock();
+        int spacesNeeded = 4 - (posInBlock % 4);
+        if (spacesNeeded <= 0) spacesNeeded = 4;
+        c.insertText(QString(spacesNeeded, ' '));
+        setTextCursor(c);
+    }
+}
+
+void CodeBlockTextEdit::handleBacktab()
+{
+    QTextCursor c = textCursor();
+    int start = c.selectionStart();
+    int end = c.selectionEnd();
+
+    QTextCursor startCursor(document());
+    startCursor.setPosition(start);
+    int startBlock = startCursor.blockNumber();
+
+    QTextCursor endCursor(document());
+    endCursor.setPosition(end);
+    int endBlock = endCursor.blockNumber();
+
+    c.beginEditBlock();
+    for (int b = startBlock; b <= endBlock; ++b) {
+        QTextBlock block = document()->findBlockByNumber(b);
+        if (block.isValid()) {
+            QString text = block.text();
+            int spacesToRemove = 0;
+            while (spacesToRemove < 4 && spacesToRemove < text.length() && text.at(spacesToRemove) == ' ') {
+                spacesToRemove++;
+            }
+            if (spacesToRemove > 0) {
+                QTextCursor blockCursor(block);
+                for (int i = 0; i < spacesToRemove; ++i) {
+                    blockCursor.deleteChar();
+                }
+            } else if (!text.isEmpty() && text.at(0) == '\t') {
+                QTextCursor blockCursor(block);
+                blockCursor.deleteChar();
+            }
+        }
+    }
+    c.endEditBlock();
+}
+
+bool CodeBlockTextEdit::handleClosingBrace()
+{
+    QTextCursor c = textCursor();
+    QString textBeforeCursor = c.block().text().left(c.positionInBlock());
+    if (!textBeforeCursor.isEmpty() && textBeforeCursor.trimmed().isEmpty()) {
+        if (textBeforeCursor.endsWith("    ")) {
+            c.beginEditBlock();
+            for (int i = 0; i < 4; ++i) {
+                c.deletePreviousChar();
+            }
+            c.insertText("}");
+            c.endEditBlock();
+            setTextCursor(c);
+            return true;
+        } else if (textBeforeCursor.endsWith('\t')) {
+            c.beginEditBlock();
+            c.deletePreviousChar();
+            c.insertText("}");
+            c.endEditBlock();
+            setTextCursor(c);
+            return true;
+        }
+    }
+    return false;
+}
+
+// =============================================================================
 // CodeBlockEditorDialog
 // =============================================================================
 
@@ -318,7 +512,7 @@ void CodeBlockEditorDialog::setupUI()
     editorLayout->addLayout(toolLayout);
 
     // Plain text code editor
-    m_codeEditor = new QPlainTextEdit(editorWidget);
+    m_codeEditor = new CodeBlockTextEdit(editorWidget);
     QFont codeFont("Consolas", 11);
     codeFont.setStyleHint(QFont::Monospace);
     m_codeEditor->setFont(codeFont);
