@@ -521,12 +521,22 @@ static void drawElementWatermark(QPainter* painter, const QRectF& bodyRect, cons
         path.lineTo(x1, y0);
         painter->drawPath(path);
     } else if (type.contains("REGISTER") || type.contains("LATCH") || type.contains("FLIP_FLOP") || type == "DFF") {
-        QRectF box(x0, y0, maxW, maxH);
-        painter->drawRoundedRect(box, 3, 3);
+        qreal boxW = qMin(bodyRect.width() * 0.34, 26.0);
+        qreal boxH = qMin(bodyRect.height() * 0.48, 30.0);
+        qreal bx0 = cx - boxW * 0.5;
+        qreal by0 = cy - boxH * 0.5 + 3.0;
+        QRectF box(bx0, by0, boxW, boxH);
+        painter->drawRoundedRect(box, 3.0, 3.0);
+
+        // Dynamic clock input indicator: symmetrical wedge on the flat left edge
+        qreal clkY = by0 + boxH * 0.62;
+        qreal clkHalfH = qMin(boxH * 0.14, 4.0);
+        qreal clkDepth = qMin(boxW * 0.22, 5.0);
+
         QPainterPath clk;
-        clk.moveTo(x0, y1 - maxH * 0.3);
-        clk.lineTo(x0 + maxW * 0.2, y1 - maxH * 0.15);
-        clk.lineTo(x0, y1);
+        clk.moveTo(bx0, clkY - clkHalfH);
+        clk.lineTo(bx0 + clkDepth, clkY);
+        clk.lineTo(bx0, clkY + clkHalfH);
         painter->drawPath(clk);
     } else if (type == "SIN" || type == "COS" || type == "TAN" || type == "ASIN" || 
                type == "ACOS" || type == "ATAN" || type == "ATAN2" || type.contains("PHASOR") || type == "FREQ_EST") {

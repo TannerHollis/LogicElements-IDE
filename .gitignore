@@ -3,6 +3,7 @@
 x64/
 Debug/
 Release/
+LogicElementsUI/
 *.obj
 *.exe
 *.pdb
@@ -13,9 +14,11 @@ Release/
 *.lastcodeanalysissucceeded
 *.aps
 *.user
+*.dmp
 
 # Temporary and test logs/dumps
 scratch/
+out.txt
 selftest_results.txt
 selftest_run.log
 test_run.log
