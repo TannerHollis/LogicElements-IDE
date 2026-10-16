@@ -46,6 +46,8 @@ class SheetController;
 class HelpController;
 class CanvasActionController;
 class ProjectUndoController;
+class OverlayModeController;
+class ModuleWorkspaceController;
 class SceneGraphBinder;
 
 namespace LogicElements {
@@ -67,6 +69,8 @@ class LogicElementsUI : public QMainWindow
     Q_OBJECT
     friend class SceneGraphBinder;
     friend class ProjectUndoController;
+    friend class OverlayModeController;
+    friend class ModuleWorkspaceController;
 
 public:
     LogicElementsUI(QWidget *parent = nullptr);
@@ -102,6 +106,8 @@ public:
     HelpController* helpController() const { return m_helpController; }
     CanvasActionController* canvasActionController() const { return m_canvasActionController; }
     ProjectUndoController* projectUndoController() const { return m_projectUndoController; }
+    OverlayModeController* overlayModeController() const { return m_overlayModeController; }
+    ModuleWorkspaceController* moduleWorkspaceController() const { return m_moduleWorkspaceController; }
     PropertiesPanel* propertiesPanel() const { return m_propertiesPanel; }
     QMenu* viewMenu() const { return m_viewMenu; }
     QMenu* panelsMenu() const { return m_panelsMenu; }
@@ -437,6 +443,8 @@ private:
     HelpController* m_helpController = nullptr;
     CanvasActionController* m_canvasActionController = nullptr;
     ProjectUndoController* m_projectUndoController = nullptr;
+    OverlayModeController* m_overlayModeController = nullptr;
+    ModuleWorkspaceController* m_moduleWorkspaceController = nullptr;
 
     // Cache of latest compiled bytecode
     QByteArray m_latestBinary;

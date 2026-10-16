@@ -526,6 +526,18 @@
     <QtMoc Include="src\controllers\ProjectUndoController.h">
       <Filter>Controllers</Filter>
     </QtMoc>
+    <ClCompile Include="src\controllers\OverlayModeController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\OverlayModeController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\controllers\ModuleWorkspaceController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\ModuleWorkspaceController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\utils\HelpManager.h">

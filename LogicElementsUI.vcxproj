@@ -173,6 +173,8 @@
     <ClCompile Include="src\controllers\HelpController.cpp" />
     <ClCompile Include="src\controllers\CanvasActionController.cpp" />
     <ClCompile Include="src\controllers\ProjectUndoController.cpp" />
+    <ClCompile Include="src\controllers\OverlayModeController.cpp" />
+    <ClCompile Include="src\controllers\ModuleWorkspaceController.cpp" />
     <!-- UI Panels -->
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel.cpp" />
@@ -312,6 +314,8 @@
     <QtMoc Include="src\controllers\HelpController.h" />
     <QtMoc Include="src\controllers\CanvasActionController.h" />
     <QtMoc Include="src\controllers\ProjectUndoController.h" />
+    <QtMoc Include="src\controllers\OverlayModeController.h" />
+    <QtMoc Include="src\controllers\ModuleWorkspaceController.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

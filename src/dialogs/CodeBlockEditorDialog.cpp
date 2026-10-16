@@ -1181,7 +1181,8 @@ void CodeBlockEditorDialog::onValidateCode()
 
     QByteArray jsonBytes = QJsonDocument(doc).toJson(QJsonDocument::Compact);
 
-    le_compiler_options_t opts = le_compiler_options_init(LE_OPT_FULL);
+    le_compiler_options_t opts = le_compiler_options_init(LE_OPT_NONE);
+    opts.eliminate_dead_code = 0;
     le_compile_result_t res;
     int rc = le_compile_json_ex(jsonBytes.constData(), nullptr, &opts, &res);
 

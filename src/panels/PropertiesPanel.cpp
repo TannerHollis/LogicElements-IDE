@@ -881,6 +881,15 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("TAG", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
     reg("TAG_IN", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
     reg("TAG_OUT", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
+    reg("BoolTag", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
+    reg("IntTag", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
+    reg("FloatTag", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
+    reg("ComplexTag", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
+
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<TagNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateTagProperties(qobject_cast<TagNode*>(n)); }
+    });
 
     // Registers
     reg("BOOL_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<BoolRegisterNode*>(n)) populateBoolRegisterProperties(r); });

@@ -46,6 +46,8 @@
 #include "src/controllers/HelpController.h"
 #include "src/controllers/CanvasActionController.h"
 #include "src/controllers/ProjectUndoController.h"
+#include "src/controllers/OverlayModeController.h"
+#include "src/controllers/ModuleWorkspaceController.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>
@@ -151,6 +153,8 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     m_canvasActionController = new CanvasActionController(this);
     m_projectUndoController = new ProjectUndoController(this, this);
     m_undoStack = m_projectUndoController->undoStack();
+    m_overlayModeController = new OverlayModeController(this, this);
+    m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
@@ -1360,109 +1364,30 @@ void LogicElementsUI::navigateToNode(NodeBase* targetNode)
 
 void LogicElementsUI::setOverlayMode(OverlayMode mode)
 {
-    m_currentOverlayMode = mode;
-
-    // Synchronize toolbar combo without emitting signals
-    if (m_layerModeCombo) {
-        QSignalBlocker blocker(m_layerModeCombo);
-        int idx = m_layerModeCombo->findData(static_cast<int>(mode));
-        if (idx >= 0) {
-            m_layerModeCombo->setCurrentIndex(idx);
-        }
-    }
-
-    // Synchronize View menu actions
-    if (mode == OverlayMode::Normal && m_layerNormalAction) {
-        m_layerNormalAction->setChecked(true);
-    } else if (mode == OverlayMode::SER && m_layerSerAction) {
-        m_layerSerAction->setChecked(true);
-    } else if (mode == OverlayMode::EventRecorderLevel1 && m_layerEventRec1Action) {
-        m_layerEventRec1Action->setChecked(true);
-    } else if (mode == OverlayMode::EventRecorderLevel2 && m_layerEventRec2Action) {
-        m_layerEventRec2Action->setChecked(true);
-    } else if (mode == OverlayMode::EventRecorderLevel3 && m_layerEventRec3Action) {
-        m_layerEventRec3Action->setChecked(true);
-    }
-
-    // Disable editing actions and palette in overlay modes
-    bool isNormal = (mode == OverlayMode::Normal);
-    if (m_nodePalettePanel) {
-        m_nodePalettePanel->setEnabled(isNormal);
-    }
-    if (m_undoAction) {
-        m_undoAction->setEnabled(isNormal);
-    }
-    if (m_redoAction) {
-        m_redoAction->setEnabled(isNormal);
-    }
-
-    // Apply overlay mode across all scenes in tabs (regular sheets and module editor tabs)
-    for (auto* view : allGraphicsViews()) {
-        if (auto* sc = qobject_cast<NodeGraphicsScene*>(view->scene())) {
-            sc->setOverlayMode(mode);
-        }
-    }
-    if (m_currentScene && m_currentScene->overlayMode() != mode) {
-        m_currentScene->setOverlayMode(mode);
-    }
-
-    // Update status bar
-    QString modeDesc = "Normal View";
-    if (mode == OverlayMode::SER) {
-        modeDesc = "SER Overlay Active (Click boolean registers to cycle Rising -> Falling -> Both -> Off; circuit editing disabled)";
-    } else if (mode == OverlayMode::EventRecorderLevel1) {
-        modeDesc = "Event Recorder Level 1 Active (Click registers to toggle Level 1 recording; circuit editing disabled)";
-    } else if (mode == OverlayMode::EventRecorderLevel2) {
-        modeDesc = "Event Recorder Level 2 Active (Click registers to toggle Level 2 recording; circuit editing disabled)";
-    } else if (mode == OverlayMode::EventRecorderLevel3) {
-        modeDesc = "Event Recorder Level 3 Active (Click registers to toggle Level 3 recording; circuit editing disabled)";
-    }
-
-    if (m_statusLabel) {
-        m_statusLabel->setText(QString("Layer: %1").arg(modeDesc));
+    if (m_overlayModeController) {
+        m_overlayModeController->setOverlayMode(mode);
     }
 }
 
 void LogicElementsUI::setEventRecorderLevel(int level)
 {
-    if (level < 1) level = 1;
-    if (level > 3) level = 3;
-    m_currentEventRecLevel = level;
-
-    if (m_eventRecLevelCombo) {
-        QSignalBlocker blocker(m_eventRecLevelCombo);
-        int idx = m_eventRecLevelCombo->findData(level);
-        if (idx >= 0) {
-            m_eventRecLevelCombo->setCurrentIndex(idx);
-        }
-    }
-
-    for (auto* view : allGraphicsViews()) {
-        if (auto* sc = qobject_cast<NodeGraphicsScene*>(view->scene())) {
-            sc->setEventRecorderLevel(level);
-        }
-    }
-    if (m_currentScene) {
-        m_currentScene->setEventRecorderLevel(level);
-    }
-
-    if (m_currentOverlayMode == OverlayMode::EventRecorder && m_statusLabel) {
-        m_statusLabel->setText(QString("Layer: Event Recorder Overlay Active (Level %1 - Click registers to toggle)").arg(m_currentEventRecLevel));
+    if (m_overlayModeController) {
+        m_overlayModeController->setEventRecorderLevel(level);
     }
 }
 
 void LogicElementsUI::onEventRecLevelComboChanged(int index)
 {
-    if (index < 0 || !m_eventRecLevelCombo) return;
-    int lvl = m_eventRecLevelCombo->itemData(index).toInt();
-    setEventRecorderLevel(lvl);
+    if (m_overlayModeController) {
+        m_overlayModeController->onEventRecLevelComboChanged(index);
+    }
 }
 
 void LogicElementsUI::onOverlayModeComboChanged(int index)
 {
-    if (index < 0 || !m_layerModeCombo) return;
-    OverlayMode mode = static_cast<OverlayMode>(m_layerModeCombo->itemData(index).toInt());
-    setOverlayMode(mode);
+    if (m_overlayModeController) {
+        m_overlayModeController->onOverlayModeComboChanged(index);
+    }
 }
 
 void LogicElementsUI::updateWindowTitle() { setWindowTitle(QString("LogicElements IDE - %1").arg(m_projectModel->projectName())); }
