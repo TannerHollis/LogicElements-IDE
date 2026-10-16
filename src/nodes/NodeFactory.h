@@ -122,6 +122,11 @@ public:
     
     // Factory management
     void initializeDefaultNodes();
+    void registerIoNodes();
+    void registerMemoryNodes();
+    void registerLogicNodes();
+    void registerMathNodes();
+    void registerDspNodes();
     void clearAllNodes();
     
     // Validation

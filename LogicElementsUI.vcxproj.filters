@@ -130,6 +130,21 @@
     <ClCompile Include="src\nodes\NodeFactory.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
+    <ClCompile Include="src\nodes\RegisterIoNodes.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\RegisterLogicNodes.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\RegisterMathNodes.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\RegisterDspNodes.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
     <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>

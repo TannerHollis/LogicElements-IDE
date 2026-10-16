@@ -155,6 +155,11 @@
     <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClCompile Include="src\nodes\NodeConnection.cpp" />
     <ClCompile Include="src\nodes\NodeFactory.cpp" />
+    <ClCompile Include="src\nodes\RegisterIoNodes.cpp" />
+    <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp" />
+    <ClCompile Include="src\nodes\RegisterLogicNodes.cpp" />
+    <ClCompile Include="src\nodes\RegisterMathNodes.cpp" />
+    <ClCompile Include="src\nodes\RegisterDspNodes.cpp" />
     <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp" />
     <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
     <!-- Node Traits -->
