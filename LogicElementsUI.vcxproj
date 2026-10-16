@@ -160,6 +160,9 @@
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_DspProt.cpp" />
     <ClCompile Include="src\panels\ConsolePanel.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />

@@ -141,6 +141,15 @@
     <ClCompile Include="src\panels\PropertiesPanel.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Control.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_DspProt.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
     <ClCompile Include="src\panels\ConsolePanel.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
