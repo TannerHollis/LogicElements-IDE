@@ -207,6 +207,7 @@
     <ClCompile Include="src\boards\CustomNodeEditorDialog.cpp" />
     <!-- Compiler -->
     <ClCompile Include="src\compiler\CircuitCompiler.cpp" />
+    <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp" />
     <ClInclude Include="src\compiler\CircuitCompiler.h" />
     <!-- Communications -->
     <ClCompile Include="src\comms\BoardComms.cpp" />

@@ -387,6 +387,9 @@
     <ClCompile Include="src\compiler\CircuitCompiler.cpp">
       <Filter>Compiler</Filter>
     </ClCompile>
+    <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp">
+      <Filter>Compiler</Filter>
+    </ClCompile>
     <ClInclude Include="src\compiler\CircuitCompiler.h">
       <Filter>Compiler</Filter>
     </ClInclude>
