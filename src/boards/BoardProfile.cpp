@@ -735,6 +735,15 @@ BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& cap
     lim.slotSizeBytes = caps.slot_size_bytes > 0 ? caps.slot_size_bytes : 2048;
     lim.activeSlot = caps.active_slot;
 
+    // Resolve calibrated timing cost model from matching profile if known
+    auto knownProfiles = builtinProfiles();
+    for (auto it = knownProfiles.begin(); it != knownProfiles.end(); ++it) {
+        if (it.value().name().compare(prof.name(), Qt::CaseInsensitive) == 0) {
+            lim.nsPerAbstractCycle = it.value().limits().nsPerAbstractCycle;
+            break;
+        }
+    }
+
     BoardFeatures feat;
     feat.protection = (caps.feature_flags & LogicElements::CAP_PROTECTION) != 0;
     feat.serialBus = (caps.feature_flags & LogicElements::CAP_SERIAL_BUS) != 0;
@@ -771,6 +780,7 @@ QMap<QString, BoardProfile> BoardProfile::builtinProfiles()
     map["STM32F746G-DISCO"] = createDefaultSTM32F746();
     map["RP2040-Pico"] = createDefaultRP2040();
     map["RP2350-Pico2-W"] = createDefaultRP2350();
+    map["RPi_Zero_W_BareMetal"] = createDefaultRPiZero();
     map["ATmega328P-Arduino"] = createDefaultAVR();
     map["Desktop-Simulator"] = createDefaultSimulator();
     return map;
@@ -1299,6 +1309,78 @@ BoardProfile BoardProfile::createDefaultSimulator()
     return p;
 }
 
+BoardProfile BoardProfile::createDefaultRPiZero()
+{
+    BoardProfile p("RPi_Zero_W_BareMetal");
+    p.setFirmwareVersion("1.0");
+    p.setProtocolVersion(3);
+
+    BoardLimits lim;
+    lim.digitalInputs = 8;
+    lim.digitalOutputs = 8;
+    lim.analogInputs = 4;
+    lim.analogOutputs = 4;
+    lim.boolRegs = 128;
+    lim.intRegs = 64;
+    lim.floats = 128;
+    lim.complexRegs = 32;
+    lim.workspaceBytes = 65536;
+    lim.configSlots = 4;
+    lim.slotSizeBytes = 16384;
+    lim.nsPerAbstractCycle = 50; // ARM1176JZF-S @ 1 GHz with VFPv2 hardware float
+    p.setLimits(lim);
+
+    BoardFeatures feat;
+    feat.protection = true;
+    feat.serialBus = true;
+    feat.dsp = true;
+    feat.complex = true;
+    feat.analog = true;
+    feat.fpu = true;
+    feat.i2cDevices = 1;
+    feat.spiDevices = 2;
+    p.setFeatures(feat);
+
+    // Digital Inputs
+    p.setPinMapping("%I0", "DIN_0", "P_IN0", "GPIO 17 (Header Pin 11)");
+    p.setPinMapping("%I1", "DIN_1", "P_IN1", "GPIO 27 (Header Pin 13)");
+    p.setPinMapping("%I2", "DIN_2", "P_IN2", "GPIO 22 (Header Pin 15)");
+    p.setPinMapping("%I3", "DIN_3", "P_IN3", "GPIO 23 (Header Pin 16)");
+    p.setPinMapping("%I4", "DIN_4", "P_IN4", "GPIO 24 (Header Pin 18)");
+    p.setPinMapping("%I5", "DIN_5", "P_IN5", "GPIO 25 (Header Pin 22)");
+    p.setPinMapping("%I6", "DIN_6", "P_IN6", "GPIO 5 (Header Pin 29)");
+    p.setPinMapping("%I7", "DIN_7", "P_IN7", "GPIO 6 (Header Pin 31)");
+
+    // Digital Outputs
+    p.setPinMapping("%Q0", "ACT_LED", "P_OUT0", "Onboard Green ACT LED (GPIO 47) + GPIO 18 (Pin 12)");
+    p.setPinMapping("%Q1", "DOUT_1", "P_OUT1", "GPIO 12 (Header Pin 32)");
+    p.setPinMapping("%Q2", "DOUT_2", "P_OUT2", "GPIO 13 (Header Pin 33)");
+    p.setPinMapping("%Q3", "DOUT_3", "P_OUT3", "GPIO 16 (Header Pin 36)");
+    p.setPinMapping("%Q4", "DOUT_4", "P_OUT4", "GPIO 19 (Header Pin 35)");
+    p.setPinMapping("%Q5", "DOUT_5", "P_OUT5", "GPIO 20 (Header Pin 38)");
+    p.setPinMapping("%Q6", "DOUT_6", "P_OUT6", "GPIO 21 (Header Pin 40)");
+    p.setPinMapping("%Q7", "DOUT_7", "P_OUT7", "GPIO 26 (Header Pin 37)");
+
+    // Analog Inputs
+    p.setAnalogPinMapping("%AIN0", "ADC0", "P_AIN0", "Virtual / SPI ADC Channel 0");
+    p.setAnalogPinMapping("%AIN1", "ADC1", "P_AIN1", "Virtual / SPI ADC Channel 1");
+    p.setAnalogPinMapping("%AIN2", "ADC2", "P_AIN2", "Virtual / SPI ADC Channel 2");
+    p.setAnalogPinMapping("%AIN3", "ADC3", "P_AIN3", "Virtual / SPI ADC Channel 3");
+
+    // Custom Nodes
+    CustomNodeDefinition sqrtNode;
+    sqrtNode.typeId = "BCM2835_VFP_Sqrt";
+    sqrtNode.displayName = "VFPv2 HW Sqrt";
+    sqrtNode.category = "BCM2835 Hardware";
+    sqrtNode.description = "ARM1176JZF-S VFPv2 hardware square root (VSQRT.F32)";
+    sqrtNode.functionId = 129;
+    sqrtNode.addInput("In", DataType::Float, 0.0);
+    sqrtNode.addOutput("Out", DataType::Float);
+    p.addCustomNode(sqrtNode);
+
+    return p;
+}
+
 bool BoardProfile::validateCircuit(int dinUsed, int doutUsed, int boolRegsUsed, int floatsUsed,
                                    int timersUsed, int countersUsed, int bytecodeSize,
                                    bool usesProtection, bool usesSerialBus, QStringList& errors,
@@ -1441,8 +1523,10 @@ QMap<QString, BoardProfile> BoardProfile::loadUserConfigs(const QString& dirPath
         QStringList searchBases = {
             QDir(appDir).filePath("../../LogicElements/ports"),
             QDir(appDir).filePath("../../LogicElements/examples"),
+            QDir(appDir).filePath("../../LogicElements-RPiZero/profiles"),
             "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/ports",
-            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/examples"
+            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/examples",
+            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements-RPiZero/profiles"
         };
         for (const QString& base : searchBases) {
             scanDir(base, scanDir);

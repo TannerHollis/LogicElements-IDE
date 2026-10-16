@@ -135,6 +135,7 @@ public:
     static BoardProfile createDefaultSTM32F746();
     static BoardProfile createDefaultRP2040();
     static BoardProfile createDefaultRP2350();
+    static BoardProfile createDefaultRPiZero();
     static BoardProfile createDefaultAVR();
     static BoardProfile createDefaultSimulator();
 
