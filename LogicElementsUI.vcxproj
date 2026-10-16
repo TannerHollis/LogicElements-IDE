@@ -175,6 +175,7 @@
     <ClCompile Include="src\controllers\ProjectUndoController.cpp" />
     <ClCompile Include="src\controllers\OverlayModeController.cpp" />
     <ClCompile Include="src\controllers\ModuleWorkspaceController.cpp" />
+    <ClCompile Include="src\controllers\DockLayoutManager.cpp" />
     <!-- UI Panels -->
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel.cpp" />
@@ -316,6 +317,7 @@
     <QtMoc Include="src\controllers\ProjectUndoController.h" />
     <QtMoc Include="src\controllers\OverlayModeController.h" />
     <QtMoc Include="src\controllers\ModuleWorkspaceController.h" />
+    <QtMoc Include="src\controllers\DockLayoutManager.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

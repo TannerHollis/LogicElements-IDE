@@ -48,6 +48,7 @@
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/OverlayModeController.h"
 #include "src/controllers/ModuleWorkspaceController.h"
+#include "src/controllers/DockLayoutManager.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>
@@ -155,6 +156,7 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     m_undoStack = m_projectUndoController->undoStack();
     m_overlayModeController = new OverlayModeController(this, this);
     m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
+    m_dockLayoutManager = new DockLayoutManager(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
@@ -890,67 +892,15 @@ void LogicElementsUI::updateRecentProjectsMenu()
 
 void LogicElementsUI::saveWindowStateAndGeometry()
 {
-    QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
-    QSettings regSettings("LogicElements", "LogicElementsUI");
-
-    QByteArray geom = saveGeometry();
-    QByteArray state = saveState();
-
-    iniSettings.setValue("geometry", geom);
-    iniSettings.setValue("windowState", state);
-    regSettings.setValue("geometry", geom);
-    regSettings.setValue("windowState", state);
-
-    if (!isMinimized()) {
-        iniSettings.setValue("windowPos", pos());
-        iniSettings.setValue("windowSize", size());
-        regSettings.setValue("windowPos", pos());
-        regSettings.setValue("windowSize", size());
+    if (m_dockLayoutManager) {
+        m_dockLayoutManager->saveWindowStateAndGeometry();
     }
-    iniSettings.setValue("isMaximized", isMaximized());
-    regSettings.setValue("isMaximized", isMaximized());
-    iniSettings.sync();
 }
 
 void LogicElementsUI::restoreWindowStateAndGeometry()
 {
-    bool isTestRun = qApp && (qApp->arguments().contains("--test") || qApp->arguments().contains("-t") || qApp->arguments().contains("--self-test"));
-    if (isTestRun) {
-        resize(1400, 900);
-        return;
-    }
-
-    QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
-    QSettings regSettings("LogicElements", "LogicElementsUI");
-
-    QByteArray geom = iniSettings.value("geometry").toByteArray();
-    if (geom.isEmpty()) {
-        geom = regSettings.value("geometry").toByteArray();
-    }
-    if (!geom.isEmpty()) {
-        restoreGeometry(geom);
-    } else {
-        QVariant sizeVal = iniSettings.contains("windowSize") ? iniSettings.value("windowSize") : regSettings.value("windowSize");
-        if (sizeVal.isValid()) {
-            resize(sizeVal.toSize());
-        } else {
-            resize(1400, 900);
-        }
-        QVariant posVal = iniSettings.contains("windowPos") ? iniSettings.value("windowPos") : regSettings.value("windowPos");
-        if (posVal.isValid()) {
-            move(posVal.toPoint());
-        }
-        bool isMax = iniSettings.contains("isMaximized") ? iniSettings.value("isMaximized").toBool() : regSettings.value("isMaximized", false).toBool();
-        if (isMax) {
-            showMaximized();
-        }
-    }
-    QByteArray state = iniSettings.value("windowState").toByteArray();
-    if (state.isEmpty()) {
-        state = regSettings.value("windowState").toByteArray();
-    }
-    if (!state.isEmpty()) {
-        restoreState(state);
+    if (m_dockLayoutManager) {
+        m_dockLayoutManager->restoreWindowStateAndGeometry();
     }
 }
 
