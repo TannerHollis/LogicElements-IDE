@@ -335,6 +335,24 @@
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boards\settings\TargetBoardPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boards\settings\IoPinPages.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boards\settings\MemoryPages.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boards\settings\CustomNodesPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boards\settings\EventRecorderPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -398,6 +416,24 @@
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="src\boards\ProjectSettingsDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\boards\settings\GeneralSettingsPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\boards\settings\TargetBoardPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\boards\settings\IoPinPages.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\boards\settings\MemoryPages.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\boards\settings\CustomNodesPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\boards\settings\EventRecorderPage.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="src\canvas\SelectionManager.h">

@@ -226,6 +226,12 @@
     <ClCompile Include="src\boards\BoardProfile.cpp" />
     <ClCompile Include="src\boards\BoardPanel.cpp" />
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
+    <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp" />
+    <ClCompile Include="src\boards\settings\TargetBoardPage.cpp" />
+    <ClCompile Include="src\boards\settings\IoPinPages.cpp" />
+    <ClCompile Include="src\boards\settings\MemoryPages.cpp" />
+    <ClCompile Include="src\boards\settings\CustomNodesPage.cpp" />
+    <ClCompile Include="src\boards\settings\EventRecorderPage.cpp" />
     <ClInclude Include="src\boards\BoardProfile.h" />
     <!-- Custom Nodes System -->
     <ClCompile Include="src\nodes\CustomNodeDefinition.cpp" />
@@ -261,6 +267,12 @@
     <QtMoc Include="src\dialogs\ApplicationOptionsDialog.h" />
     <QtMoc Include="src\boards\BoardPanel.h" />
     <QtMoc Include="src\boards\ProjectSettingsDialog.h" />
+    <QtMoc Include="src\boards\settings\GeneralSettingsPage.h" />
+    <QtMoc Include="src\boards\settings\TargetBoardPage.h" />
+    <QtMoc Include="src\boards\settings\IoPinPages.h" />
+    <QtMoc Include="src\boards\settings\MemoryPages.h" />
+    <QtMoc Include="src\boards\settings\CustomNodesPage.h" />
+    <QtMoc Include="src\boards\settings\EventRecorderPage.h" />
     <QtMoc Include="src\boards\CustomNodeEditorDialog.h" />
     <QtMoc Include="src\elements\CustomNode.h" />
     <QtMoc Include="src\comms\BoardComms.h" />
