@@ -80,3 +80,16 @@ void CustomNode::setCustomProperty(const QString& key, const QVariant& value)
     emit propertyChanged(key, value);
     update();
 }
+
+void CustomNode::serializeToJson(QJsonObject& el, const BoardProfile& board,
+                                 QMap<NodeBase*, QString>& nodeAddresses,
+                                 int& autoDinIdx, int& autoDoutIdx) const
+{
+    Q_UNUSED(board);
+    Q_UNUSED(nodeAddresses);
+    Q_UNUSED(autoDinIdx);
+    Q_UNUSED(autoDoutIdx);
+    el["type"] = "LE_CUSTOM";
+    el["custom_type"] = m_definition.typeId;
+    el["function_id"] = static_cast<int>(m_definition.functionId);
+}

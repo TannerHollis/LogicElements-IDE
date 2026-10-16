@@ -10,6 +10,17 @@
 #include <functional>
 #include "CustomNodeDefinition.h"
 
+class BoardProfile;
+class ProjectModel;
+
+struct PinDef
+{
+    QString name;
+    DataType dataType;
+    PinDef() : dataType(DataType::Float) {}
+    PinDef(const QString& n, DataType dt) : name(n), dataType(dt) {}
+};
+
 /**
  * @brief Enhanced node metadata structure with comprehensive information
  */
@@ -25,6 +36,8 @@ struct NodeMetadata
     int priority;            // Display priority (lower = higher priority)
     QStringList dependencies; // Required dependencies
     QMap<QString, QVariant> properties; // Additional properties
+    QVector<PinDef> inputPins;
+    QVector<PinDef> outputPins;
     
     NodeMetadata() : priority(100) {}
 };
@@ -52,6 +65,8 @@ public:
     NodeRegistrationBuilder& dependencies(const QStringList& deps);
     NodeRegistrationBuilder& dependency(const QString& dep);
     NodeRegistrationBuilder& property(const QString& key, const QVariant& value);
+    NodeRegistrationBuilder& input(const QString& name, DataType dt = DataType::Float);
+    NodeRegistrationBuilder& output(const QString& name, DataType dt = DataType::Float);
     
     // Build and register
     void build();
@@ -86,6 +101,10 @@ public:
 
     // Node creation
     NodeBase* createNode(const QString& typeId, QGraphicsItem* parent = nullptr);
+    NodeBase* createNodeWithDefaults(const QString& typeId,
+                                     const BoardProfile& profile,
+                                     const ProjectModel* projectModel,
+                                     QGraphicsItem* parent = nullptr);
     
     // Enhanced queries with metadata
     QStringList getAvailableNodeTypes() const;

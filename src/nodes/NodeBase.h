@@ -3,6 +3,8 @@
 #include "../Common.h"
 
 class NodeGraph;
+class BoardProfile;
+class QJsonObject;
 
 class NodeBase : public QObject, public QGraphicsItem
 {
@@ -11,6 +13,11 @@ class NodeBase : public QObject, public QGraphicsItem
 public:
     explicit NodeBase(const QString& nodeType, QGraphicsItem* parent = nullptr);
     virtual ~NodeBase();
+
+    // Serialization for Compiler Graph-to-JSON
+    virtual void serializeToJson(QJsonObject& el, const BoardProfile& board,
+                                 QMap<NodeBase*, QString>& nodeAddresses,
+                                 int& autoDinIdx, int& autoDoutIdx) const;
 
     // Node properties
     QString nodeType() const { return m_nodeType; }

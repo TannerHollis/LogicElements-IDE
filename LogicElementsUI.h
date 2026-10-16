@@ -38,6 +38,11 @@
 class ModuleDefinition;
 class PerformanceBannerWidget;
 class InteractiveDisassemblyViewer;
+class CompilationController;
+class HardwareController;
+class ProjectManager;
+class ExportController;
+class SheetController;
 
 namespace LogicElements {
 class SerViewerDialog;
@@ -85,6 +90,9 @@ public:
     QDockWidget* nodePaletteDock() const { return m_nodePaletteDock; }
     QDockWidget* disasmDock() const { return m_disasmDock; }
     QDockWidget* terminalDock() const { return m_terminalDock; }
+    ProjectManager* projectManager() const { return m_projectManager; }
+    ExportController* exportController() const { return m_exportController; }
+    SheetController* sheetController() const { return m_sheetController; }
     PropertiesPanel* propertiesPanel() const { return m_propertiesPanel; }
     QMenu* viewMenu() const { return m_viewMenu; }
     QMenu* panelsMenu() const { return m_panelsMenu; }
@@ -112,6 +120,8 @@ public:
     void openEventViewer();
     LogicElements::SerViewerDialog* serViewer() const { return m_serViewer; }
     LogicElements::EventViewerDialog* eventViewer() const { return m_eventViewer; }
+    CompilationController* compilationController() const { return m_compilationController; }
+    HardwareController* hardwareController() const { return m_hardwareController; }
 
     static void setAutoLoadLastProject(bool enable);
     static bool autoLoadLastProject();
@@ -405,6 +415,11 @@ private:
     JsonSerializer* m_serializer;
     BoardComms* m_comms;
     CircuitCompiler* m_compiler;
+    CompilationController* m_compilationController = nullptr;
+    HardwareController* m_hardwareController = nullptr;
+    ProjectManager* m_projectManager = nullptr;
+    ExportController* m_exportController = nullptr;
+    SheetController* m_sheetController = nullptr;
 
     // Cache of latest compiled bytecode
     QByteArray m_latestBinary;

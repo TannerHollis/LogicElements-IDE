@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "LogicElementsUI.h"
 #include "src/modules/ModuleDefinition.h"
+#include "src/modules/SubcircuitExtractor.h"
+#include "src/controllers/SheetController.h"
 #include "src/modules/ModuleNode.h"
 #include "src/modules/ModuleManager.h"
 #include "src/modules/ModuleCreationDialog.h"
@@ -653,150 +655,26 @@ void LogicElementsUI::openModuleEditor(ModuleDefinition* module, ModuleNode* ori
 
 void LogicElementsUI::closeModuleTab(int index)
 {
-    if (index < 0 || index >= m_tabWidget->count()) return;
-    QWidget* widget = m_tabWidget->widget(index);
-    if (!widget || !widget->property("isModuleTab").toBool()) return;
-
-    quintptr ptr = widget->property("nodeGraph").value<quintptr>();
-    auto* modGraph = reinterpret_cast<NodeGraph*>(ptr);
-    auto* view = widget->findChild<NodeGraphicsView*>();
-    auto* scene = view ? view->scene() : nullptr;
-
-    if (scene && modGraph) {
-        for (NodeConnection* c : modGraph->connections()) {
-            if (c && c->scene() == scene) {
-                scene->removeItem(c);
-            }
-        }
-        for (NodeBase* n : modGraph->nodes()) {
-            if (n && n->scene() == scene) {
-                scene->removeItem(n);
-            }
-        }
+    if (m_sheetController) {
+        m_sheetController->closeModuleTab(index);
     }
-
-    QString sheetName = m_tabWidget->tabText(index);
-    m_tabWidget->removeTab(index);
-    updateAddTabButtonPosition();
-    widget->deleteLater();
-    m_consolePanel->logInfo(QString("Closed module editor '%1'").arg(sheetName));
 }
 
 void LogicElementsUI::onTabBarContextMenu(const QPoint& pos)
 {
-    if (!m_tabWidget || !m_tabWidget->tabBar()) return;
-    int index = m_tabWidget->tabBar()->tabAt(pos);
-
-    QMenu menu(this);
-    if (index >= 0 && index < m_tabWidget->count()) {
-        m_tabWidget->setCurrentIndex(index);
-        QWidget* widget = m_tabWidget->widget(index);
-        bool isMod = widget && widget->property("isModuleTab").toBool();
-
-        QAction* renameAct = menu.addAction(isMod ? "Rename Module..." : "Rename Page...");
-        connect(renameAct, &QAction::triggered, this, [this, index]() {
-            renameTab(index);
-        });
-
-        menu.addSeparator();
-
-        QAction* newPageAct = menu.addAction("New Page");
-        newPageAct->setShortcut(QKeySequence::AddTab);
-        connect(newPageAct, &QAction::triggered, this, &LogicElementsUI::createNewGraph);
-
-        QAction* duplicateAct = menu.addAction(isMod ? "Duplicate Module" : "Duplicate Page");
-        connect(duplicateAct, &QAction::triggered, this, [this, index]() {
-            duplicateTab(index);
-        });
-
-        menu.addSeparator();
-
-        QAction* closeAct = menu.addAction("Close");
-        closeAct->setEnabled(isMod || m_tabWidget->count() > 1);
-        connect(closeAct, &QAction::triggered, this, [this, index]() {
-            emit m_tabWidget->tabCloseRequested(index);
-        });
-
-        QAction* closeOthersAct = menu.addAction("Close Other Pages");
-        closeOthersAct->setEnabled(m_tabWidget->count() > 1);
-        connect(closeOthersAct, &QAction::triggered, this, [this, index]() {
-            closeOtherTabs(index);
-        });
-
-        QAction* closeRightAct = menu.addAction("Close Pages to the Right");
-        closeRightAct->setEnabled(index < m_tabWidget->count() - 1);
-        connect(closeRightAct, &QAction::triggered, this, [this, index]() {
-            closeTabsToRight(index);
-        });
-    } else {
-        QAction* newPageAct = menu.addAction("New Page");
-        newPageAct->setShortcut(QKeySequence::AddTab);
-        connect(newPageAct, &QAction::triggered, this, &LogicElementsUI::createNewGraph);
+    if (m_sheetController) {
+        m_sheetController->showTabBarContextMenu(
+            pos,
+            [this]() { createNewGraph(); },
+            [this](int idx) { duplicateTab(idx); }
+        );
     }
-
-    menu.exec(m_tabWidget->tabBar()->mapToGlobal(pos));
 }
 
 void LogicElementsUI::renameTab(int index)
 {
-    if (!m_tabWidget || index < 0 || index >= m_tabWidget->count()) return;
-
-    QWidget* widget = m_tabWidget->widget(index);
-    bool isMod = widget && widget->property("isModuleTab").toBool();
-
-    QString currentName = m_tabWidget->tabText(index);
-    QString cleanName = currentName;
-    if (isMod && cleanName.startsWith("[Mod] ")) {
-        cleanName = cleanName.mid(6);
-    }
-
-    bool ok = false;
-    QString title = isMod ? "Rename Module" : "Rename Circuit Page";
-    QString label = isMod ? "Enter new module name:" : "Enter new page name:";
-    QString newName = QInputDialog::getText(this, title, label, QLineEdit::Normal, cleanName, &ok);
-
-    if (ok && !newName.trimmed().isEmpty()) {
-        newName = newName.trimmed();
-        if (isMod) {
-            QString tabTitle = QString("[Mod] %1").arg(newName);
-            m_tabWidget->setTabText(index, tabTitle);
-
-            QString modId = widget->property("moduleId").toString();
-            ModuleDefinition* modDef = m_projectModel ? m_projectModel->getModule(modId) : nullptr;
-            if (modDef) {
-                modDef->setModuleName(newName);
-            }
-            quintptr ptr = widget->property("nodeGraph").value<quintptr>();
-            if (ptr != 0) {
-                auto* modGraph = reinterpret_cast<NodeGraph*>(ptr);
-                if (modGraph) modGraph->setName(newName);
-            }
-            widget->setProperty("moduleName", newName);
-            updateModuleEditorOverlay(widget, modDef);
-            if (m_variablePanel) {
-                m_variablePanel->setActiveContext(QString(), modId, newName);
-            }
-            m_consolePanel->logInfo(QString("Renamed module to '%1'").arg(newName));
-        } else {
-            m_tabWidget->setTabText(index, newName);
-            quintptr ptr = widget ? widget->property("nodeGraph").value<quintptr>() : 0;
-            if (ptr != 0) {
-                auto* graph = reinterpret_cast<NodeGraph*>(ptr);
-                if (graph) graph->setName(newName);
-            } else if (m_projectModel && index < m_projectModel->graphs().size()) {
-                m_projectModel->graphs()[index]->setName(newName);
-            }
-            if (m_projectModel) {
-                emit m_projectModel->graphRenamed(cleanName, newName);
-                m_projectModel->setModified(true);
-            }
-            if (m_variablePanel) {
-                m_variablePanel->setActiveContext(newName, QString(), QString());
-            }
-            m_consolePanel->logInfo(QString("Renamed circuit page to '%1'").arg(newName));
-        }
-
-        updateAddTabButtonPosition();
+    if (m_sheetController) {
+        m_sheetController->renameTab(index);
     }
 }
 
@@ -903,136 +781,36 @@ void LogicElementsUI::duplicateTab(int index)
 
 void LogicElementsUI::closeOtherTabs(int keepIndex)
 {
-    if (!m_tabWidget || keepIndex < 0 || keepIndex >= m_tabWidget->count()) return;
-
-    QWidget* keepWidget = m_tabWidget->widget(keepIndex);
-
-    for (int i = m_tabWidget->count() - 1; i >= 0; --i) {
-        if (m_tabWidget->widget(i) != keepWidget) {
-            QWidget* w = m_tabWidget->widget(i);
-            bool isMod = w && w->property("isModuleTab").toBool();
-            if (isMod) {
-                closeModuleTab(i);
-            } else {
-                if (m_tabWidget->count() > 1) {
-                    QString sheetName = m_tabWidget->tabText(i);
-                    m_tabWidget->removeTab(i);
-                    updateAddTabButtonPosition();
-                    if (m_projectModel && i < m_projectModel->graphs().size()) {
-                        m_projectModel->removeGraph(m_projectModel->graphs()[i]);
-                    }
-                    if (w) w->deleteLater();
-                    m_consolePanel->logInfo(QString("Closed circuit sheet '%1'").arg(sheetName));
-                }
-            }
-        }
+    if (m_sheetController) {
+        m_sheetController->closeOtherTabs(keepIndex);
     }
 }
 
 void LogicElementsUI::closeTabsToRight(int fromIndex)
 {
-    if (!m_tabWidget || fromIndex < 0) return;
-
-    for (int i = m_tabWidget->count() - 1; i > fromIndex; --i) {
-        QWidget* w = m_tabWidget->widget(i);
-        bool isMod = w && w->property("isModuleTab").toBool();
-        if (isMod) {
-            closeModuleTab(i);
-        } else {
-            if (m_tabWidget->count() > 1) {
-                QString sheetName = m_tabWidget->tabText(i);
-                m_tabWidget->removeTab(i);
-                updateAddTabButtonPosition();
-                if (m_projectModel && i < m_projectModel->graphs().size()) {
-                    m_projectModel->removeGraph(m_projectModel->graphs()[i]);
-                }
-                if (w) w->deleteLater();
-                m_consolePanel->logInfo(QString("Closed circuit sheet '%1'").arg(sheetName));
-            }
-        }
+    if (m_sheetController) {
+        m_sheetController->closeTabsToRight(fromIndex);
     }
 }
 
 void LogicElementsUI::updateModuleEditorOverlay(QWidget* tabContainer, ModuleDefinition* module)
 {
-    if (!tabContainer || !tabContainer->property("isModuleTab").toBool()) return;
-
-    QString modId = tabContainer->property("moduleId").toString();
-    ModuleDefinition* mod = module;
-    if (!mod && m_projectModel) {
-        mod = m_projectModel->getModule(modId);
-    }
-    if (!mod) {
-        mod = ModuleManager::instance()->getModule(modId);
-    }
-
-    auto* view = tabContainer->findChild<NodeGraphicsView*>();
-    if (!view || !view->viewport()) return;
-
-    const auto& theme = ThemeManager::instance()->currentTheme();
-    QLabel* overlay = view->viewport()->findChild<QLabel*>("moduleScopeOverlay");
-    if (!overlay) {
-        overlay = new QLabel(view->viewport());
-        overlay->setObjectName("moduleScopeOverlay");
-        overlay->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-    }
-    overlay->setStyleSheet(QString(
-        "background-color: %1;"
-        "color: %2;"
-        "border: 1px solid %3;"
-        "border-radius: 6px;"
-        "padding: 6px 14px;"
-        "font-family: 'Segoe UI', Arial, sans-serif;"
-        "font-size: 11px;"
-    ).arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.borderColor.name()));
-
-    int linkedCount = m_projectModel ? m_projectModel->countModuleInstances(modId) : 1;
-    QString modName = mod ? mod->moduleName() : tabContainer->property("moduleName").toString();
-    if (modName.isEmpty()) modName = "Module";
-    QString scopeText;
-    if (linkedCount > 1) {
-        scopeText = QString("<b>Module:</b> <span style='color:%1;'>%2</span> &nbsp;&bull;&nbsp; <span style='color:%3; font-weight:bold;'>Editing all modules of this type (%4 linked instances)</span>")
-                    .arg(theme.primaryAccent.name(), modName.toHtmlEscaped(), theme.textSecondary.name()).arg(linkedCount);
-        overlay->setProperty("isAllModules", true);
-    } else {
-        scopeText = QString("<b>Module:</b> <span style='color:%1;'>%2</span> &nbsp;&bull;&nbsp; <span style='color:%3; font-weight:bold;'>Editing a single instance</span>")
-                    .arg(theme.primaryAccent.name(), modName.toHtmlEscaped(), theme.textSecondary.name());
-        overlay->setProperty("isAllModules", false);
-    }
-    overlay->setProperty("instanceCount", linkedCount);
-    overlay->setProperty("moduleName", modName);
-    overlay->setText(scopeText);
-    overlay->adjustSize();
-    overlay->move(16, 16);
-    overlay->show();
-    overlay->raise();
-
-    // The canvas overlay is a clean status badge; module parameters are configured via right-click or dock panel
-    QPushButton* paramBtn = view->viewport()->findChild<QPushButton*>("moduleParamsOverlayBtn");
-    if (paramBtn) {
-        delete paramBtn;
+    if (m_sheetController) {
+        m_sheetController->updateModuleEditorOverlay(tabContainer, module);
     }
 }
 
 void LogicElementsUI::updateAllModuleEditorOverlays()
 {
-    if (!m_tabWidget) return;
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        QWidget* w = m_tabWidget->widget(i);
-        if (w && w->property("isModuleTab").toBool()) {
-            updateModuleEditorOverlay(w);
-        }
+    if (m_sheetController) {
+        m_sheetController->updateAllModuleEditorOverlays();
     }
 }
 
 void LogicElementsUI::exitModuleEditMode()
 {
-    int idx = m_tabWidget->currentIndex();
-    if (idx >= 0) {
-        QWidget* w = m_tabWidget->widget(idx);
-        if (w && w->property("isModuleTab").toBool()) {
-            closeModuleTab(idx);
-        }
+    if (m_sheetController) {
+        m_sheetController->exitModuleEditMode();
     }
 }
 
@@ -1139,180 +917,20 @@ void LogicElementsUI::createModuleFromSelection()
         return;
     }
 
-    QSet<NodeBase*> selectedSet(selected.begin(), selected.end());
+    auto result = SubcircuitExtractor::extract(selected, name, m_currentScene, m_projectModel, [this](ModuleNode* modNode) {
+        setupModuleNodeConnections(modNode);
+    });
 
-    // Compute bounding box
-    QRectF bbox;
-    for (int i = 0; i < selected.size(); ++i) {
-        QRectF r = selected[i]->sceneBoundingRect();
-        bbox = (i == 0) ? r : bbox.united(r);
-    }
-    QPointF center = bbox.center();
-
-    ModuleDefinition* def = new ModuleDefinition(QUuid::createUuid().toString(), name, m_projectModel);
-    NodeGraph* modGraph = new NodeGraph(name, def);
-
-    // Identify connections in scene
-    struct WireEndpoint {
-        NodePin* outPin;
-        NodePin* inPin;
-    };
-    QList<WireEndpoint> internalWires;
-    QList<WireEndpoint> inWires;  // Signal into selection: outPin is external, inPin is internal
-    QList<WireEndpoint> outWires; // Signal out of selection: outPin is internal, inPin is external
-
-    for (QGraphicsItem* item : m_currentScene->items()) {
-        if (auto* conn = dynamic_cast<NodeConnection*>(item)) {
-            NodePin* p1 = conn->startPin();
-            NodePin* p2 = conn->endPin();
-            if (!p1 || !p2) continue;
-
-            NodePin* outPin = (p1->pinType() == PinType::Output) ? p1 : p2;
-            NodePin* inPin = (p1->pinType() == PinType::Input) ? p1 : p2;
-
-            NodeBase* srcNode = outPin->parentNode();
-            NodeBase* dstNode = inPin->parentNode();
-            if (!srcNode || !dstNode) continue;
-
-            bool srcIn = selectedSet.contains(srcNode);
-            bool dstIn = selectedSet.contains(dstNode);
-
-            if (srcIn && dstIn) {
-                internalWires.append(WireEndpoint{outPin, inPin});
-            } else if (!srcIn && dstIn) {
-                inWires.append(WireEndpoint{outPin, inPin});
-            } else if (srcIn && !dstIn) {
-                outWires.append(WireEndpoint{outPin, inPin});
-            }
-        }
-    }
-
-    // Remove selected nodes from current scene and current graph
-    // Note: NodeGraphicsScene::removeNode cleanly unlinks and deletes all connections attached to n in the scene
-    for (NodeBase* n : selected) {
-        m_currentScene->removeNode(n);
-        if (m_projectModel->currentGraph()) {
-            m_projectModel->currentGraph()->removeNode(n);
-        }
-    }
-
-    // Offset selected nodes so they appear near (200, 100) inside the module editor
-    QPointF offset = bbox.topLeft() - QPointF(200, 100);
-    for (NodeBase* n : selected) {
-        n->setPos(n->pos() - offset);
-        modGraph->addNode(n);
-    }
-
-    // Reconstruct internal connections inside modGraph
-    for (const auto& wire : internalWires) {
-        NodeConnection* internalConn = new NodeConnection(wire.outPin, wire.inPin);
-        modGraph->addConnection(internalConn);
-    }
-
-    // Map input boundary wires to PortInput nodes
-    QMap<NodePin*, PortInputNode*> createdInPorts;
-    QSet<QString> usedInNames;
-    int inPortIdx = 1;
-    for (const auto& wire : inWires) {
-        PortInputNode* inPort = createdInPorts.value(wire.inPin, nullptr);
-        if (!inPort) {
-            inPort = new PortInputNode();
-            QString baseName = wire.inPin->name().trimmed();
-            if (baseName.isEmpty() || baseName.compare("in", Qt::CaseInsensitive) == 0) {
-                baseName = "in";
-            }
-            QString portName = baseName;
-            while (usedInNames.contains(portName.toLower())) {
-                portName = QString("%1_%2").arg(baseName).arg(inPortIdx++);
-            }
-            usedInNames.insert(portName.toLower());
-
-            inPort->setPortName(portName);
-            inPort->setPortDataType(wire.inPin->dataType());
-            inPort->setPos(wire.inPin->parentNode()->pos() - QPointF(160, 0));
-            modGraph->addNode(inPort);
-            createdInPorts.insert(wire.inPin, inPort);
-
-            NodeConnection* internalConn = new NodeConnection(inPort->outputPins().first(), wire.inPin);
-            modGraph->addConnection(internalConn);
-        }
-    }
-
-    // Map output boundary wires to PortOutput nodes
-    QMap<NodePin*, PortOutputNode*> createdOutPorts;
-    QSet<QString> usedOutNames;
-    int outPortIdx = 1;
-    for (const auto& wire : outWires) {
-        PortOutputNode* outPort = createdOutPorts.value(wire.outPin, nullptr);
-        if (!outPort) {
-            outPort = new PortOutputNode();
-            QString baseName = wire.outPin->name().trimmed();
-            if (baseName.isEmpty() || baseName.compare("out", Qt::CaseInsensitive) == 0) {
-                baseName = "out";
-            }
-            QString portName = baseName;
-            while (usedOutNames.contains(portName.toLower())) {
-                portName = QString("%1_%2").arg(baseName).arg(outPortIdx++);
-            }
-            usedOutNames.insert(portName.toLower());
-
-            outPort->setPortName(portName);
-            outPort->setPortDataType(wire.outPin->dataType());
-            outPort->setPos(wire.outPin->parentNode()->pos() + QPointF(200, 0));
-            modGraph->addNode(outPort);
-            createdOutPorts.insert(wire.outPin, outPort);
-
-            NodeConnection* internalConn = new NodeConnection(wire.outPin, outPort->inputPins().first());
-            modGraph->addConnection(internalConn);
-        }
-    }
-
-    // Register module in project
-    def->setGraph(modGraph);
-    m_projectModel->addModule(def);
-
-    // Place ModuleNode instance on canvas
-    ModuleNode* modNode = new ModuleNode(def);
-    modNode->setPos(center);
-    setupModuleNodeConnections(modNode);
-
-    m_currentScene->addNode(modNode);
-    if (m_projectModel->currentGraph()) {
-        m_projectModel->currentGraph()->addNode(modNode);
-    }
-
-    // Reconnect external wires to modNode
-    for (const auto& wire : inWires) {
-        PortInputNode* inPort = createdInPorts.value(wire.inPin, nullptr);
-        if (inPort) {
-            NodePin* modInPin = modNode->getPinByName(inPort->portName(), PinType::Input);
-            if (modInPin && wire.outPin) {
-                NodeConnection* extConn = new NodeConnection(wire.outPin, modInPin);
-                m_currentScene->addConnection(extConn);
-                if (m_projectModel->currentGraph()) {
-                    m_projectModel->currentGraph()->addConnection(extConn);
-                }
-            }
-        }
-    }
-
-    for (const auto& wire : outWires) {
-        PortOutputNode* outPort = createdOutPorts.value(wire.outPin, nullptr);
-        if (outPort) {
-            NodePin* modOutPin = modNode->getPinByName(outPort->portName(), PinType::Output);
-            if (modOutPin && wire.inPin) {
-                NodeConnection* extConn = new NodeConnection(modOutPin, wire.inPin);
-                m_currentScene->addConnection(extConn);
-                if (m_projectModel->currentGraph()) {
-                    m_projectModel->currentGraph()->addConnection(extConn);
-                }
-            }
-        }
+    if (!result.success) {
+        QMessageBox::warning(this, "Create Module", result.errorMessage);
+        return;
     }
 
     // Update canvas selection
     m_currentScene->clearSelection();
-    modNode->setSelected(true);
+    if (result.moduleNode) {
+        result.moduleNode->setSelected(true);
+    }
 
     if (m_nodePalettePanel) {
         m_nodePalettePanel->populateNodeTree();

@@ -4,6 +4,9 @@
 #include "../boards/BoardProfile.h"
 #include "../nodes/NodeBase.h"
 #include <QtCore/QPointer>
+#include <QtCore/QMap>
+#include <QtCore/QPair>
+#include <functional>
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
@@ -114,21 +117,21 @@ private:
     void populateConstantProperties(ConstantNode* node);
     void populateTimerProperties(NodeBase* node);
     void populateCounterProperties(NodeBase* node);
-    void populateScaleProperties(ScaleNode* node);
-    void populateClampProperties(ClampNode* node);
+    void populateScaleProperties(NodeBase* node);
+    void populateClampProperties(NodeBase* node);
     void populateComparatorProperties(NodeBase* node);
     void populateArithmeticProperties(NodeBase* node);
     void populateLogicGateProperties(NodeBase* node);
     void populateLatchTriggerProperties(NodeBase* node);
-    void populatePidProperties(PidNode* node);
-    void populateOvercurrentProperties(OvercurrentNode* node);
-    void populateDiff87Properties(Diff87Node* node);
-    void populateDist21Properties(Dist21Node* node);
+    void populatePidProperties(NodeBase* node);
+    void populateOvercurrentProperties(NodeBase* node);
+    void populateDiff87Properties(NodeBase* node);
+    void populateDist21Properties(NodeBase* node);
     void populatePhasorProperties(NodeBase* node);
-    void populateFreqEstProperties(FreqEstNode* node);
-    void populatePhaseCompProperties(PhaseCompNode* node);
-    void populateI2CProperties(I2CNode* node);
-    void populateSpiProperties(SpiNode* node);
+    void populateFreqEstProperties(NodeBase* node);
+    void populatePhaseCompProperties(NodeBase* node);
+    void populateI2CProperties(NodeBase* node);
+    void populateSpiProperties(NodeBase* node);
     void populateDspProperties(NodeBase* node);
     void populateCustomNodeProperties(CustomNode* node);
     void populateVariableProperties(NodeBase* node);
@@ -139,6 +142,10 @@ private:
     void populatePinSummary();
 
     void notifyNodeChanged(const QString& propName, const QVariant& val);
+    void initializePropertyBuilders();
+
+    QMap<QString, std::function<void(NodeBase*)>> m_typeBuilders;
+    QList<QPair<std::function<bool(NodeBase*)>, std::function<void(NodeBase*)>>> m_predicateBuilders;
 
     QPointer<NodeBase> m_currentNode;
     BoardProfile m_boardProfile;

@@ -66,40 +66,46 @@ void PropertiesPanel::populateCounterProperties(NodeBase* node)
     addBoundTableRow("Preset Value (PV)", "preset", pvSpin);
 }
 
-void PropertiesPanel::populateScaleProperties(ScaleNode* node)
+void PropertiesPanel::populateScaleProperties(NodeBase* node)
 {
-    QDoubleSpinBox* inMin = new QDoubleSpinBox(); inMin->setRange(-1000000, 1000000); inMin->setValue(node->inMin());
-    connect(inMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setInMin(v); notifyNodeChanged("in_min", v); } });
+    double curInMin = node->getProperty("in_min", 0.0).toDouble();
+    QDoubleSpinBox* inMin = new QDoubleSpinBox(); inMin->setRange(-1000000, 1000000); inMin->setValue(curInMin);
+    connect(inMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("in_min", v); notifyNodeChanged("in_min", v); } });
     addBoundTableRow("In Min", "in_min", inMin);
 
-    QDoubleSpinBox* inMax = new QDoubleSpinBox(); inMax->setRange(-1000000, 1000000); inMax->setValue(node->inMax());
-    connect(inMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setInMax(v); notifyNodeChanged("in_max", v); } });
+    double curInMax = node->getProperty("in_max", 100.0).toDouble();
+    QDoubleSpinBox* inMax = new QDoubleSpinBox(); inMax->setRange(-1000000, 1000000); inMax->setValue(curInMax);
+    connect(inMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("in_max", v); notifyNodeChanged("in_max", v); } });
     addBoundTableRow("In Max", "in_max", inMax);
 
-    QDoubleSpinBox* outMin = new QDoubleSpinBox(); outMin->setRange(-1000000, 1000000); outMin->setValue(node->outMin());
-    connect(outMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setOutMin(v); notifyNodeChanged("out_min", v); } });
+    double curOutMin = node->getProperty("out_min", 0.0).toDouble();
+    QDoubleSpinBox* outMin = new QDoubleSpinBox(); outMin->setRange(-1000000, 1000000); outMin->setValue(curOutMin);
+    connect(outMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("out_min", v); notifyNodeChanged("out_min", v); } });
     addBoundTableRow("Out Min", "out_min", outMin);
 
-    QDoubleSpinBox* outMax = new QDoubleSpinBox(); outMax->setRange(-1000000, 1000000); outMax->setValue(node->outMax());
-    connect(outMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setOutMax(v); notifyNodeChanged("out_max", v); } });
+    double curOutMax = node->getProperty("out_max", 1000.0).toDouble();
+    QDoubleSpinBox* outMax = new QDoubleSpinBox(); outMax->setRange(-1000000, 1000000); outMax->setValue(curOutMax);
+    connect(outMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("out_max", v); notifyNodeChanged("out_max", v); } });
     addBoundTableRow("Out Max", "out_max", outMax);
 
     QCheckBox* clampCheck = new QCheckBox("Clamp to Output Range");
-    clampCheck->setChecked(node->property("clamp").toBool());
+    clampCheck->setChecked(node->getProperty("clamp", true).toBool());
     connect(clampCheck, &QCheckBox::toggled, this, [this, node](bool c) { if (!m_updating) { node->setProperty("clamp", c); notifyNodeChanged("clamp", c); } });
     addBoundTableRow("Clamp", "clamp", clampCheck, [node](const QVariant& v) {
         node->setProperty("clamp", v.toBool());
     });
 }
 
-void PropertiesPanel::populateClampProperties(ClampNode* node)
+void PropertiesPanel::populateClampProperties(NodeBase* node)
 {
-    QDoubleSpinBox* minLimit = new QDoubleSpinBox(); minLimit->setRange(-1000000, 1000000); minLimit->setValue(node->minVal());
-    connect(minLimit, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setMinVal(v); notifyNodeChanged("min_val", v); } });
+    double curMin = node->getProperty("min_val", 0.0).toDouble();
+    QDoubleSpinBox* minLimit = new QDoubleSpinBox(); minLimit->setRange(-1000000, 1000000); minLimit->setValue(curMin);
+    connect(minLimit, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("min_val", v); notifyNodeChanged("min_val", v); } });
     addBoundTableRow("Min Limit", "min_val", minLimit);
 
-    QDoubleSpinBox* maxLimit = new QDoubleSpinBox(); maxLimit->setRange(-1000000, 1000000); maxLimit->setValue(node->maxVal());
-    connect(maxLimit, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setMaxVal(v); notifyNodeChanged("max_val", v); } });
+    double curMax = node->getProperty("max_val", 100.0).toDouble();
+    QDoubleSpinBox* maxLimit = new QDoubleSpinBox(); maxLimit->setRange(-1000000, 1000000); maxLimit->setValue(curMax);
+    connect(maxLimit, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("max_val", v); notifyNodeChanged("max_val", v); } });
     addBoundTableRow("Max Limit", "max_val", maxLimit);
 }
 
@@ -325,7 +331,7 @@ void PropertiesPanel::populateLatchTriggerProperties(NodeBase* node)
     }
 }
 
-void PropertiesPanel::populateI2CProperties(I2CNode* node)
+void PropertiesPanel::populateI2CProperties(NodeBase* node)
 {
     int numI2c = m_boardProfile.features().i2cDevices;
     if (numI2c <= 0) numI2c = 4;
@@ -340,29 +346,32 @@ void PropertiesPanel::populateI2CProperties(I2CNode* node)
     connect(busCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node](int i) { if (!m_updating) { node->setProperty("bus", i); notifyNodeChanged("bus", i); } });
     addTableRow("I2C Device", busCombo);
 
-    QLineEdit* devEdit = new QLineEdit(node->devAddr());
-    connect(devEdit, &QLineEdit::textChanged, this, [this, node](const QString& t) { if (!m_updating) { node->setDevAddr(t); notifyNodeChanged("devAddr", t); } });
+    QString devAddr = node->getProperty("devAddr", "0x50").toString();
+    QLineEdit* devEdit = new QLineEdit(devAddr);
+    connect(devEdit, &QLineEdit::textChanged, this, [this, node](const QString& t) { if (!m_updating) { node->setProperty("devAddr", t); notifyNodeChanged("devAddr", t); } });
     addTableRow("Device Addr", devEdit);
 
-    QSpinBox* regSpin = new QSpinBox(); regSpin->setRange(0, 255); regSpin->setValue(node->reg());
-    connect(regSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) { if (!m_updating) { node->setReg(v); notifyNodeChanged("reg", v); } });
+    int curReg = node->getProperty("reg", 0).toInt();
+    QSpinBox* regSpin = new QSpinBox(); regSpin->setRange(0, 255); regSpin->setValue(curReg);
+    connect(regSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) { if (!m_updating) { node->setProperty("reg", v); notifyNodeChanged("reg", v); } });
     addBoundTableRow("Register Offset", "reg", regSpin, [node](const QVariant& v) {
-        node->setReg(v.toInt());
+        node->setProperty("reg", v.toInt());
     });
 
     QComboBox* spdCombo = new QComboBox(); spdCombo->addItems(QStringList() << "100 kHz (Standard)" << "400 kHz (Fast)" << "1 MHz (Fast+)");
-    spdCombo->setCurrentText(node->speed());
-    connect(spdCombo, &QComboBox::currentTextChanged, this, [this, node](const QString& s) { if (!m_updating) { node->setSpeed(s); notifyNodeChanged("speed", s); } });
+    spdCombo->setCurrentText(node->getProperty("speed", "100 kHz (Standard)").toString());
+    connect(spdCombo, &QComboBox::currentTextChanged, this, [this, node](const QString& s) { if (!m_updating) { node->setProperty("speed", s); notifyNodeChanged("speed", s); } });
     addTableRow("Bus Speed", spdCombo);
 
-    QSpinBox* pollSpin = new QSpinBox(); pollSpin->setRange(1, 10000); pollSpin->setSuffix(" ms"); pollSpin->setValue(node->pollRateMs());
-    connect(pollSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) { if (!m_updating) { node->setPollRateMs(v); notifyNodeChanged("pollRateMs", v); } });
+    int curPoll = node->getProperty("pollRateMs", 100).toInt();
+    QSpinBox* pollSpin = new QSpinBox(); pollSpin->setRange(1, 10000); pollSpin->setSuffix(" ms"); pollSpin->setValue(curPoll);
+    connect(pollSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) { if (!m_updating) { node->setProperty("pollRateMs", v); notifyNodeChanged("pollRateMs", v); } });
     addBoundTableRow("Poll Rate", "pollRateMs", pollSpin, [node](const QVariant& v) {
-        node->setPollRateMs(v.toInt());
+        node->setProperty("pollRateMs", v.toInt());
     });
 }
 
-void PropertiesPanel::populateSpiProperties(SpiNode* node)
+void PropertiesPanel::populateSpiProperties(NodeBase* node)
 {
     int numSpi = m_boardProfile.features().spiDevices;
     if (numSpi <= 0) numSpi = 4;
@@ -377,26 +386,28 @@ void PropertiesPanel::populateSpiProperties(SpiNode* node)
     connect(busCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node](int i) { if (!m_updating) { node->setProperty("bus", i); notifyNodeChanged("bus", i); } });
     addTableRow("SPI Device", busCombo);
 
-    QSpinBox* csSpin = new QSpinBox(); csSpin->setRange(0, 64); csSpin->setValue(node->csPin());
-    connect(csSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) { if (!m_updating) { node->setCsPin(v); notifyNodeChanged("csPin", v); } });
+    int curCs = node->getProperty("csPin", 10).toInt();
+    QSpinBox* csSpin = new QSpinBox(); csSpin->setRange(0, 64); csSpin->setValue(curCs);
+    connect(csSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) { if (!m_updating) { node->setProperty("csPin", v); notifyNodeChanged("csPin", v); } });
     addBoundTableRow("CS GPIO Pin", "csPin", csSpin, [node](const QVariant& v) {
-        node->setCsPin(v.toInt());
+        node->setProperty("csPin", v.toInt());
     });
 
     QComboBox* spdCombo = new QComboBox(); spdCombo->addItems(QStringList() << "1 MHz" << "4 MHz" << "8 MHz" << "16 MHz" << "25 MHz");
-    spdCombo->setCurrentText(node->speed());
-    connect(spdCombo, &QComboBox::currentTextChanged, this, [this, node](const QString& s) { if (!m_updating) { node->setSpeed(s); notifyNodeChanged("speed", s); } });
+    spdCombo->setCurrentText(node->getProperty("speed", "4 MHz").toString());
+    connect(spdCombo, &QComboBox::currentTextChanged, this, [this, node](const QString& s) { if (!m_updating) { node->setProperty("speed", s); notifyNodeChanged("speed", s); } });
     addTableRow("Clock Speed", spdCombo);
 
     QComboBox* modeCombo = new QComboBox(); modeCombo->addItems(QStringList() << "Mode 0 (CPOL=0, CPHA=0)" << "Mode 1 (CPOL=0, CPHA=1)" << "Mode 2 (CPOL=1, CPHA=0)" << "Mode 3 (CPOL=1, CPHA=1)");
-    modeCombo->setCurrentIndex(node->mode());
-    connect(modeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node](int i) { if (!m_updating) { node->setMode(i); notifyNodeChanged("mode", i); } });
+    modeCombo->setCurrentIndex(node->getProperty("mode", 0).toInt());
+    connect(modeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node](int i) { if (!m_updating) { node->setProperty("mode", i); notifyNodeChanged("mode", i); } });
     addTableRow("SPI Mode", modeCombo);
 
-    QSpinBox* pollSpin = new QSpinBox(); pollSpin->setRange(1, 10000); pollSpin->setSuffix(" ms"); pollSpin->setValue(node->pollRateMs());
-    connect(pollSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) { if (!m_updating) { node->setPollRateMs(v); notifyNodeChanged("pollRateMs", v); } });
+    int curPoll = node->getProperty("pollRateMs", 100).toInt();
+    QSpinBox* pollSpin = new QSpinBox(); pollSpin->setRange(1, 10000); pollSpin->setSuffix(" ms"); pollSpin->setValue(curPoll);
+    connect(pollSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) { if (!m_updating) { node->setProperty("pollRateMs", v); notifyNodeChanged("pollRateMs", v); } });
     addBoundTableRow("Poll Rate", "pollRateMs", pollSpin, [node](const QVariant& v) {
-        node->setPollRateMs(v.toInt());
+        node->setProperty("pollRateMs", v.toInt());
     });
 }
 

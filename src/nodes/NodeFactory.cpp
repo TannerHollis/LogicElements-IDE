@@ -2,12 +2,14 @@
 #include "NodeFactory.h"
 #include "NodeBase.h"
 #include "../elements/LogicNodes.h"
+#include "../elements/GenericLogicNode.h"
 #include "../elements/CodeBlockNode.h"
 #include "../elements/CustomNode.h"
 #include "../variables/VariableNode.h"
 #include "../variables/VariableReferenceNode.h"
 #include "../modules/ModuleNode.h"
 #include "../elements/PortNodes.h"
+#include "NodeDefaultConfigurator.h"
 #include "../utils/Logger.h"
 #include <QtCore/QDebug>
 #include <QtCore/QRegularExpression>
@@ -192,6 +194,18 @@ NodeBase* NodeFactory::createNode(const QString& typeId, QGraphicsItem* parent)
     
     LOG_DEBUG_F(LogCategory::Nodes, "Created node of type: %s", 
                 typeId.toLocal8Bit().constData());
+    return node;
+}
+
+NodeBase* NodeFactory::createNodeWithDefaults(const QString& typeId,
+                                              const BoardProfile& profile,
+                                              const ProjectModel* projectModel,
+                                              QGraphicsItem* parent)
+{
+    NodeBase* node = createNode(typeId, parent);
+    if (node) {
+        NodeDefaultConfigurator::configureNode(node, profile, projectModel);
+    }
     return node;
 }
 
@@ -1513,10 +1527,25 @@ NodeRegistrationBuilder& NodeRegistrationBuilder::property(const QString& key, c
     return *this;
 }
 
+NodeRegistrationBuilder& NodeRegistrationBuilder::input(const QString& name, DataType dt)
+{
+    m_metadata.inputPins.append(PinDef(name, dt));
+    return *this;
+}
+
+NodeRegistrationBuilder& NodeRegistrationBuilder::output(const QString& name, DataType dt)
+{
+    m_metadata.outputPins.append(PinDef(name, dt));
+    return *this;
+}
+
 void NodeRegistrationBuilder::build()
 {
     if (!m_createFunc) {
-        throw std::invalid_argument("Node creator function must be provided");
+        QString typeId = m_metadata.typeId;
+        m_createFunc = [typeId](QGraphicsItem* parent) -> NodeBase* {
+            return new GenericLogicNode(typeId, parent);
+        };
     }
     
     m_factory->registerNodeType(m_metadata.typeId, m_metadata, m_createFunc);

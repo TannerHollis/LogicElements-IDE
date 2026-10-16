@@ -37,6 +37,11 @@
 #include "src/canvas/PerformanceBannerWidget.h"
 #include "src/utils/GpuUtils.h"
 #include "src/styles/ThemeManager.h"
+#include "src/controllers/CompilationController.h"
+#include "src/controllers/HardwareController.h"
+#include "src/controllers/ProjectManager.h"
+#include "src/controllers/ExportController.h"
+#include "src/controllers/SheetController.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>
@@ -133,6 +138,11 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     m_serializer = new JsonSerializer(this);
     m_comms = new BoardComms(this);
     m_compiler = new CircuitCompiler();
+    m_compilationController = new CompilationController(this);
+    m_hardwareController = new HardwareController(this, this);
+    m_projectManager = new ProjectManager(this);
+    m_exportController = new ExportController(this, this);
+    m_sheetController = new SheetController(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
@@ -145,7 +155,58 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     setupPanelsMenu();
     setupStatusBar();
     setupConnections();
+
+    m_compilationController->setContext(
+        m_tabWidget,
+        m_projectModel,
+        m_boardPanel,
+        m_consolePanel,
+        m_disasmText,
+        m_disasmDock,
+        m_consoleDock,
+        m_statusLabel,
+        m_compiler);
+
+    m_hardwareController->setContext(
+        m_comms,
+        m_boardPanel,
+        m_consolePanel,
+        m_compilationController,
+        m_portCombo,
+        m_slotCombo,
+        m_connectBtn,
+        m_queryBoardBtn,
+        m_uploadBtn,
+        m_runBtn,
+        m_stopBtn,
+        m_resetBtn,
+        m_monitorAction,
+        m_uploadProgressBar,
+        m_boardStatusLabel,
+        m_statusLabel,
+        m_terminalOutput,
+        m_terminalInput);
+
+    connect(m_hardwareController, &HardwareController::customNodesSyncRequested, this, &LogicElementsUI::syncCustomNodesFromProfile);
     
+    m_projectManager->setContext(m_projectModel, m_serializer, m_consolePanel, m_recentProjectsMenu);
+
+    m_exportController->setContext(
+        m_projectModel,
+        m_boardPanel,
+        m_consolePanel,
+        m_serializer,
+        m_disasmText,
+        m_disasmDock,
+        m_statusLabel);
+    connect(m_exportController, &ExportController::binaryImported, this, [this](const QByteArray& data) {
+        m_latestBinary = data;
+    });
+
+    m_sheetController->setContext(m_tabWidget, m_projectModel, m_consolePanel, m_variablePanel, [this]() {
+        updateAddTabButtonPosition();
+    });
+
     restoreWindowStateAndGeometry();
     updateRecentProjectsMenu();
 
@@ -611,15 +672,8 @@ void LogicElementsUI::syncProjectModelFromScenes()
 void LogicElementsUI::exportConfiguration()
 {
     syncProjectModelFromScenes();
-    QString initialPath = QDir(getLastSaveLocation()).filePath("circuit.json");
-    QString fileName = QFileDialog::getSaveFileName(this, "Export LogicElements Circuit JSON", initialPath, "JSON (*.json)");
-    if (!fileName.isEmpty()) {
-        setLastSaveLocation(fileName);
-        if (m_serializer->exportLogicElementsJson(m_projectModel, m_boardPanel->currentProfile(), fileName)) {
-            m_consolePanel->logInfo(QString("Successfully exported circuit JSON: %1").arg(fileName));
-        } else {
-            m_consolePanel->logError("Failed to export circuit JSON.");
-        }
+    if (m_exportController) {
+        m_exportController->exportConfiguration();
     }
 }
 
@@ -629,19 +683,8 @@ void LogicElementsUI::exportCHeader()
     if (m_latestBinary.isEmpty() || m_latestCHeader.isEmpty()) {
         compileCircuit();
     }
-    if (m_latestBinary.isEmpty() || m_latestCHeader.isEmpty()) {
-        return;
-    }
-    QString initialPath = QDir(getLastSaveLocation()).filePath("le_program.h");
-    QString fileName = QFileDialog::getSaveFileName(this, "Export C Embedded Header", initialPath, "C Headers (*.h)");
-    if (!fileName.isEmpty()) {
-        setLastSaveLocation(fileName);
-        QFile f(fileName);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            f.write(m_latestCHeader.toUtf8());
-            f.close();
-            m_consolePanel->logInfo(QString("Exported C embedded program header: %1").arg(fileName));
-        }
+    if (m_exportController) {
+        m_exportController->exportCHeader(m_latestCHeader);
     }
 }
 
@@ -650,108 +693,18 @@ void LogicElementsUI::exportDisassembly()
     if (m_latestBinary.isEmpty()) {
         compileCircuit();
     }
-    if (m_latestBinary.isEmpty()) {
-        return;
-    }
-    QString initialPath = QDir(getLastSaveLocation()).filePath("disassembly.txt");
-    QString fileName = QFileDialog::getSaveFileName(this, "Export Disassembly Listing", initialPath, "Text Files (*.txt)");
-    if (!fileName.isEmpty()) {
-        setLastSaveLocation(fileName);
-        QFile f(fileName);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            f.write(m_disasmText->toPlainText().toUtf8());
-            f.close();
-            m_consolePanel->logInfo(QString("Exported disassembly listing: %1").arg(fileName));
-        }
+    if (m_exportController && m_disasmText) {
+        m_exportController->exportDisassembly(m_disasmText->toPlainText());
     }
 }
 
 void LogicElementsUI::importBinaryProgram(const QString& filePath)
 {
-    QString selectedPath = filePath;
-    if (selectedPath.isEmpty()) {
-        QString initialDir = getLastOpenLocation();
-        selectedPath = QFileDialog::getOpenFileName(this, "Import Compiled LogicElements Binary (.lebin)", initialDir, "LogicElements Binary (*.lebin);;All Files (*.*)");
-    }
-    if (selectedPath.isEmpty()) return;
-    setLastOpenLocation(selectedPath);
-
-    QFile file(selectedPath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        if (m_consolePanel) {
-            m_consolePanel->logError(QString("Failed to open binary file: %1").arg(selectedPath));
+    if (m_exportController) {
+        QByteArray data = m_exportController->importBinaryProgram(filePath);
+        if (!data.isEmpty()) {
+            m_latestBinary = data;
         }
-        QMessageBox::warning(this, "Import Failed", QString("Could not open binary file:\n%1").arg(selectedPath));
-        return;
-    }
-
-    QByteArray data = file.readAll();
-    file.close();
-
-    if (data.size() < static_cast<int>(sizeof(LogicElements::BinaryHeader))) {
-        if (m_consolePanel) {
-            m_consolePanel->logError(QString("Invalid binary file: size (%1 bytes) is smaller than header (%2 bytes)")
-                                     .arg(data.size()).arg(sizeof(LogicElements::BinaryHeader)));
-        }
-        QMessageBox::warning(this, "Invalid Binary", "File is smaller than LogicElements binary header.");
-        return;
-    }
-
-    const auto* hdr = reinterpret_cast<const LogicElements::BinaryHeader*>(data.constData());
-    if (hdr->magic != LogicElements::BIN_MAGIC) {
-        if (m_consolePanel) {
-            m_consolePanel->logError(QString("Invalid binary magic: 0x%1 (expected 0x%2)")
-                                     .arg(hdr->magic, 8, 16, QChar('0'))
-                                     .arg(LogicElements::BIN_MAGIC, 8, 16, QChar('0')));
-        }
-        QMessageBox::warning(this, "Invalid Binary", "File does not contain valid LogicElements binary magic (LEB1).");
-        return;
-    }
-
-    m_latestBinary = data;
-
-    // Disassemble program into disassembly dock
-    QString disasm = CircuitCompiler::disassemble(data, hdr->bool_reg_count, hdr->float_reg_count, hdr->int_reg_count);
-    if (m_disasmText) {
-        m_disasmText->setPlainText(disasm);
-    }
-    if (m_disasmDock) {
-        m_disasmDock->show();
-        m_disasmDock->raise();
-    }
-
-    // Update board panel usage bars with accurate metrics from the binary header
-    if (m_boardPanel) {
-        int dinCount = hdr->digital_in_count;
-        int doutCount = hdr->digital_out_count;
-        int ainCount = hdr->analog_in_count;
-        int boolCount = hdr->bool_reg_count;
-        int floatCount = hdr->float_reg_count;
-        int intCount = hdr->int_reg_count;
-        int cmplxCount = hdr->complex_reg_count;
-        int timerCount = 0; // State groups hold timers/counters
-        int counterCount = 0;
-        int bytecodeBytes = data.size();
-
-        int regArena = LogicElements::calculateRegisterArenaBytes(dinCount, doutCount, boolCount, floatCount, intCount, cmplxCount, ainCount);
-        int totalWorkspace = regArena + hdr->state_img_len;
-
-        m_boardPanel->updateUsage(dinCount, doutCount, boolCount, floatCount, timerCount, counterCount,
-                                  bytecodeBytes, false, false, ainCount, intCount, cmplxCount,
-                                  totalWorkspace, false, 0, (cmplxCount > 0), 0);
-    }
-
-    QString infoMsg = QString("Imported binary program '%1' (%2, %3 instructions, CRC32: 0x%4)")
-                      .arg(QFileInfo(selectedPath).fileName())
-                      .arg(LogicElements::formatBytes(data.size()))
-                      .arg(hdr->instruction_count)
-                      .arg(hdr->crc32, 8, 16, QChar('0')).toUpper();
-
-    if (m_consolePanel) {
-        m_consolePanel->logInfo(infoMsg);
-    }
-    if (m_statusLabel) {
-        m_statusLabel->setText(infoMsg);
     }
 }
 
@@ -1016,65 +969,30 @@ bool LogicElementsUI::openProjectFile(const QString& fileName)
 
 QStringList LogicElementsUI::recentProjects() const
 {
-    QSettings settings("LogicElements", "LogicElementsUI");
-    return settings.value("recentProjects").toStringList();
+    return m_projectManager ? m_projectManager->recentProjects() : QStringList();
 }
 
 void LogicElementsUI::addRecentProject(const QString& filePath)
 {
-    if (filePath.trimmed().isEmpty()) return;
-    QString cleanPath = QDir::cleanPath(QFileInfo(filePath).absoluteFilePath());
-
-    QSettings settings("LogicElements", "LogicElementsUI");
-    QStringList files = settings.value("recentProjects").toStringList();
-    files.removeAll(cleanPath);
-    files.prepend(cleanPath);
-    while (files.size() > MAX_RECENT_PROJECTS) {
-        files.removeLast();
+    if (m_projectManager) {
+        m_projectManager->addRecentProject(filePath);
     }
-    settings.setValue("recentProjects", files);
-    settings.setValue("lastProject", cleanPath);
-
-    updateRecentProjectsMenu();
 }
 
 void LogicElementsUI::clearRecentProjects()
 {
-    QSettings settings("LogicElements", "LogicElementsUI");
-    settings.remove("recentProjects");
-    settings.remove("lastProject");
-    updateRecentProjectsMenu();
+    if (m_projectManager) {
+        m_projectManager->clearRecentProjects();
+    }
 }
 
 void LogicElementsUI::updateRecentProjectsMenu()
 {
-    if (!m_recentProjectsMenu) return;
-    m_recentProjectsMenu->clear();
-
-    QSettings settings("LogicElements", "LogicElementsUI");
-    QStringList files = settings.value("recentProjects").toStringList();
-
-    if (files.isEmpty()) {
-        QAction* emptyAction = m_recentProjectsMenu->addAction("No Recent Projects");
-        emptyAction->setEnabled(false);
-        return;
-    }
-
-    for (int i = 0; i < files.size(); ++i) {
-        const QString& path = files.at(i);
-        QString fileName = QFileInfo(path).fileName();
-        QString actionText = QString("&%1. %2").arg(i + 1).arg(fileName);
-        QAction* action = m_recentProjectsMenu->addAction(actionText);
-        action->setToolTip(path);
-        action->setStatusTip(path);
-        connect(action, &QAction::triggered, this, [this, path]() {
+    if (m_projectManager) {
+        m_projectManager->updateRecentProjectsMenu([this](const QString& path) {
             openProjectFile(path);
         });
     }
-
-    m_recentProjectsMenu->addSeparator();
-    QAction* clearAction = m_recentProjectsMenu->addAction("Clear Recent Projects");
-    connect(clearAction, &QAction::triggered, this, &LogicElementsUI::clearRecentProjects);
 }
 
 void LogicElementsUI::saveWindowStateAndGeometry()
@@ -1391,60 +1309,18 @@ void LogicElementsUI::setupAutosaveTimer()
 {
     if (!m_autosaveTimer) {
         m_autosaveTimer = new QTimer(this);
-        connect(m_autosaveTimer, &QTimer::timeout, this, &LogicElementsUI::performAutosave);
     }
-    if (AppSettings::autosaveEnabled()) {
-        int intervalMs = AppSettings::autosaveIntervalMinutes() * 60 * 1000;
-        m_autosaveTimer->start(intervalMs);
-    } else {
-        m_autosaveTimer->stop();
+    if (m_projectManager) {
+        m_projectManager->setupAutosaveTimer(m_autosaveTimer, [this]() {
+            performAutosave();
+        });
     }
 }
 
 void LogicElementsUI::performAutosave()
 {
-    if (!AppSettings::autosaveEnabled()) return;
-    if (!m_projectModel) return;
-
-    // Check if there is any content to autosave
-    bool hasNodes = false;
-    for (NodeGraph* g : m_projectModel->graphs()) {
-        if (g && !g->nodes().isEmpty()) {
-            hasNodes = true;
-            break;
-        }
-    }
-    if (!hasNodes) {
-        for (ModuleDefinition* m : m_projectModel->modules()) {
-            if (m && m->graph() && !m->graph()->nodes().isEmpty()) {
-                hasNodes = true;
-                break;
-            }
-        }
-    }
-    if (!hasNodes) return;
-
-    QString projName = m_projectModel->projectName().trimmed();
-    if (projName.isEmpty()) {
-        projName = "Untitled";
-    }
-    static const QRegularExpression invalidChars(R"([<>:"/\\|?*])");
-    projName.replace(invalidChars, "_");
-
-    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss");
-    QString fileName = QString("%1_autosave_%2.leproj").arg(projName, timestamp);
-    QString autosavesDir = AppSettings::autosavesDirectory();
-    QString fullPath = QDir(autosavesDir).filePath(fileName);
-
-    if (m_serializer && m_serializer->saveProjectToFile(m_projectModel, fullPath)) {
-        int pruned = AppSettings::pruneAutosaves();
-        if (m_consolePanel) {
-            QString msg = QString("Autosaved project to %1").arg(fileName);
-            if (pruned > 0) {
-                msg += QString(" (purged %1 older autosave(s))").arg(pruned);
-            }
-            m_consolePanel->logInfo(msg);
-        }
+    if (m_projectManager) {
+        m_projectManager->performAutosave();
     }
 }
 
@@ -1968,20 +1844,28 @@ void LogicElementsUI::openEventViewer()
 
 QString LogicElementsUI::getLastOpenLocation() const
 {
-    return AppSettings::lastOpenLocation();
+    return m_projectManager ? m_projectManager->lastOpenLocation() : AppSettings::lastOpenLocation();
 }
 
 void LogicElementsUI::setLastOpenLocation(const QString& path)
 {
-    AppSettings::setLastOpenLocation(path);
+    if (m_projectManager) {
+        m_projectManager->setLastOpenLocation(path);
+    } else {
+        AppSettings::setLastOpenLocation(path);
+    }
 }
 
 QString LogicElementsUI::getLastSaveLocation() const
 {
-    return AppSettings::lastSaveLocation();
+    return m_projectManager ? m_projectManager->lastSaveLocation() : AppSettings::lastSaveLocation();
 }
 
 void LogicElementsUI::setLastSaveLocation(const QString& path)
 {
-    AppSettings::setLastSaveLocation(path);
+    if (m_projectManager) {
+        m_projectManager->setLastSaveLocation(path);
+    } else {
+        AppSettings::setLastSaveLocation(path);
+    }
 }

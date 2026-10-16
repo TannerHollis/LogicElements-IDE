@@ -1,0 +1,60 @@
+#pragma once
+
+#include <QtCore/QObject>
+#include <QtCore/QByteArray>
+#include <QtCore/QString>
+#include "../compiler/CircuitCompiler.h"
+
+class QTabWidget;
+class QLabel;
+class QDockWidget;
+class ProjectModel;
+class BoardPanel;
+class ConsolePanel;
+class InteractiveDisassemblyViewer;
+
+class CompilationController : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit CompilationController(QObject* parent = nullptr);
+    ~CompilationController() override = default;
+
+    void setContext(QTabWidget* tabWidget,
+                    ProjectModel* projectModel,
+                    BoardPanel* boardPanel,
+                    ConsolePanel* consolePanel,
+                    InteractiveDisassemblyViewer* disasmViewer,
+                    QDockWidget* disasmDock,
+                    QDockWidget* consoleDock,
+                    QLabel* statusLabel,
+                    CircuitCompiler* compiler);
+
+    CompileResult compileCircuit();
+
+    const QByteArray& latestBinary() const { return m_latestBinary; }
+    void setLatestBinary(const QByteArray& bin) { m_latestBinary = bin; }
+    void clearLatestBinary() { m_latestBinary.clear(); }
+
+    const QString& latestCHeader() const { return m_latestCHeader; }
+    void setLatestCHeader(const QString& hdr) { m_latestCHeader = hdr; }
+    void clearLatestCHeader() { m_latestCHeader.clear(); }
+
+signals:
+    void compilationFinished(bool success, const CompileResult& result);
+
+private:
+    QTabWidget* m_tabWidget = nullptr;
+    ProjectModel* m_projectModel = nullptr;
+    BoardPanel* m_boardPanel = nullptr;
+    ConsolePanel* m_consolePanel = nullptr;
+    InteractiveDisassemblyViewer* m_disasmViewer = nullptr;
+    QDockWidget* m_disasmDock = nullptr;
+    QDockWidget* m_consoleDock = nullptr;
+    QLabel* m_statusLabel = nullptr;
+    CircuitCompiler* m_compiler = nullptr;
+
+    QByteArray m_latestBinary;
+    QString m_latestCHeader;
+};

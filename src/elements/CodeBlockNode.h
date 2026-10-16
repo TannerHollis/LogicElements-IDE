@@ -21,6 +21,9 @@ public:
     void setOutputsList(const QVariantList& outputs);
 
     void syncConfiguration() override;
+    void serializeToJson(QJsonObject& el, const BoardProfile& board,
+                         QMap<NodeBase*, QString>& nodeAddresses,
+                         int& autoDinIdx, int& autoDoutIdx) const override;
     void openCodeBlockEditor();
     void rebuildPins();
 

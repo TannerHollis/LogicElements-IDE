@@ -137,6 +137,8 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <!-- Canvas System -->
+    <ClInclude Include="src\canvas\CanvasAlignmentUtils.h" />
+    <ClCompile Include="src\canvas\CanvasAlignmentUtils.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp" />
     <ClCompile Include="src\canvas\SelectionManager.cpp" />
@@ -150,12 +152,21 @@
     <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClCompile Include="src\nodes\NodeConnection.cpp" />
     <ClCompile Include="src\nodes\NodeFactory.cpp" />
+    <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp" />
+    <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
     <!-- Node Traits -->
     <ClCompile Include="src\nodes\traits\DataTypeManageable.cpp" />
     <!-- Logic Elements -->
     <ClCompile Include="src\elements\LogicNodes.cpp" />
+    <ClCompile Include="src\elements\GenericLogicNode.cpp" />
     <ClCompile Include="src\elements\PortNodes.cpp" />
     <ClCompile Include="src\elements\CodeBlockNode.cpp" />
+    <!-- Controllers -->
+    <ClCompile Include="src\controllers\CompilationController.cpp" />
+    <ClCompile Include="src\controllers\HardwareController.cpp" />
+    <ClCompile Include="src\controllers\ProjectManager.cpp" />
+    <ClCompile Include="src\controllers\ExportController.cpp" />
+    <ClCompile Include="src\controllers\SheetController.cpp" />
     <!-- UI Panels -->
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel.cpp" />
@@ -181,6 +192,8 @@
     <!-- Clipboard System -->
     <ClCompile Include="src\clipboard\ClipboardManager.cpp" />
     <!-- Module System -->
+    <ClInclude Include="src\modules\SubcircuitExtractor.h" />
+    <ClCompile Include="src\modules\SubcircuitExtractor.cpp" />
     <ClCompile Include="src\modules\ModuleDefinition.cpp" />
     <ClCompile Include="src\modules\ModuleManager.cpp" />
     <ClCompile Include="src\modules\ModuleNode.cpp" />
@@ -248,6 +261,7 @@
     <QtMoc Include="src\nodes\NodePin.h" />
     <QtMoc Include="src\nodes\NodeFactory.h" />
     <QtMoc Include="src\elements\LogicNodes.h" />
+    <QtMoc Include="src\elements\GenericLogicNode.h" />
     <QtMoc Include="src\elements\PortNodes.h" />
     <QtMoc Include="src\panels\ProjectTreePanel.h" />
     <QtMoc Include="src\panels\NodePalettePanel.h" />
@@ -282,6 +296,12 @@
     <QtMoc Include="src\viewers\WaveformPlotWidget.h" />
     <QtMoc Include="src\viewers\EventViewerDialog.h" />
     <QtMoc Include="src\viewers\InteractiveDisassemblyViewer.h" />
+    <!-- Controllers MOC -->
+    <QtMoc Include="src\controllers\CompilationController.h" />
+    <QtMoc Include="src\controllers\HardwareController.h" />
+    <QtMoc Include="src\controllers\ProjectManager.h" />
+    <QtMoc Include="src\controllers\ExportController.h" />
+    <QtMoc Include="src\controllers\SheetController.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

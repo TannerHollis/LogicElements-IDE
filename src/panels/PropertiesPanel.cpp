@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "PropertiesPanel.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodePin.h"
@@ -52,6 +52,7 @@ PropertiesPanel::PropertiesPanel(QWidget* parent)
     , m_propertiesTable(nullptr)
 {
     m_boardProfile = BoardProfile::createDefaultSTM32();
+    initializePropertyBuilders();
     setupUI();
 
     connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, [this]() {
@@ -867,6 +868,173 @@ void PropertiesPanel::addBoundTableRow(const QString& label, const QString& prop
     addTableRow(label, boundEditor);
 }
 
+void PropertiesPanel::initializePropertyBuilders()
+{
+    m_typeBuilders.clear();
+    m_predicateBuilders.clear();
+
+    auto reg = [this](const QString& type, std::function<void(NodeBase*)> fn) {
+        m_typeBuilders.insert(type, fn);
+    };
+
+    // Tag
+    reg("TAG", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
+    reg("TAG_IN", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
+    reg("TAG_OUT", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
+
+    // Registers
+    reg("BOOL_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<BoolRegisterNode*>(n)) populateBoolRegisterProperties(r); });
+    reg("INT_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<IntRegisterNode*>(n)) populateIntRegisterProperties(r); });
+    reg("FLOAT_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<FloatRegisterNode*>(n)) populateFloatRegisterProperties(r); });
+    reg("COMPLEX_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<ComplexRegisterNode*>(n)) populateComplexRegisterProperties(r); });
+
+    // Constant
+    reg("CONST", [this](NodeBase* n) { if (auto* c = qobject_cast<ConstantNode*>(n)) populateConstantProperties(c); });
+    reg("CONSTANT", [this](NodeBase* n) { if (auto* c = qobject_cast<ConstantNode*>(n)) populateConstantProperties(c); });
+
+    // Timers
+    for (const QString& t : {"TON", "TOF", "TP"}) {
+        reg(t, [this](NodeBase* n) { populateTimerProperties(n); });
+    }
+
+    // Counters
+    for (const QString& t : {"CTU", "CTD", "CTUD"}) {
+        reg(t, [this](NodeBase* n) { populateCounterProperties(n); });
+    }
+
+    // Scale / Clamp
+    reg("SCALE", [this](NodeBase* n) { populateScaleProperties(n); });
+    reg("CLAMP", [this](NodeBase* n) { populateClampProperties(n); });
+
+    // Comparators
+    for (const QString& t : {"CMP", "COMPARE", "EQ", "NE", "LT", "LE", "GT", "GE"}) {
+        reg(t, [this](NodeBase* n) { populateComparatorProperties(n); });
+    }
+
+    // Arithmetic
+    for (const QString& t : {"ADD", "SUBTRACT", "SUB", "MULTIPLY", "MUL", "DIVIDE", "DIV", "MIN", "MAX"}) {
+        reg(t, [this](NodeBase* n) { populateArithmeticProperties(n); });
+    }
+
+    // Logic Gates
+    for (const QString& t : {"AND", "OR", "XOR", "NAND", "NOR", "NOT"}) {
+        reg(t, [this](NodeBase* n) { populateLogicGateProperties(n); });
+    }
+
+    // Latch / Triggers
+    for (const QString& t : {"RTRIG", "FTRIG", "LATCH", "EVENT_REC_TRIG"}) {
+        reg(t, [this](NodeBase* n) { populateLatchTriggerProperties(n); });
+    }
+
+    // Control & Protection
+    reg("PID", [this](NodeBase* n) { populatePidProperties(n); });
+    reg("OVERCURRENT", [this](NodeBase* n) { populateOvercurrentProperties(n); });
+    reg("OC_51", [this](NodeBase* n) { populateOvercurrentProperties(n); });
+    reg("DIFF_87", [this](NodeBase* n) { populateDiff87Properties(n); });
+    reg("DIST_21", [this](NodeBase* n) { populateDist21Properties(n); });
+    reg("FREQ_EST", [this](NodeBase* n) { populateFreqEstProperties(n); });
+    reg("PHASOR_1P", [this](NodeBase* n) { populatePhasorProperties(n); });
+    reg("PHASOR_3P", [this](NodeBase* n) { populatePhasorProperties(n); });
+    reg("SYM_COMP", [this](NodeBase* n) { populatePhasorProperties(n); });
+    reg("PHASE_COMP", [this](NodeBase* n) { populatePhaseCompProperties(n); });
+
+    // Comm
+    reg("I2C_MASTER", [this](NodeBase* n) { populateI2CProperties(n); });
+    reg("I2C", [this](NodeBase* n) { populateI2CProperties(n); });
+    reg("SPI_MASTER", [this](NodeBase* n) { populateSpiProperties(n); });
+    reg("SPI", [this](NodeBase* n) { populateSpiProperties(n); });
+
+    // DSP
+    for (const QString& t : {"LPF", "BIQUAD", "FIR_FILTER", "MOVING_AVG", "RATE_LIMITER",
+                             "DEADBAND", "WASHOUT", "PEAK_DETECTOR", "RMS", "MEDIAN_FILTER",
+                             "MEDIAN", "DERIVATIVE", "ZERO_CROSSING", "LUT_1D", "TOTALIZER", "MIN_MAX_HOLD"}) {
+        reg(t, [this](NodeBase* n) { populateDspProperties(n); });
+    }
+
+    // Predicate builders
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && n->isComparator(); },
+        [this](NodeBase* n) { populateComparatorProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && n->isArithmeticOp(); },
+        [this](NodeBase* n) { populateArithmeticProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && n->isBooleanGate(); },
+        [this](NodeBase* n) { populateLogicGateProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<LatchNode*>(n) || qobject_cast<EventRecTriggerNode*>(n)); },
+        [this](NodeBase* n) { populateLatchTriggerProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<ScaleNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateScaleProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<ClampNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateClampProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<PidNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populatePidProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<OvercurrentNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateOvercurrentProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<Diff87Node*>(n) != nullptr); },
+        [this](NodeBase* n) { populateDiff87Properties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<Dist21Node*>(n) != nullptr); },
+        [this](NodeBase* n) { populateDist21Properties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<FreqEstNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateFreqEstProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<PhaseCompNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populatePhaseCompProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<I2CNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateI2CProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<SpiNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateSpiProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) {
+            return n && (qobject_cast<LpfNode*>(n) || qobject_cast<BiquadNode*>(n) ||
+                         qobject_cast<FirFilterNode*>(n) || qobject_cast<MovingAvgNode*>(n) ||
+                         qobject_cast<RateLimiterNode*>(n) || qobject_cast<DeadbandNode*>(n) ||
+                         qobject_cast<WashoutNode*>(n) || qobject_cast<PeakDetectorNode*>(n) ||
+                         qobject_cast<RmsNode*>(n) || qobject_cast<MedianFilterNode*>(n) ||
+                         qobject_cast<DerivativeNode*>(n) || qobject_cast<ZeroCrossingNode*>(n) ||
+                         qobject_cast<Lut1DNode*>(n) || qobject_cast<TotalizerNode*>(n) ||
+                         qobject_cast<MinMaxHoldNode*>(n));
+        },
+        [this](NodeBase* n) { populateDspProperties(n); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<CustomNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateCustomNodeProperties(qobject_cast<CustomNode*>(n)); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<CodeBlockNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateCodeBlockProperties(qobject_cast<CodeBlockNode*>(n)); }
+    });
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<VariableNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateVariableProperties(n); }
+    });
+}
+
 void PropertiesPanel::populateTable()
 {
     if (!m_currentNode || !m_propertiesTable) return;
@@ -1000,102 +1168,19 @@ void PropertiesPanel::populateTable()
         addTableRow("Title", titleEdit);
     }
 
-    // 3. Type-Specific rows
+    // 3. Type-Specific rows via Registry
     bool handled = false;
-    if (auto* tag = qobject_cast<TagNode*>(m_currentNode)) {
-        populateTagProperties(tag);
-        handled = true;
-    } else if (auto* breg = qobject_cast<BoolRegisterNode*>(m_currentNode)) {
-        populateBoolRegisterProperties(breg);
-        handled = true;
-    } else if (auto* ireg = qobject_cast<IntRegisterNode*>(m_currentNode)) {
-        populateIntRegisterProperties(ireg);
-        handled = true;
-    } else if (auto* freg = qobject_cast<FloatRegisterNode*>(m_currentNode)) {
-        populateFloatRegisterProperties(freg);
-        handled = true;
-    } else if (auto* creg = qobject_cast<ComplexRegisterNode*>(m_currentNode)) {
-        populateComplexRegisterProperties(creg);
-        handled = true;
-    } else if (auto* cn = qobject_cast<ConstantNode*>(m_currentNode)) {
-        populateConstantProperties(cn);
+    auto it = m_typeBuilders.find(m_currentNode->nodeType());
+    if (it != m_typeBuilders.end()) {
+        it.value()(m_currentNode);
         handled = true;
     } else {
-        QString type = m_currentNode->nodeType();
-        if (type == "TON" || type == "TOF" || type == "TP") {
-            populateTimerProperties(m_currentNode);
-            handled = true;
-        } else if (type == "CTU" || type == "CTD" || type == "CTUD") {
-            populateCounterProperties(m_currentNode);
-            handled = true;
-        } else if (auto* sc = qobject_cast<ScaleNode*>(m_currentNode)) {
-            populateScaleProperties(sc);
-            handled = true;
-        } else if (auto* cl = qobject_cast<ClampNode*>(m_currentNode)) {
-            populateClampProperties(cl);
-            handled = true;
-        } else if (m_currentNode->isComparator() || type == "CMP" || type == "COMPARE") {
-            populateComparatorProperties(m_currentNode);
-            handled = true;
-        } else if (m_currentNode->isArithmeticOp() || type == "ADD" || type == "SUBTRACT" || type == "SUB" || type == "MULTIPLY" || type == "MUL" || type == "DIVIDE" || type == "DIV" || type == "MIN" || type == "MAX") {
-            populateArithmeticProperties(m_currentNode);
-            handled = true;
-        } else if (m_currentNode->isBooleanGate() || type == "AND" || type == "OR" || type == "XOR" || type == "NAND" || type == "NOR" || type == "NOT") {
-            populateLogicGateProperties(m_currentNode);
-            handled = true;
-        } else if (type == "RTRIG" || type == "FTRIG" || type == "LATCH" || type == "EVENT_REC_TRIG" || qobject_cast<LatchNode*>(m_currentNode) || qobject_cast<EventRecTriggerNode*>(m_currentNode)) {
-            populateLatchTriggerProperties(m_currentNode);
-            handled = true;
-        } else if (auto* pid = qobject_cast<PidNode*>(m_currentNode)) {
-            populatePidProperties(pid);
-            handled = true;
-        } else if (auto* ovc = qobject_cast<OvercurrentNode*>(m_currentNode)) {
-            populateOvercurrentProperties(ovc);
-            handled = true;
-        } else if (auto* d87 = qobject_cast<Diff87Node*>(m_currentNode)) {
-            populateDiff87Properties(d87);
-            handled = true;
-        } else if (auto* d21 = qobject_cast<Dist21Node*>(m_currentNode)) {
-            populateDist21Properties(d21);
-            handled = true;
-        } else if (auto* fe = qobject_cast<FreqEstNode*>(m_currentNode)) {
-            populateFreqEstProperties(fe);
-            handled = true;
-        } else if (type == "PHASOR_1P" || type == "PHASOR_3P" || type == "SYM_COMP") {
-            populatePhasorProperties(m_currentNode);
-            handled = true;
-        } else if (auto* pcomp = qobject_cast<PhaseCompNode*>(m_currentNode)) {
-            populatePhaseCompProperties(pcomp);
-            handled = true;
-        } else if (auto* i2c = qobject_cast<I2CNode*>(m_currentNode)) {
-            populateI2CProperties(i2c);
-            handled = true;
-        } else if (auto* spi = qobject_cast<SpiNode*>(m_currentNode)) {
-            populateSpiProperties(spi);
-            handled = true;
-        } else if (type == "LPF" || type == "BIQUAD" || type == "FIR_FILTER" || type == "MOVING_AVG" || type == "RATE_LIMITER" ||
-                   type == "DEADBAND" || type == "WASHOUT" || type == "PEAK_DETECTOR" || type == "RMS" ||
-                   type == "MEDIAN_FILTER" || type == "MEDIAN" || type == "DERIVATIVE" ||
-                   type == "ZERO_CROSSING" || type == "LUT_1D" || type == "TOTALIZER" || type == "MIN_MAX_HOLD" ||
-                   qobject_cast<LpfNode*>(m_currentNode) || qobject_cast<BiquadNode*>(m_currentNode) ||
-                   qobject_cast<FirFilterNode*>(m_currentNode) ||
-                   qobject_cast<MovingAvgNode*>(m_currentNode) || qobject_cast<RateLimiterNode*>(m_currentNode) ||
-                   qobject_cast<DeadbandNode*>(m_currentNode) || qobject_cast<WashoutNode*>(m_currentNode) ||
-                   qobject_cast<PeakDetectorNode*>(m_currentNode) || qobject_cast<RmsNode*>(m_currentNode) ||
-                   qobject_cast<MedianFilterNode*>(m_currentNode) || qobject_cast<DerivativeNode*>(m_currentNode) ||
-                   qobject_cast<ZeroCrossingNode*>(m_currentNode) || qobject_cast<Lut1DNode*>(m_currentNode) ||
-                   qobject_cast<TotalizerNode*>(m_currentNode) || qobject_cast<MinMaxHoldNode*>(m_currentNode)) {
-            populateDspProperties(m_currentNode);
-            handled = true;
-        } else if (auto* cnode = qobject_cast<CustomNode*>(m_currentNode)) {
-            populateCustomNodeProperties(cnode);
-            handled = true;
-        } else if (auto* cbNode = qobject_cast<CodeBlockNode*>(m_currentNode)) {
-            populateCodeBlockProperties(cbNode);
-            handled = true;
-        } else if (qobject_cast<VariableNode*>(m_currentNode)) {
-            populateVariableProperties(m_currentNode);
-            handled = true;
+        for (const auto& pair : m_predicateBuilders) {
+            if (pair.first(m_currentNode)) {
+                pair.second(m_currentNode);
+                handled = true;
+                break;
+            }
         }
     }
 

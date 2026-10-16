@@ -8,6 +8,9 @@
 #include "../variables/VariableManager.h"
 #include "../modules/ModuleManager.h"
 #include "../modules/ModuleDefinition.h"
+#include "../variables/VariableDefinition.h"
+#include <QtCore/QJsonObject>
+#include <QtCore/QJsonArray>
 #include <QtWidgets/QGraphicsSceneContextMenuEvent>
 #include <QtWidgets/QGraphicsSceneMouseEvent>
 #include <QtWidgets/QMenu>
@@ -351,4 +354,103 @@ void CodeBlockNode::contextMenuEvent(QGraphicsSceneContextMenuEvent* event)
     contextMenu.exec(event->screenPos());
     event->accept();
 }
+
+void CodeBlockNode::serializeToJson(QJsonObject& el, const BoardProfile& board,
+                                    QMap<NodeBase*, QString>& nodeAddresses,
+                                    int& autoDinIdx, int& autoDoutIdx) const
+{
+    Q_UNUSED(board);
+    Q_UNUSED(nodeAddresses);
+    Q_UNUSED(autoDinIdx);
+    Q_UNUSED(autoDoutIdx);
+
+    el["type"] = "CODE_BLOCK";
+    el["code"] = getProperty("code").toString();
+
+    QJsonArray inArr;
+    QVariant inVar = getProperty("inputs");
+    if (inVar.canConvert<QVariantList>()) {
+        for (const auto& item : inVar.toList()) {
+            QVariantMap m = item.toMap();
+            QJsonObject io;
+            io["name"] = m.value("name").toString().toLower();
+            QString tStr = m.value("type").toString().toLower();
+            io["type"] = tStr.isEmpty() ? "float" : tStr;
+            inArr.append(io);
+        }
+    }
+    el["inputs"] = inArr;
+
+    QJsonArray outArr;
+    QVariant outVar = getProperty("outputs");
+    if (outVar.canConvert<QVariantList>()) {
+        for (const auto& item : outVar.toList()) {
+            QVariantMap m = item.toMap();
+            QJsonObject oo;
+            oo["name"] = m.value("name").toString().toLower();
+            QString tStr = m.value("type").toString().toLower();
+            oo["type"] = tStr.isEmpty() ? "float" : tStr;
+            outArr.append(oo);
+        }
+    }
+    el["outputs"] = outArr;
+
+    // Attach scoped variables visible to this code block element
+    QJsonObject cbVars;
+    QVariant propVars = getProperty("_scoped_variables");
+    if (propVars.isValid() && propVars.canConvert<QVariantMap>()) {
+        QVariantMap vm = propVars.toMap();
+        for (auto it = vm.begin(); it != vm.end(); ++it) {
+            QVariant v = it.value();
+            if (v.typeId() == QMetaType::Bool) {
+                cbVars[it.key()] = v.toBool();
+            } else if (v.typeId() == QMetaType::Int || v.typeId() == QMetaType::LongLong) {
+                cbVars[it.key()] = v.toInt();
+            } else {
+                bool ok = false;
+                double d = v.toDouble(&ok);
+                if (ok) {
+                    cbVars[it.key()] = d;
+                } else {
+                    cbVars[it.key()] = v.toString();
+                }
+            }
+        }
+    } else if (VariableManager::instance()) {
+        QString nodeCircuit;
+        QString nodeModule;
+        if (graph()) {
+            nodeCircuit = graph()->name();
+        }
+        if (ModuleManager::instance()) {
+            for (ModuleDefinition* modDef : ModuleManager::instance()->getAllModules()) {
+                if (modDef && modDef->graph() == graph()) {
+                    nodeModule = modDef->moduleId();
+                    break;
+                }
+            }
+        }
+        for (VariableDefinition* vd : VariableManager::instance()->getVisibleVariables(nodeCircuit, nodeModule)) {
+            if (!vd || vd->name().isEmpty()) continue;
+            QVariant v = VariableManager::instance()->resolveVariableValue(vd->name(), nodeCircuit, nodeModule);
+            if (vd->dataType() == DataType::Boolean || v.typeId() == QMetaType::Bool) {
+                cbVars[vd->name()] = v.toBool();
+            } else if (v.typeId() == QMetaType::Int || v.typeId() == QMetaType::LongLong) {
+                cbVars[vd->name()] = v.toInt();
+            } else {
+                bool ok = false;
+                double d = v.toDouble(&ok);
+                if (ok) {
+                    cbVars[vd->name()] = d;
+                } else {
+                    cbVars[vd->name()] = v.toString();
+                }
+            }
+        }
+    }
+    if (!cbVars.isEmpty()) {
+        el["variables"] = cbVars;
+    }
+}
+
 

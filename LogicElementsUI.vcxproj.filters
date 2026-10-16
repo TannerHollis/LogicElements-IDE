@@ -51,6 +51,9 @@
     <Filter Include="Viewers">
       <UniqueIdentifier>{3D4E5F6A-7B8C-9012-DEFA-123456789ABC}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Controllers">
+      <UniqueIdentifier>{6d84f881-37f2-4e89-a5e2-6323491f2c22}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <QtRcc Include="LogicElementsUI.qrc">
@@ -90,6 +93,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <!-- Canvas System -->
+    <ClInclude Include="src\canvas\CanvasAlignmentUtils.h">
+      <Filter>Canvas</Filter>
+    </ClInclude>
+    <ClCompile Include="src\canvas\CanvasAlignmentUtils.cpp">
+      <Filter>Canvas</Filter>
+    </ClCompile>
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp">
       <Filter>Canvas</Filter>
     </ClCompile>
@@ -112,6 +121,12 @@
     <ClCompile Include="src\nodes\NodeFactory.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
+    <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClInclude Include="src\nodes\NodeDefaultConfigurator.h">
+      <Filter>Nodes</Filter>
+    </ClInclude>
     <ClCompile Include="src\nodes\CustomNodeDefinition.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -122,6 +137,12 @@
     <ClCompile Include="src\elements\LogicNodes.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
+    <ClCompile Include="src\elements\GenericLogicNode.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <QtMoc Include="src\elements\GenericLogicNode.h">
+      <Filter>Elements</Filter>
+    </QtMoc>
     <ClCompile Include="src\elements\PortNodes.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
@@ -216,6 +237,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\clipboard\ClipboardManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\SubcircuitExtractor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleDefinition.cpp">
@@ -441,12 +465,46 @@
     <QtMoc Include="src\panels\DspFilterDesignerDialog.h">
       <Filter>Panels</Filter>
     </QtMoc>
+    <!-- Controllers -->
+    <ClCompile Include="src\controllers\CompilationController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\CompilationController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\controllers\HardwareController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\HardwareController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\controllers\ProjectManager.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\ProjectManager.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\controllers\ExportController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\ExportController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\controllers\SheetController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\SheetController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\utils\HelpManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\utils\GpuUtils.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\modules\SubcircuitExtractor.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\variables\VariableEvaluator.h">

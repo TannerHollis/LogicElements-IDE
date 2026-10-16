@@ -4,6 +4,7 @@
 #include "ConnectionManager.h"
 #include "GridRenderer.h"
 #include "EventHandler.h"
+#include "CanvasAlignmentUtils.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
@@ -317,55 +318,8 @@ void NodeGraphicsScene::alignSelectedNodes(AlignType type)
     if (nodes.size() < 2) return;
 
     emit beforeStateModified();
-
-    qreal minLeft = (std::numeric_limits<qreal>::max)();
-    qreal maxRight = (std::numeric_limits<qreal>::lowest)();
-    qreal minTop = (std::numeric_limits<qreal>::max)();
-    qreal maxBottom = (std::numeric_limits<qreal>::lowest)();
-
-    for (NodeBase* node : nodes) {
-        QRectF br = node->boundingRect();
-        QPointF p = node->pos();
-        if (p.x() < minLeft) minLeft = p.x();
-        if (p.x() + br.width() > maxRight) maxRight = p.x() + br.width();
-        if (p.y() < minTop) minTop = p.y();
-        if (p.y() + br.height() > maxBottom) maxBottom = p.y() + br.height();
-    }
-
-    qreal centerH = (minLeft + maxRight) / 2.0;
-    qreal centerV = (minTop + maxBottom) / 2.0;
-
-    for (NodeBase* node : nodes) {
-        QRectF br = node->boundingRect();
-        QPointF targetPos = node->pos();
-
-        switch (type) {
-        case AlignType::Left:
-            targetPos.setX(minLeft);
-            break;
-        case AlignType::Right:
-            targetPos.setX(maxRight - br.width());
-            break;
-        case AlignType::Top:
-            targetPos.setY(minTop);
-            break;
-        case AlignType::Bottom:
-            targetPos.setY(maxBottom - br.height());
-            break;
-        case AlignType::CenterHorizontal:
-            targetPos.setX(centerH - br.width() / 2.0);
-            break;
-        case AlignType::CenterVertical:
-            targetPos.setY(centerV - br.height() / 2.0);
-            break;
-        }
-
-        if (m_snapToGrid) {
-            targetPos = snapToGrid(targetPos);
-        }
-
-        node->setPos(targetPos);
-    }
+    qreal sz = m_gridRenderer ? static_cast<qreal>(m_gridRenderer->gridSize()) : 20.0;
+    CanvasAlignmentUtils::alignNodes(nodes, static_cast<CanvasAlignmentUtils::AlignType>(type), m_snapToGrid, sz);
     update();
     emit stateModified("Align Nodes");
 }
@@ -376,90 +330,8 @@ void NodeGraphicsScene::distributeSelectedNodes(DistributeType type)
     if (nodes.size() < 3) return;
 
     emit beforeStateModified();
-
-    if (type == DistributeType::Horizontal) {
-        std::sort(nodes.begin(), nodes.end(), [](NodeBase* a, NodeBase* b) {
-            return a->pos().x() < b->pos().x();
-        });
-
-        NodeBase* first = nodes.first();
-        NodeBase* last = nodes.last();
-
-        qreal firstRight = first->pos().x() + first->boundingRect().width();
-        qreal lastLeft = last->pos().x();
-
-        qreal intermediateWidths = 0.0;
-        for (int i = 1; i < nodes.size() - 1; ++i) {
-            intermediateWidths += nodes[i]->boundingRect().width();
-        }
-
-        qreal totalSpace = lastLeft - firstRight;
-        int gaps = nodes.size() - 1;
-
-        if (totalSpace - intermediateWidths > 0) {
-            qreal gap = (totalSpace - intermediateWidths) / gaps;
-            qreal curX = firstRight + gap;
-            for (int i = 1; i < nodes.size() - 1; ++i) {
-                QPointF pos = nodes[i]->pos();
-                pos.setX(curX);
-                if (m_snapToGrid) pos = snapToGrid(pos);
-                nodes[i]->setPos(pos);
-                curX += nodes[i]->boundingRect().width() + gap;
-            }
-        } else {
-            qreal firstCenter = first->pos().x() + first->boundingRect().width() / 2.0;
-            qreal lastCenter = last->pos().x() + last->boundingRect().width() / 2.0;
-            qreal step = (lastCenter - firstCenter) / gaps;
-            for (int i = 1; i < nodes.size() - 1; ++i) {
-                qreal targetCenter = firstCenter + i * step;
-                QPointF pos = nodes[i]->pos();
-                pos.setX(targetCenter - nodes[i]->boundingRect().width() / 2.0);
-                if (m_snapToGrid) pos = snapToGrid(pos);
-                nodes[i]->setPos(pos);
-            }
-        }
-    } else { // Vertical
-        std::sort(nodes.begin(), nodes.end(), [](NodeBase* a, NodeBase* b) {
-            return a->pos().y() < b->pos().y();
-        });
-
-        NodeBase* first = nodes.first();
-        NodeBase* last = nodes.last();
-
-        qreal firstBottom = first->pos().y() + first->boundingRect().height();
-        qreal lastTop = last->pos().y();
-
-        qreal intermediateHeights = 0.0;
-        for (int i = 1; i < nodes.size() - 1; ++i) {
-            intermediateHeights += nodes[i]->boundingRect().height();
-        }
-
-        qreal totalSpace = lastTop - firstBottom;
-        int gaps = nodes.size() - 1;
-
-        if (totalSpace - intermediateHeights > 0) {
-            qreal gap = (totalSpace - intermediateHeights) / gaps;
-            qreal curY = firstBottom + gap;
-            for (int i = 1; i < nodes.size() - 1; ++i) {
-                QPointF pos = nodes[i]->pos();
-                pos.setY(curY);
-                if (m_snapToGrid) pos = snapToGrid(pos);
-                nodes[i]->setPos(pos);
-                curY += nodes[i]->boundingRect().height() + gap;
-            }
-        } else {
-            qreal firstCenter = first->pos().y() + first->boundingRect().height() / 2.0;
-            qreal lastCenter = last->pos().y() + last->boundingRect().height() / 2.0;
-            qreal step = (lastCenter - firstCenter) / gaps;
-            for (int i = 1; i < nodes.size() - 1; ++i) {
-                qreal targetCenter = firstCenter + i * step;
-                QPointF pos = nodes[i]->pos();
-                pos.setY(targetCenter - nodes[i]->boundingRect().height() / 2.0);
-                if (m_snapToGrid) pos = snapToGrid(pos);
-                nodes[i]->setPos(pos);
-            }
-        }
-    }
+    qreal sz = m_gridRenderer ? static_cast<qreal>(m_gridRenderer->gridSize()) : 20.0;
+    CanvasAlignmentUtils::distributeNodes(nodes, static_cast<CanvasAlignmentUtils::DistributeType>(type), m_snapToGrid, sz);
     update();
     emit stateModified("Distribute Nodes");
 }
@@ -470,16 +342,12 @@ void NodeGraphicsScene::snapSelectedNodesToGrid()
     if (nodes.isEmpty()) return;
 
     emit beforeStateModified();
-    for (NodeBase* node : nodes) {
-        if (m_gridRenderer) {
-            node->setPos(m_gridRenderer->getGridPosition(node->pos()));
-        } else {
-            node->setPos(snapToGrid(node->pos()));
-        }
-    }
+    qreal sz = m_gridRenderer ? static_cast<qreal>(m_gridRenderer->gridSize()) : 20.0;
+    CanvasAlignmentUtils::snapNodes(nodes, sz);
     update();
     emit stateModified("Snap Nodes to Grid");
 }
+
 
 QRectF NodeGraphicsScene::getContentBounds() const
 {

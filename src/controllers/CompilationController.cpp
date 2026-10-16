@@ -1,0 +1,286 @@
+#include "stdafx.h"
+#include "CompilationController.h"
+#include "../canvas/NodeGraphicsScene.h"
+#include "../canvas/NodeGraphicsView.h"
+#include "../nodes/NodeBase.h"
+#include "../nodes/NodePin.h"
+#include "../nodes/NodeConnection.h"
+#include "../models/ProjectModel.h"
+#include "../boards/BoardPanel.h"
+#include "../panels/ConsolePanel.h"
+#include "../viewers/InteractiveDisassemblyViewer.h"
+#include <QtWidgets/QTabWidget>
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QDockWidget>
+
+CompilationController::CompilationController(QObject* parent)
+    : QObject(parent)
+{
+}
+
+void CompilationController::setContext(QTabWidget* tabWidget,
+                                        ProjectModel* projectModel,
+                                        BoardPanel* boardPanel,
+                                        ConsolePanel* consolePanel,
+                                        InteractiveDisassemblyViewer* disasmViewer,
+                                        QDockWidget* disasmDock,
+                                        QDockWidget* consoleDock,
+                                        QLabel* statusLabel,
+                                        CircuitCompiler* compiler)
+{
+    m_tabWidget = tabWidget;
+    m_projectModel = projectModel;
+    m_boardPanel = boardPanel;
+    m_consolePanel = consolePanel;
+    m_disasmViewer = disasmViewer;
+    m_disasmDock = disasmDock;
+    m_consoleDock = consoleDock;
+    m_statusLabel = statusLabel;
+    m_compiler = compiler;
+}
+
+CompileResult CompilationController::compileCircuit()
+{
+    CompileResult emptyRes;
+    emptyRes.success = false;
+
+    if (!m_tabWidget || !m_compiler) {
+        if (m_consolePanel) m_consolePanel->logError("Compilation failed: Compiler or view context not set.");
+        return emptyRes;
+    }
+
+    // Collect all nodes and connections across all open project sheets
+    QList<NodeBase*> allNodes;
+    QList<NodeConnection*> allConnections;
+
+    for (int i = 0; i < m_tabWidget->count(); ++i) {
+        QWidget* w = m_tabWidget->widget(i);
+        if (w && w->property("isModuleTab").toBool()) continue;
+        NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(w);
+        if (view && view->scene()) {
+            for (QGraphicsItem* item : view->scene()->items()) {
+                NodeBase* n = dynamic_cast<NodeBase*>(item);
+                if (n && !allNodes.contains(n)) {
+                    allNodes.append(n);
+                }
+                NodeConnection* c = dynamic_cast<NodeConnection*>(item);
+                if (c && !allConnections.contains(c)) {
+                    allConnections.append(c);
+                }
+            }
+        }
+    }
+
+    if (allNodes.isEmpty()) {
+        if (m_consolePanel) m_consolePanel->logWarning("Cannot compile: No elements found in project sheets.");
+        return emptyRes;
+    }
+
+    if (m_consolePanel) {
+        m_consolePanel->logInfo(QString("Compiling project (%1 sheet%2, %3 elements, %4 connections)...")
+            .arg(m_tabWidget->count())
+            .arg(m_tabWidget->count() == 1 ? "" : "s")
+            .arg(allNodes.size())
+            .arg(allConnections.size()));
+    }
+
+    int opt = m_projectModel ? m_projectModel->optLevel() : 2;
+    int scanRate = m_projectModel ? m_projectModel->scanRateHz() : 0;
+    int safetyMargin = m_projectModel ? m_projectModel->safetyMarginPct() : 150;
+    BoardProfile currentProfile = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile();
+
+    CompileResult res = m_compiler->compile(
+        allNodes,
+        allConnections,
+        currentProfile,
+        opt,
+        m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>{},
+        {},
+        scanRate,
+        safetyMargin,
+        m_projectModel ? m_projectModel->eventRecorderConfig() : EventRecorderConfig{},
+        m_projectModel ? m_projectModel->serConfig() : SerConfig{},
+        m_projectModel);
+
+    // Update board panel usage bars
+    bool usesProt = false, usesBus = false, usesDsp = false, usesComplex = (res.complexCount > 0);
+    int dspCount = 0;
+    for (NodeBase* n : allNodes) {
+        if (!n) continue;
+        QString t = n->nodeType().toUpper();
+        if (t == "PID" || t == "OVERCURRENT" || t == "OVERCURRENT_51" || t == "PHASOR_1P" || t == "PHASOR_3P" || t == "FREQ_EST" || t == "SYM_COMP" || t == "DIFF_87" || t == "DIST_21" || t == "PHASE_COMP") usesProt = true;
+        if (t == "I2C" || t == "SPI") usesBus = true;
+        if (t.contains("FILTER") || t == "MOVING_AVG" || t == "RATE_LIMITER" || t == "DEADBAND" || t == "WASHOUT" || t == "PEAK_DETECTOR" || t == "RMS" || t == "MEDIAN" || t == "DERIVATIVE" || t == "ZERO_CROSSING" || t == "LUT_1D" || t == "LUT" || t == "TOTALIZER" || t == "MIN_MAX_HOLD") {
+            usesDsp = true;
+            dspCount++;
+        }
+        if (t == "COMPLEXREGISTER" || t == "COMPLEX_REGISTER" || t == "RECT2POLAR" || t == "POLAR2RECT" || t == "PHASOR_SHIFT" || t == "PHASOR_1P" || t == "PHASOR_3P" || t == "OVERCURRENT" || t == "OVERCURRENT_51" || t == "SYM_COMP" || t == "DIFF_87" || t == "DIST_21" || t == "PHASE_COMP") {
+            usesComplex = true;
+        }
+    }
+    int nvramBytes = m_projectModel ? static_cast<int>(m_projectModel->calculateTotalNvramBytes()) : 0;
+    if (m_boardPanel) {
+        m_boardPanel->updateUsage(res.dinCount, res.doutCount, res.boolRegCount, res.floatCount,
+                                  res.timerCount, res.counterCount, res.binaryData.size(),
+                                  usesProt, usesBus, res.ainCount,
+                                  res.intCount, res.complexCount, res.totalRamWorkspaceBytes,
+                                  usesDsp, dspCount, usesComplex, nvramBytes);
+    }
+
+    QMap<QString, QString> allAliases;
+    if (m_projectModel) {
+        allAliases = m_projectModel->pinAliases();
+    }
+    if (m_boardPanel) {
+        const auto& prof = m_boardPanel->currentProfile();
+        for (const auto& pin : prof.inputPins()) {
+            if (!pin.alias.isEmpty() && !allAliases.contains(pin.address)) {
+                allAliases[pin.address] = pin.alias;
+            }
+        }
+        for (const auto& pin : prof.outputPins()) {
+            if (!pin.alias.isEmpty() && !allAliases.contains(pin.address)) {
+                allAliases[pin.address] = pin.alias;
+            }
+        }
+        for (const auto& pin : prof.analogPins()) {
+            if (!pin.alias.isEmpty() && !allAliases.contains(pin.address)) {
+                allAliases[pin.address] = pin.alias;
+            }
+        }
+        for (const auto& pin : prof.analogOutputPins()) {
+            if (!pin.alias.isEmpty() && !allAliases.contains(pin.address)) {
+                allAliases[pin.address] = pin.alias;
+            }
+        }
+    }
+
+    if (res.success) {
+        if (m_boardPanel && res.abstractCycles > 0) {
+            quint32 scanPeriodUs = 0;
+            if (res.scanRateHz > 0) {
+                scanPeriodUs = static_cast<quint32>(1000000 / res.scanRateHz);
+            }
+            quint32 worstCaseUs = static_cast<quint32>(qMax(0.0, res.estimatedExecUs));
+            quint32 marginUs = (scanPeriodUs > worstCaseUs) ? (scanPeriodUs - worstCaseUs) : 0;
+            quint16 marginPct = (scanPeriodUs > 0) ? static_cast<quint16>(marginUs * 100 / scanPeriodUs) : 0;
+            bool feasible = (scanPeriodUs == 0) || (worstCaseUs <= scanPeriodUs);
+            m_boardPanel->updateTimingReport(scanPeriodUs, worstCaseUs, marginUs,
+                                             res.abstractCycles, marginPct,
+                                             static_cast<quint16>(res.safetyMarginPct), feasible);
+        }
+
+        m_latestBinary = res.binaryData;
+        m_latestCHeader = res.cHeaderCode;
+        if (m_disasmViewer) {
+            m_disasmViewer->setDisassembly(res.disassemblyText, allAliases);
+        }
+        if (m_disasmDock) {
+            m_disasmDock->raise();
+        }
+
+        QString optMsg;
+        if (res.eliminatedInstructions > 0 || res.eliminatedRegisters > 0) {
+            optMsg = QString(" [Optimized: -%1 instrs, -%2 regs]").arg(res.eliminatedInstructions).arg(res.eliminatedRegisters);
+        }
+        QString timingMsg;
+        if (res.abstractCycles > 0) {
+            timingMsg = QString(" | Timing: %1 abstract cycles").arg(res.abstractCycles);
+            if (res.estimatedExecUs > 0.0) {
+                timingMsg += QString(", est. scan %1 µs").arg(res.estimatedExecUs, 0, 'f', 1);
+            }
+            if (res.scanRateHz > 0) {
+                double periodUs = 1000000.0 / res.scanRateHz;
+                double marginUs = periodUs - res.estimatedExecUs;
+                timingMsg += QString(" (Fixed %1 Hz, %2 µs period, margin: %3 µs / %4%)")
+                             .arg(res.scanRateHz)
+                             .arg(periodUs, 0, 'f', 1)
+                             .arg(marginUs, 0, 'f', 1)
+                             .arg(marginUs > 0 ? (marginUs / periodUs * 100.0) : 0.0, 0, 'f', 1);
+            }
+        }
+        QString crcStr = QString("%1").arg(res.crc32, 8, 16, QChar('0')).toUpper();
+        if (m_consolePanel) {
+            m_consolePanel->logInfo(QString("Compilation SUCCEEDED (-O%1): %2 instructions, %3 bytes (.lebin), CRC32: 0x%4%5%6")
+                                    .arg(opt)
+                                    .arg(res.instructionCount).arg(res.binaryData.size())
+                                    .arg(crcStr)
+                                    .arg(optMsg)
+                                    .arg(timingMsg));
+
+            QString containerType = res.isChunkedContainer ? "v13 Chunked Container (LEB2)" : "v12 Flat Container (LEB1)";
+            QString secMsg = res.isSigned ? QString(" | Signed [Ed25519: %1...]").arg(res.signatureHex.left(16)) : " | Unsigned";
+            QString mrMsg = res.multiRateEnabled ? QString(" | Multi-Rate: Fast (%1 instrs), Med (/%2), Slow (/%3)").arg(res.rateFastCount).arg(res.rateMedDiv).arg(res.rateSlowDiv) : "";
+            m_consolePanel->logInfo(QString("  Container Format: %1%2%3").arg(containerType, secMsg, mrMsg));
+        }
+
+        if (m_boardPanel) {
+            m_boardPanel->updateSecurityStatus(res.isSigned, res.isChunkedContainer);
+            m_boardPanel->updateMultiRateCadence(res.multiRateEnabled, res.scanRateHz, res.rateMedDiv, res.rateSlowDiv);
+        }
+        if (m_consolePanel) {
+            for (const QString& w : res.warnings) {
+                m_consolePanel->logWarning((w.startsWith("Warning:") || w.startsWith("[")) ? w : QString("Warning: %1").arg(w));
+            }
+        }
+        if (m_statusLabel) {
+            m_statusLabel->setText(QString("Compiled (-O%1): %2 instructions, CRC32: 0x%3%4")
+                                   .arg(opt)
+                                   .arg(res.instructionCount).arg(crcStr)
+                                   .arg(optMsg));
+        }
+    } else {
+        m_latestBinary.clear();
+        m_latestCHeader.clear();
+        if (m_disasmViewer) {
+            m_disasmViewer->setDisassembly(res.disassemblyText, allAliases);
+        }
+
+        if (m_consoleDock) {
+            m_consoleDock->show();
+            m_consoleDock->raise();
+        }
+
+        if (m_consolePanel) {
+            m_consolePanel->logError(QString("COMPILATION FAILED [%1 | -O%2]:")
+                                     .arg(currentProfile.name())
+                                     .arg(opt));
+
+            QStringList errLines = res.errorMessage.split('\n', Qt::SkipEmptyParts);
+            for (const QString& line : errLines) {
+                m_consolePanel->logError(QString("  [Error] %1").arg(line.trimmed()));
+            }
+
+            for (const QString& w : res.warnings) {
+                m_consolePanel->logWarning(QString("  [Warning] %1").arg(w.trimmed()));
+            }
+
+            m_consolePanel->logInfo(QString("  Circuit Scope: %1 sheet%2, %3 elements, %4 connections | Target: %5 (%6)")
+                                    .arg(m_tabWidget->count())
+                                    .arg(m_tabWidget->count() == 1 ? "" : "s")
+                                    .arg(allNodes.size())
+                                    .arg(allConnections.size())
+                                    .arg(currentProfile.name())
+                                    .arg(currentProfile.targetArch()));
+
+            QStringList budgetErrors;
+            if (!currentProfile.validateCircuit(
+                    res.dinCount, res.doutCount, res.boolRegCount, res.floatCount,
+                    res.timerCount, res.counterCount, res.binaryData.size(),
+                    usesProt, usesBus, budgetErrors, res.ainCount, usesDsp, dspCount,
+                    res.complexCount, res.intCount, res.totalRamWorkspaceBytes, usesComplex,
+                    res.abstractCycles, res.scanRateHz, res.safetyMarginPct)) {
+                for (const QString& bErr : budgetErrors) {
+                    m_consolePanel->logError(QString("  [Hardware Budget Exceeded] %1").arg(bErr));
+                }
+            }
+        }
+
+        if (m_statusLabel) {
+            m_statusLabel->setText(QString("Compilation FAILED (-O%1) — See System Log for details").arg(opt));
+        }
+    }
+
+    emit compilationFinished(res.success, res);
+    return res;
+}
