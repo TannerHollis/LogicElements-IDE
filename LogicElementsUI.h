@@ -43,6 +43,10 @@ class HardwareController;
 class ProjectManager;
 class ExportController;
 class SheetController;
+class HelpController;
+class CanvasActionController;
+class ProjectUndoController;
+class SceneGraphBinder;
 
 namespace LogicElements {
 class SerViewerDialog;
@@ -61,6 +65,8 @@ class EventViewerDialog;
 class LogicElementsUI : public QMainWindow
 {
     Q_OBJECT
+    friend class SceneGraphBinder;
+    friend class ProjectUndoController;
 
 public:
     LogicElementsUI(QWidget *parent = nullptr);
@@ -93,6 +99,9 @@ public:
     ProjectManager* projectManager() const { return m_projectManager; }
     ExportController* exportController() const { return m_exportController; }
     SheetController* sheetController() const { return m_sheetController; }
+    HelpController* helpController() const { return m_helpController; }
+    CanvasActionController* canvasActionController() const { return m_canvasActionController; }
+    ProjectUndoController* projectUndoController() const { return m_projectUndoController; }
     PropertiesPanel* propertiesPanel() const { return m_propertiesPanel; }
     QMenu* viewMenu() const { return m_viewMenu; }
     QMenu* panelsMenu() const { return m_panelsMenu; }
@@ -261,6 +270,11 @@ private:
     void setupStatusBar();
     void setupConnections();
     void createActions();
+    void setupFileMenuActions();
+    void setupEditMenuActions();
+    void setupViewMenuActions();
+    void setupMicrocontrollerMenuActions();
+    void setupHelpMenuActions();
     
     // Helper methods
     bool maybeSave();
@@ -420,6 +434,9 @@ private:
     ProjectManager* m_projectManager = nullptr;
     ExportController* m_exportController = nullptr;
     SheetController* m_sheetController = nullptr;
+    HelpController* m_helpController = nullptr;
+    CanvasActionController* m_canvasActionController = nullptr;
+    ProjectUndoController* m_projectUndoController = nullptr;
 
     // Cache of latest compiled bytecode
     QByteArray m_latestBinary;

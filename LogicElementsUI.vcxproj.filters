@@ -99,6 +99,15 @@
     <ClCompile Include="src\canvas\CanvasAlignmentUtils.cpp">
       <Filter>Canvas</Filter>
     </ClCompile>
+    <ClInclude Include="src\canvas\SceneGraphBinder.h">
+      <Filter>Canvas</Filter>
+    </ClInclude>
+    <ClCompile Include="src\canvas\SceneGraphBinder.cpp">
+      <Filter>Canvas</Filter>
+    </ClCompile>
+    <ClCompile Include="src\canvas\ModuleCanvasCoordinator.cpp">
+      <Filter>Canvas</Filter>
+    </ClCompile>
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp">
       <Filter>Canvas</Filter>
     </ClCompile>
@@ -190,6 +199,9 @@
       <Filter>Canvas</Filter>
     </QtMoc>
     <QtMoc Include="src\canvas\NodeGraphicsView.h">
+      <Filter>Canvas</Filter>
+    </QtMoc>
+    <QtMoc Include="src\canvas\ModuleCanvasCoordinator.h">
       <Filter>Canvas</Filter>
     </QtMoc>
     <QtMoc Include="src\nodes\NodeBase.h">
@@ -494,6 +506,24 @@
       <Filter>Controllers</Filter>
     </ClCompile>
     <QtMoc Include="src\controllers\SheetController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\controllers\HelpController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\HelpController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\controllers\CanvasActionController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\CanvasActionController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\controllers\ProjectUndoController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\controllers\ProjectUndoController.h">
       <Filter>Controllers</Filter>
     </QtMoc>
   </ItemGroup>

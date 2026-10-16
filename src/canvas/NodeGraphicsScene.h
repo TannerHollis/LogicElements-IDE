@@ -10,6 +10,7 @@ class ConnectionManager;
 class GridRenderer;
 class EventHandler;
 class ProjectModel;
+class ModuleCanvasCoordinator;
 
 class NodeGraphicsScene : public QGraphicsScene
 {
@@ -84,8 +85,9 @@ public:
     void enterModuleEditMode(ModuleDefinition* module);
     void exitModuleEditMode();
     void setModuleEditMode(bool editMode, ModuleDefinition* module = nullptr);
-    bool isInModuleEditMode() const { return m_moduleEditMode; }
-    ModuleDefinition* getEditingModule() const { return m_editingModule; }
+    bool isInModuleEditMode() const;
+    ModuleDefinition* getEditingModule() const;
+    ModuleCanvasCoordinator* moduleCoordinator() const { return m_moduleCoordinator; }
     
     // Coordinate snapping
     QPointF snapToGrid(const QPointF& point) const;
@@ -185,6 +187,7 @@ private:
     // Module editing state
     bool m_moduleEditMode;
     ModuleDefinition* m_editingModule;
+    ModuleCanvasCoordinator* m_moduleCoordinator = nullptr;
     ProjectModel* m_projectModel = nullptr;
     
     // Grid settings

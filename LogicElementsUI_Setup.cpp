@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "LogicElementsUI.h"
+#include "src/controllers/ProjectUndoController.h"
 #include "src/styles/ThemeManager.h"
 #include "src/panels/ProjectTreePanel.h"
 #include "src/panels/NodePalettePanel.h"
@@ -102,6 +103,15 @@ protected:
 
 void LogicElementsUI::createActions()
 {
+    setupFileMenuActions();
+    setupEditMenuActions();
+    setupViewMenuActions();
+    setupMicrocontrollerMenuActions();
+    setupHelpMenuActions();
+}
+
+void LogicElementsUI::setupFileMenuActions()
+{
     m_newAction = new QAction("&New Project", this);
     m_newAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/new.svg"));
     m_newAction->setShortcut(QKeySequence::New);
@@ -154,7 +164,36 @@ void LogicElementsUI::createActions()
 
     m_exportCustomNodesAction = new QAction("Export Board Custom Nodes...", this);
     connect(m_exportCustomNodesAction, &QAction::triggered, this, &LogicElementsUI::exportCustomNodes);
-    
+
+    m_optionsAction = new QAction("&Options...", this);
+    m_optionsAction->setShortcut(QKeySequence("Ctrl+,"));
+    m_optionsAction->setToolTip("Configure application preferences, autosave, and storage options (Ctrl+,)");
+    m_optionsAction->setStatusTip("Configure application preferences, autosave, and storage options");
+    connect(m_optionsAction, &QAction::triggered, this, &LogicElementsUI::openApplicationOptions);
+
+    // Populate File menu
+    QMenu* fileMenu = menuBar()->addMenu("&File");
+    fileMenu->addAction(m_newAction);
+    fileMenu->addAction(m_openAction);
+    m_recentProjectsMenu = fileMenu->addMenu("Open &Recent");
+    fileMenu->addAction(m_saveAction);
+    fileMenu->addAction(m_saveAsAction);
+    fileMenu->addAction(m_loadBoardConfigAction);
+    fileMenu->addAction(m_projectSettingsAction);
+    fileMenu->addSeparator();
+    fileMenu->addAction(m_importCustomNodesAction);
+    fileMenu->addAction(m_exportCustomNodesAction);
+    fileMenu->addSeparator();
+    fileMenu->addAction(m_exportAction);
+    fileMenu->addAction(m_exportHeaderAction);
+    fileMenu->addAction(m_exportDisasmAction);
+    fileMenu->addAction(m_importBinaryAction);
+    fileMenu->addSeparator();
+    fileMenu->addAction(m_optionsAction);
+}
+
+void LogicElementsUI::setupEditMenuActions()
+{
     m_undoAction = new QAction("&Undo", this);
     m_undoAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/undo.svg"));
     m_undoAction->setShortcut(QKeySequence::Undo);
@@ -169,7 +208,7 @@ void LogicElementsUI::createActions()
     m_redoAction->setEnabled(false);
     connect(m_redoAction, &QAction::triggered, this, &LogicElementsUI::redo);
 
-    m_undoStack = new QUndoStack(this);
+    m_undoStack = m_projectUndoController ? m_projectUndoController->undoStack() : new QUndoStack(this);
     m_undoStack->setUndoLimit(AppSettings::instance()->undoLimit());
     connect(m_undoStack, &QUndoStack::canUndoChanged, m_undoAction, &QAction::setEnabled);
     connect(m_undoStack, &QUndoStack::canRedoChanged, m_redoAction, &QAction::setEnabled);
@@ -193,38 +232,7 @@ void LogicElementsUI::createActions()
             m_redoAction->setToolTip(QString("Redo %1 (Ctrl+Y)").arg(text));
         }
     });
-    
-    m_zoomInAction = new QAction("Zoom &In", this);
-    m_zoomInAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_in.svg"));
-    m_zoomInAction->setShortcut(QKeySequence::ZoomIn);
-    m_zoomInAction->setToolTip("Zoom In (Ctrl++)");
-    connect(m_zoomInAction, &QAction::triggered, this, &LogicElementsUI::zoomIn);
-    
-    m_zoomOutAction = new QAction("Zoom &Out", this);
-    m_zoomOutAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_out.svg"));
-    m_zoomOutAction->setShortcut(QKeySequence::ZoomOut);
-    m_zoomOutAction->setToolTip("Zoom Out (Ctrl+-)");
-    connect(m_zoomOutAction, &QAction::triggered, this, &LogicElementsUI::zoomOut);
-    
-    m_zoomFitAction = new QAction("Zoom to &Fit", this);
-    m_zoomFitAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_fit.svg"));
-    m_zoomFitAction->setToolTip("Fit Circuit in View");
-    connect(m_zoomFitAction, &QAction::triggered, this, &LogicElementsUI::zoomFit);
-    
-    m_toggleGridAction = new QAction("Show &Grid", this);
-    m_toggleGridAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/grid.svg"));
-    m_toggleGridAction->setCheckable(true);
-    m_toggleGridAction->setChecked(true);
-    m_toggleGridAction->setToolTip("Toggle Grid Visibility");
-    connect(m_toggleGridAction, &QAction::triggered, this, &LogicElementsUI::toggleGrid);
-    
-    m_toggleSnapAction = new QAction("&Snap to Grid", this);
-    m_toggleSnapAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/snap.svg"));
-    m_toggleSnapAction->setCheckable(true);
-    m_toggleSnapAction->setChecked(true);
-    m_toggleSnapAction->setToolTip("Toggle Grid Snapping");
-    connect(m_toggleSnapAction, &QAction::triggered, this, &LogicElementsUI::toggleSnapToGrid);
-    
+
     m_exitModuleEditAction = new QAction("Exit Module Edit", this);
     m_exitModuleEditAction->setVisible(false);
     connect(m_exitModuleEditAction, &QAction::triggered, this, &LogicElementsUI::exitModuleEditMode);
@@ -282,6 +290,63 @@ void LogicElementsUI::createActions()
     m_snapSelectedAction->setToolTip("Snap all selected nodes to nearest grid lines (Ctrl+Shift+G)");
     connect(m_snapSelectedAction, &QAction::triggered, this, &LogicElementsUI::snapSelectedToGrid);
 
+    // Edit menu
+    QMenu* editMenu = menuBar()->addMenu("&Edit");
+    editMenu->addAction(m_undoAction);
+    editMenu->addAction(m_redoAction);
+    editMenu->addAction("Create Module from Selection...", QKeySequence("Ctrl+M"), this, &LogicElementsUI::createModuleFromSelection);
+    editMenu->addSeparator();
+
+    QMenu* alignMenu = editMenu->addMenu("&Align");
+    alignMenu->addAction(m_alignLeftAction);
+    alignMenu->addAction(m_alignRightAction);
+    alignMenu->addAction(m_alignTopAction);
+    alignMenu->addAction(m_alignBottomAction);
+    alignMenu->addSeparator();
+    alignMenu->addAction(m_alignCenterHAction);
+    alignMenu->addAction(m_alignCenterVAction);
+
+    QMenu* distMenu = editMenu->addMenu("&Distribute");
+    distMenu->addAction(m_distributeHAction);
+    distMenu->addAction(m_distributeVAction);
+
+    editMenu->addSeparator();
+    editMenu->addAction(m_snapSelectedAction);
+}
+
+void LogicElementsUI::setupViewMenuActions()
+{
+    m_zoomInAction = new QAction("Zoom &In", this);
+    m_zoomInAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_in.svg"));
+    m_zoomInAction->setShortcut(QKeySequence::ZoomIn);
+    m_zoomInAction->setToolTip("Zoom In (Ctrl++)");
+    connect(m_zoomInAction, &QAction::triggered, this, &LogicElementsUI::zoomIn);
+    
+    m_zoomOutAction = new QAction("Zoom &Out", this);
+    m_zoomOutAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_out.svg"));
+    m_zoomOutAction->setShortcut(QKeySequence::ZoomOut);
+    m_zoomOutAction->setToolTip("Zoom Out (Ctrl+-)");
+    connect(m_zoomOutAction, &QAction::triggered, this, &LogicElementsUI::zoomOut);
+    
+    m_zoomFitAction = new QAction("Zoom to &Fit", this);
+    m_zoomFitAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_fit.svg"));
+    m_zoomFitAction->setToolTip("Fit Circuit in View");
+    connect(m_zoomFitAction, &QAction::triggered, this, &LogicElementsUI::zoomFit);
+    
+    m_toggleGridAction = new QAction("Show &Grid", this);
+    m_toggleGridAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/grid.svg"));
+    m_toggleGridAction->setCheckable(true);
+    m_toggleGridAction->setChecked(true);
+    m_toggleGridAction->setToolTip("Toggle Grid Visibility");
+    connect(m_toggleGridAction, &QAction::triggered, this, &LogicElementsUI::toggleGrid);
+    
+    m_toggleSnapAction = new QAction("&Snap to Grid", this);
+    m_toggleSnapAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/snap.svg"));
+    m_toggleSnapAction->setCheckable(true);
+    m_toggleSnapAction->setChecked(true);
+    m_toggleSnapAction->setToolTip("Toggle Grid Snapping");
+    connect(m_toggleSnapAction, &QAction::triggered, this, &LogicElementsUI::toggleSnapToGrid);
+
     // Layer Overlay Actions
     m_layerActionGroup = new QActionGroup(this);
     m_layerActionGroup->setExclusive(true);
@@ -326,55 +391,6 @@ void LogicElementsUI::createActions()
     m_openEventViewerAction->setShortcut(QKeySequence("Ctrl+Shift+E"));
     m_openEventViewerAction->setToolTip("Open the Event Recorder multi-level waveform viewer and session manager");
     connect(m_openEventViewerAction, &QAction::triggered, this, &LogicElementsUI::openEventViewer);
-
-    m_optionsAction = new QAction("&Options...", this);
-    m_optionsAction->setShortcut(QKeySequence("Ctrl+,"));
-    m_optionsAction->setToolTip("Configure application preferences, autosave, and storage options (Ctrl+,)");
-    m_optionsAction->setStatusTip("Configure application preferences, autosave, and storage options");
-    connect(m_optionsAction, &QAction::triggered, this, &LogicElementsUI::openApplicationOptions);
-
-    // Populate File menu
-    QMenu* fileMenu = menuBar()->addMenu("&File");
-    fileMenu->addAction(m_newAction);
-    fileMenu->addAction(m_openAction);
-    m_recentProjectsMenu = fileMenu->addMenu("Open &Recent");
-    fileMenu->addAction(m_saveAction);
-    fileMenu->addAction(m_saveAsAction);
-    fileMenu->addAction(m_loadBoardConfigAction);
-    fileMenu->addAction(m_projectSettingsAction);
-    fileMenu->addSeparator();
-    fileMenu->addAction(m_importCustomNodesAction);
-    fileMenu->addAction(m_exportCustomNodesAction);
-    fileMenu->addSeparator();
-    fileMenu->addAction(m_exportAction);
-    fileMenu->addAction(m_exportHeaderAction);
-    fileMenu->addAction(m_exportDisasmAction);
-    fileMenu->addAction(m_importBinaryAction);
-    fileMenu->addSeparator();
-    fileMenu->addAction(m_optionsAction);
-
-    // Edit menu
-    QMenu* editMenu = menuBar()->addMenu("&Edit");
-    editMenu->addAction(m_undoAction);
-    editMenu->addAction(m_redoAction);
-    editMenu->addAction("Create Module from Selection...", QKeySequence("Ctrl+M"), this, &LogicElementsUI::createModuleFromSelection);
-    editMenu->addSeparator();
-
-    QMenu* alignMenu = editMenu->addMenu("&Align");
-    alignMenu->addAction(m_alignLeftAction);
-    alignMenu->addAction(m_alignRightAction);
-    alignMenu->addAction(m_alignTopAction);
-    alignMenu->addAction(m_alignBottomAction);
-    alignMenu->addSeparator();
-    alignMenu->addAction(m_alignCenterHAction);
-    alignMenu->addAction(m_alignCenterVAction);
-
-    QMenu* distMenu = editMenu->addMenu("&Distribute");
-    distMenu->addAction(m_distributeHAction);
-    distMenu->addAction(m_distributeVAction);
-
-    editMenu->addSeparator();
-    editMenu->addAction(m_snapSelectedAction);
 
     // View menu
     QMenu* viewMenu = menuBar()->addMenu("&View");
@@ -531,8 +547,10 @@ void LogicElementsUI::createActions()
     viewMenu->addSeparator();
     viewMenu->addAction(m_openSerAction);
     viewMenu->addAction(m_openEventViewerAction);
+}
 
-    // Hardware menu
+void LogicElementsUI::setupMicrocontrollerMenuActions()
+{
     QMenu* hwMenu = menuBar()->addMenu("&Microcontroller");
     hwMenu->addAction("Compile Circuit", QKeySequence(Qt::Key_F7), this, &LogicElementsUI::compileCircuit);
     hwMenu->addAction("Upload to Flash", QKeySequence(Qt::Key_F5), this, &LogicElementsUI::uploadCircuit);
@@ -546,8 +564,10 @@ void LogicElementsUI::createActions()
     hwMenu->addSeparator();
     hwMenu->addAction(m_openSerAction);
     hwMenu->addAction(m_openEventViewerAction);
+}
 
-    // Help menu
+void LogicElementsUI::setupHelpMenuActions()
+{
     QMenu* helpMenu = menuBar()->addMenu("&Help");
     helpMenu->addAction("User Manual and Getting Started Guide", QKeySequence(Qt::Key_F1), this, &LogicElementsUI::openUserManual);
     helpMenu->addAction("Element Reference Guide", this, &LogicElementsUI::openDocumentation);

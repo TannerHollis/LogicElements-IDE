@@ -139,6 +139,9 @@
     <!-- Canvas System -->
     <ClInclude Include="src\canvas\CanvasAlignmentUtils.h" />
     <ClCompile Include="src\canvas\CanvasAlignmentUtils.cpp" />
+    <ClInclude Include="src\canvas\SceneGraphBinder.h" />
+    <ClCompile Include="src\canvas\SceneGraphBinder.cpp" />
+    <ClCompile Include="src\canvas\ModuleCanvasCoordinator.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp" />
     <ClCompile Include="src\canvas\SelectionManager.cpp" />
@@ -167,6 +170,9 @@
     <ClCompile Include="src\controllers\ProjectManager.cpp" />
     <ClCompile Include="src\controllers\ExportController.cpp" />
     <ClCompile Include="src\controllers\SheetController.cpp" />
+    <ClCompile Include="src\controllers\HelpController.cpp" />
+    <ClCompile Include="src\controllers\CanvasActionController.cpp" />
+    <ClCompile Include="src\controllers\ProjectUndoController.cpp" />
     <!-- UI Panels -->
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel.cpp" />
@@ -257,6 +263,7 @@
     <QtMoc Include="src\canvas\GridRenderer.h" />
     <QtMoc Include="src\canvas\EventHandler.h" />
     <QtMoc Include="src\canvas\PerformanceBannerWidget.h" />
+    <QtMoc Include="src\canvas\ModuleCanvasCoordinator.h" />
     <QtMoc Include="src\nodes\NodeBase.h" />
     <QtMoc Include="src\nodes\NodePin.h" />
     <QtMoc Include="src\nodes\NodeFactory.h" />
@@ -302,6 +309,9 @@
     <QtMoc Include="src\controllers\ProjectManager.h" />
     <QtMoc Include="src\controllers\ExportController.h" />
     <QtMoc Include="src\controllers\SheetController.h" />
+    <QtMoc Include="src\controllers\HelpController.h" />
+    <QtMoc Include="src\controllers\CanvasActionController.h" />
+    <QtMoc Include="src\controllers\ProjectUndoController.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

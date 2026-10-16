@@ -2,6 +2,7 @@
 #include "LogicElementsUI.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
+#include "src/canvas/SceneGraphBinder.h"
 #include "src/canvas/ConnectionManager.h"
 #include "src/panels/ProjectTreePanel.h"
 #include "src/panels/NodePalettePanel.h"
@@ -42,6 +43,9 @@
 #include "src/controllers/ProjectManager.h"
 #include "src/controllers/ExportController.h"
 #include "src/controllers/SheetController.h"
+#include "src/controllers/HelpController.h"
+#include "src/controllers/CanvasActionController.h"
+#include "src/controllers/ProjectUndoController.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>
@@ -143,6 +147,10 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     m_projectManager = new ProjectManager(this);
     m_exportController = new ExportController(this, this);
     m_sheetController = new SheetController(this, this);
+    m_helpController = new HelpController(this, this);
+    m_canvasActionController = new CanvasActionController(this);
+    m_projectUndoController = new ProjectUndoController(this, this);
+    m_undoStack = m_projectUndoController->undoStack();
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
@@ -225,10 +233,9 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
         m_projectModel->setModified(false);
     }
 
-    if (m_undoStack) {
-        m_undoStack->clear();
+    if (m_projectUndoController) {
+        m_projectUndoController->reset();
     }
-    m_pendingUndoPreState = QJsonObject();
 
     applyDarkTheme();
     syncCustomNodesFromProfile(m_boardPanel->currentProfile());
@@ -255,9 +262,8 @@ LogicElementsUI::~LogicElementsUI()
         delete m_comms;
         m_comms = nullptr;
     }
-    if (m_undoStack) {
-        m_undoStack->disconnect();
-        m_undoStack->clear();
+    if (m_projectUndoController) {
+        m_projectUndoController->reset();
     }
     m_undoAction = nullptr;
     m_redoAction = nullptr;
@@ -395,73 +401,74 @@ void LogicElementsUI::updateAddTabButtonPosition()
 
 void LogicElementsUI::openUserManual()
 {
-    HelpManager::openGuide("USER_MANUAL.md", this);
+    if (m_helpController) {
+        m_helpController->openGuide("USER_MANUAL.md");
+    }
 }
 
 void LogicElementsUI::openDocumentation()
 {
-    if (m_propertiesPanel && m_propertiesPanel->currentNode()) {
-        HelpManager::openElementDoc(m_propertiesPanel->currentNode()->nodeType(), this);
-        return;
+    if (m_helpController) {
+        NodeBase* curr = m_propertiesPanel ? m_propertiesPanel->currentNode() : nullptr;
+        QList<QGraphicsItem*> selected = m_currentScene ? m_currentScene->selectedItems() : QList<QGraphicsItem*>();
+        m_helpController->openContextualDoc(curr, selected);
     }
-    if (m_currentScene) {
-        QList<QGraphicsItem*> selected = m_currentScene->selectedItems();
-        for (QGraphicsItem* item : selected) {
-            if (NodeBase* node = dynamic_cast<NodeBase*>(item)) {
-                HelpManager::openElementDoc(node->nodeType(), this);
-                return;
-            }
-        }
-    }
-    HelpManager::openGuide("USER_MANUAL.md", this);
 }
 
 void LogicElementsUI::openModulesGuide()
 {
-    HelpManager::openGuide("MODULES_AND_VARIABLES_GUIDE.md", this);
+    if (m_helpController) {
+        m_helpController->openGuide("MODULES_AND_VARIABLES_GUIDE.md");
+    }
 }
 
 void LogicElementsUI::openDspProtectionGuide()
 {
-    HelpManager::openGuide("DSP_AND_PROTECTION_GUIDE.md", this);
+    if (m_helpController) {
+        m_helpController->openGuide("DSP_AND_PROTECTION_GUIDE.md");
+    }
 }
 
 void LogicElementsUI::openCompilerGuide()
 {
-    HelpManager::openGuide("COMPILER_GUIDE.md", this);
+    if (m_helpController) {
+        m_helpController->openGuide("COMPILER_GUIDE.md");
+    }
 }
 
 void LogicElementsUI::openPlatformGuide()
 {
-    HelpManager::openGuide("PLATFORM_GUIDE.md", this);
+    if (m_helpController) {
+        m_helpController->openGuide("PLATFORM_GUIDE.md");
+    }
 }
 
 void LogicElementsUI::openCustomNodesGuide()
 {
-    HelpManager::openGuide("CUSTOM_NODES_GUIDE.md", this);
+    if (m_helpController) {
+        m_helpController->openGuide("CUSTOM_NODES_GUIDE.md");
+    }
 }
 
 void LogicElementsUI::openBoardProfilesGuide()
 {
-    HelpManager::openGuide("COMMUNICATIONS_BOARD_PROFILES.md", this);
+    if (m_helpController) {
+        m_helpController->openGuide("COMMUNICATIONS_BOARD_PROFILES.md");
+    }
 }
 
 void LogicElementsUI::openDocsFolder()
 {
-    HelpManager::openDocsFolder();
+    if (m_helpController) {
+        m_helpController->openDocsFolder();
+    }
 }
 
 void LogicElementsUI::openAboutDialog()
 {
-    QMessageBox::about(this, "About LogicElements",
-        "<h3>LogicElements PLC CAD & Runtime</h3>"
-        "<p><b>Version 2.4.0</b></p>"
-        "<p>A deterministic, real-time logic execution runtime and visual CAD environment "
-        "designed for embedded microcontrollers (RP2040, RP2350, STM32, ESP32).</p>"
-        "<p>Includes offline documentation, rich element tooltips, "
-        "ANSI/IEEE power protection relays (ANSI 51, 87, 21), and DSP filters.</p>"
-        "<p>Documentation is located in the <code>docs/</code> directory.</p>"
-    );
+    if (m_helpController) {
+        m_helpController->showAboutDialog();
+    }
 }
 
 void LogicElementsUI::createNewGraph()
@@ -471,68 +478,16 @@ void LogicElementsUI::createNewGraph()
     m_projectModel->addGraph(graph);
     m_projectModel->setCurrentGraph(graph);
 
-    NodeGraphicsScene* scene = new NodeGraphicsScene(this);
-    scene->setProjectModel(m_projectModel);
-    scene->setGridVisible(m_toggleGridAction->isChecked());
-    scene->setSnapToGrid(m_toggleSnapAction->isChecked());
-    scene->setOverlayMode(m_currentOverlayMode);
-    connect(scene, &NodeGraphicsScene::navigateToNodeRequested, this, &LogicElementsUI::navigateToNode);
-    NodeGraphicsView* view = new NodeGraphicsView(scene, this);
-    setupViewSignals(view);
-
-    view->setProperty("nodeGraph", QVariant::fromValue(reinterpret_cast<quintptr>(graph)));
+    NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(graph, this);
     int tabIndex = m_tabWidget->addTab(view, graphName);
     m_tabWidget->setCurrentIndex(tabIndex);
     updateAddTabButtonPosition();
 
     m_currentView = view;
-    m_currentScene = scene;
-    m_nodePalettePanel->setScene(scene);
-
-    connect(scene, &NodeGraphicsScene::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
-        createNodeAtPosition(nodeType, position);
-    });
-
-    connect(scene, &NodeGraphicsScene::nodeSelected, this, [this](NodeBase* node) {
-        m_propertiesPanel->setNode(node);
-        if (m_rightTabWidget) m_rightTabWidget->setCurrentWidget(m_propertiesPanel);
-    });
-    connect(scene, &NodeGraphicsScene::nodeDeselected, m_propertiesPanel, &PropertiesPanel::clearNode);
-    connect(scene, &NodeGraphicsScene::nodeDoubleClicked, this, [this](NodeBase* node) {
-        if (auto* mod = qobject_cast<ModuleNode*>(node)) {
-            openModuleEditor(mod->definition(), mod);
-        }
-    });
-    connect(scene, &NodeGraphicsScene::nodeRemoved, this, [this, graph](NodeBase* node) {
-        if (graph) {
-            graph->removeNode(node);
-        }
-        syncCircuitUsage();
-    });
-    connect(scene, &NodeGraphicsScene::connectionCreated, this, [this, graph](NodeConnection* connection) {
-        if (graph) {
-            graph->addConnection(connection);
-        }
-    });
-    connect(scene, &NodeGraphicsScene::connectionRemoved, this, [this, graph](NodeConnection* connection) {
-        if (graph) {
-            graph->removeConnection(connection);
-        }
-    });
-    connect(scene, &NodeGraphicsScene::createModuleRequested, this, &LogicElementsUI::createModuleFromSelection);
-    connect(scene, &NodeGraphicsScene::nodesPasted, this, [this, graph](const QList<NodeBase*>& pasted) {
-        for (NodeBase* node : pasted) {
-            if (graph) {
-                graph->addNode(node);
-            }
-            if (auto* mod = qobject_cast<ModuleNode*>(node)) {
-                setupModuleNodeConnections(mod);
-            }
-        }
-        syncCircuitUsage();
-    });
-    connect(scene, &NodeGraphicsScene::beforeStateModified, this, &LogicElementsUI::recordUndoPreState);
-    connect(scene, &NodeGraphicsScene::stateModified, this, &LogicElementsUI::commitUndoPostState);
+    m_currentScene = view ? qobject_cast<NodeGraphicsScene*>(view->scene()) : nullptr;
+    if (m_nodePalettePanel && m_currentScene) {
+        m_nodePalettePanel->setScene(m_currentScene);
+    }
 
     m_consolePanel->logInfo(QString("Created circuit tab: %1").arg(graphName));
 }
@@ -737,10 +692,9 @@ void LogicElementsUI::newProject()
     }
     createNewGraph();
     m_projectModel->setModified(false);
-    if (m_undoStack) {
-        m_undoStack->clear();
+    if (m_projectUndoController) {
+        m_projectUndoController->reset();
     }
-    m_pendingUndoPreState = QJsonObject();
     updateWindowTitle();
     syncCircuitUsage();
     if (m_nodePalettePanel) {
@@ -795,71 +749,7 @@ bool LogicElementsUI::openProjectFile(const QString& fileName)
         m_projectModel->setModified(false);
 
         for (NodeGraph* g : m_projectModel->graphs()) {
-            NodeGraphicsScene* scene = new NodeGraphicsScene(this);
-            scene->setProjectModel(m_projectModel);
-            scene->setGridVisible(m_toggleGridAction->isChecked());
-            scene->setSnapToGrid(m_toggleSnapAction->isChecked());
-            scene->setOverlayMode(m_currentOverlayMode);
-            connect(scene, &NodeGraphicsScene::navigateToNodeRequested, this, &LogicElementsUI::navigateToNode);
-            NodeGraphicsView* view = new NodeGraphicsView(scene, this);
-            setupViewSignals(view);
-
-            for (NodeBase* n : g->nodes()) {
-                scene->addNode(n);
-                if (auto* mod = qobject_cast<ModuleNode*>(n)) {
-                    setupModuleNodeConnections(mod);
-                }
-            }
-            for (NodeConnection* c : g->connections()) {
-                scene->addConnection(c);
-                c->updatePath();
-            }
-
-            connect(scene, &NodeGraphicsScene::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
-                createNodeAtPosition(nodeType, position);
-            });
-            connect(scene, &NodeGraphicsScene::nodeSelected, this, [this](NodeBase* node) {
-                m_propertiesPanel->setNode(node);
-                if (m_rightTabWidget) m_rightTabWidget->setCurrentWidget(m_propertiesPanel);
-            });
-            connect(scene, &NodeGraphicsScene::nodeDeselected, m_propertiesPanel, &PropertiesPanel::clearNode);
-            connect(scene, &NodeGraphicsScene::nodeDoubleClicked, this, [this](NodeBase* node) {
-                if (auto* mod = qobject_cast<ModuleNode*>(node)) {
-                    openModuleEditor(mod->definition(), mod);
-                }
-            });
-            connect(scene, &NodeGraphicsScene::nodeRemoved, this, [this, g](NodeBase* node) {
-                if (g) {
-                    g->removeNode(node);
-                }
-                syncCircuitUsage();
-            });
-            connect(scene, &NodeGraphicsScene::connectionCreated, this, [this, g](NodeConnection* connection) {
-                if (g) {
-                    g->addConnection(connection);
-                }
-            });
-            connect(scene, &NodeGraphicsScene::connectionRemoved, this, [this, g](NodeConnection* connection) {
-                if (g) {
-                    g->removeConnection(connection);
-                }
-            });
-            connect(scene, &NodeGraphicsScene::createModuleRequested, this, &LogicElementsUI::createModuleFromSelection);
-            connect(scene, &NodeGraphicsScene::nodesPasted, this, [this, g](const QList<NodeBase*>& pasted) {
-                for (NodeBase* node : pasted) {
-                    if (g) {
-                        g->addNode(node);
-                    }
-                    if (auto* mod = qobject_cast<ModuleNode*>(node)) {
-                        setupModuleNodeConnections(mod);
-                    }
-                }
-                syncCircuitUsage();
-            });
-            connect(scene, &NodeGraphicsScene::beforeStateModified, this, &LogicElementsUI::recordUndoPreState);
-            connect(scene, &NodeGraphicsScene::stateModified, this, &LogicElementsUI::commitUndoPostState);
-
-            view->setProperty("nodeGraph", QVariant::fromValue(reinterpret_cast<quintptr>(g)));
+            NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(g, this);
             m_tabWidget->addTab(view, g->name());
         }
 
@@ -876,10 +766,9 @@ bool LogicElementsUI::openProjectFile(const QString& fileName)
         }
         updateAddTabButtonPosition();
 
-        if (m_undoStack) {
-            m_undoStack->clear();
+        if (m_projectUndoController) {
+            m_projectUndoController->reset();
         }
-        m_pendingUndoPreState = QJsonObject();
 
         // Restore board profile (prefer embedded profile, fallback to user configs or built-ins)
         BoardProfile prof = m_projectModel->boardProfile();
@@ -1195,9 +1084,8 @@ void LogicElementsUI::openApplicationOptions(int initialTabIndex)
         setupAutosaveTimer();
         applyHardwareAccelerationToAllViews();
         applyGridSettingsToAllViews();
-        if (m_undoStack && m_undoStack->undoLimit() != AppSettings::instance()->undoLimit()) {
-            m_undoStack->clear();
-            m_undoStack->setUndoLimit(AppSettings::instance()->undoLimit());
+        if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::instance()->undoLimit()) {
+            m_projectUndoController->setUndoLimit(AppSettings::instance()->undoLimit());
         }
         if (m_consolePanel) {
             m_consolePanel->logInfo("Application options updated.");
@@ -1207,9 +1095,8 @@ void LogicElementsUI::openApplicationOptions(int initialTabIndex)
         setupAutosaveTimer();
         applyHardwareAccelerationToAllViews();
         applyGridSettingsToAllViews();
-        if (m_undoStack && m_undoStack->undoLimit() != AppSettings::instance()->undoLimit()) {
-            m_undoStack->clear();
-            m_undoStack->setUndoLimit(AppSettings::instance()->undoLimit());
+        if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::instance()->undoLimit()) {
+            m_projectUndoController->setUndoLimit(AppSettings::instance()->undoLimit());
         }
     }
 }
@@ -1324,296 +1211,106 @@ void LogicElementsUI::performAutosave()
     }
 }
 
-class ProjectSnapshotCommand : public QUndoCommand
-{
-public:
-    ProjectSnapshotCommand(LogicElementsUI* ui,
-                           const QJsonObject& beforeState,
-                           const QJsonObject& afterState,
-                           const QString& actionText,
-                           QUndoCommand* parent = nullptr)
-        : QUndoCommand(actionText, parent)
-        , m_ui(ui)
-        , m_beforeState(beforeState)
-        , m_afterState(afterState)
-        , m_isFirstRedo(true)
-    {
-    }
-
-    void undo() override
-    {
-        if (m_ui) {
-            m_ui->restoreProjectSnapshot(m_beforeState);
-        }
-    }
-
-    void redo() override
-    {
-        if (m_isFirstRedo) {
-            m_isFirstRedo = false;
-            return;
-        }
-        if (m_ui) {
-            m_ui->restoreProjectSnapshot(m_afterState);
-        }
-    }
-
-private:
-    LogicElementsUI* m_ui;
-    QJsonObject m_beforeState;
-    QJsonObject m_afterState;
-    bool m_isFirstRedo;
-};
-
 QJsonObject LogicElementsUI::captureProjectSnapshot()
 {
-    syncProjectModelFromScenes();
-    if (!m_projectModel || !m_serializer) return QJsonObject();
-    QJsonObject snapshot = m_serializer->serializeProject(m_projectModel).object();
-    if (m_tabWidget) {
-        snapshot["__activeTabIndex"] = m_tabWidget->currentIndex();
-        snapshot["__activeTabName"] = m_tabWidget->tabText(m_tabWidget->currentIndex());
-    }
-    return snapshot;
+    return m_projectUndoController ? m_projectUndoController->captureProjectSnapshot() : QJsonObject();
 }
 
 void LogicElementsUI::restoreProjectSnapshot(const QJsonObject& snapshot)
 {
-    if (snapshot.isEmpty() || !m_projectModel || !m_serializer) return;
-
-    m_isRestoringUndo = true;
-    m_pendingUndoPreState = QJsonObject();
-
-    if (m_propertiesPanel) {
-        m_propertiesPanel->clearNode();
+    if (m_projectUndoController) {
+        m_projectUndoController->restoreProjectSnapshot(snapshot);
     }
-
-    while (m_tabWidget->count() > 0) {
-        QWidget* w = m_tabWidget->widget(0);
-        m_tabWidget->removeTab(0);
-        delete w;
-    }
-
-    m_projectModel->clearProject();
-
-    QJsonObject cleanSnapshot = snapshot;
-    int targetTabIndex = cleanSnapshot.value("__activeTabIndex").toInt(0);
-    QString targetTabName = cleanSnapshot.value("__activeTabName").toString();
-    cleanSnapshot.remove("__activeTabIndex");
-    cleanSnapshot.remove("__activeTabName");
-
-    m_serializer->deserializeProject(m_projectModel, QJsonDocument(cleanSnapshot));
-
-    for (NodeGraph* g : m_projectModel->graphs()) {
-        NodeGraphicsScene* scene = new NodeGraphicsScene(this);
-        scene->setProjectModel(m_projectModel);
-        scene->setGridVisible(m_toggleGridAction->isChecked());
-        scene->setSnapToGrid(m_toggleSnapAction->isChecked());
-        scene->setOverlayMode(m_currentOverlayMode);
-        connect(scene, &NodeGraphicsScene::navigateToNodeRequested, this, &LogicElementsUI::navigateToNode);
-        NodeGraphicsView* view = new NodeGraphicsView(scene, this);
-        setupViewSignals(view);
-
-        for (NodeBase* n : g->nodes()) {
-            scene->addNode(n);
-            if (auto* mod = qobject_cast<ModuleNode*>(n)) {
-                setupModuleNodeConnections(mod);
-            }
-        }
-        for (NodeConnection* c : g->connections()) {
-            scene->addConnection(c);
-            c->updatePath();
-        }
-
-        connect(scene, &NodeGraphicsScene::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
-            createNodeAtPosition(nodeType, position);
-        });
-        connect(scene, &NodeGraphicsScene::nodeSelected, this, [this](NodeBase* node) {
-            m_propertiesPanel->setNode(node);
-            if (m_rightTabWidget) m_rightTabWidget->setCurrentWidget(m_propertiesPanel);
-        });
-        connect(scene, &NodeGraphicsScene::nodeDeselected, m_propertiesPanel, &PropertiesPanel::clearNode);
-        connect(scene, &NodeGraphicsScene::nodeDoubleClicked, this, [this](NodeBase* node) {
-            if (auto* mod = qobject_cast<ModuleNode*>(node)) {
-                openModuleEditor(mod->definition(), mod);
-            }
-        });
-        connect(scene, &NodeGraphicsScene::nodeRemoved, this, [this, g](NodeBase* node) {
-            if (g) {
-                g->removeNode(node);
-            }
-            syncCircuitUsage();
-        });
-        connect(scene, &NodeGraphicsScene::connectionCreated, this, [this, g](NodeConnection* connection) {
-            if (g) {
-                g->addConnection(connection);
-            }
-        });
-        connect(scene, &NodeGraphicsScene::connectionRemoved, this, [this, g](NodeConnection* connection) {
-            if (g) {
-                g->removeConnection(connection);
-            }
-        });
-        connect(scene, &NodeGraphicsScene::createModuleRequested, this, &LogicElementsUI::createModuleFromSelection);
-        connect(scene, &NodeGraphicsScene::nodesPasted, this, [this, g](const QList<NodeBase*>& pasted) {
-            for (NodeBase* node : pasted) {
-                if (g) {
-                    g->addNode(node);
-                }
-                if (auto* mod = qobject_cast<ModuleNode*>(node)) {
-                    setupModuleNodeConnections(mod);
-                }
-            }
-            syncCircuitUsage();
-        });
-        connect(scene, &NodeGraphicsScene::beforeStateModified, this, &LogicElementsUI::recordUndoPreState);
-        connect(scene, &NodeGraphicsScene::stateModified, this, &LogicElementsUI::commitUndoPostState);
-
-        view->setProperty("nodeGraph", QVariant::fromValue(reinterpret_cast<quintptr>(g)));
-        m_tabWidget->addTab(view, g->name());
-    }
-
-    if (m_tabWidget->count() > 0) {
-        int restoredIdx = 0;
-        if (!targetTabName.isEmpty()) {
-            for (int i = 0; i < m_tabWidget->count(); ++i) {
-                if (m_tabWidget->tabText(i) == targetTabName) {
-                    restoredIdx = i;
-                    break;
-                }
-            }
-        } else if (targetTabIndex >= 0 && targetTabIndex < m_tabWidget->count()) {
-            restoredIdx = targetTabIndex;
-        }
-        m_tabWidget->setCurrentIndex(restoredIdx);
-        m_currentView = qobject_cast<NodeGraphicsView*>(m_tabWidget->currentWidget());
-        m_currentScene = m_currentView ? qobject_cast<NodeGraphicsScene*>(m_currentView->scene()) : nullptr;
-        if (m_nodePalettePanel) {
-            m_nodePalettePanel->setScene(m_currentScene);
-        }
-        if (m_projectModel->graphs().size() > restoredIdx) {
-            m_projectModel->setCurrentGraph(m_projectModel->graphs().at(restoredIdx));
-        }
-    } else {
-        createNewGraph();
-    }
-    updateAddTabButtonPosition();
-
-    if (m_variablePanel) {
-        m_variablePanel->refreshVariables();
-    }
-    if (m_projectTreePanel) {
-        m_projectTreePanel->refreshTree();
-    }
-    syncCircuitUsage();
-    m_projectModel->setModified(true);
-    updateWindowTitle();
-
-    m_isRestoringUndo = false;
 }
 
 void LogicElementsUI::recordUndoPreState()
 {
-    if (m_isRestoringUndo) return;
-    if (m_pendingUndoPreState.isEmpty()) {
-        m_pendingUndoPreState = captureProjectSnapshot();
+    if (m_projectUndoController) {
+        m_projectUndoController->recordUndoPreState();
     }
 }
 
 void LogicElementsUI::commitUndoPostState(const QString& actionName)
 {
-    if (m_isRestoringUndo || m_pendingUndoPreState.isEmpty()) return;
-    QJsonObject postState = captureProjectSnapshot();
-    if (postState != m_pendingUndoPreState && !actionName.isEmpty() && m_undoStack) {
-        m_undoStack->push(new ProjectSnapshotCommand(this, m_pendingUndoPreState, postState, actionName));
+    if (m_projectUndoController) {
+        m_projectUndoController->commitUndoPostState(actionName);
     }
-    m_pendingUndoPreState = QJsonObject();
 }
 
 void LogicElementsUI::undo()
 {
-    if (m_undoStack && m_undoStack->canUndo()) {
-        m_undoStack->undo();
+    if (m_projectUndoController) {
+        m_projectUndoController->undo();
     }
 }
 
 void LogicElementsUI::redo()
 {
-    if (m_undoStack && m_undoStack->canRedo()) {
-        m_undoStack->redo();
+    if (m_projectUndoController) {
+        m_projectUndoController->redo();
     }
 }
-void LogicElementsUI::zoomIn() { if (m_currentView) m_currentView->scale(1.2, 1.2); }
-void LogicElementsUI::zoomOut() { if (m_currentView) m_currentView->scale(1.0 / 1.2, 1.0 / 1.2); }
-void LogicElementsUI::zoomFit() { if (m_currentView && m_currentScene) m_currentView->fitInView(m_currentScene->itemsBoundingRect(), Qt::KeepAspectRatio); }
+void LogicElementsUI::zoomIn() { if (m_canvasActionController) m_canvasActionController->zoomIn(m_currentView); }
+void LogicElementsUI::zoomOut() { if (m_canvasActionController) m_canvasActionController->zoomOut(m_currentView); }
+void LogicElementsUI::zoomFit() { if (m_canvasActionController) m_canvasActionController->zoomFit(m_currentView, m_currentScene); }
 
 void LogicElementsUI::toggleGrid()
 {
-    bool visible = m_toggleGridAction->isChecked();
-    for (auto* v : allGraphicsViews()) {
-        if (v && v->scene()) {
-            if (auto* sc = qobject_cast<NodeGraphicsScene*>(v->scene())) {
-                sc->setGridVisible(visible);
-            }
-        }
+    if (m_canvasActionController && m_toggleGridAction) {
+        m_canvasActionController->setGridVisible(allGraphicsViews(), m_toggleGridAction->isChecked());
     }
 }
 
 void LogicElementsUI::toggleSnapToGrid()
 {
-    bool snap = m_toggleSnapAction->isChecked();
-    for (auto* v : allGraphicsViews()) {
-        if (v && v->scene()) {
-            if (auto* sc = qobject_cast<NodeGraphicsScene*>(v->scene())) {
-                sc->setSnapToGrid(snap);
-            }
-        }
+    if (m_canvasActionController && m_toggleSnapAction) {
+        m_canvasActionController->setSnapToGrid(allGraphicsViews(), m_toggleSnapAction->isChecked());
     }
 }
 
 void LogicElementsUI::alignLeft()
 {
-    if (m_currentScene) m_currentScene->alignSelectedNodes(NodeGraphicsScene::AlignType::Left);
+    if (m_canvasActionController) m_canvasActionController->alignLeft(m_currentScene);
 }
 
 void LogicElementsUI::alignRight()
 {
-    if (m_currentScene) m_currentScene->alignSelectedNodes(NodeGraphicsScene::AlignType::Right);
+    if (m_canvasActionController) m_canvasActionController->alignRight(m_currentScene);
 }
 
 void LogicElementsUI::alignTop()
 {
-    if (m_currentScene) m_currentScene->alignSelectedNodes(NodeGraphicsScene::AlignType::Top);
+    if (m_canvasActionController) m_canvasActionController->alignTop(m_currentScene);
 }
 
 void LogicElementsUI::alignBottom()
 {
-    if (m_currentScene) m_currentScene->alignSelectedNodes(NodeGraphicsScene::AlignType::Bottom);
+    if (m_canvasActionController) m_canvasActionController->alignBottom(m_currentScene);
 }
 
 void LogicElementsUI::alignCenterH()
 {
-    if (m_currentScene) m_currentScene->alignSelectedNodes(NodeGraphicsScene::AlignType::CenterHorizontal);
+    if (m_canvasActionController) m_canvasActionController->alignCenterH(m_currentScene);
 }
 
 void LogicElementsUI::alignCenterV()
 {
-    if (m_currentScene) m_currentScene->alignSelectedNodes(NodeGraphicsScene::AlignType::CenterVertical);
+    if (m_canvasActionController) m_canvasActionController->alignCenterV(m_currentScene);
 }
 
 void LogicElementsUI::distributeH()
 {
-    if (m_currentScene) m_currentScene->distributeSelectedNodes(NodeGraphicsScene::DistributeType::Horizontal);
+    if (m_canvasActionController) m_canvasActionController->distributeH(m_currentScene);
 }
 
 void LogicElementsUI::distributeV()
 {
-    if (m_currentScene) m_currentScene->distributeSelectedNodes(NodeGraphicsScene::DistributeType::Vertical);
+    if (m_canvasActionController) m_canvasActionController->distributeV(m_currentScene);
 }
 
 void LogicElementsUI::snapSelectedToGrid()
 {
-    if (m_currentScene) m_currentScene->snapSelectedNodesToGrid();
+    if (m_canvasActionController) m_canvasActionController->snapSelectedToGrid(m_currentScene);
 }
 
 void LogicElementsUI::navigateToNode(NodeBase* targetNode)
