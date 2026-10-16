@@ -147,7 +147,7 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     m_compiler = new CircuitCompiler();
     m_compilationController = new CompilationController(this);
     m_hardwareController = new HardwareController(this, this);
-    m_projectManager = new ProjectManager(this);
+    m_projectManager = new ProjectManager(this, this);
     m_exportController = new ExportController(this, this);
     m_sheetController = new SheetController(this, this);
     m_helpController = new HelpController(this, this);
@@ -279,30 +279,7 @@ LogicElementsUI::~LogicElementsUI()
 
 bool LogicElementsUI::maybeSave()
 {
-    // Don't block on modal prompts during automated self-test runs
-    if (qApp && (qApp->arguments().contains("--test") || qApp->arguments().contains("-t") || qApp->arguments().contains("--self-test"))) {
-        return true;
-    }
-
-    if (!m_projectModel || !m_projectModel->isModified()) {
-        return true;
-    }
-
-    QMessageBox::StandardButton ret = QMessageBox::warning(
-        this,
-        tr("Unsaved Changes"),
-        tr("The project has unsaved changes.\nDo you want to save your changes?"),
-        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
-        QMessageBox::Save
-    );
-
-    if (ret == QMessageBox::Save) {
-        return saveProject();
-    } else if (ret == QMessageBox::Cancel) {
-        return false;
-    }
-    // Discard
-    return true;
+    return m_projectManager ? m_projectManager->maybeSave() : true;
 }
 
 void LogicElementsUI::closeEvent(QCloseEvent* event)
@@ -671,195 +648,21 @@ void LogicElementsUI::importBinaryProgram(const QString& filePath)
 
 void LogicElementsUI::newProject()
 {
-    if (!maybeSave()) {
-        return;
+    if (m_projectManager) {
+        m_projectManager->newProject();
     }
-
-    m_propertiesPanel->clearNode();
-    while (m_tabWidget->count() > 0) {
-        QWidget* w = m_tabWidget->widget(0);
-        m_tabWidget->removeTab(0);
-        delete w;
-    }
-    VariableManager::instance()->clearVariables();
-    if (m_variablePanel) {
-        m_variablePanel->refreshVariables();
-    }
-    if (m_disasmText) {
-        m_disasmText->clear();
-    }
-    if (m_consolePanel) {
-        m_consolePanel->clear();
-    }
-    m_projectModel->newProject();
-    if (m_boardPanel) {
-        m_projectModel->setBoardProfile(m_boardPanel->currentProfile());
-        m_projectModel->setTargetDevice(m_boardPanel->currentProfile().name());
-    }
-    createNewGraph();
-    m_projectModel->setModified(false);
-    if (m_projectUndoController) {
-        m_projectUndoController->reset();
-    }
-    updateWindowTitle();
-    syncCircuitUsage();
-    if (m_nodePalettePanel) {
-        m_nodePalettePanel->populateNodeTree();
-    }
-    m_consolePanel->logInfo("New project created.");
 }
 
 void LogicElementsUI::openProject()
 {
-    if (!maybeSave()) {
-        return;
-    }
-
-    QString initialDir = getLastOpenLocation();
-    QString fileName = QFileDialog::getOpenFileName(this, "Open Project", initialDir, "Logic Elements Project (*.lep *.json)");
-    if (!fileName.isEmpty()) {
-        setLastOpenLocation(fileName);
-        openProjectFile(fileName);
+    if (m_projectManager) {
+        m_projectManager->openProject();
     }
 }
 
 bool LogicElementsUI::openProjectFile(const QString& fileName)
 {
-    if (fileName.isEmpty()) return false;
-    if (!QFile::exists(fileName)) {
-        m_consolePanel->logError(QString("Project file does not exist: %1").arg(fileName));
-        return false;
-    }
-    setLastOpenLocation(fileName);
-
-    m_propertiesPanel->clearNode();
-
-    // Delete existing tab widgets and scenes cleanly
-    while (m_tabWidget->count() > 0) {
-        QWidget* w = m_tabWidget->widget(0);
-        m_tabWidget->removeTab(0);
-        delete w;
-    }
-
-    // Clear existing graphs and variables so old ones don't remain
-    m_projectModel->clearProject();
-    VariableManager::instance()->clearVariables();
-    if (m_disasmText) {
-        m_disasmText->clear();
-    }
-
-    if (m_serializer->loadProjectFromFile(m_projectModel, fileName)) {
-        m_consolePanel->logInfo(QString("Project opened: %1").arg(fileName));
-        m_projectModel->setProjectFilePath(fileName);
-        m_projectModel->setNewProject(false);
-        m_projectModel->setModified(false);
-
-        for (NodeGraph* g : m_projectModel->graphs()) {
-            NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(g, this);
-            m_tabWidget->addTab(view, g->name());
-        }
-
-        if (m_tabWidget->count() > 0) {
-            m_tabWidget->setCurrentIndex(0);
-            m_currentView = qobject_cast<NodeGraphicsView*>(m_tabWidget->currentWidget());
-            m_currentScene = m_currentView ? qobject_cast<NodeGraphicsScene*>(m_currentView->scene()) : nullptr;
-            if (m_nodePalettePanel) {
-                m_nodePalettePanel->setScene(m_currentScene);
-            }
-            m_projectModel->setCurrentGraph(m_projectModel->graphs().first());
-        } else {
-            createNewGraph();
-        }
-        updateAddTabButtonPosition();
-
-        if (m_projectUndoController) {
-            m_projectUndoController->reset();
-        }
-
-        // Restore board profile (prefer embedded profile, fallback to user configs or built-ins)
-        BoardProfile prof = m_projectModel->boardProfile();
-        QString boardName = prof.name().trimmed().isEmpty() ? m_projectModel->targetDevice().trimmed() : prof.name().trimmed();
-        if (!boardName.isEmpty()) {
-            BoardProfile canonicalProf;
-            bool foundCanonical = false;
-            auto userConfigs = BoardProfile::loadUserConfigs();
-            if (userConfigs.contains(boardName)) {
-                canonicalProf = userConfigs[boardName];
-                foundCanonical = true;
-            } else {
-                for (auto it = userConfigs.begin(); it != userConfigs.end(); ++it) {
-                    if (it.key().compare(boardName, Qt::CaseInsensitive) == 0 ||
-                        it.value().name().compare(boardName, Qt::CaseInsensitive) == 0) {
-                        canonicalProf = it.value();
-                        foundCanonical = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!foundCanonical) {
-                auto builtins = BoardProfile::builtinProfiles();
-                if (builtins.contains(boardName)) {
-                    canonicalProf = builtins[boardName];
-                    foundCanonical = true;
-                } else {
-                    for (auto it = builtins.begin(); it != builtins.end(); ++it) {
-                        if (it.key().compare(boardName, Qt::CaseInsensitive) == 0 ||
-                            it.value().name().compare(boardName, Qt::CaseInsensitive) == 0) {
-                            canonicalProf = it.value();
-                            foundCanonical = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (foundCanonical) {
-                if (prof.name().trimmed().isEmpty()) {
-                    prof = canonicalProf;
-                } else {
-                    // Merge any custom nodes from canonical profile that are not yet in prof
-                    for (const auto& def : canonicalProf.customNodes()) {
-                        if (!prof.hasCustomNode(def.typeId)) {
-                            prof.addCustomNode(def);
-                        }
-                    }
-                }
-            }
-        }
-        if (prof.name().trimmed().isEmpty()) {
-            prof = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile::createDefaultSTM32();
-        }
-
-        for (auto it = m_projectModel->pinAliases().begin(); it != m_projectModel->pinAliases().end(); ++it) {
-            prof.setPinAlias(it.key(), it.value());
-        }
-        for (auto it = m_projectModel->pinDebounceOverrides().begin(); it != m_projectModel->pinDebounceOverrides().end(); ++it) {
-            prof.setPinDebounce(it.key(), it.value());
-        }
-
-        m_projectModel->setBoardProfile(prof);
-        m_boardPanel->setProfile(prof);
-        m_propertiesPanel->setBoardProfile(prof);
-        if (m_nodePalettePanel) {
-            m_nodePalettePanel->setBoardProfile(prof);
-        }
-        syncCustomNodesFromProfile(prof);
-        synchronizeAllNodeAliases(prof);
-
-        updateWindowTitle();
-        syncCircuitUsage();
-        addRecentProject(fileName);
-        if (m_serViewer) m_serViewer->setProjectModel(m_projectModel);
-        if (m_eventViewer) m_eventViewer->setProjectModel(m_projectModel);
-        if (m_variablePanel) m_variablePanel->refreshVariables();
-        return true;
-    } else {
-        m_consolePanel->logError(QString("Failed to open project: %1").arg(fileName));
-        createNewGraph();
-        if (m_variablePanel) m_variablePanel->refreshVariables();
-        return false;
-    }
+    return m_projectManager ? m_projectManager->openProjectFile(fileName) : false;
 }
 
 QStringList LogicElementsUI::recentProjects() const
@@ -906,55 +709,12 @@ void LogicElementsUI::restoreWindowStateAndGeometry()
 
 bool LogicElementsUI::saveProject()
 {
-    syncProjectModelFromScenes();
-    VariableManager::instance()->saveVariables();
-    if (m_boardPanel) {
-        m_projectModel->setBoardProfile(m_boardPanel->currentProfile());
-        m_projectModel->setTargetDevice(m_boardPanel->currentProfile().name());
-    }
-    if (m_projectModel->isNewProject()) {
-        return saveProjectAs();
-    }
-    bool success = m_serializer->saveProjectToFile(m_projectModel, m_projectModel->projectFilePath());
-    if (success) {
-        m_projectModel->setModified(false);
-        setLastSaveLocation(m_projectModel->projectFilePath());
-        m_consolePanel->logInfo(QString("Project saved: %1").arg(m_projectModel->projectFilePath()));
-        addRecentProject(m_projectModel->projectFilePath());
-    }
-    return success;
+    return m_projectManager ? m_projectManager->saveProject() : false;
 }
 
 bool LogicElementsUI::saveProjectAs()
 {
-    syncProjectModelFromScenes();
-    VariableManager::instance()->saveVariables();
-    if (m_boardPanel) {
-        m_projectModel->setBoardProfile(m_boardPanel->currentProfile());
-        m_projectModel->setTargetDevice(m_boardPanel->currentProfile().name());
-    }
-
-    QString defaultFileName = "project.lep";
-    if (m_projectModel && !m_projectModel->projectFilePath().isEmpty()) {
-        defaultFileName = QFileInfo(m_projectModel->projectFilePath()).fileName();
-    }
-    QString saveDir = getLastSaveLocation();
-    QString initialPath = QDir(saveDir).filePath(defaultFileName);
-
-    QString fileName = QFileDialog::getSaveFileName(this, "Save Project As", initialPath, "Logic Elements Project (*.lep)");
-    if (!fileName.isEmpty()) {
-        setLastSaveLocation(fileName);
-        if (m_serializer->saveProjectToFile(m_projectModel, fileName)) {
-            m_projectModel->setProjectFilePath(fileName);
-            m_projectModel->setNewProject(false);
-            m_projectModel->setModified(false);
-            updateWindowTitle();
-            m_consolePanel->logInfo(QString("Project saved: %1").arg(fileName));
-            addRecentProject(fileName);
-            return true;
-        }
-    }
-    return false;
+    return m_projectManager ? m_projectManager->saveProjectAs() : false;
 }
 
 void LogicElementsUI::openProjectSettings()

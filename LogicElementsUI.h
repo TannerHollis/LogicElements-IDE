@@ -73,6 +73,7 @@ class LogicElementsUI : public QMainWindow
     friend class OverlayModeController;
     friend class ModuleWorkspaceController;
     friend class DockLayoutManager;
+    friend class ProjectManager;
 
 public:
     LogicElementsUI(QWidget *parent = nullptr);
