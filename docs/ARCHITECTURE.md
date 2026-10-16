@@ -279,3 +279,41 @@ LogicElementsUI (QMainWindow)
 | **`LogicElementsUI_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le.exe`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
 | **`LogicElementsUI_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
 | **`LogicElementsUI_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
+
+---
+
+### Properties Inspector Architecture (`PropertiesPanel`)
+
+The `PropertiesPanel` dock widget provides real-time property inspection, parameter editing, and dynamic hardware binding across all node categories. To maintain low compilation latency and cohesive component design, its implementation is partitioned across four translation units:
+
+```
+PropertiesPanel (QWidget)
+├── PropertiesPanel.cpp            (Core table widget, header layout, dispatch matrix, generic props, pin summaries)
+├── PropertiesPanel_Hardware.cpp   (Hardware I/O pins, digital/analog channels, registers, tags, constants)
+├── PropertiesPanel_Control.cpp    (Timers, counters, arithmetic, logic gates, latches, scale, clamp, bus, vars, code block)
+└── PropertiesPanel_DspProt.cpp    (SER/Event recorder, PID, Overcurrent 51, Diff 87, Dist 21, Phasors, FreqEst, DSP filters)
+```
+
+| Module | Primary Responsibilities | Handled Elements & Key Methods |
+| :--- | :--- | :--- |
+| **`PropertiesPanel.cpp`** | Panel lifecycle, compact header widget, dynamic generic property fallback, pin summary, cell change dispatcher, and property mutation signaling. | `setupUI`, `rebuildPanel`, `populateTable`, `populateGenericProperties`, `populatePinSummary`, `onCellChanged`, `notifyNodeChanged` |
+| **`PropertiesPanel_Hardware.cpp`** | Physical I/O and register configurations, address mapping, invert flags, debounce, scaling/calibration ranges, retentive flags. | `populateTagProperties`, `populatePortInputProperties`, `populatePortOutputProperties`, `populateDigitalInputProperties`, `populateDigitalOutputProperties`, `populateAnalogInputProperties`, `populateAnalogOutputProperties`, `populateBoolRegisterProperties`, `populateIntRegisterProperties`, `populateFloatRegisterProperties`, `populateComplexRegisterProperties`, `populateConstantProperties` |
+| **`PropertiesPanel_Control.cpp`** | Discrete and arithmetic logic controls, preset times, accumulator limits, scale/clamp boundaries, bus peripheral definitions, variable scoping, and custom node/code block editors. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateArithmeticProperties`, `populateLogicGateProperties`, `populateLatchTriggerProperties`, `populateI2CProperties`, `populateSpiProperties`, `populateVariableProperties`, `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
+| **`PropertiesPanel_DspProt.cpp`** | Digital signal processing, Sequence of Events Recording (SER), high-speed transient oscillography levels, protection elements, and power system estimation. | `populateSerAndEventRecorderProperties`, `populatePidProperties`, `populateOvercurrentProperties`, `populateDiff87Properties`, `populateDist21Properties`, `populatePhasorProperties`, `populateFreqEstProperties`, `populatePhaseCompProperties`, `populateDspProperties` |
+
+---
+
+### Circuit Compiler Architecture (`CircuitCompiler`)
+
+`CircuitCompiler` bridges the visual CAD schematic graph into the target-independent `.lebin` bytecode container. The compiler subsystem separates schematic graph serialization from the core compilation and optimization pipeline:
+
+```
+CircuitCompiler
+├── CircuitCompiler_GraphToJson.cpp (AST graph traversal, pin/net resolution, alias validation, circuit JSON formulation)
+└── CircuitCompiler.cpp             (C compiler API bridge, options validation, module elaboration, disassembly, Ed25519)
+```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`CircuitCompiler_GraphToJson.cpp`** | Traverses graphical canvas nodes and connections, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
+| **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, executes hierarchical module elaboration (`elaborateModules`), validates scoped alias namespaces, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `elaborateModules`, `validateScopeAliases`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
