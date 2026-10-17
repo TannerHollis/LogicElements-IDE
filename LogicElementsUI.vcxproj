@@ -224,6 +224,7 @@
     <ClInclude Include="src\variables\VariableEvaluator.h" />
     <!-- Board Management -->
     <ClCompile Include="src\boards\BoardProfile.cpp" />
+    <ClCompile Include="src\boards\DefaultBoardProfiles.cpp" />
     <ClCompile Include="src\boards\BoardPanel.cpp" />
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
     <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp" />

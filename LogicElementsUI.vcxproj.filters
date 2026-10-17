@@ -456,6 +456,9 @@
     <ClCompile Include="src\boards\BoardProfile.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
+    <ClCompile Include="src\boards\DefaultBoardProfiles.cpp">
+      <Filter>Boards</Filter>
+    </ClCompile>
     <ClInclude Include="src\boards\BoardProfile.h">
       <Filter>Boards</Filter>
     </ClInclude>
