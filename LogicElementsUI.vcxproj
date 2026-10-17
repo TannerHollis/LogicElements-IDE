@@ -166,6 +166,12 @@
     <ClCompile Include="src\nodes\traits\DataTypeManageable.cpp" />
     <!-- Logic Elements -->
     <ClCompile Include="src\elements\LogicNodes.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Io.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Logic.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Memory.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Math.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_DspProt.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
     <ClCompile Include="src\elements\PortNodes.cpp" />
     <ClCompile Include="src\elements\CodeBlockNode.cpp" />

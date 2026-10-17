@@ -161,6 +161,24 @@
     <ClCompile Include="src\elements\LogicNodes.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_Io.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_Logic.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_Memory.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_Math.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_DspProt.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_Visual.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
     <ClCompile Include="src\elements\GenericLogicNode.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
