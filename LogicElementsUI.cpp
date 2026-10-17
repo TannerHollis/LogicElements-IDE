@@ -49,6 +49,7 @@
 #include "src/controllers/OverlayModeController.h"
 #include "src/controllers/ModuleWorkspaceController.h"
 #include "src/controllers/DockLayoutManager.h"
+#include "src/controllers/MenuActionManager.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>
@@ -157,6 +158,7 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     m_overlayModeController = new OverlayModeController(this, this);
     m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
     m_dockLayoutManager = new DockLayoutManager(this, this);
+    m_menuActionManager = new MenuActionManager(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();

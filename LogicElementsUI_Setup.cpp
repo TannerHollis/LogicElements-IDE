@@ -2,6 +2,7 @@
 #include "LogicElementsUI.h"
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/DockLayoutManager.h"
+#include "src/controllers/MenuActionManager.h"
 #include "src/styles/ThemeManager.h"
 #include "src/panels/ProjectTreePanel.h"
 #include "src/panels/NodePalettePanel.h"
@@ -104,484 +105,44 @@ protected:
 
 void LogicElementsUI::createActions()
 {
-    setupFileMenuActions();
-    setupEditMenuActions();
-    setupViewMenuActions();
-    setupMicrocontrollerMenuActions();
-    setupHelpMenuActions();
+    if (m_menuActionManager) {
+        m_menuActionManager->createActions();
+    }
 }
 
 void LogicElementsUI::setupFileMenuActions()
 {
-    m_newAction = new QAction("&New Project", this);
-    m_newAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/new.svg"));
-    m_newAction->setShortcut(QKeySequence::New);
-    m_newAction->setToolTip("New Project (Ctrl+N)");
-    connect(m_newAction, &QAction::triggered, this, &LogicElementsUI::newProject);
-    
-    m_openAction = new QAction("&Open Project...", this);
-    m_openAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/open.svg"));
-    m_openAction->setShortcut(QKeySequence::Open);
-    m_openAction->setToolTip("Open Project (Ctrl+O)");
-    connect(m_openAction, &QAction::triggered, this, &LogicElementsUI::openProject);
-    
-    m_saveAction = new QAction("&Save", this);
-    m_saveAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/save.svg"));
-    m_saveAction->setShortcut(QKeySequence::Save);
-    m_saveAction->setToolTip("Save Project (Ctrl+S)");
-    connect(m_saveAction, &QAction::triggered, this, &LogicElementsUI::saveProject);
-    
-    m_saveAsAction = new QAction("Save &As...", this);
-    m_saveAsAction->setShortcut(QKeySequence::SaveAs);
-    m_saveAsAction->setToolTip("Save Project As (Ctrl+Shift+S)");
-    connect(m_saveAsAction, &QAction::triggered, this, &LogicElementsUI::saveProjectAs);
-
-    m_loadBoardConfigAction = new QAction("Load &Board Profile (.leconfig)...", this);
-    m_loadBoardConfigAction->setToolTip("Load a board configuration file (.leconfig) to update pin maps, default aliases, limits, and custom nodes");
-    connect(m_loadBoardConfigAction, &QAction::triggered, this, [this]() { loadBoardConfig(); });
-
-    m_projectSettingsAction = new QAction("&Project Settings...", this);
-    m_projectSettingsAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/project.svg"));
-    m_projectSettingsAction->setShortcut(QKeySequence("Ctrl+Alt+S"));
-    m_projectSettingsAction->setToolTip("Project Settings & Target Microcontroller (Ctrl+Alt+S)");
-    connect(m_projectSettingsAction, &QAction::triggered, this, &LogicElementsUI::openProjectSettings);
-    
-    m_exportAction = new QAction("&Export Circuit JSON...", this);
-    m_exportAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/export.svg"));
-    connect(m_exportAction, &QAction::triggered, this, &LogicElementsUI::exportConfiguration);
-
-    m_exportHeaderAction = new QAction("Export C Embedded &Header (.h)...", this);
-    connect(m_exportHeaderAction, &QAction::triggered, this, &LogicElementsUI::exportCHeader);
-
-    m_exportDisasmAction = new QAction("Export &Disassembly Listing...", this);
-    connect(m_exportDisasmAction, &QAction::triggered, this, &LogicElementsUI::exportDisassembly);
-
-    m_importBinaryAction = new QAction("&Import Binary Program (.lebin)...", this);
-    m_importBinaryAction->setToolTip("Import a compiled .lebin binary file to inspect disassembly and flash usage");
-    connect(m_importBinaryAction, &QAction::triggered, this, [this]() { importBinaryProgram(); });
-
-    m_importCustomNodesAction = new QAction("Import Custom Nodes...", this);
-    connect(m_importCustomNodesAction, &QAction::triggered, this, &LogicElementsUI::importCustomNodes);
-
-    m_exportCustomNodesAction = new QAction("Export Board Custom Nodes...", this);
-    connect(m_exportCustomNodesAction, &QAction::triggered, this, &LogicElementsUI::exportCustomNodes);
-
-    m_optionsAction = new QAction("&Options...", this);
-    m_optionsAction->setShortcut(QKeySequence("Ctrl+,"));
-    m_optionsAction->setToolTip("Configure application preferences, autosave, and storage options (Ctrl+,)");
-    m_optionsAction->setStatusTip("Configure application preferences, autosave, and storage options");
-    connect(m_optionsAction, &QAction::triggered, this, &LogicElementsUI::openApplicationOptions);
-
-    // Populate File menu
-    QMenu* fileMenu = menuBar()->addMenu("&File");
-    fileMenu->addAction(m_newAction);
-    fileMenu->addAction(m_openAction);
-    m_recentProjectsMenu = fileMenu->addMenu("Open &Recent");
-    fileMenu->addAction(m_saveAction);
-    fileMenu->addAction(m_saveAsAction);
-    fileMenu->addAction(m_loadBoardConfigAction);
-    fileMenu->addAction(m_projectSettingsAction);
-    fileMenu->addSeparator();
-    fileMenu->addAction(m_importCustomNodesAction);
-    fileMenu->addAction(m_exportCustomNodesAction);
-    fileMenu->addSeparator();
-    fileMenu->addAction(m_exportAction);
-    fileMenu->addAction(m_exportHeaderAction);
-    fileMenu->addAction(m_exportDisasmAction);
-    fileMenu->addAction(m_importBinaryAction);
-    fileMenu->addSeparator();
-    fileMenu->addAction(m_optionsAction);
+    if (m_menuActionManager) {
+        m_menuActionManager->setupFileMenuActions();
+    }
 }
 
 void LogicElementsUI::setupEditMenuActions()
 {
-    m_undoAction = new QAction("&Undo", this);
-    m_undoAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/undo.svg"));
-    m_undoAction->setShortcut(QKeySequence::Undo);
-    m_undoAction->setToolTip("Undo (Ctrl+Z)");
-    m_undoAction->setEnabled(false);
-    connect(m_undoAction, &QAction::triggered, this, &LogicElementsUI::undo);
-    
-    m_redoAction = new QAction("&Redo", this);
-    m_redoAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/redo.svg"));
-    m_redoAction->setShortcut(QKeySequence::Redo);
-    m_redoAction->setToolTip("Redo (Ctrl+Y)");
-    m_redoAction->setEnabled(false);
-    connect(m_redoAction, &QAction::triggered, this, &LogicElementsUI::redo);
-
-    m_undoStack = m_projectUndoController ? m_projectUndoController->undoStack() : new QUndoStack(this);
-    m_undoStack->setUndoLimit(AppSettings::instance()->undoLimit());
-    connect(m_undoStack, &QUndoStack::canUndoChanged, m_undoAction, &QAction::setEnabled);
-    connect(m_undoStack, &QUndoStack::canRedoChanged, m_redoAction, &QAction::setEnabled);
-    connect(m_undoStack, &QUndoStack::undoTextChanged, this, [this](const QString& text) {
-        if (!m_undoAction) return;
-        if (text.isEmpty()) {
-            m_undoAction->setText("&Undo");
-            m_undoAction->setToolTip("Undo (Ctrl+Z)");
-        } else {
-            m_undoAction->setText(QString("&Undo %1").arg(text));
-            m_undoAction->setToolTip(QString("Undo %1 (Ctrl+Z)").arg(text));
-        }
-    });
-    connect(m_undoStack, &QUndoStack::redoTextChanged, this, [this](const QString& text) {
-        if (!m_redoAction) return;
-        if (text.isEmpty()) {
-            m_redoAction->setText("&Redo");
-            m_redoAction->setToolTip("Redo (Ctrl+Y)");
-        } else {
-            m_redoAction->setText(QString("&Redo %1").arg(text));
-            m_redoAction->setToolTip(QString("Redo %1 (Ctrl+Y)").arg(text));
-        }
-    });
-
-    m_exitModuleEditAction = new QAction("Exit Module Edit", this);
-    m_exitModuleEditAction->setVisible(false);
-    connect(m_exitModuleEditAction, &QAction::triggered, this, &LogicElementsUI::exitModuleEditMode);
-
-    // Alignment and Organization Actions
-    m_alignLeftAction = new QAction("Align Left", this);
-    m_alignLeftAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/align_left.svg"));
-    m_alignLeftAction->setShortcut(QKeySequence("Ctrl+Alt+Left"));
-    m_alignLeftAction->setToolTip("Align selected nodes to the leftmost edge (Ctrl+Alt+Left)");
-    connect(m_alignLeftAction, &QAction::triggered, this, &LogicElementsUI::alignLeft);
-
-    m_alignRightAction = new QAction("Align Right", this);
-    m_alignRightAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/align_right.svg"));
-    m_alignRightAction->setShortcut(QKeySequence("Ctrl+Alt+Right"));
-    m_alignRightAction->setToolTip("Align selected nodes to the rightmost edge (Ctrl+Alt+Right)");
-    connect(m_alignRightAction, &QAction::triggered, this, &LogicElementsUI::alignRight);
-
-    m_alignTopAction = new QAction("Align Top", this);
-    m_alignTopAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/align_top.svg"));
-    m_alignTopAction->setShortcut(QKeySequence("Ctrl+Alt+Up"));
-    m_alignTopAction->setToolTip("Align selected nodes to the topmost edge (Ctrl+Alt+Up)");
-    connect(m_alignTopAction, &QAction::triggered, this, &LogicElementsUI::alignTop);
-
-    m_alignBottomAction = new QAction("Align Bottom", this);
-    m_alignBottomAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/align_bottom.svg"));
-    m_alignBottomAction->setShortcut(QKeySequence("Ctrl+Alt+Down"));
-    m_alignBottomAction->setToolTip("Align selected nodes to the bottommost edge (Ctrl+Alt+Down)");
-    connect(m_alignBottomAction, &QAction::triggered, this, &LogicElementsUI::alignBottom);
-
-    m_alignCenterHAction = new QAction("Align Centers Horizontally", this);
-    m_alignCenterHAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/align_center_h.svg"));
-    m_alignCenterHAction->setShortcut(QKeySequence("Ctrl+Alt+H"));
-    m_alignCenterHAction->setToolTip("Align centers of selected nodes horizontally (Ctrl+Alt+H)");
-    connect(m_alignCenterHAction, &QAction::triggered, this, &LogicElementsUI::alignCenterH);
-
-    m_alignCenterVAction = new QAction("Align Centers Vertically", this);
-    m_alignCenterVAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/align_center_v.svg"));
-    m_alignCenterVAction->setShortcut(QKeySequence("Ctrl+Alt+V"));
-    m_alignCenterVAction->setToolTip("Align centers of selected nodes vertically (Ctrl+Alt+V)");
-    connect(m_alignCenterVAction, &QAction::triggered, this, &LogicElementsUI::alignCenterV);
-
-    m_distributeHAction = new QAction("Distribute Horizontally", this);
-    m_distributeHAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/distribute_h.svg"));
-    m_distributeHAction->setToolTip("Equally space selected nodes horizontally");
-    connect(m_distributeHAction, &QAction::triggered, this, &LogicElementsUI::distributeH);
-
-    m_distributeVAction = new QAction("Distribute Vertically", this);
-    m_distributeVAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/distribute_v.svg"));
-    m_distributeVAction->setToolTip("Equally space selected nodes vertically");
-    connect(m_distributeVAction, &QAction::triggered, this, &LogicElementsUI::distributeV);
-
-    m_snapSelectedAction = new QAction("Snap Selection to Grid", this);
-    m_snapSelectedAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/snap_selection.svg"));
-    m_snapSelectedAction->setShortcut(QKeySequence("Ctrl+Shift+G"));
-    m_snapSelectedAction->setToolTip("Snap all selected nodes to nearest grid lines (Ctrl+Shift+G)");
-    connect(m_snapSelectedAction, &QAction::triggered, this, &LogicElementsUI::snapSelectedToGrid);
-
-    // Edit menu
-    QMenu* editMenu = menuBar()->addMenu("&Edit");
-    editMenu->addAction(m_undoAction);
-    editMenu->addAction(m_redoAction);
-    editMenu->addAction("Create Module from Selection...", QKeySequence("Ctrl+M"), this, &LogicElementsUI::createModuleFromSelection);
-    editMenu->addSeparator();
-
-    QMenu* alignMenu = editMenu->addMenu("&Align");
-    alignMenu->addAction(m_alignLeftAction);
-    alignMenu->addAction(m_alignRightAction);
-    alignMenu->addAction(m_alignTopAction);
-    alignMenu->addAction(m_alignBottomAction);
-    alignMenu->addSeparator();
-    alignMenu->addAction(m_alignCenterHAction);
-    alignMenu->addAction(m_alignCenterVAction);
-
-    QMenu* distMenu = editMenu->addMenu("&Distribute");
-    distMenu->addAction(m_distributeHAction);
-    distMenu->addAction(m_distributeVAction);
-
-    editMenu->addSeparator();
-    editMenu->addAction(m_snapSelectedAction);
+    if (m_menuActionManager) {
+        m_menuActionManager->setupEditMenuActions();
+    }
 }
 
 void LogicElementsUI::setupViewMenuActions()
 {
-    m_zoomInAction = new QAction("Zoom &In", this);
-    m_zoomInAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_in.svg"));
-    m_zoomInAction->setShortcut(QKeySequence::ZoomIn);
-    m_zoomInAction->setToolTip("Zoom In (Ctrl++)");
-    connect(m_zoomInAction, &QAction::triggered, this, &LogicElementsUI::zoomIn);
-    
-    m_zoomOutAction = new QAction("Zoom &Out", this);
-    m_zoomOutAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_out.svg"));
-    m_zoomOutAction->setShortcut(QKeySequence::ZoomOut);
-    m_zoomOutAction->setToolTip("Zoom Out (Ctrl+-)");
-    connect(m_zoomOutAction, &QAction::triggered, this, &LogicElementsUI::zoomOut);
-    
-    m_zoomFitAction = new QAction("Zoom to &Fit", this);
-    m_zoomFitAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_fit.svg"));
-    m_zoomFitAction->setToolTip("Fit Circuit in View");
-    connect(m_zoomFitAction, &QAction::triggered, this, &LogicElementsUI::zoomFit);
-    
-    m_toggleGridAction = new QAction("Show &Grid", this);
-    m_toggleGridAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/grid.svg"));
-    m_toggleGridAction->setCheckable(true);
-    m_toggleGridAction->setChecked(true);
-    m_toggleGridAction->setToolTip("Toggle Grid Visibility");
-    connect(m_toggleGridAction, &QAction::triggered, this, &LogicElementsUI::toggleGrid);
-    
-    m_toggleSnapAction = new QAction("&Snap to Grid", this);
-    m_toggleSnapAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/snap.svg"));
-    m_toggleSnapAction->setCheckable(true);
-    m_toggleSnapAction->setChecked(true);
-    m_toggleSnapAction->setToolTip("Toggle Grid Snapping");
-    connect(m_toggleSnapAction, &QAction::triggered, this, &LogicElementsUI::toggleSnapToGrid);
-
-    // Layer Overlay Actions
-    m_layerActionGroup = new QActionGroup(this);
-    m_layerActionGroup->setExclusive(true);
-
-    m_layerNormalAction = new QAction("&Normal View", this);
-    m_layerNormalAction->setCheckable(true);
-    m_layerNormalAction->setChecked(true);
-    m_layerNormalAction->setActionGroup(m_layerActionGroup);
-    m_layerNormalAction->setToolTip("Standard schematic view with all elements rendered normally");
-    connect(m_layerNormalAction, &QAction::triggered, this, [this]() { setOverlayMode(OverlayMode::Normal); });
-
-    m_layerSerAction = new QAction("&SER Overlay (Sequence of Events)", this);
-    m_layerSerAction->setCheckable(true);
-    m_layerSerAction->setActionGroup(m_layerActionGroup);
-    m_layerSerAction->setToolTip("Highlight all registers and I/O channels monitored by the Sequence of Events Recorder (SER)");
-    connect(m_layerSerAction, &QAction::triggered, this, [this]() { setOverlayMode(OverlayMode::SER); });
-
-    m_layerEventRec1Action = new QAction("Event Recorder Level &1 (Fast)", this);
-    m_layerEventRec1Action->setCheckable(true);
-    m_layerEventRec1Action->setActionGroup(m_layerActionGroup);
-    m_layerEventRec1Action->setToolTip("Highlight Event Recorder Level 1 channels");
-    connect(m_layerEventRec1Action, &QAction::triggered, this, [this]() { setOverlayMode(OverlayMode::EventRecorderLevel1); });
-
-    m_layerEventRec2Action = new QAction("Event Recorder Level &2 (Medium)", this);
-    m_layerEventRec2Action->setCheckable(true);
-    m_layerEventRec2Action->setActionGroup(m_layerActionGroup);
-    m_layerEventRec2Action->setToolTip("Highlight Event Recorder Level 2 channels");
-    connect(m_layerEventRec2Action, &QAction::triggered, this, [this]() { setOverlayMode(OverlayMode::EventRecorderLevel2); });
-
-    m_layerEventRec3Action = new QAction("Event Recorder Level &3 (Slow)", this);
-    m_layerEventRec3Action->setCheckable(true);
-    m_layerEventRec3Action->setActionGroup(m_layerActionGroup);
-    m_layerEventRec3Action->setToolTip("Highlight Event Recorder Level 3 channels");
-    connect(m_layerEventRec3Action, &QAction::triggered, this, [this]() { setOverlayMode(OverlayMode::EventRecorderLevel3); });
-
-    m_openSerAction = new QAction("Sequence of Events (&SER) Viewer...", this);
-    m_openSerAction->setShortcut(QKeySequence("Ctrl+Shift+S"));
-    m_openSerAction->setToolTip("Open the Sequence of Events Recorder (SER) real-time grid viewer and session manager");
-    connect(m_openSerAction, &QAction::triggered, this, &LogicElementsUI::openSerViewer);
-
-    m_openEventViewerAction = new QAction("&Event Recorder (Oscillography) Viewer...", this);
-    m_openEventViewerAction->setShortcut(QKeySequence("Ctrl+Shift+E"));
-    m_openEventViewerAction->setToolTip("Open the Event Recorder multi-level waveform viewer and session manager");
-    connect(m_openEventViewerAction, &QAction::triggered, this, &LogicElementsUI::openEventViewer);
-
-    // View menu
-    QMenu* viewMenu = menuBar()->addMenu("&View");
-    m_viewMenu = viewMenu;
-    viewMenu->addAction(m_zoomInAction);
-    viewMenu->addAction(m_zoomOutAction);
-    viewMenu->addAction(m_zoomFitAction);
-    viewMenu->addSeparator();
-    viewMenu->addAction(m_toggleGridAction);
-
-    QMenu* gridStyleMenu = viewMenu->addMenu("&Grid Style");
-    m_gridStyleActionGroup = new QActionGroup(this);
-    m_gridStyleActionGroup->setExclusive(true);
-
-    m_gridLinesAction = gridStyleMenu->addAction("Grid &Lines", this, [this]() {
-        setGridStyle(AppSettings::GridStyle::Lines);
-    });
-    m_gridLinesAction->setCheckable(true);
-    m_gridStyleActionGroup->addAction(m_gridLinesAction);
-
-    m_gridPointsAction = gridStyleMenu->addAction("Grid &Points", this, [this]() {
-        setGridStyle(AppSettings::GridStyle::Points);
-    });
-    m_gridPointsAction->setCheckable(true);
-    m_gridStyleActionGroup->addAction(m_gridPointsAction);
-
-    m_gridBothAction = gridStyleMenu->addAction("&Lines && Points", this, [this]() {
-        setGridStyle(AppSettings::GridStyle::LinesAndPoints);
-    });
-    m_gridBothAction->setCheckable(true);
-    m_gridStyleActionGroup->addAction(m_gridBothAction);
-
-    AppSettings::GridStyle curGridStyle = AppSettings::gridStyle();
-    if (curGridStyle == AppSettings::GridStyle::Points) {
-        m_gridPointsAction->setChecked(true);
-    } else if (curGridStyle == AppSettings::GridStyle::LinesAndPoints) {
-        m_gridBothAction->setChecked(true);
-    } else {
-        m_gridLinesAction->setChecked(true);
+    if (m_menuActionManager) {
+        m_menuActionManager->setupViewMenuActions();
     }
-
-    viewMenu->addAction(m_toggleSnapAction);
-    viewMenu->addSeparator();
-
-    // Panels Submenu & Tool Windows
-    m_panelsMenu = viewMenu->addMenu("&Panels");
-
-    m_propertiesDockAction = new QAction("&Properties Panel", this);
-    m_propertiesDockAction->setCheckable(true);
-    m_propertiesDockAction->setShortcut(QKeySequence(Qt::Key_F4));
-    m_propertiesDockAction->setStatusTip("Toggle or display the Properties Inspector panel (F4)");
-    connect(m_propertiesDockAction, &QAction::triggered, this, [this]() {
-        if (m_propertiesDock && m_propertiesDock->isVisible() && m_rightTabWidget && m_rightTabWidget->currentWidget() == m_propertiesPanel) {
-            m_propertiesDock->hide();
-        } else {
-            showPropertiesPanel();
-        }
-    });
-    m_panelsMenu->addAction(m_propertiesDockAction);
-
-    m_nodePaletteDockAction = new QAction("Logic &Elements Catalog", this);
-    m_nodePaletteDockAction->setCheckable(true);
-    m_nodePaletteDockAction->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_C));
-    m_nodePaletteDockAction->setStatusTip("Toggle the Logic Elements Catalog palette (Ctrl+Alt+C)");
-    connect(m_nodePaletteDockAction, &QAction::triggered, this, [this]() {
-        if (m_nodePaletteDock) {
-            m_nodePaletteDock->setVisible(!m_nodePaletteDock->isVisible());
-            if (m_nodePaletteDock->isVisible()) m_nodePaletteDock->raise();
-        }
-    });
-    m_panelsMenu->addAction(m_nodePaletteDockAction);
-
-    m_boardPanelAction = new QAction("&Target Hardware && Pins", this);
-    m_boardPanelAction->setCheckable(true);
-    m_boardPanelAction->setStatusTip("Display the Target Board and Hardware Configuration panel");
-    connect(m_boardPanelAction, &QAction::triggered, this, [this]() {
-        if (m_propertiesDock && m_propertiesDock->isVisible() && m_rightTabWidget && m_rightTabWidget->currentWidget() == m_boardPanel) {
-            m_propertiesDock->hide();
-        } else {
-            showBoardPanel();
-        }
-    });
-    m_panelsMenu->addAction(m_boardPanelAction);
-
-    m_variablePanelAction = new QAction("Project &Variables", this);
-    m_variablePanelAction->setCheckable(true);
-    m_variablePanelAction->setStatusTip("Display the Project Variables and Binding panel");
-    connect(m_variablePanelAction, &QAction::triggered, this, [this]() {
-        if (m_propertiesDock && m_propertiesDock->isVisible() && m_rightTabWidget && m_rightTabWidget->currentWidget() == m_variablePanel) {
-            m_propertiesDock->hide();
-        } else {
-            showVariablePanel();
-        }
-    });
-    m_panelsMenu->addAction(m_variablePanelAction);
-
-    m_panelsMenu->addSeparator();
-
-    m_consoleDockAction = new QAction("&System Log", this);
-    m_consoleDockAction->setCheckable(true);
-    m_consoleDockAction->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_L));
-    m_consoleDockAction->setStatusTip("Toggle the System Log and Compilation Console (Ctrl+Alt+L)");
-    connect(m_consoleDockAction, &QAction::triggered, this, [this]() {
-        if (m_consoleDock) {
-            m_consoleDock->setVisible(!m_consoleDock->isVisible());
-            if (m_consoleDock->isVisible()) m_consoleDock->raise();
-        }
-    });
-    m_panelsMenu->addAction(m_consoleDockAction);
-
-    m_disasmDockAction = new QAction("&Disassembly (.lebin)", this);
-    m_disasmDockAction->setCheckable(true);
-    m_disasmDockAction->setStatusTip("Toggle the Bytecode Disassembly panel");
-    connect(m_disasmDockAction, &QAction::triggered, this, [this]() {
-        if (m_disasmDock) {
-            m_disasmDock->setVisible(!m_disasmDock->isVisible());
-            if (m_disasmDock->isVisible()) m_disasmDock->raise();
-        }
-    });
-    m_panelsMenu->addAction(m_disasmDockAction);
-
-    m_terminalDockAction = new QAction("Interactive Microcontroller &CLI", this);
-    m_terminalDockAction->setCheckable(true);
-    m_terminalDockAction->setStatusTip("Toggle the Interactive Microcontroller CLI serial terminal");
-    connect(m_terminalDockAction, &QAction::triggered, this, [this]() {
-        if (m_terminalDock) {
-            m_terminalDock->setVisible(!m_terminalDock->isVisible());
-            if (m_terminalDock->isVisible()) m_terminalDock->raise();
-        }
-    });
-    m_panelsMenu->addAction(m_terminalDockAction);
-
-    m_panelsMenu->addSeparator();
-
-    m_resetLayoutAction = new QAction("&Reset Dock Layout to Default", this);
-    m_resetLayoutAction->setStatusTip("Restore all dock panels and tool windows to their default arrangement");
-    connect(m_resetLayoutAction, &QAction::triggered, this, [this]() { resetDockLayout(); });
-    m_panelsMenu->addAction(m_resetLayoutAction);
-
-    // Direct items on View menu for top-level access
-    viewMenu->addAction(m_propertiesDockAction);
-    viewMenu->addAction(m_nodePaletteDockAction);
-    viewMenu->addAction(m_consoleDockAction);
-    viewMenu->addSeparator();
-
-    QMenu* layerMenu = viewMenu->addMenu("&Layer Overlay");
-    layerMenu->addAction(m_layerNormalAction);
-    layerMenu->addAction(m_layerSerAction);
-    layerMenu->addSeparator();
-    layerMenu->addAction(m_layerEventRec1Action);
-    layerMenu->addAction(m_layerEventRec2Action);
-    layerMenu->addAction(m_layerEventRec3Action);
-
-    viewMenu->addSeparator();
-    viewMenu->addAction(m_openSerAction);
-    viewMenu->addAction(m_openEventViewerAction);
 }
 
 void LogicElementsUI::setupMicrocontrollerMenuActions()
 {
-    QMenu* hwMenu = menuBar()->addMenu("&Microcontroller");
-    hwMenu->addAction("Compile Circuit", QKeySequence(Qt::Key_F7), this, &LogicElementsUI::compileCircuit);
-    hwMenu->addAction("Upload to Flash", QKeySequence(Qt::Key_F5), this, &LogicElementsUI::uploadCircuit);
-    hwMenu->addAction("Run SIL Simulation (Desktop)", QKeySequence(Qt::Key_F6), this, &LogicElementsUI::runSilSimulation);
-    hwMenu->addAction(m_loadBoardConfigAction);
-    hwMenu->addAction(m_importBinaryAction);
-    hwMenu->addSeparator();
-    hwMenu->addAction("Start PLC", this, &LogicElementsUI::onRunClicked);
-    hwMenu->addAction("Stop PLC", this, &LogicElementsUI::onStopClicked);
-    hwMenu->addAction("Reset PLC", this, &LogicElementsUI::onResetClicked);
-    hwMenu->addSeparator();
-    hwMenu->addAction(m_openSerAction);
-    hwMenu->addAction(m_openEventViewerAction);
+    if (m_menuActionManager) {
+        m_menuActionManager->setupMicrocontrollerMenuActions();
+    }
 }
 
 void LogicElementsUI::setupHelpMenuActions()
 {
-    QMenu* helpMenu = menuBar()->addMenu("&Help");
-    helpMenu->addAction("User Manual and Getting Started Guide", QKeySequence(Qt::Key_F1), this, &LogicElementsUI::openUserManual);
-    helpMenu->addAction("Element Reference Guide", this, &LogicElementsUI::openDocumentation);
-    helpMenu->addSeparator();
-    helpMenu->addAction("DSP & Electrical Protection Guide", this, &LogicElementsUI::openDspProtectionGuide);
-    helpMenu->addAction("Hierarchical Modules & Variables Guide", this, &LogicElementsUI::openModulesGuide);
-    helpMenu->addAction("Compiler & VM Architecture Guide", this, &LogicElementsUI::openCompilerGuide);
-    helpMenu->addAction("Target Microcontroller Platforms & Hardware", this, &LogicElementsUI::openPlatformGuide);
-    helpMenu->addAction("Custom Peripheral Nodes Guide", this, &LogicElementsUI::openCustomNodesGuide);
-    helpMenu->addAction("Board Profiles & Communications Guide", this, &LogicElementsUI::openBoardProfilesGuide);
-    helpMenu->addSeparator();
-    helpMenu->addAction("Open Documentation Folder...", this, &LogicElementsUI::openDocsFolder);
-    helpMenu->addAction("About LogicElements...", this, &LogicElementsUI::openAboutDialog);
+    if (m_menuActionManager) {
+        m_menuActionManager->setupHelpMenuActions();
+    }
 }
 
 void LogicElementsUI::setupToolBar()
