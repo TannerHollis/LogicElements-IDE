@@ -275,10 +275,47 @@ LogicElementsUI (QMainWindow)
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`LogicElementsUI.cpp`** | Project file I/O (`.leproj`), autosave timer, undo/redo history snapshots, zoom/fit/grid display settings, theme switching, dialog invocation. | `newProject`, `openProject`, `saveProject`, `captureProjectSnapshot`, `restoreProjectSnapshot`, `undo`, `redo`, `setGridStyle` |
-| **`LogicElementsUI_Setup.cpp`** | Menu and action generation, standard and hardware toolbars, dockable inspector layouts, status bar widgets, core Qt signal/slot connection matrix. | `createActions`, `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupPanelsMenu`, `setupStatusBar`, `setupConnections` |
+| **`LogicElementsUI_Setup.cpp`** | Window initialization, standard and hardware toolbars, status bar widgets, core Qt signal/slot connection matrix, and orchestration of `MenuActionManager` and `DockLayoutManager`. | `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupStatusBar`, `setupConnections` |
 | **`LogicElementsUI_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le.exe`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
 | **`LogicElementsUI_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
 | **`LogicElementsUI_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
+
+---
+
+### Controller Subsystem Architecture (`src/controllers`)
+
+To eliminate bloated monolithic files and keep high-level window logic isolated from subsystem implementation details, `LogicElementsUI` delegates specific functional responsibilities to domain controllers:
+
+```
+src/controllers/
+├── MenuActionManager.cpp         (Action creation, keyboard shortcuts, status tips, QMenuBar generation)
+├── DockLayoutManager.cpp         (Dock panel positions, tabbed layout presets, visibility toggles, geometry state)
+├── CompilationController.cpp     (Circuit compilation pipeline orchestration, diagnostics logging)
+├── HardwareController.cpp        (Serial port enumeration, board handshake, firmware upload, timing queries)
+├── ProjectManager.cpp            (Project file serialization, recent files list, template loading, autosave)
+├── ExportController.cpp          (Circuit schematic export to PDF, SVG, C headers, and bytecode artifacts)
+├── SheetController.cpp           (Multi-sheet schematic tab management and canvas switching)
+├── HelpController.cpp            (User manuals, technical reference dialogs, online help links)
+├── CanvasActionController.cpp    (Node cut/copy/paste, alignment, auto-spacing, zoom/fit navigation)
+├── ProjectUndoController.cpp     (Snapshot-based undo/redo history management and state restoration)
+├── OverlayModeController.cpp     (Sequence of Events (SER) and Event Recorder canvas visual overlays)
+└── ModuleWorkspaceController.cpp (Subcircuit module hierarchy editing sessions and breadcrumbs)
+```
+
+| Controller | Primary Responsibilities |
+| :--- | :--- |
+| **`MenuActionManager`** | Encapsulates all `QAction` instances, keyboard shortcuts, status tips, and the hierarchical population of File, Edit, View, Microcontroller, and Help menus. |
+| **`DockLayoutManager`** | Manages dock panel registration, tabbed dock configurations, panel toggle actions, and dock layout persistence across sessions. |
+| **`CompilationController`** | Bridges UI actions with `CircuitCompiler`, handling pre-compilation validation, compilation logging, and bytecode caching. |
+| **`HardwareController`** | Coordinates UART comms, MCU status polling, live timing telemetry reports, and SIL execution. |
+| **`ProjectManager`** | Coordinates project creation, opening, saving, autosaving, and recent project history. |
+| **`ExportController`** | Handles vector graphics generation (SVG/PDF), C header generation, and raw `.lebin` export. |
+| **`SheetController`** | Manages multi-sheet schematic workflows, active sheet tabs, and inter-sheet references. |
+| **`HelpController`** | Manages opening local PDF manuals, element docs dialogs, and web documentation. |
+| **`CanvasActionController`** | Manages clipboard, node selection transforms, alignment tools, and canvas navigation. |
+| **`ProjectUndoController`** | Maintains the undo/redo stack using lightweight project snapshots. |
+| **`OverlayModeController`** | Controls real-time waveform and event overlays projected directly onto schematic wires. |
+| **`ModuleWorkspaceController`** | Manages encapsulated hierarchical subcircuit editor tabs and breadcrumb navigation. |
 
 ---
 
@@ -317,3 +354,46 @@ CircuitCompiler
 | :--- | :--- | :--- |
 | **`CircuitCompiler_GraphToJson.cpp`** | Traverses graphical canvas nodes and connections, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
 | **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, executes hierarchical module elaboration (`elaborateModules`), validates scoped alias namespaces, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `elaborateModules`, `validateScopeAliases`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
+
+---
+
+### Element Node Hierarchy (`LogicNodes`)
+
+To maintain clean separation of concerns and fast parallel compilation across dozens of graphical elements, `LogicNodes` is partitioned into domain-specific compilation units matching the `NodeFactory` category registration:
+
+```
+src/elements/
+├── LogicNodes.cpp           (Architectural index and header inclusion unit)
+├── LogicNodes_Io.cpp        (Physical I/O pins, registers %I/%Q/%B/%R/%W/%C, constants, tags)
+├── LogicNodes_Logic.cpp     (Combinational gates AND/OR/XOR/NOT, MUX, R_TRIG/F_TRIG, latches)
+├── LogicNodes_Memory.cpp    (IEC 61131-3 timers TON/TOF/TP and counters CTU/CTD/CTUD)
+├── LogicNodes_Math.cpp      (Arithmetic ADD/SUB/MUL/DIV, trigonometry, comparators, CLAMP, SCALE, phasor conversions)
+├── LogicNodes_DspProt.cpp   (Protection relays 51/87/21, DSP filters, PID, moving avg, I2C/SPI buses)
+└── LogicNodes_Visual.cpp    (CAD visual organization and commentary region nodes)
+```
+
+| Module | Node Classes | Key Responsibilities |
+| :--- | :--- | :--- |
+| **`LogicNodes_Io.cpp`** | `InputPinNode`, `OutputPinNode`, `DigitalInputNode`, `DigitalOutputNode`, `AnalogInputNode`, `AnalogOutputNode`, `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode`, `ConstantNode`, `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode` | Direct interface to microcontroller process image registers, physical pins, memory tags, and numeric constants. |
+| **`LogicNodes_Logic.cpp`** | `AndNode`, `OrNode`, `NotNode`, `XorNode`, `NandNode`, `NorNode`, `XnorNode`, `MuxNode`, `RTrigNode`, `FTrigNode`, `EventRecTriggerNode`, `LatchNode` | Combinational logic gates, multiplexers, rising/falling edge detection triggers, and SR/RS latch bistables. |
+| **`LogicNodes_Memory.cpp`** | `TonNode`, `TofNode`, `TpNode`, `CtuNode`, `CtdNode`, `CtudNode` | Standard IEC 61131-3 on-delay, off-delay, pulse timers, and up/down event counters with retentive states. |
+| **`LogicNodes_Math.cpp`** | `AddNode`, `SubNode`, `MulNode`, `DivNode`, `CAddNode`, `CSubNode`, `CMulNode`, `CDivNode`, `SinNode`, `CosNode`, `TanNode`, `SqrtNode`, `AbsNode`, `CmpEqNode`, `CmpGtNode`, `CmpLtNode`, `ClampNode`, `ScaleNode`, `Rect2PolarNode`, `Polar2RectNode`, `PhasorShiftNode`, `Complex2PolarNode`, `Complex2RectNode`, `Rect2ComplexNode`, `Polar2ComplexNode` | Scalar float and complex arithmetic, trigonometry, boundary clamping, linear calibration scaling, and phasor coordinate transformations. |
+| **`LogicNodes_DspProt.cpp`** | `PidNode`, `Overcurrent51Node`, `Diff87Node`, `Dist21Node`, `Phasor1PNode`, `Phasor3PNode`, `FreqEstNode`, `PhaseCompNode`, `LpfNode`, `BiquadNode`, `FirFilterNode`, `MovingAvgNode`, `DataHoldNode`, `RateLimiterNode`, `DeadbandNode`, `HysteresisNode`, `MinMaxNode`, `SerNode`, `EventRecorderNode`, `I2cMasterNode`, `SpiMasterNode` | Protective relay logic, digital filters (IIR/FIR), moving averages, closed-loop PID control, Sequence of Events Recording (SER), and serial bus communications. |
+| **`LogicNodes_Visual.cpp`** | `RegionNode` | Resizable colored canvas grouping boxes for visual organization and documentation of sub-circuits. |
+
+---
+
+### Target Hardware Board Profiles (`BoardProfile`)
+
+The target hardware configuration defines microcontroller architecture, clock frequency, cycle execution timing, pin mappings, and memory budgets:
+
+- **`src/boards/BoardProfile.cpp`**: Board profile validation, JSON serialization/deserialization, timing calculations, and peripheral discovery.
+- **`src/boards/DefaultBoardProfiles.cpp`**: Built-in target catalog (`builtinProfiles()`) containing calibrated hardware definitions for:
+  - `STM32F401RE-Nucleo` (ARM Cortex-M4 @ 84 MHz)
+  - `STM32F746G-DISCO` (ARM Cortex-M7 @ 216 MHz)
+  - `RP2040-Pico` (Dual Cortex-M0+ @ 133 MHz)
+  - `RP2350-Pico2-W` (Dual Cortex-M33 @ 150 MHz with Wi-Fi)
+  - `Arduino-Uno-ATmega328P` (AVR 8-bit @ 16 MHz)
+  - `Desktop-Simulator-HAL` (Host x86/x64 emulation)
+  - `RPi_Zero_W_BareMetal` (ARM1176JZF-S @ 1 GHz bare-metal runtime)
+
