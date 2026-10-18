@@ -289,12 +289,13 @@ To eliminate bloated monolithic files and keep high-level window logic isolated 
 ```
 src/controllers/
 ├── MenuActionManager.cpp         (Action creation, keyboard shortcuts, status tips, QMenuBar generation)
+├── ToolBarManager.cpp            (Main and hardware toolbar construction, status bar, and run-state sync)
 ├── DockLayoutManager.cpp         (Dock panel positions, tabbed layout presets, visibility toggles, geometry state)
 ├── CompilationController.cpp     (Circuit compilation pipeline orchestration, diagnostics logging)
 ├── HardwareController.cpp        (Serial port enumeration, board handshake, firmware upload, timing queries)
 ├── ProjectManager.cpp            (Project file serialization, recent files list, template loading, autosave)
 ├── ExportController.cpp          (Circuit schematic export to PDF, SVG, C headers, and bytecode artifacts)
-├── SheetController.cpp           (Multi-sheet schematic tab management and canvas switching)
+├── SheetController.cpp           (Multi-sheet schematic tab management, canvas switching, and tab duplication)
 ├── HelpController.cpp            (User manuals, technical reference dialogs, online help links)
 ├── CanvasActionController.cpp    (Node cut/copy/paste, alignment, auto-spacing, zoom/fit navigation)
 ├── ProjectUndoController.cpp     (Snapshot-based undo/redo history management and state restoration)
@@ -305,12 +306,13 @@ src/controllers/
 | Controller | Primary Responsibilities |
 | :--- | :--- |
 | **`MenuActionManager`** | Encapsulates all `QAction` instances, keyboard shortcuts, status tips, and the hierarchical population of File, Edit, View, Microcontroller, and Help menus. |
+| **`ToolBarManager`** | Coordinates construction of the primary CAD toolbar, specialized microcontroller hardware toolbar, target device selectors, baud rate controls, execution status indicators, and status bar message dispatch. |
 | **`DockLayoutManager`** | Manages dock panel registration, tabbed dock configurations, panel toggle actions, and dock layout persistence across sessions. |
 | **`CompilationController`** | Bridges UI actions with `CircuitCompiler`, handling pre-compilation validation, compilation logging, and bytecode caching. |
 | **`HardwareController`** | Coordinates UART comms, MCU status polling, live timing telemetry reports, and SIL execution. |
 | **`ProjectManager`** | Coordinates project creation, opening, saving, autosaving, and recent project history. |
 | **`ExportController`** | Handles vector graphics generation (SVG/PDF), C header generation, and raw `.lebin` export. |
-| **`SheetController`** | Manages multi-sheet schematic workflows, active sheet tabs, and inter-sheet references. |
+| **`SheetController`** | Manages multi-sheet schematic workflows, active sheet tabs, inter-sheet references, and canvas duplication via `SceneGraphBinder`. |
 | **`HelpController`** | Manages opening local PDF manuals, element docs dialogs, and web documentation. |
 | **`CanvasActionController`** | Manages clipboard, node selection transforms, alignment tools, and canvas navigation. |
 | **`ProjectUndoController`** | Maintains the undo/redo stack using lightweight project snapshots. |
@@ -396,4 +398,30 @@ The target hardware configuration defines microcontroller architecture, clock fr
   - `Arduino-Uno-ATmega328P` (AVR 8-bit @ 16 MHz)
   - `Desktop-Simulator-HAL` (Host x86/x64 emulation)
   - `RPi_Zero_W_BareMetal` (ARM1176JZF-S @ 1 GHz bare-metal runtime)
+
+---
+
+### Help & Documentation Catalog Architecture (`HelpManager`)
+
+`HelpManager` provides high-density HTML tooltips, technical element documentation dialogs (`ElementDocDialog`), and GitHub-flavored markdown rendering for user guides. To eliminate monolithic data files while aligning with the domain categories established across `NodeFactory` and `LogicNodes`, the element reference specifications are modularized across five domain catalog units:
+
+```
+src/utils/
+├── HelpManager.h            (Central catalog queries, markdown parsing, and HTML generator)
+├── HelpManager.cpp          (Singleton lifecycle, markdown-to-rich-HTML, and dialog launchers)
+├── HelpCatalog_DspProt.cpp  (Protection & control relays 51/87/21, DSP filters, PID, phasors, frequency estimation)
+├── HelpCatalog_Logic.cpp    (Combinational gates AND/OR/XOR/NOT/NAND/NOR, MUX, latches, edge triggers)
+├── HelpCatalog_Memory.cpp   (IEC 61131-3 timers TON/TOF/TP and event counters CTU/CTD/CTUD)
+├── HelpCatalog_Math.cpp     (Arithmetic, trigonometry, comparators, scale, clamp, complex coordinate conversions, FMA/FMS)
+└── HelpCatalog_Io.cpp       (Microcontroller GPIO %I/%Q, ADC/DAC, memory coils/registers %M/%R/%N/%C, tags, I2C/SPI, code blocks)
+```
+
+| Catalog Unit | Method | Domain Elements Documented |
+| :--- | :--- | :--- |
+| **`HelpCatalog_DspProt.cpp`** | `initializeCatalogDspProt()` | `OVERCURRENT_51`, `PID`, `DIFF_87`, `DIST_21`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `PHASE_COMP`, `LPF`, `BIQUAD`, `FIR_FILTER`, `MOVING_AVG`, `RATE_LIMITER`, `RMS`, `DEADBAND`, `PHASOR_SHIFT`, `WASHOUT`, `DERIVATIVE`, `PEAK_DETECTOR`, `MEDIAN_FILTER`, `ZERO_CROSSING`, `LUT_1D`, `TOTALIZER`, `MIN_MAX_HOLD` |
+| **`HelpCatalog_Logic.cpp`** | `initializeCatalogLogic()` | `AND`, `OR`, `NOT`, `XOR`, `NAND`, `NOR`, `MUX`, `RTRIG`, `FTRIG`, `Latch` |
+| **`HelpCatalog_Memory.cpp`** | `initializeCatalogMemory()` | `TON`, `TOF`, `TP`, `CTU`, `CTD`, `CTUD` |
+| **`HelpCatalog_Math.cpp`** | `initializeCatalogMath()` | `ADD`, `SUB`, `MUL`, `DIV`, `SCALE`, `CLAMP`, `CMP_GT`, `CMP_LT`, `CMP_EQ`, `NEG`, `ABS`, `MIN`, `MAX`, `CMP_GE`, `CMP_LE`, `CMP_NE`, `CADD`, `CSUB`, `CMUL`, `CDIV`, `COMPLEX2POLAR`, `COMPLEX2RECT`, `RECT2COMPLEX`, `POLAR2COMPLEX`, `RECT2POLAR`, `POLAR2RECT`, `SQRT`, `POW`, `EXP`, `LOG`, `LOG10`, `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN`, `ATAN2`, `FMA`, `FMS` |
+| **`HelpCatalog_Io.cpp`** | `initializeCatalogIo()` | `DigitalInput`, `DigitalOutput`, `AnalogInput`, `AnalogOutput`, `BoolRegister`, `FloatRegister`, `Constant`, `I2C`, `SPI`, `BoolTag`, `IntTag`, `FloatTag`, `ComplexTag`, `Tag`, `IntRegister`, `ComplexRegister`, `CODE_BLOCK` |
+
 

@@ -344,6 +344,21 @@
     <ClCompile Include="src\utils\HelpManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\utils\HelpCatalog_DspProt.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\HelpCatalog_Logic.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\HelpCatalog_Memory.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\HelpCatalog_Math.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\HelpCatalog_Io.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\utils\GpuUtils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -616,10 +631,16 @@
     <ClCompile Include="src\controllers\MenuActionManager.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
+    <ClCompile Include="src\controllers\ToolBarManager.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
     <QtMoc Include="src\controllers\DockLayoutManager.h">
       <Filter>Controllers</Filter>
     </QtMoc>
     <QtMoc Include="src\controllers\MenuActionManager.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <QtMoc Include="src\controllers\ToolBarManager.h">
       <Filter>Controllers</Filter>
     </QtMoc>
   </ItemGroup>

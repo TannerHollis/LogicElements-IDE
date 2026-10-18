@@ -50,6 +50,7 @@ class OverlayModeController;
 class ModuleWorkspaceController;
 class DockLayoutManager;
 class MenuActionManager;
+class ToolBarManager;
 class SceneGraphBinder;
 
 namespace LogicElements {
@@ -75,7 +76,9 @@ class LogicElementsUI : public QMainWindow
     friend class ModuleWorkspaceController;
     friend class DockLayoutManager;
     friend class MenuActionManager;
+    friend class ToolBarManager;
     friend class ProjectManager;
+    friend class SheetController;
 
 public:
     LogicElementsUI(QWidget *parent = nullptr);
@@ -115,6 +118,7 @@ public:
     ModuleWorkspaceController* moduleWorkspaceController() const { return m_moduleWorkspaceController; }
     DockLayoutManager* dockLayoutManager() const { return m_dockLayoutManager; }
     MenuActionManager* menuActionManager() const { return m_menuActionManager; }
+    ToolBarManager* toolBarManager() const { return m_toolBarManager; }
     PropertiesPanel* propertiesPanel() const { return m_propertiesPanel; }
     QMenu* viewMenu() const { return m_viewMenu; }
     QMenu* panelsMenu() const { return m_panelsMenu; }
@@ -454,6 +458,7 @@ private:
     ModuleWorkspaceController* m_moduleWorkspaceController = nullptr;
     DockLayoutManager* m_dockLayoutManager = nullptr;
     MenuActionManager* m_menuActionManager = nullptr;
+    ToolBarManager* m_toolBarManager = nullptr;
 
     // Cache of latest compiled bytecode
     QByteArray m_latestBinary;

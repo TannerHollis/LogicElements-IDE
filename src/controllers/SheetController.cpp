@@ -8,6 +8,10 @@
 #include "../panels/VariablePanel.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/NodeGraphicsView.h"
+#include "../canvas/SceneGraphBinder.h"
+#include "../panels/NodePalettePanel.h"
+#include "../serialization/JsonSerializer.h"
+#include "../../LogicElementsUI.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../styles/ThemeManager.h"
@@ -348,5 +352,61 @@ void SheetController::exitModuleEditMode()
         if (w && w->property("isModuleTab").toBool()) {
             closeModuleTab(idx);
         }
+    }
+}
+
+void SheetController::duplicateTab(int index, LogicElementsUI* ui)
+{
+    if (!m_tabWidget || !m_projectModel || !ui) return;
+    if (index < 0 || index >= m_tabWidget->count()) return;
+
+    QWidget* widget = m_tabWidget->widget(index);
+    bool isModuleTab = widget && widget->property("isModuleTab").toBool();
+
+    if (isModuleTab) {
+        quintptr defPtr = widget->property("moduleDef").value<quintptr>();
+        ModuleDefinition* origDef = reinterpret_cast<ModuleDefinition*>(defPtr);
+        if (origDef) {
+            QString newName = origDef->moduleName() + " (Copy)";
+            ModuleDefinition* copyDef = origDef->clone(newName);
+            m_projectModel->addModule(copyDef);
+            ui->openModuleEditor(copyDef);
+            if (m_consolePanel) {
+                m_consolePanel->logInfo(QString("Duplicated module '%1' as '%2'").arg(origDef->moduleName(), newName));
+            }
+        }
+    } else {
+        quintptr ptr = widget ? widget->property("nodeGraph").value<quintptr>() : 0;
+        NodeGraph* srcGraph = ptr ? reinterpret_cast<NodeGraph*>(ptr) : 
+            (index < m_projectModel->graphs().size() ? m_projectModel->graphs()[index] : nullptr);
+        if (!srcGraph) return;
+
+        QString newName = srcGraph->name() + " (Copy)";
+        NodeGraph* dupGraph = new NodeGraph(newName, m_projectModel);
+
+        JsonSerializer serializer(this);
+        QJsonObject json = serializer.serializeGraph(srcGraph);
+        serializer.deserializeGraph(dupGraph, json);
+
+        m_projectModel->addGraph(dupGraph);
+        m_projectModel->setCurrentGraph(dupGraph);
+
+        NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(dupGraph, ui);
+        int tabIndex = m_tabWidget->addTab(view, newName);
+        m_tabWidget->setCurrentIndex(tabIndex);
+        if (m_updateAddTabButtonPos) {
+            m_updateAddTabButtonPos();
+        }
+
+        ui->m_currentView = view;
+        ui->m_currentScene = view ? qobject_cast<NodeGraphicsScene*>(view->scene()) : nullptr;
+        if (ui->m_nodePalettePanel && ui->m_currentScene) {
+            ui->m_nodePalettePanel->setScene(ui->m_currentScene);
+        }
+
+        if (m_consolePanel) {
+            m_consolePanel->logInfo(QString("Duplicated circuit page '%1' as '%2'").arg(srcGraph->name(), newName));
+        }
+        ui->syncCircuitUsage();
     }
 }

@@ -50,6 +50,7 @@
 #include "src/controllers/ModuleWorkspaceController.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
+#include "src/controllers/ToolBarManager.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>
@@ -159,6 +160,7 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
     m_dockLayoutManager = new DockLayoutManager(this, this);
     m_menuActionManager = new MenuActionManager(this, this);
+    m_toolBarManager = new ToolBarManager(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
@@ -550,63 +552,7 @@ void LogicElementsUI::syncCircuitUsage()
 
 void LogicElementsUI::syncProjectModelFromScenes()
 {
-    if (!m_projectModel) return;
-
-    QStringList openTabNames;
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        QString sheetName = m_tabWidget->tabText(i);
-        openTabNames.append(sheetName);
-
-        NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(m_tabWidget->widget(i));
-        if (!view || !view->scene()) continue;
-        NodeGraphicsScene* scene = qobject_cast<NodeGraphicsScene*>(view->scene());
-        if (!scene) continue;
-
-        NodeGraph* graph = m_projectModel->getGraph(sheetName);
-        if (!graph) {
-            graph = new NodeGraph(sheetName, m_projectModel);
-            m_projectModel->addGraph(graph);
-        }
-
-        // Collect all nodes and connections from this scene efficiently
-        QList<NodeBase*> sceneNodes;
-        QSet<NodeBase*> nodeSet;
-        QList<NodeConnection*> sceneConns;
-        QSet<NodeConnection*> connSet;
-
-        if (scene->connectionManager()) {
-            sceneConns = scene->connectionManager()->getConnections();
-            for (NodeConnection* c : sceneConns) {
-                connSet.insert(c);
-            }
-        }
-
-        const auto sceneItems = scene->items();
-        sceneNodes.reserve(sceneItems.size());
-        for (QGraphicsItem* item : sceneItems) {
-            if (auto* n = dynamic_cast<NodeBase*>(item)) {
-                if (!nodeSet.contains(n)) {
-                    nodeSet.insert(n);
-                    sceneNodes.append(n);
-                }
-            } else if (auto* c = dynamic_cast<NodeConnection*>(item)) {
-                if (!connSet.contains(c)) {
-                    connSet.insert(c);
-                    sceneConns.append(c);
-                }
-            }
-        }
-
-        graph->setNodes(sceneNodes);
-        graph->setConnections(sceneConns);
-    }
-
-    // Remove any graphs from project model that no longer correspond to an open tab
-    for (NodeGraph* g : m_projectModel->graphs()) {
-        if (!openTabNames.contains(g->name())) {
-            m_projectModel->removeGraph(g);
-        }
-    }
+    SceneGraphBinder::syncProjectModelFromScenes(m_tabWidget, m_projectModel);
 }
 
 void LogicElementsUI::exportConfiguration()

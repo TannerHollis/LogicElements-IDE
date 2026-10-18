@@ -5,6 +5,8 @@
 class NodeGraph;
 class NodeGraphicsView;
 class LogicElementsUI;
+class QTabWidget;
+class ProjectModel;
 
 /**
  * @brief Helper utility to instantiate and configure a NodeGraphicsScene and NodeGraphicsView
@@ -14,4 +16,5 @@ class SceneGraphBinder
 {
 public:
     static NodeGraphicsView* createViewForGraph(NodeGraph* graph, LogicElementsUI* ui);
+    static void syncProjectModelFromScenes(QTabWidget* tabWidget, ProjectModel* projectModel);
 };
