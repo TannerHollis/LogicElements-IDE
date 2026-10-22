@@ -330,7 +330,8 @@ PropertiesPanel (QWidget)
 ├── PropertiesPanel.cpp            (Core table widget, header layout, dispatch matrix, generic props, pin summaries)
 ├── PropertiesPanel_Hardware.cpp   (Hardware I/O pins, digital/analog channels, registers, tags, constants)
 ├── PropertiesPanel_Control.cpp    (Timers, counters, arithmetic, logic gates, latches, scale, clamp, bus, vars, code block)
-└── PropertiesPanel_DspProt.cpp    (SER/Event recorder, PID, Overcurrent 51, Diff 87, Dist 21, Phasors, FreqEst, DSP filters)
+├── PropertiesPanel_Dsp.cpp        (DSP filters, LPF/Biquad plots, interactive FIR windowed designer, moving averages, LUT 1D)
+└── PropertiesPanel_Protection.cpp (SER/Event recorder, PID, Overcurrent 51, Diff 87, Dist 21, Phasors, FreqEst, PhaseComp)
 ```
 
 | Module | Primary Responsibilities | Handled Elements & Key Methods |
@@ -338,7 +339,8 @@ PropertiesPanel (QWidget)
 | **`PropertiesPanel.cpp`** | Panel lifecycle, compact header widget, dynamic generic property fallback, pin summary, cell change dispatcher, and property mutation signaling. | `setupUI`, `rebuildPanel`, `populateTable`, `populateGenericProperties`, `populatePinSummary`, `onCellChanged`, `notifyNodeChanged` |
 | **`PropertiesPanel_Hardware.cpp`** | Physical I/O and register configurations, address mapping, invert flags, debounce, scaling/calibration ranges, retentive flags. | `populateTagProperties`, `populatePortInputProperties`, `populatePortOutputProperties`, `populateDigitalInputProperties`, `populateDigitalOutputProperties`, `populateAnalogInputProperties`, `populateAnalogOutputProperties`, `populateBoolRegisterProperties`, `populateIntRegisterProperties`, `populateFloatRegisterProperties`, `populateComplexRegisterProperties`, `populateConstantProperties` |
 | **`PropertiesPanel_Control.cpp`** | Discrete and arithmetic logic controls, preset times, accumulator limits, scale/clamp boundaries, bus peripheral definitions, variable scoping, and custom node/code block editors. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateArithmeticProperties`, `populateLogicGateProperties`, `populateLatchTriggerProperties`, `populateI2CProperties`, `populateSpiProperties`, `populateVariableProperties`, `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
-| **`PropertiesPanel_DspProt.cpp`** | Digital signal processing, Sequence of Events Recording (SER), high-speed transient oscillography levels, protection elements, and power system estimation. | `populateSerAndEventRecorderProperties`, `populatePidProperties`, `populateOvercurrentProperties`, `populateDiff87Properties`, `populateDist21Properties`, `populatePhasorProperties`, `populateFreqEstProperties`, `populatePhaseCompProperties`, `populateDspProperties` |
+| **`PropertiesPanel_Dsp.cpp`** | Digital Signal Processing (DSP) filter inspections, frequency response plots, FIR coefficient design, and time-series data hold/limiters. | `populateDspProperties` (LPF, BIQUAD, FIR, MOVING_AVG, RATE_LIMITER, DEADBAND, WASHOUT, PEAK_DETECTOR, RMS, MEDIAN_FILTER, DERIVATIVE, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD) |
+| **`PropertiesPanel_Protection.cpp`** | Sequence of Events Recording (SER), high-speed transient oscillography levels, protective relays, and power system estimation. | `populateSerAndEventRecorderProperties`, `populatePidProperties`, `populateOvercurrentProperties`, `populateDiff87Properties`, `populateDist21Properties`, `populatePhasorProperties`, `populateFreqEstProperties`, `populatePhaseCompProperties` |
 
 ---
 
@@ -390,7 +392,8 @@ src/elements/
 ├── LogicNodes_Logic.cpp     (Combinational gates AND/OR/XOR/NOT, MUX, R_TRIG/F_TRIG, latches)
 ├── LogicNodes_Memory.cpp    (IEC 61131-3 timers TON/TOF/TP and counters CTU/CTD/CTUD)
 ├── LogicNodes_Math.cpp      (Arithmetic ADD/SUB/MUL/DIV, trigonometry, comparators, CLAMP, SCALE, phasor conversions)
-├── LogicNodes_DspProt.cpp   (Protection relays 51/87/21, DSP filters, PID, moving avg, I2C/SPI buses)
+├── LogicNodes_Dsp.cpp       (Digital signal processing filters, windowed FIR designer, moving averages, LUT 1D, totalizer)
+├── LogicNodes_Protection.cpp (Protection relays 51/87/21, phasors, frequency estimation, symmetric components, I2C/SPI buses)
 └── LogicNodes_Visual.cpp    (CAD visual organization and commentary region nodes)
 ```
 
@@ -400,8 +403,27 @@ src/elements/
 | **`LogicNodes_Logic.cpp`** | `AndNode`, `OrNode`, `NotNode`, `XorNode`, `NandNode`, `NorNode`, `XnorNode`, `MuxNode`, `RTrigNode`, `FTrigNode`, `EventRecTriggerNode`, `LatchNode` | Combinational logic gates, multiplexers, rising/falling edge detection triggers, and SR/RS latch bistables. |
 | **`LogicNodes_Memory.cpp`** | `TonNode`, `TofNode`, `TpNode`, `CtuNode`, `CtdNode`, `CtudNode` | Standard IEC 61131-3 on-delay, off-delay, pulse timers, and up/down event counters with retentive states. |
 | **`LogicNodes_Math.cpp`** | `AddNode`, `SubNode`, `MulNode`, `DivNode`, `CAddNode`, `CSubNode`, `CMulNode`, `CDivNode`, `SinNode`, `CosNode`, `TanNode`, `SqrtNode`, `AbsNode`, `CmpEqNode`, `CmpGtNode`, `CmpLtNode`, `ClampNode`, `ScaleNode`, `Rect2PolarNode`, `Polar2RectNode`, `PhasorShiftNode`, `Complex2PolarNode`, `Complex2RectNode`, `Rect2ComplexNode`, `Polar2ComplexNode` | Scalar float and complex arithmetic, trigonometry, boundary clamping, linear calibration scaling, and phasor coordinate transformations. |
-| **`LogicNodes_DspProt.cpp`** | `PidNode`, `Overcurrent51Node`, `Diff87Node`, `Dist21Node`, `Phasor1PNode`, `Phasor3PNode`, `FreqEstNode`, `PhaseCompNode`, `LpfNode`, `BiquadNode`, `FirFilterNode`, `MovingAvgNode`, `DataHoldNode`, `RateLimiterNode`, `DeadbandNode`, `HysteresisNode`, `MinMaxNode`, `SerNode`, `EventRecorderNode`, `I2cMasterNode`, `SpiMasterNode` | Protective relay logic, digital filters (IIR/FIR), moving averages, closed-loop PID control, Sequence of Events Recording (SER), and serial bus communications. |
+| **`LogicNodes_Dsp.cpp`** | `LpfNode`, `BiquadNode`, `FirFilterNode`, `MovingAvgNode`, `DataHoldNode`, `RateLimiterNode`, `DeadbandNode`, `WashoutNode`, `PeakDetectorNode`, `RmsNode`, `MedianFilterNode`, `DerivativeNode`, `ZeroCrossingNode`, `Lut1DNode`, `TotalizerNode`, `MinMaxHoldNode` | Digital filters (IIR/FIR), moving averages, rate limiters, deadband, totalizer accumulation, and 1D look-up tables. |
+| **`LogicNodes_Protection.cpp`** | `PidNode`, `Overcurrent51Node`, `Diff87Node`, `Dist21Node`, `Phasor1PNode`, `Phasor3PNode`, `FreqEstNode`, `SymCompNode`, `PhaseCompNode`, `I2cMasterNode`, `SpiMasterNode` | Protective relay logic, closed-loop PID control, sequence components, phasor extraction, frequency estimation, and serial bus communications. |
 | **`LogicNodes_Visual.cpp`** | `RegionNode` | Resizable colored canvas grouping boxes for visual organization and documentation of sub-circuits. |
+
+---
+
+### Embedded HDL Code Editor Architecture (`CodeBlockTextEdit` & `CodeBlockEditorDialog`)
+
+To support high-performance embedded C / HDL algorithm authoring without UI bloat, the code editor subsystem separates the core syntax-highlighted code editor widget from the modal dialog orchestration:
+
+```
+src/dialogs/
+├── CodeBlockTextEdit.h / .cpp       (Standalone syntax-highlighted editor with line-number gutter and smart indentation)
+└── CodeBlockEditorDialog.h / .cpp   (Modal dialog with I/O port tables, project scope integration, live syntax checker)
+```
+
+| Component | Primary Responsibilities | Key Features |
+| :--- | :--- | :--- |
+| **`CodeBlockHighlighter`** | Syntax highlighting for embedded C and logic expressions. | Keywords (`reg`, `wire`, `float`, `complex`), operators, numeric constants, phasor member access (`.real`, `.imag`, `.ang`), and scoped project variables. |
+| **`CodeBlockTextEdit`** | Lightweight code editing surface with line numbering and CAD typography. | Dynamic gutter width scaling, auto-indentation on `{`, delimiter auto-closing (`()`, `[]`, `{}`), type-through, matched backspace, and theme styling. |
+| **`CodeBlockEditorDialog`** | Container modal dialog for node configuration. | Dynamic input/output port tables, live preview, syntax validation via `le_compiler`, template snippet insertion, and documentation launcher. |
 
 ---
 

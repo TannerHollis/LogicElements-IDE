@@ -172,7 +172,8 @@
     <ClCompile Include="src\elements\LogicNodes_Logic.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Memory.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Math.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_DspProt.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Dsp.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Protection.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
     <ClCompile Include="src\elements\PortNodes.cpp" />
@@ -197,7 +198,8 @@
     <ClCompile Include="src\panels\PropertiesPanel.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_DspProt.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
     <ClCompile Include="src\panels\ConsolePanel.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
@@ -272,12 +274,14 @@
     <ClCompile Include="src\panels\DspFilterDesignerDialog.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp" />
     <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockTextEdit.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
     <ClCompile Include="src\styles\ThemeManager.cpp" />
   </ItemGroup>
   <!-- MOC Files -->
   <ItemGroup>
     <QtMoc Include="src\elements\CodeBlockNode.h" />
+    <QtMoc Include="src\dialogs\CodeBlockTextEdit.h" />
     <QtMoc Include="src\dialogs\CodeBlockEditorDialog.h" />
     <QtMoc Include="src\dialogs\LowFpsPromptDialog.h" />
     <QtMoc Include="src\styles\ThemeManager.h" />
