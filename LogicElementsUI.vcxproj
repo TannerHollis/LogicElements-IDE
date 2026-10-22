@@ -151,6 +151,8 @@
     <ClCompile Include="src\canvas\PerformanceBannerWidget.cpp" />
     <!-- Node System -->
     <ClCompile Include="src\nodes\NodeBase.cpp" />
+    <ClCompile Include="src\nodes\NodeBase_ContextMenu.cpp" />
+    <ClCompile Include="src\nodes\NodeBase_Serialization.cpp" />
     <ClCompile Include="src\nodes\NodePin.cpp" />
     <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClCompile Include="src\nodes\NodeConnection.cpp" />
@@ -255,6 +257,7 @@
     <!-- Compiler -->
     <ClCompile Include="src\compiler\CircuitCompiler.cpp" />
     <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp" />
+    <ClCompile Include="src\compiler\CircuitCompiler_Elaboration.cpp" />
     <ClInclude Include="src\compiler\CircuitCompiler.h" />
     <!-- Communications -->
     <ClCompile Include="src\comms\BoardComms.cpp" />

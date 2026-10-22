@@ -169,6 +169,42 @@ void HardwareController::sendTerminalCommand()
     m_terminalInput->clear();
 }
 
+int HardwareController::resolveTargetSlot(int requestedSlot) const
+{
+    int activeSlot = -1;
+    int numSlots = 2;
+    if (m_boardPanel) {
+        activeSlot = m_boardPanel->currentProfile().activeSlot();
+        numSlots = m_boardPanel->currentProfile().limits().configSlots;
+    } else if (m_comms) {
+        activeSlot = m_comms->lastProfile().activeSlot();
+        numSlots = m_comms->lastProfile().limits().configSlots;
+    }
+    if (numSlots <= 0) numSlots = 1;
+
+    if (requestedSlot >= 0) {
+        return requestedSlot;
+    }
+
+    // Auto mode (-1): Select a safe non-running slot if multiple slots exist
+    if (numSlots > 1) {
+        return (activeSlot >= 0) ? ((activeSlot + 1) % numSlots) : 1;
+    }
+    return (activeSlot >= 0) ? activeSlot : 0;
+}
+
+bool HardwareController::isTargetSlotRunning(int requestedSlot) const
+{
+    int activeSlot = -1;
+    if (m_boardPanel) {
+        activeSlot = m_boardPanel->currentProfile().activeSlot();
+    } else if (m_comms) {
+        activeSlot = m_comms->lastProfile().activeSlot();
+    }
+    if (activeSlot < 0) return false;
+    return (resolveTargetSlot(requestedSlot) == activeSlot);
+}
+
 void HardwareController::uploadCircuit()
 {
     if (!m_comms || !m_comms->isConnected()) {
@@ -189,32 +225,40 @@ void HardwareController::uploadCircuit()
         targetSlot = m_slotCombo->currentData().toInt();
     }
 
-    // Check if user explicitly selected the currently active slot
-    if (targetSlot >= 0 && m_boardPanel) {
-        int activeSlot = m_boardPanel->currentProfile().activeSlot();
-        if (targetSlot == activeSlot) {
-            int numSlots = m_boardPanel->currentProfile().limits().configSlots;
-            int safeSlot = (numSlots > 1) ? ((activeSlot + 1) % numSlots) : 1;
+    // Prevent immediate upload to a slot that is currently running:
+    // Warn the user and require explicit confirmation via OK or Cancel.
+    int resolvedSlot = resolveTargetSlot(targetSlot);
+    if (isTargetSlotRunning(targetSlot)) {
+        if (m_parentWindow) {
             QMessageBox::StandardButton reply = QMessageBox::warning(
                 m_parentWindow,
-                "Active Slot Selected",
-                QString("Slot %1 is currently the active running configuration on the microcontroller.\n\n"
-                        "The microcontroller protects active execution by rejecting uploads into the active slot.\n\n"
-                        "Would you like to automatically upload to safe Slot %2 instead?")
-                    .arg(targetSlot).arg(safeSlot),
-                QMessageBox::Yes | QMessageBox::Cancel,
-                QMessageBox::Yes
+                tr("Warning: Upload to Running Slot"),
+                QString(tr("Slot %1 is currently running on the microcontroller.\n\n"
+                           "Uploading to a running slot will overwrite the active configuration and stop execution.\n\n"
+                           "Click OK to proceed with uploading to Slot %1, or Cancel to abort."))
+                    .arg(resolvedSlot),
+                QMessageBox::Ok | QMessageBox::Cancel,
+                QMessageBox::Cancel
             );
-            if (reply == QMessageBox::Yes) {
-                targetSlot = -1; // Auto-select safe slot
-                if (m_slotCombo) {
-                    m_slotCombo->setCurrentIndex(0); // Switch combo to Auto
+            if (reply != QMessageBox::Ok) {
+                if (m_consolePanel) {
+                    m_consolePanel->logWarning(QString(tr("Upload cancelled by user: Slot %1 is currently running.")).arg(resolvedSlot));
                 }
-            } else {
-                if (m_consolePanel) m_consolePanel->logWarning("Upload cancelled by user: active slot selected.");
                 return;
             }
+        } else {
+            // Non-interactive context: prevent immediate upload to running slot without confirmation
+            if (m_consolePanel) {
+                m_consolePanel->logWarning(QString(tr("Upload aborted: Slot %1 is currently running and confirmation is unavailable.")).arg(resolvedSlot));
+            }
+            return;
         }
+
+        if (m_consolePanel) {
+            m_consolePanel->logInfo(QString(tr("User confirmed upload to running Slot %1. Stopping PLC and uploading...")).arg(resolvedSlot));
+        }
+        m_comms->stopPLC();
+        targetSlot = resolvedSlot;
     }
 
     if (m_uploadProgressBar) {
@@ -280,6 +324,7 @@ void HardwareController::runSilSimulation()
 
     QStringList args;
     args << "sim" << tempBinPath << "50";
+    proc->setWorkingDirectory(QFileInfo(cliPath).absolutePath());
     proc->start(cliPath, args);
 }
 

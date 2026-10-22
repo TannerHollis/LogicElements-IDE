@@ -14,6 +14,8 @@
 #include <QtWidgets/QGraphicsSceneContextMenuEvent>
 #include <QtWidgets/QGraphicsSceneMouseEvent>
 #include <QtWidgets/QMenu>
+#include <QtWidgets/QInputDialog>
+#include <QtWidgets/QLineEdit>
 #include <QtGui/QPainter>
 
 static DataType parseDataTypeString(const QString& typeStr)
@@ -41,17 +43,22 @@ static bool areIoListsEquivalent(const QVariantList& a, const QVariantList& b)
     return true;
 }
 
-CodeBlockNode::CodeBlockNode(QGraphicsItem* parent)
-    : NodeBase("CODE_BLOCK", parent)
+CodeBlockNode::CodeBlockNode(QGraphicsItem* parent, const QString& typeId)
+    : NodeBase(typeId, parent)
 {
-    setTitle("CODE BLOCK");
+    if (typeId == "CODE_BLOCK") {
+        setTitle("CODE BLOCK");
+    } else {
+        setTitle("HDL BLOCK");
+    }
     setBackgroundColor(QColor(40, 53, 147)); // Deep Indigo
 
-    // Default code block logic
+    // Default HDL block logic
     QString defaultCode = QStringLiteral(
-        "// C-Style Code Block\n"
+        "// LogicElements HDL Block\n"
         "// Inputs: in_a, in_b\n"
         "// Outputs: out\n"
+        "// Use 'wire' for combinational nets and 'reg' for clocked registers (z^-1)\n"
         "out = in_a + in_b;\n"
     );
     setProperty("code", defaultCode);
@@ -295,12 +302,21 @@ void CodeBlockNode::openCodeBlockEditor()
         }
     }
 
-    CodeBlockEditorDialog dlg(code(), inputsList(), outputsList(), parentWidget, activeCircuit, activeModule);
+    CodeBlockEditorDialog dlg(code(), inputsList(), outputsList(), parentWidget, activeCircuit, activeModule, title());
     if (dlg.exec() == QDialog::Accepted) {
         bool codeChanged = (code() != dlg.code());
         bool inputsChanged = !areIoListsEquivalent(inputsList(), dlg.inputs());
         bool outputsChanged = !areIoListsEquivalent(outputsList(), dlg.outputs());
+        QString newTitle = dlg.blockTitle().trimmed();
+        if (newTitle.isEmpty()) {
+            newTitle = (nodeType() == "CODE_BLOCK") ? tr("CODE BLOCK") : tr("HDL BLOCK");
+        }
+        bool titleChanged = (title() != newTitle);
 
+        if (titleChanged) {
+            setTitle(newTitle);
+            emit propertyChanged("title", newTitle);
+        }
         if (codeChanged) {
             setCode(dlg.code());
             emit propertyChanged("code", code());
@@ -318,7 +334,7 @@ void CodeBlockNode::openCodeBlockEditor()
             rebuildPins();
         }
 
-        if (graph() && (codeChanged || inputsChanged || outputsChanged)) {
+        if (graph() && (codeChanged || inputsChanged || outputsChanged || titleChanged)) {
             emit graph()->graphChanged();
         }
     }
@@ -339,9 +355,30 @@ void CodeBlockNode::contextMenuEvent(QGraphicsSceneContextMenuEvent* event)
     }
 
     QMenu contextMenu;
-    QAction* editAction = contextMenu.addAction(tr("Edit Code Block..."));
+    QAction* editAction = contextMenu.addAction(tr("Edit HDL Block..."));
     editAction->setFont(QFont(contextMenu.font().family(), contextMenu.font().pointSize(), QFont::Bold));
     connect(editAction, &QAction::triggered, this, &CodeBlockNode::openCodeBlockEditor);
+
+    QAction* renameAction = contextMenu.addAction(tr("Rename Block..."));
+    connect(renameAction, &QAction::triggered, this, [this]() {
+        bool ok = false;
+        QString newTitle = QInputDialog::getText(nullptr, tr("Rename HDL Block"),
+                                                 tr("Block Title:"), QLineEdit::Normal,
+                                                 title(), &ok);
+        if (ok) {
+            QString trimmed = newTitle.trimmed();
+            if (trimmed.isEmpty()) {
+                trimmed = (nodeType() == "CODE_BLOCK") ? tr("CODE BLOCK") : tr("HDL BLOCK");
+            }
+            if (trimmed != title()) {
+                setTitle(trimmed);
+                emit propertyChanged("title", trimmed);
+                if (graph()) {
+                    emit graph()->graphChanged();
+                }
+            }
+        }
+    });
 
     contextMenu.addSeparator();
 
@@ -364,7 +401,7 @@ void CodeBlockNode::serializeToJson(QJsonObject& el, const BoardProfile& board,
     Q_UNUSED(autoDinIdx);
     Q_UNUSED(autoDoutIdx);
 
-    el["type"] = "CODE_BLOCK";
+    el["type"] = nodeType().isEmpty() ? "HDL_BLOCK" : nodeType();
     el["code"] = getProperty("code").toString();
 
     QJsonArray inArr;

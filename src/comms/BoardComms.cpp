@@ -264,14 +264,20 @@ QString BoardComms::findCliExecutable()
     }
 
     // 3. Check known development source tree location
+#ifdef QT_DEBUG
+    QString devDebug = "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/build/Debug/le.exe";
+    if (QFile::exists(devDebug)) {
+        return QDir::toNativeSeparators(devDebug);
+    }
+#endif
     QString devRelease = "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/build/Release/le.exe";
     if (QFile::exists(devRelease)) {
         return QDir::toNativeSeparators(devRelease);
     }
 
-    QString devDebug = "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/build/Debug/le.exe";
-    if (QFile::exists(devDebug)) {
-        return QDir::toNativeSeparators(devDebug);
+    QString devDebugFallback = "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/build/Debug/le.exe";
+    if (QFile::exists(devDebugFallback)) {
+        return QDir::toNativeSeparators(devDebugFallback);
     }
 
     // 4. Check system PATH
@@ -385,6 +391,7 @@ void BoardComms::uploadProgramViaCli(const QString& lebinFilePath, const QString
     // 100ms yield before starting process to allow Windows COM driver to release handle
     QTimer::singleShot(100, this, [this, cliPath, args]() {
         if (m_cliProcess) {
+            m_cliProcess->setWorkingDirectory(QFileInfo(cliPath).absolutePath());
             m_cliProcess->start(cliPath, args);
         }
     });
@@ -569,7 +576,7 @@ static QString uploadNackDescription(quint8 code, quint8 subCode = 0)
         case 0x05: {
             switch (subCode) {
                 case 1:  return "commit rejected: null pointer error during loader validation";
-                case 2:  return "commit rejected: invalid binary magic header (expected 'LEB1')";
+                case 2:  return "commit rejected: invalid binary magic header (expected 'LEB2')";
                 case 3:  return "commit rejected: unsupported bytecode version";
                 case 4:  return "commit rejected: CRC-32 checksum mismatch";
                 case 5:  return "commit rejected: hardware capacity exceeded (terminal I/O or unified RAM workspace limit)";
@@ -662,6 +669,7 @@ void BoardComms::activateSlotViaCli(const QString& portName, quint8 slot, quint3
 
     QTimer::singleShot(100, this, [this, cliPath, args]() {
         if (m_cliProcess) {
+            m_cliProcess->setWorkingDirectory(QFileInfo(cliPath).absolutePath());
             m_cliProcess->start(cliPath, args);
         }
     });

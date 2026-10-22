@@ -731,10 +731,10 @@ struct ProjectInfo
 // LogicElements v2 Binary Architecture & Protocol Constants
 // =============================================================================
 namespace LogicElements {
-    constexpr quint32 BIN_MAGIC = 0x4C454231; // ASCII "LEB1"
-    constexpr quint32 BIN_MAGIC_V1 = 0x4C454231; // ASCII "LEB1"
+    constexpr quint32 BIN_MAGIC = 0x4C454232; // ASCII "LEB2" (Canonical chunked container)
+    constexpr quint32 BIN_MAGIC_V1 = 0x4C454231; // ASCII "LEB1" (Legacy flat)
     constexpr quint32 BIN_MAGIC_V2 = 0x4C454232; // ASCII "LEB2" (Chunked container)
-    constexpr quint16 BIN_VERSION = 12;
+    constexpr quint16 BIN_VERSION = 13;
     constexpr quint16 CONTAINER_VERSION = 13;
     constexpr quint16 FLAG_AUTOSTART = 0x0001;
     constexpr size_t  TIMING_DESC_SIZE = 10; // 10-byte le_timing_desc_t
@@ -919,6 +919,25 @@ namespace LogicElements {
     };
 
     #pragma pack(push, 1)
+    struct ContainerHeader {
+        quint32 magic;         // 0x4C454232 (ASCII "LEB2")
+        quint16 version;       // 13
+        quint16 flags;         // Autostart, etc.
+        quint32 total_size;
+        quint16 chunk_count;
+        quint16 reserved;
+        quint32 header_crc32;
+    };
+    static_assert(sizeof(ContainerHeader) == 20, "ContainerHeader size mismatch with le_container_header_t");
+
+    struct ChunkHeader {
+        quint32 tag;           // FourCC (e.g. 'HEAD', 'INST')
+        quint32 length;
+        quint32 crc32;
+        quint32 flags;
+    };
+    static_assert(sizeof(ChunkHeader) == 16, "ChunkHeader size mismatch with le_chunk_header_t");
+
     struct BinaryHeader {
         quint32 magic;             // "LEB1"
         quint16 version;           // 12 (matches LE_BIN_VERSION)

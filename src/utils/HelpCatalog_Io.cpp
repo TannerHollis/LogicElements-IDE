@@ -290,24 +290,30 @@ void HelpManager::initializeCatalogIo()
         registerDoc(d);
     }
 
-    // --- Embedded Code ---
+    // --- Embedded Code / HDL Block ---
     {
         ElementDocInfo d;
-        d.typeId = "CODE_BLOCK";
-        d.displayName = "C-Style Code Block";
+        d.typeId = "HDL_BLOCK";
+        d.displayName = "HDL Block";
         d.category = "Embedded Code";
-        d.standard = "C-Style Hardware Synthesizable (HDL)";
-        d.summary = "Programmatic circuit description using C syntax (synthesizes combinatorial logic, multiplexers, and state registers)";
-        d.detailedDescription = "Allows authoring circuit designs programmatically using familiar C-like syntax, functioning like a Hardware Description Language (HDL). Statements define combinatorial relationships, arithmetic dataflow, and multiplexer networks rather than sequential CPU instructions. During circuit compilation, the block is expanded deterministically into discrete hardware primitives (ALUs, MUXes, logic gates, and state registers) without adding runtime interpreter overhead.";
-        d.formulaOrTiming = "Hardware synthesis: expressions synthesize to combinatorial ALUs; conditionals synthesize to MUXes; static variables synthesize to state registers.";
-        d.inputs = { {"in0", "Float / Int / Bool / Complex", "Configurable inputs defined in Code Block Editor"} };
-        d.outputs = { {"out0", "Float / Int / Bool / Complex", "Configurable outputs defined in Code Block Editor"} };
+        d.standard = "LogicElements Hardware Description Language (HDL)";
+        d.summary = "Hardware Description Language block synthesizing into cycle-bounded logic gates, arithmetic units, multiplexers, complex phasor calculators, and state registers (wire/reg)";
+        d.detailedDescription = "Allows authoring circuit designs programmatically using high-level hardware description syntax. Statements define combinational nets ('wire') and synchronous clocked registers ('reg'). Supports full 64-bit complex phasor math (polar2complex, rect2complex, .real/.imag/.mag/.angle, CADD/CSUB/CMUL/CDIV). During circuit compilation, the HDL block is lowered directly into discrete hardware primitives (ALUs, MUXes, logic gates, and registers) and synthesized nets without runtime VM interpreter overhead.";
+        d.formulaOrTiming = "Hardware synthesis: 'wire' nets synthesize with zero delay (t=0); 'reg' variables synthesize clocked registers with unit scan delay (z^-1) and non-blocking semantics; conditionals synthesize to MUXes.";
+        d.inputs = { {"in0", "Float / Int / Bool / Complex", "Configurable inputs defined in HDL Block Editor"} };
+        d.outputs = { {"out0", "Float / Int / Bool / Complex", "Configurable outputs defined in HDL Block Editor"} };
         d.parameters = {
-            {"code", "String", "out0 = in0;", "C-style circuit definition statements defining internal relationships"},
+            {"code", "String", "wire float sum = in_a + in_b;\nout = sum;", "HDL statements defining hardware signals, wires, and registers"},
             {"inputs", "Array", "[]", "JSON array of input port definitions: [{name, type}]"},
             {"outputs", "Array", "[]", "JSON array of output port definitions: [{name, type}]"}
         };
-        d.markdownFile = "CODE_BLOCK_GUIDE.md";
+        d.markdownFile = "HDL_BLOCK_GUIDE.md";
         registerDoc(d);
+
+        // Backward compatibility alias for CODE_BLOCK
+        ElementDocInfo dCb = d;
+        dCb.typeId = "CODE_BLOCK";
+        dCb.displayName = "Code Block (HDL)";
+        registerDoc(dCb);
     }
 }

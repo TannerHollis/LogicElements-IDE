@@ -898,8 +898,14 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("COMPLEX_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<ComplexRegisterNode*>(n)) populateComplexRegisterProperties(r); });
 
     // Constant
+    reg("Constant", [this](NodeBase* n) { if (auto* c = qobject_cast<ConstantNode*>(n)) populateConstantProperties(c); });
     reg("CONST", [this](NodeBase* n) { if (auto* c = qobject_cast<ConstantNode*>(n)) populateConstantProperties(c); });
     reg("CONSTANT", [this](NodeBase* n) { if (auto* c = qobject_cast<ConstantNode*>(n)) populateConstantProperties(c); });
+
+    m_predicateBuilders.append({
+        [](NodeBase* n) { return n && (qobject_cast<ConstantNode*>(n) != nullptr); },
+        [this](NodeBase* n) { populateConstantProperties(qobject_cast<ConstantNode*>(n)); }
+    });
 
     // Timers
     for (const QString& t : {"TON", "TOF", "TP"}) {
@@ -1051,7 +1057,12 @@ void PropertiesPanel::populateTable()
     m_propertiesTable->setRowCount(0);
     m_propertyRows.clear();
 
-    // 1. Dedicated standalone configurations for I/O elements
+    // 1. Dedicated standalone configurations for I/O and Constant elements
+    if (auto* cst = qobject_cast<ConstantNode*>(m_currentNode)) {
+        populateConstantProperties(cst);
+        populatePinSummary();
+        return;
+    }
     if (auto* din = qobject_cast<DigitalInputNode*>(m_currentNode)) {
         populateDigitalInputProperties(din);
         populateSerAndEventRecorderProperties(m_currentNode);
@@ -1172,6 +1183,9 @@ void PropertiesPanel::populateTable()
             if (m_currentNode && !m_updating) {
                 m_currentNode->setTitle(text);
                 notifyNodeChanged("title", text);
+                if (m_headerTitleLabel) {
+                    m_headerTitleLabel->setText(text.isEmpty() ? m_currentNode->nodeType() : text);
+                }
             }
         });
         addTableRow("Title", titleEdit);
@@ -1300,6 +1314,9 @@ void PropertiesPanel::notifyNodeChanged(const QString& propName, const QVariant&
         m_currentNode->update();
         if (m_currentNode->scene()) {
             m_currentNode->scene()->update();
+        }
+        if (m_currentNode->graph()) {
+            emit m_currentNode->graph()->graphChanged();
         }
     }
     emit propertyChanged(propName, val);

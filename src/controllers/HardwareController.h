@@ -49,6 +49,8 @@ public:
     void setCurrentScene(NodeGraphicsScene* scene) { m_currentScene = scene; }
 
     void updateHardwareToolbarState(bool connected);
+    int resolveTargetSlot(int requestedSlot) const;
+    bool isTargetSlotRunning(int requestedSlot) const;
 
 public slots:
     void refreshPorts();

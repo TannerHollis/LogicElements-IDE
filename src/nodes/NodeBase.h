@@ -60,15 +60,15 @@ public:
     
     // Properties
     QVariantMap properties() const { return m_properties; }
-    void setProperty(const QString& name, const QVariant& value);
+    virtual void setProperty(const QString& name, const QVariant& value);
     virtual QVariant getProperty(const QString& name, const QVariant& defaultValue = QVariant()) const;
     QVariant getRawProperty(const QString& name) const { return m_properties.value(name); }
     
     // Variable Property Bindings (variables used in place of property values)
-    void setPropertyVariable(const QString& propertyName, const QString& variableName);
+    virtual void setPropertyVariable(const QString& propertyName, const QString& variableName);
     QString getPropertyVariable(const QString& propertyName) const;
     bool hasPropertyVariable(const QString& propertyName) const;
-    void clearPropertyVariable(const QString& propertyName);
+    virtual void clearPropertyVariable(const QString& propertyName);
     QMap<QString, QString> propertyVariableBindings() const { return m_propertyVariables; }
     void setPropertyVariableBindings(const QMap<QString, QString>& bindings);
 

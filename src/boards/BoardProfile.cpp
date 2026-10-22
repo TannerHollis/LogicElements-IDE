@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "BoardProfile.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonArray>
@@ -920,9 +920,13 @@ QMap<QString, BoardProfile> BoardProfile::loadUserConfigs(const QString& dirPath
             QDir(appDir).filePath("../../LogicElements/ports"),
             QDir(appDir).filePath("../../LogicElements/examples"),
             QDir(appDir).filePath("../../LogicElements-RPiZero/profiles"),
+            QDir(appDir).filePath("../../LogicElements-STM32F746G-DISCO/profiles"),
+            QDir(appDir).filePath("../../LogicElements-Pico2W/profiles"),
             "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/ports",
             "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/examples",
-            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements-RPiZero/profiles"
+            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements-RPiZero/profiles",
+            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements-STM32F746G-DISCO/profiles",
+            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements-Pico2W/profiles"
         };
         for (const QString& base : searchBases) {
             scanDir(base, scanDir);

@@ -89,7 +89,7 @@ void CodeBlockHighlighter::setupRules()
     keywordFormat.setFontWeight(QFont::Bold);
     const QStringList keywordPatterns = {
         QStringLiteral("\\bbool\\b"), QStringLiteral("\\bint\\b"), QStringLiteral("\\bfloat\\b"),
-        QStringLiteral("\\bcomplex\\b"), QStringLiteral("\\bif\\b"), QStringLiteral("\\belse\\b"),
+        QStringLiteral("\\bcomplex\\b"), QStringLiteral("\\bwire\\b"), QStringLiteral("\\breg\\b"), QStringLiteral("\\bif\\b"), QStringLiteral("\\belse\\b"),
         QStringLiteral("\\bfor\\b"), QStringLiteral("\\bstatic\\b"), QStringLiteral("\\btrue\\b"),
         QStringLiteral("\\bfalse\\b"), QStringLiteral("\\breturn\\b"), QStringLiteral("\\bvoid\\b")
     };
@@ -109,13 +109,23 @@ void CodeBlockHighlighter::setupRules()
         QStringLiteral("\\batan2\\b"), QStringLiteral("\\bexp\\b"), QStringLiteral("\\blog\\b"),
         QStringLiteral("\\bln\\b"), QStringLiteral("\\blog10\\b"), QStringLiteral("\\bpow\\b"),
         QStringLiteral("\\bsqrt\\b"), QStringLiteral("\\bclamp\\b"), QStringLiteral("\\bmin\\b"),
-        QStringLiteral("\\bmax\\b"), QStringLiteral("\\babs\\b")
+        QStringLiteral("\\bmax\\b"), QStringLiteral("\\babs\\b"),
+        QStringLiteral("\\bpolar2complex\\b"), QStringLiteral("\\brect2complex\\b"),
+        QStringLiteral("\\bpolar2rect\\b"), QStringLiteral("\\brect2polar\\b")
     };
     for (const QString& pattern : funcPatterns) {
         rule.pattern = QRegularExpression(pattern);
         rule.format = funcFormat;
         m_highlightingRules.append(rule);
     }
+
+    // Complex Phasor Member Access (.real, .imag)
+    QTextCharFormat memberFormat;
+    memberFormat.setForeground(funcCol);
+    memberFormat.setFontItalic(true);
+    rule.pattern = QRegularExpression(QStringLiteral("\\.(real|imag|re|im|r|i|mag|magnitude|angle|ang)\\b"));
+    rule.format = memberFormat;
+    m_highlightingRules.append(rule);
 
     // Numbers (integers and floats)
     QTextCharFormat numberFormat;
@@ -707,17 +717,39 @@ CodeBlockEditorDialog::CodeBlockEditorDialog(const QString& code,
                                              const QVariantList& outputs,
                                              QWidget* parent,
                                              const QString& activeCircuit,
-                                             const QString& activeModule)
+                                             const QString& activeModule,
+                                             const QString& blockTitle)
     : QDialog(parent)
+    , m_blockTitle(blockTitle)
     , m_activeCircuit(activeCircuit)
     , m_activeModule(activeModule)
 {
-    setWindowTitle(tr("Code Block Editor"));
+    QString displayTitle = m_blockTitle.trimmed().isEmpty() ? tr("HDL BLOCK") : m_blockTitle.trimmed();
+    setWindowTitle(tr("HDL Block Editor - %1").arg(displayTitle));
     resize(1020, 680);
     setupUI();
     populateIo(inputs, outputs);
     populateVariables();
     m_codeEditor->setPlainText(code);
+}
+
+QString CodeBlockEditorDialog::blockTitle() const
+{
+    if (m_titleEdit) {
+        QString t = m_titleEdit->text().trimmed();
+        return t.isEmpty() ? tr("HDL BLOCK") : t;
+    }
+    return m_blockTitle.trimmed().isEmpty() ? tr("HDL BLOCK") : m_blockTitle.trimmed();
+}
+
+void CodeBlockEditorDialog::setBlockTitle(const QString& title)
+{
+    m_blockTitle = title;
+    if (m_titleEdit) {
+        m_titleEdit->setText(title);
+    }
+    QString display = title.trimmed().isEmpty() ? tr("HDL BLOCK") : title.trimmed();
+    setWindowTitle(tr("HDL Block Editor - %1").arg(display));
 }
 
 void CodeBlockEditorDialog::setActiveScope(const QString& activeCircuit, const QString& activeModule)
@@ -754,6 +786,28 @@ void CodeBlockEditorDialog::setupUI()
     auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(12, 12, 12, 12);
     mainLayout->setSpacing(10);
+
+    // -------------------------------------------------------------------------
+    // Top Bar: Block Title Field
+    // -------------------------------------------------------------------------
+    auto* titleLayout = new QHBoxLayout();
+    titleLayout->setContentsMargins(0, 0, 0, 0);
+    titleLayout->setSpacing(8);
+
+    auto* titleLabel = new QLabel(tr("Block Title:"), this);
+    titleLabel->setStyleSheet(QString("font-weight: bold; color: %1; font-size: 12px;").arg(t.textPrimary.name()));
+    titleLayout->addWidget(titleLabel);
+
+    m_titleEdit = new QLineEdit(this);
+    m_titleEdit->setPlaceholderText(tr("HDL BLOCK"));
+    m_titleEdit->setText(m_blockTitle.trimmed().isEmpty() ? tr("HDL BLOCK") : m_blockTitle.trimmed());
+    connect(m_titleEdit, &QLineEdit::textChanged, this, [this](const QString& text) {
+        QString display = text.trimmed().isEmpty() ? tr("HDL BLOCK") : text.trimmed();
+        setWindowTitle(tr("HDL Block Editor - %1").arg(display));
+    });
+    titleLayout->addWidget(m_titleEdit, 1);
+
+    mainLayout->addLayout(titleLayout);
 
     auto* splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setChildrenCollapsible(false);
@@ -865,7 +919,7 @@ void CodeBlockEditorDialog::setupUI()
     auto* toolLayout = new QHBoxLayout();
 
     m_docsBtn = new QPushButton(QIcon(":/resources/icons/docs.svg"), tr("Documentation"), editorWidget);
-    m_docsBtn->setToolTip(tr("Open the C-Style Code Block User Guide and technical reference"));
+    m_docsBtn->setToolTip(tr("Open the LogicElements HDL Block Guide and technical reference"));
     connect(m_docsBtn, &QPushButton::clicked, this, &CodeBlockEditorDialog::onOpenDocs);
     toolLayout->addWidget(m_docsBtn);
 
@@ -888,7 +942,7 @@ void CodeBlockEditorDialog::setupUI()
     editorLayout->addWidget(m_codeEditor);
 
     // Status / Compiler banner
-    m_statusLabel = new QLabel(tr("Click 'Verify Syntax' to test compile the code block."), editorWidget);
+    m_statusLabel = new QLabel(tr("Click 'Verify Syntax' to test compile the HDL block."), editorWidget);
     m_statusLabel->setWordWrap(true);
     editorLayout->addWidget(m_statusLabel);
 
@@ -962,7 +1016,7 @@ void CodeBlockEditorDialog::applyTheme(const ThemeColors& theme)
 
 void CodeBlockEditorDialog::onOpenDocs()
 {
-    HelpManager::openGuide("CODE_BLOCK_GUIDE.md", this);
+    HelpManager::openGuide("HDL_BLOCK_GUIDE.md", this);
 }
 
 void CodeBlockEditorDialog::populateIo(const QVariantList& inputs, const QVariantList& outputs)
@@ -1119,8 +1173,8 @@ void CodeBlockEditorDialog::onValidateCode()
     }
 
     QJsonObject cbEl;
-    cbEl["name"] = "CB_VALIDATE";
-    cbEl["type"] = "CODE_BLOCK";
+    cbEl["name"] = "HDL_VALIDATE";
+    cbEl["type"] = "HDL_BLOCK";
     cbEl["code"] = src;
 
     QJsonArray inArr;
@@ -1173,8 +1227,72 @@ void CodeBlockEditorDialog::onValidateCode()
     doc["name"] = "ValidationTest";
     QJsonArray elems;
     elems.append(cbEl);
+    QJsonArray nets;
+
+    // Provide virtual drivers for declared input pins so standalone validation
+    // does not generate false-positive 0-input or unconnected warnings.
+    int drvIdx = 0;
+    for (const auto& item : inputs()) {
+        QVariantMap m = item.toMap();
+        QString inName = m.value("name").toString().trimmed();
+        QString inType = m.value("type").toString().trimmed().toLower();
+        if (inName.isEmpty()) continue;
+
+        int arrLen = 0;
+        int bpos = inType.indexOf('[');
+        if (bpos != -1) {
+            int ep = inType.indexOf(']', bpos);
+            if (ep != -1) {
+                arrLen = inType.mid(bpos + 1, ep - bpos - 1).trimmed().toInt();
+            }
+        }
+
+        auto addDriver = [&](const QString& portName, const QString& typeStr) {
+            QString drvName = QString("_vd_%1").arg(drvIdx++);
+            QJsonObject drv;
+            drv["name"] = drvName;
+            if (typeStr.contains("bool")) {
+                drv["type"] = "DIGITALINPUT";
+                drv["address"] = QString("%%I%1").arg(drvIdx);
+            } else if (typeStr.contains("int")) {
+                drv["type"] = "INTREGISTER";
+                drv["initialValue"] = 0;
+            } else if (typeStr.contains("complex")) {
+                drv["type"] = "COMPLEXREGISTER";
+                drv["initialValue"] = 0.0;
+            } else {
+                drv["type"] = "ANALOGINPUT";
+                drv["channel"] = drvIdx;
+            }
+            elems.append(drv);
+
+            QJsonObject net;
+            QJsonObject outObj;
+            outObj["name"] = drvName;
+            outObj["port"] = "out";
+            net["output"] = outObj;
+
+            QJsonArray inList;
+            QJsonObject inTarget;
+            inTarget["name"] = "HDL_VALIDATE";
+            inTarget["port"] = portName;
+            inList.append(inTarget);
+            net["inputs"] = inList;
+
+            nets.append(net);
+        };
+
+        if (arrLen > 0) {
+            for (int k = 0; k < arrLen; ++k) {
+                addDriver(QString("%1_%2").arg(inName).arg(k), inType);
+            }
+        } else {
+            addDriver(inName, inType);
+        }
+    }
+
     doc["elements"] = elems;
-    doc["nets"] = QJsonArray();
+    doc["nets"] = nets;
     if (!docVars.isEmpty()) {
         doc["variables"] = docVars;
     }

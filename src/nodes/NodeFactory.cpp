@@ -159,6 +159,11 @@ static inline QString normalizeTypeId(const QString& typeId)
         typeId.compare("RegionNode", Qt::CaseInsensitive) == 0) {
         return QStringLiteral("REGION");
     }
+    if (typeId.compare("HDL_BLOCK", Qt::CaseInsensitive) == 0 ||
+        typeId.compare("HDLBLOCK", Qt::CaseInsensitive) == 0 ||
+        typeId.compare("HdlBlock", Qt::CaseInsensitive) == 0) {
+        return QStringLiteral("HDL_BLOCK");
+    }
     return typeId;
 }
 

@@ -258,13 +258,24 @@ void NodeFactory::registerDspNodes()
     // =========================================================================
     // Embedded Code
     // =========================================================================
-    registerNode("CODE_BLOCK")
-        .name("Code Block (C-Style)")
+    registerNode("HDL_BLOCK")
+        .name("HDL Block")
         .category("Embedded Code")
-        .description("C-style algorithm block compiling deterministically to hardware logic gates, arithmetic, MUX, and state registers")
-        .tags({"code", "c", "c-style", "script", "algorithm", "embedded", "block", "hardware", "deterministic"})
+        .description("Hardware description language block synthesizing deterministically to logic gates, arithmetic, MUX, and state registers (wire/reg)")
+        .tags({"hdl", "wire", "reg", "verilog", "code", "block", "c-style", "algorithm", "embedded", "hardware", "deterministic"})
         .color(QColor(40, 53, 147))
         .priority(99)
-        .creator([](QGraphicsItem* parent) -> NodeBase* { return new CodeBlockNode(parent); })
+        .creator([](QGraphicsItem* parent) -> NodeBase* { return new CodeBlockNode(parent, "HDL_BLOCK"); })
+        .build();
+
+    // Backward-compatible alias for legacy projects
+    registerNode("CODE_BLOCK")
+        .name("Code Block (HDL)")
+        .category("Embedded Code")
+        .description("Legacy alias for HDL Block, synthesizing deterministically to hardware logic and registers")
+        .tags({"code", "c", "c-style", "hdl", "script", "algorithm", "embedded", "block"})
+        .color(QColor(40, 53, 147))
+        .priority(100)
+        .creator([](QGraphicsItem* parent) -> NodeBase* { return new CodeBlockNode(parent, "CODE_BLOCK"); })
         .build();
 }

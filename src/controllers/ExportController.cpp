@@ -8,6 +8,8 @@
 #include "../viewers/InteractiveDisassemblyViewer.h"
 #include "../compiler/CircuitCompiler.h"
 #include "../Common.h"
+#include "le_binary.h"
+#include "le_loader.h"
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QDockWidget>
@@ -137,28 +139,18 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
     QByteArray data = file.readAll();
     file.close();
 
-    if (data.size() < static_cast<int>(sizeof(LogicElements::BinaryHeader))) {
+    le_header_t hdr;
+    le_status_t st = le_loader_validate(reinterpret_cast<const uint8_t*>(data.constData()), static_cast<size_t>(data.size()), &hdr);
+    if (st != LE_OK) {
         if (m_consolePanel) {
-            m_consolePanel->logError(QString("Invalid binary file: size (%1 bytes) is smaller than header (%2 bytes)")
-                                     .arg(data.size()).arg(sizeof(LogicElements::BinaryHeader)));
+            m_consolePanel->logError(QString("Invalid binary file: validation failed (status code %1)").arg(st));
         }
-        QMessageBox::warning(m_parentWidget, "Invalid Binary", "File is smaller than LogicElements binary header.");
-        return QByteArray();
-    }
-
-    const auto* hdr = reinterpret_cast<const LogicElements::BinaryHeader*>(data.constData());
-    if (hdr->magic != LogicElements::BIN_MAGIC) {
-        if (m_consolePanel) {
-            m_consolePanel->logError(QString("Invalid binary magic: 0x%1 (expected 0x%2)")
-                                     .arg(hdr->magic, 8, 16, QChar('0'))
-                                     .arg(LogicElements::BIN_MAGIC, 8, 16, QChar('0')));
-        }
-        QMessageBox::warning(m_parentWidget, "Invalid Binary", "File does not contain valid LogicElements binary magic (LEB1).");
+        QMessageBox::warning(m_parentWidget, "Invalid Binary", "File does not contain valid LogicElements binary program.");
         return QByteArray();
     }
 
     // Disassemble program into disassembly viewer
-    QString disasm = CircuitCompiler::disassemble(data, hdr->bool_reg_count, hdr->float_reg_count, hdr->int_reg_count);
+    QString disasm = CircuitCompiler::disassemble(data, hdr.bool_reg_count, hdr.float_reg_count, hdr.int_reg_count);
     if (m_disasmViewer) {
         m_disasmViewer->setPlainText(disasm);
     }
@@ -169,19 +161,19 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
 
     // Update board panel usage bars with accurate metrics from the binary header
     if (m_boardPanel) {
-        int dinCount = hdr->digital_in_count;
-        int doutCount = hdr->digital_out_count;
-        int ainCount = hdr->analog_in_count;
-        int boolCount = hdr->bool_reg_count;
-        int floatCount = hdr->float_reg_count;
-        int intCount = hdr->int_reg_count;
-        int cmplxCount = hdr->complex_reg_count;
+        int dinCount = hdr.digital_in_count;
+        int doutCount = hdr.digital_out_count;
+        int ainCount = hdr.analog_in_count;
+        int boolCount = hdr.bool_reg_count;
+        int floatCount = hdr.float_reg_count;
+        int intCount = hdr.int_reg_count;
+        int cmplxCount = hdr.complex_reg_count;
         int timerCount = 0;
         int counterCount = 0;
         int bytecodeBytes = data.size();
 
         int regArena = LogicElements::calculateRegisterArenaBytes(dinCount, doutCount, boolCount, floatCount, intCount, cmplxCount, ainCount);
-        int totalWorkspace = regArena + hdr->state_img_len;
+        int totalWorkspace = regArena + hdr.state_img_len;
 
         m_boardPanel->updateUsage(dinCount, doutCount, boolCount, floatCount, timerCount, counterCount,
                                   bytecodeBytes, false, false, ainCount, intCount, cmplxCount,
@@ -191,8 +183,8 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
     QString infoMsg = QString("Imported binary program '%1' (%2, %3 instructions, CRC32: 0x%4)")
                       .arg(QFileInfo(selectedPath).fileName())
                       .arg(LogicElements::formatBytes(data.size()))
-                      .arg(hdr->instruction_count)
-                      .arg(hdr->crc32, 8, 16, QChar('0')).toUpper();
+                      .arg(hdr.instruction_count)
+                      .arg(hdr.crc32, 8, 16, QChar('0')).toUpper();
 
     if (m_consolePanel) {
         m_consolePanel->logInfo(infoMsg);

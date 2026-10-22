@@ -83,6 +83,7 @@ public:
     quint16 activeDinCount() const { return m_activeDinCount; }
     quint16 activeDoutCount() const { return m_activeDoutCount; }
     quint16 activeBoolCount() const { return m_activeBoolCount; }
+    const BoardProfile& lastProfile() const { return m_lastProfile; }
 
     // Raw CLI terminal communication
     void sendCliCommand(const QString& cmd);

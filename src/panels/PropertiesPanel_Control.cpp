@@ -674,7 +674,7 @@ void PropertiesPanel::populateCustomNodeProperties(CustomNode* node)
 void PropertiesPanel::populateCodeBlockProperties(CodeBlockNode* node)
 {
     const auto& theme = ThemeManager::instance()->currentTheme();
-    auto* editBtn = new QPushButton(tr("Open Code Block Editor..."), this);
+    auto* editBtn = new QPushButton(tr("Open HDL Block Editor..."), this);
     editBtn->setStyleSheet(QString(
         "background-color: %1; color: #ffffff; font-weight: bold; padding: 5px 12px; border-radius: 3px; font-size: 11px; border: none;"
     ).arg(theme.primaryAccent.name()));
@@ -682,7 +682,7 @@ void PropertiesPanel::populateCodeBlockProperties(CodeBlockNode* node)
         node->openCodeBlockEditor();
         updateProperties();
     });
-    addTableRow(tr("Code Editor"), editBtn);
+    addTableRow(tr("HDL Editor"), editBtn);
 
     QVariantList ins = node->inputsList();
     QStringList inSummary;

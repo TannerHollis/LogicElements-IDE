@@ -128,8 +128,13 @@ public:
                                    const QVariantList& outputs,
                                    QWidget* parent = nullptr,
                                    const QString& activeCircuit = QString(),
-                                   const QString& activeModule = QString());
+                                   const QString& activeModule = QString(),
+                                   const QString& blockTitle = QString());
     ~CodeBlockEditorDialog() override = default;
+
+    QString blockTitle() const;
+    void setBlockTitle(const QString& title);
+    QLineEdit* titleEdit() const { return m_titleEdit; }
 
     QString code() const;
     QVariantList inputs() const;
@@ -167,6 +172,12 @@ private:
     QPushButton* m_validateBtn{nullptr};
     QPushButton* m_docsBtn{nullptr};
 
+    QLineEdit* m_titleEdit{nullptr};
+    QString m_blockTitle;
     QString m_activeCircuit;
     QString m_activeModule;
 };
+
+using HdlBlockEditorDialog = CodeBlockEditorDialog;
+using HdlBlockHighlighter = CodeBlockHighlighter;
+using HdlBlockTextEdit = CodeBlockTextEdit;

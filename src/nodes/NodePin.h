@@ -39,6 +39,7 @@ public:
     // Connection management
     bool canConnectTo(const NodePin* other) const;
     bool isConnected() const { return !m_connections.isEmpty(); }
+    bool isDataTypeCompatible(DataType from, DataType to) const;
     QList<class NodeConnection*> connections() const { return m_connections; }
     NodeConnection* getFirstConnection() const { return m_connections.isEmpty() ? nullptr : m_connections.first(); }
     
@@ -74,7 +75,6 @@ protected:
 private:
     void updateVisualState();
     QColor getDefaultColor() const;
-    bool isDataTypeCompatible(DataType from, DataType to) const;
     
     QString m_name;
     PinType m_pinType;

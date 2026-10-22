@@ -8,7 +8,7 @@ class CodeBlockNode : public NodeBase
     Q_OBJECT
 
 public:
-    explicit CodeBlockNode(QGraphicsItem* parent = nullptr);
+    explicit CodeBlockNode(QGraphicsItem* parent = nullptr, const QString& typeId = "HDL_BLOCK");
     ~CodeBlockNode() override = default;
 
     QString code() const;
@@ -19,6 +19,8 @@ public:
 
     QVariantList outputsList() const;
     void setOutputsList(const QVariantList& outputs);
+
+    bool hasEditableTitle() const override { return true; }
 
     void syncConfiguration() override;
     void serializeToJson(QJsonObject& el, const BoardProfile& board,
@@ -31,3 +33,5 @@ protected:
     void mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) override;
     void contextMenuEvent(QGraphicsSceneContextMenuEvent* event) override;
 };
+
+using HdlBlockNode = CodeBlockNode;

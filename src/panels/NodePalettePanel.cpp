@@ -447,7 +447,7 @@ void NodePalettePanel::populateNodeTree()
     // Add node types to categories
     QStringList nodeTypes = m_factory->getAvailableNodeTypes();
     for (const QString& typeId : nodeTypes) {
-        if (typeId == "Module" || typeId == "REGION") continue; // Handled specially
+        if (typeId == "Module" || typeId == "REGION" || typeId == "CODE_BLOCK") continue; // Handled specially (CODE_BLOCK is alias for HDL_BLOCK)
         NodeInfo info = m_factory->getNodeInfo(typeId);
         addNodeType(typeId, info.category);
     }

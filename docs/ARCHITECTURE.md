@@ -179,7 +179,7 @@ for state and vice versa); still *zero heap* at runtime.
 
 ## Loader & storage (`le_loader.c`, `le_storage.c`)
 
-`le_loader_validate()` checks the `LEB1` magic, version, resource bounds, all
+`le_loader_validate()` checks the `LEB2` (v13 chunked container) magic, version, resource bounds, all
 table sizes, and the IEEE 802.3 **CRC32** over the whole payload.
 `le_loader_load()` zero-copy-binds instructions, block descriptors, state
 slices, and config, then autostarts if flagged.
@@ -344,21 +344,41 @@ PropertiesPanel (QWidget)
 
 ### Circuit Compiler Architecture (`CircuitCompiler`)
 
-`CircuitCompiler` bridges the visual CAD schematic graph into the target-independent `.lebin` bytecode container. The compiler subsystem separates schematic graph serialization from the core compilation and optimization pipeline:
+`CircuitCompiler` bridges the visual CAD schematic graph into the target-independent `.lebin` bytecode container. The compiler subsystem separates schematic graph serialization, hierarchical module elaboration, and core bytecode compilation into dedicated compilation units:
 
 ```
 CircuitCompiler
-├── CircuitCompiler_GraphToJson.cpp (AST graph traversal, pin/net resolution, alias validation, circuit JSON formulation)
-└── CircuitCompiler.cpp             (C compiler API bridge, options validation, module elaboration, disassembly, Ed25519)
+├── CircuitCompiler_GraphToJson.cpp   (AST graph traversal, pin/net resolution, alias validation, circuit JSON formulation)
+├── CircuitCompiler_Elaboration.cpp (Hierarchical module expansion, subcircuit cloning, port substitution, variable scoping)
+└── CircuitCompiler.cpp               (C compiler API bridge, options validation, disassembly, CRC32, Ed25519)
 ```
 
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`CircuitCompiler_GraphToJson.cpp`** | Traverses graphical canvas nodes and connections, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
-| **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, executes hierarchical module elaboration (`elaborateModules`), validates scoped alias namespaces, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `elaborateModules`, `validateScopeAliases`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
+| **`CircuitCompiler_Elaboration.cpp`** | Orchestrates hierarchical module elaboration, recursive subcircuit expansion, port bridging, variable scope resolution, parameter overrides, and scoped pin/node alias collision validation. | `elaborateModules`, `validateScopeAliases` |
+| **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
 
 ---
 
+### Node Graphics Architecture (`NodeBase`)
+
+To maintain clean separation between scene-graph geometry, interactive context menus, and bytecode/circuit lowering, `NodeBase` is partitioned across three focused compilation units:
+
+```
+src/nodes/
+├── NodeBase.cpp               (Core QGraphicsItem lifecycle, layout, pin alignment, bounding rect, paint, hover & drag)
+├── NodeBase_ContextMenu.cpp   (Interactive context menus, multi-selection alignment & distribution, dynamic gate/port conversions)
+└── NodeBase_Serialization.cpp (Standardized circuit JSON serialization across default element types and custom nodes)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, theme-aware rendering, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `paint`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
+| **`NodeBase_ContextMenu.cpp`** | Context menu event handling, multi-item CAD alignment and distribution actions, dynamic gate input counting, logic gate / math operator conversions, tag jumping, and SER/Event Recorder monitoring toggles. | `contextMenuEvent` |
+| **`NodeBase_Serialization.cpp`** | Standardized circuit JSON serialization across all native element types (`DIGITALINPUT`, `DIGITALOUTPUT`, registers, timers, counters, math, DSP/relays, custom nodes). | `serializeToJson` |
+
+---
 ### Element Node Hierarchy (`LogicNodes`)
 
 To maintain clean separation of concerns and fast parallel compilation across dozens of graphical elements, `LogicNodes` is partitioned into domain-specific compilation units matching the `NodeFactory` category registration:

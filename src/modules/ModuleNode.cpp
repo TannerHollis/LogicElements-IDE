@@ -284,115 +284,106 @@ void ModuleNode::syncPinsFromDefinition()
     const auto defInPins = m_definition->inputPins();
     const auto defOutPins = m_definition->outputPins();
 
-    // 1. Synchronize input pins: remove obsolete, update or add matching
-    QList<NodePin*> currentInPins = m_inputPins;
-    for (NodePin* pin : currentInPins) {
-        bool stillExists = false;
-        for (const auto& dpin : defInPins) {
-            if (dpin.name.compare(pin->name(), Qt::CaseInsensitive) == 0) {
-                stillExists = true;
-                pin->setDataType(dpin.dataType);
+    // 1. Fast path check: if existing pins already match desired pins in count, order, name, and type,
+    // do not touch pins or existing connections!
+    bool inputsMatch = (m_inputPins.size() == defInPins.size());
+    if (inputsMatch) {
+        for (int i = 0; i < defInPins.size(); ++i) {
+            if (m_inputPins[i]->name().compare(defInPins[i].name, Qt::CaseInsensitive) != 0 ||
+                m_inputPins[i]->dataType() != defInPins[i].dataType) {
+                inputsMatch = false;
                 break;
             }
-        }
-        if (!stillExists) {
-            m_inputPins.removeAll(pin);
-            if (auto* ngs = dynamic_cast<NodeGraphicsScene*>(scene())) {
-                const auto conns = pin->connections();
-                for (NodeConnection* conn : conns) {
-                    if (conn) ngs->removeConnection(conn);
-                }
-            }
-            if (scene()) scene()->removeItem(pin);
-            delete pin;
-        }
-    }
-    for (const auto& dpin : defInPins) {
-        bool alreadyPresent = false;
-        for (NodePin* pin : m_inputPins) {
-            if (pin->name().compare(dpin.name, Qt::CaseInsensitive) == 0) {
-                alreadyPresent = true;
-                break;
-            }
-        }
-        if (!alreadyPresent) {
-            addInputPin(dpin.name, dpin.dataType);
         }
     }
 
-    // Reorder m_inputPins to match defInPins order
-    QList<NodePin*> reorderedInPins;
-    for (const auto& dpin : defInPins) {
-        for (NodePin* pin : m_inputPins) {
-            if (dpin.name.compare(pin->name(), Qt::CaseInsensitive) == 0) {
-                if (!reorderedInPins.contains(pin)) {
-                    reorderedInPins.append(pin);
-                }
+    bool outputsMatch = (m_outputPins.size() == defOutPins.size());
+    if (outputsMatch) {
+        for (int i = 0; i < defOutPins.size(); ++i) {
+            if (m_outputPins[i]->name().compare(defOutPins[i].name, Qt::CaseInsensitive) != 0 ||
+                m_outputPins[i]->dataType() != defOutPins[i].dataType) {
+                outputsMatch = false;
                 break;
             }
-        }
-    }
-    for (NodePin* pin : m_inputPins) {
-        if (!reorderedInPins.contains(pin)) {
-            reorderedInPins.append(pin);
-        }
-    }
-    m_inputPins = reorderedInPins;
-
-    // 2. Synchronize output pins: remove obsolete, update or add matching
-    QList<NodePin*> currentOutPins = m_outputPins;
-    for (NodePin* pin : currentOutPins) {
-        bool stillExists = false;
-        for (const auto& dpin : defOutPins) {
-            if (dpin.name.compare(pin->name(), Qt::CaseInsensitive) == 0) {
-                stillExists = true;
-                pin->setDataType(dpin.dataType);
-                break;
-            }
-        }
-        if (!stillExists) {
-            m_outputPins.removeAll(pin);
-            if (auto* ngs = dynamic_cast<NodeGraphicsScene*>(scene())) {
-                const auto conns = pin->connections();
-                for (NodeConnection* conn : conns) {
-                    if (conn) ngs->removeConnection(conn);
-                }
-            }
-            if (scene()) scene()->removeItem(pin);
-            delete pin;
-        }
-    }
-    for (const auto& dpin : defOutPins) {
-        bool alreadyPresent = false;
-        for (NodePin* pin : m_outputPins) {
-            if (pin->name().compare(dpin.name, Qt::CaseInsensitive) == 0) {
-                alreadyPresent = true;
-                break;
-            }
-        }
-        if (!alreadyPresent) {
-            addOutputPin(dpin.name, dpin.dataType);
         }
     }
 
-    // Reorder m_outputPins to match defOutPins order
-    QList<NodePin*> reorderedOutPins;
-    for (const auto& dpin : defOutPins) {
-        for (NodePin* pin : m_outputPins) {
-            if (dpin.name.compare(pin->name(), Qt::CaseInsensitive) == 0) {
-                if (!reorderedOutPins.contains(pin)) {
-                    reorderedOutPins.append(pin);
+    if (inputsMatch && outputsMatch) {
+        return;
+    }
+
+    auto removeConnectionSafely = [this](NodeConnection* conn) {
+        if (!conn) return;
+        if (auto* ngs = dynamic_cast<NodeGraphicsScene*>(scene())) {
+            ngs->removeConnection(conn);
+        } else {
+            if (conn->startPin()) conn->startPin()->removeConnection(conn);
+            if (conn->endPin()) conn->endPin()->removeConnection(conn);
+            if (scene()) scene()->removeItem(conn);
+            delete conn;
+        }
+    };
+
+    auto removePinSafely = [&removeConnectionSafely, this](NodePin* pin) {
+        if (!pin) return;
+        const auto conns = pin->connections();
+        for (NodeConnection* conn : conns) {
+            removeConnectionSafely(conn);
+        }
+        if (scene()) scene()->removeItem(pin);
+        delete pin;
+    };
+
+    // 2. Reconcile pins safely: only break connections on pins whose data type changes!
+    auto reconcilePins = [this, &removeConnectionSafely, &removePinSafely](
+        QList<NodePin*>& currentPins,
+        const QList<ModuleDefinition::ModulePin>& desiredPins,
+        PinType pType)
+    {
+        QList<NodePin*> newPinList;
+        QSet<NodePin*> keptPins;
+
+        for (const auto& desired : desiredPins) {
+            NodePin* match = nullptr;
+            for (NodePin* existing : currentPins) {
+                if (existing && !keptPins.contains(existing) &&
+                    existing->name().compare(desired.name, Qt::CaseInsensitive) == 0) {
+                    match = existing;
+                    break;
                 }
-                break;
+            }
+
+            if (match) {
+                // If data type changed, break ONLY the connections attached to this pin
+                if (match->dataType() != desired.dataType) {
+                    const auto conns = match->connections();
+                    for (NodeConnection* conn : conns) {
+                        removeConnectionSafely(conn);
+                    }
+                    match->setDataType(desired.dataType);
+                }
+                keptPins.insert(match);
+                newPinList.append(match);
+            } else {
+                NodePin* newPin = new NodePin(desired.name, pType, desired.dataType, this);
+                connect(newPin, &NodePin::pinClicked, this, &NodeBase::onPinClicked);
+                connect(newPin, &NodePin::dataTypeChanged, this, &NodeBase::onPinDataTypeChanged);
+                newPinList.append(newPin);
             }
         }
-    }
-    for (NodePin* pin : m_outputPins) {
-        if (!reorderedOutPins.contains(pin)) {
-            reorderedOutPins.append(pin);
+
+        // Remove obsolete pins that are no longer in desiredPins
+        for (NodePin* existing : currentPins) {
+            if (existing && !keptPins.contains(existing)) {
+                removePinSafely(existing);
+            }
         }
-    }
-    m_outputPins = reorderedOutPins;
+
+        currentPins = newPinList;
+    };
+
+    reconcilePins(m_inputPins, defInPins, PinType::Input);
+    reconcilePins(m_outputPins, defOutPins, PinType::Output);
 
     updateNodeSize();
     layoutPins();

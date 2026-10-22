@@ -15,6 +15,7 @@
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QVBoxLayout>
+#include <cmath>
 
 using namespace LogicElements;
 
@@ -568,12 +569,25 @@ void PropertiesPanel::populateConstantProperties(ConstantNode* node)
         });
         addBoundTableRow("Constant Value", "value", valCombo);
     } else if (node->dataType() == DataType::Float) {
-        QLineEdit* valEdit = new QLineEdit(node->getRawProperty("value").toString());
+        QString initValStr;
+        QVariant raw = node->getRawProperty("value");
+        if (raw.typeId() == QMetaType::Double || raw.typeId() == QMetaType::Float) {
+            double d = raw.toDouble();
+            initValStr = (std::floor(d) == d) ? QString::number(d, 'f', 1) : QString::number(d, 'g', 6);
+        } else {
+            initValStr = raw.toString();
+        }
+        QLineEdit* valEdit = new QLineEdit(initValStr);
         valEdit->setPlaceholderText("e.g. 3.1415, @MY_VAR");
         connect(valEdit, &QLineEdit::textChanged, this, [this, node](const QString& text) {
             if (!m_updating) {
                 node->setValue(text);
                 notifyNodeChanged("value", text);
+            }
+        });
+        connect(valEdit, &QLineEdit::editingFinished, this, [this, node]() {
+            if (!m_updating && node && node->hasPropertyVariable("value")) {
+                scheduleUpdateProperties();
             }
         });
         addBoundTableRow("Constant Value", "value", valEdit);
@@ -584,6 +598,11 @@ void PropertiesPanel::populateConstantProperties(ConstantNode* node)
             if (!m_updating) {
                 node->setValue(text);
                 notifyNodeChanged("value", text);
+            }
+        });
+        connect(valEdit, &QLineEdit::editingFinished, this, [this, node]() {
+            if (!m_updating && node && node->hasPropertyVariable("value")) {
+                scheduleUpdateProperties();
             }
         });
         addBoundTableRow("Constant Value", "value", valEdit);

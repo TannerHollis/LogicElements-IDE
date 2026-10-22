@@ -174,7 +174,16 @@ public:
     QVariant value() const;
     DataType dataType() const;
     void setDataType(DataType type);
+    void updateTitle();
     void syncConfiguration() override;
+
+    void setProperty(const QString& name, const QVariant& value) override;
+    void setPropertyVariable(const QString& propertyName, const QString& variableName) override;
+    void clearPropertyVariable(const QString& propertyName) override;
+
+protected:
+    void mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) override;
+    void contextMenuEvent(QGraphicsSceneContextMenuEvent* event) override;
 };
 
 // =============================================================================
