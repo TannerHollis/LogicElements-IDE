@@ -14,40 +14,7 @@
 
 class VariableDefinition;
 
-// ---------------------------------------------------------------------------
-// VariableTableWidget — Excel-like spreadsheet table for variables
-// ---------------------------------------------------------------------------
-class VariableTableWidget : public QTableWidget
-{
-    Q_OBJECT
-public:
-    explicit VariableTableWidget(QWidget* parent = nullptr);
-
-    // Excel-style clipboard TSV support
-    void copyToClipboard();
-    void pasteFromClipboard();
-
-signals:
-    void cellNavigationRequested(int row, int col);
-    void deleteSelectedRequested();
-
-protected:
-    void keyPressEvent(QKeyEvent* event) override;
-};
-
-// ---------------------------------------------------------------------------
-// Lightweight stub for backward compatibility
-// ---------------------------------------------------------------------------
-class VariableCard : public QObject
-{
-    Q_OBJECT
-public:
-    explicit VariableCard(VariableDefinition* v, QObject* parent = nullptr)
-        : QObject(parent), m_var(v) {}
-    VariableDefinition* variable() const { return m_var; }
-private:
-    VariableDefinition* m_var;
-};
+#include "VariableTableWidget.h"
 
 // ---------------------------------------------------------------------------
 // VariablePanel — Excel-like spreadsheet editor for compiler variables

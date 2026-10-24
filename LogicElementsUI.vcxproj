@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -204,6 +204,8 @@
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
     <ClCompile Include="src\panels\VariablePanel.cpp" />
+    <ClCompile Include="src\panels\BoundPropertyEditor.cpp" />
+    <ClCompile Include="src\panels\VariableTableWidget.cpp" />
     <!-- Data Models -->
     <ClCompile Include="src\models\ProjectModel.cpp" />
     <ClCompile Include="src\models\NodeGraph.cpp" />
@@ -218,6 +220,8 @@
     <ClCompile Include="src\utils\HelpCatalog_Math.cpp" />
     <ClCompile Include="src\utils\HelpCatalog_Io.cpp" />
     <ClInclude Include="src\utils\HelpManager.h" />
+    <ClCompile Include="src\utils\MarkdownRenderer.cpp" />
+    <ClInclude Include="src\utils\MarkdownRenderer.h" />
     <ClCompile Include="src\utils\GpuUtils.cpp" />
     <ClInclude Include="src\utils\GpuUtils.h" />
     <!-- Clipboard System -->
@@ -243,6 +247,7 @@
     <ClCompile Include="src\boards\BoardProfile.cpp" />
     <ClCompile Include="src\boards\DefaultBoardProfiles.cpp" />
     <ClCompile Include="src\boards\BoardPanel.cpp" />
+    <ClCompile Include="src\boards\BudgetProgressBar.cpp" />
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
     <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp" />
     <ClCompile Include="src\boards\settings\TargetBoardPage.cpp" />
@@ -287,6 +292,7 @@
     <QtMoc Include="src\styles\ThemeManager.h" />
     <QtMoc Include="src\dialogs\ApplicationOptionsDialog.h" />
     <QtMoc Include="src\boards\BoardPanel.h" />
+    <QtMoc Include="src\boards\BudgetProgressBar.h" />
     <QtMoc Include="src\boards\ProjectSettingsDialog.h" />
     <QtMoc Include="src\boards\settings\GeneralSettingsPage.h" />
     <QtMoc Include="src\boards\settings\TargetBoardPage.h" />
@@ -337,6 +343,8 @@
     <QtMoc Include="src\panels\ElementDocDialog.h" />
     <QtMoc Include="src\panels\ModulePanel.h" />
     <QtMoc Include="src\panels\VariablePanel.h" />
+    <QtMoc Include="src\panels\BoundPropertyEditor.h" />
+    <QtMoc Include="src\panels\VariableTableWidget.h" />
     <QtMoc Include="src\panels\DspPlotWidget.h" />
     <QtMoc Include="src\panels\DspFilterDesignerDialog.h" />
     <!-- Viewers MOC -->

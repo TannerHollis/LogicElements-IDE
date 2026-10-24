@@ -1,414 +1,415 @@
-# Architecture
-
-This document is the technical overview of LogicElements: the runtime engine,
-the compiler pipeline, the `.lebin` binary format, the variable-arity block
-mechanism, the zero-heap state workspace, the hardware abstraction layer, tooling,
-and testing. It is written in the Google developer-documentation style: an
-overview first, then reference detail.
-
----
-
-## Overview
-
-LogicElements is a two-sided system.
-
-**Host / desktop side**
-- A C++17 **compiler library** (`src/compiler`) that turns a circuit schematic
-  (JSON) into `.lebin` bytecode, with a multi-pass optimizer, a liveness /
-  register allocator, a disassembler, and a C ABI.
-- **Tooling** (`tools/`) — Python ctypes SDK, board profiler, disassembler.
-
-**Microcontroller side**
-- A **zero-heap ANSI C runtime** (`src/runtime`) that loads the `.lebin` and
-  sweeps a scan loop over the process image, driving hardware through a HAL.
-- Stateful elements (timers, counters, PID, DSP filters, protection) get their
-  state **baked into a preconfigured state image** that the loader copies
-  into a static zero-heap workspace at load time — never `malloc` after boot.
-
-```
-Circuit JSON ── compiler ──► .lebin ── UART/upload ──► loader ──► VM ──► process image ──► HAL
-                                                                 └─► zero-heap workspace (state image)
-```
-
----
-
-## Runtime engine
-
-### Scan loop (`le_vm.c`)
-
-`le_vm_step()` iterates the active instruction array (execute-in-place, no
-copy) and calls `le_exec_instruction_ex()` for each. A `le_vm_t` holds:
-
-| Field | Purpose |
-| :--- | :--- |
-| `image` | The statically allocated process image (registers + region bits). |
-| `instructions` / `instruction_count` | Active `.lebin` program (flash/RAM). |
-| `blocks` / `block_count` | Variable-arity block descriptors (flash/RAM). |
-| `running` / `cycle_count` | Execution state and scan counter. |
-
-### Instruction format (`le_types.h`)
-
-Every instruction is **8 bytes**:
-
-```c
-typedef struct {
-    uint8_t  opcode;    // e.g. LE_OP_ADD_F, LE_OP_TON, LE_OP_BLOCK
-    uint8_t  modifier;  // flags / block instance index / function id
-    uint16_t in_a;      // operand A address
-    uint16_t in_b;      // operand B address (or block table index)
-    uint16_t out;       // destination address
-} le_instruction_t;
-```
-
-Most elements use exactly two data operands. Elements that need **more than
-two** (MUX, phasor conversions, custom nodes) use `LE_OP_BLOCK` and a
-**variable-arity block descriptor**.
-
-### Process image (`le_process_image.c/.h`)
-
-A fixed memory table of registers and per-region status bits:
-
-| Region | Address mask | Contents |
-| :--- | :--- | :--- |
-| `0x0000` | DIN | Digital inputs `%I` (bit-packed) |
-| `0x1000` | DOUT | Digital outputs `%Q` (bit-packed) |
-| `0x2000`/`0x3000` | BOOL | Boolean coils `%M` |
-| `0x4000`–`0x7000` | FLOAT | Float registers `%R` |
-| `0x8000` | TIMER | Timer status bits |
-| `0x9000` | COUNTER | Counter status bits |
-| `0xA000` | INT | Integer registers |
-| `0xB000` | AIN | Analog input channels |
-| `0xC000` | CONST / LITERAL | `FALSE`, `TRUE`, `0.0f`, `1.0f` |
-
-Accessors (`le_process_image_get_bool/float`, `set_bool/float`, and the
-timer/counter/kind resolvers) are the single funnel through which handlers and
-consumers read/write registers and workspace-backed state.
----
-
-## Variable-arity block mechanism
-
-The 8-byte instruction holds only two data operands. For elements with more
-operands, the compiler emits **one `LE_OP_BLOCK` instruction** plus a compact
-**descriptor** in a block table:
-
-```c
-typedef struct {
-    uint8_t in_count;    // inputs
-    uint8_t out_count;   // outputs
-    uint8_t flags;
-    uint8_t reserved;
-    // followed in memory by (in_count + out_count) uint16 operand addresses:
-    //   args[0..in_count)      inputs
-    //   args[in_count..)       outputs
-} le_block_desc_t;
-```
-
-The disassembler renders a block call with its operand list, e.g. a MUX:
-
-```
-[0000]  MUX          BLK[0]     fn:0x01   -> 3->1 [DIN[2] DIN[0] DIN[1] | DOUT[0]]
-```
-
-Built-in block functions live below `LE_FUNC_CUSTOM_BASE (0x80)`; custom node
-function ids `>= 0x80` are dispatched to the board HAL `ext_call`:
-
-| Func | Name | Signature |
-| :--- | :--- | :--- |
-| `0x01` | `LE_FUNC_MUX_SELECT` | `[sel, in0, in1] -> [out]` |
-| `0x02` | `LE_FUNC_RECT2POLAR` | `[real, imag] -> [mag, angle]` |
-| `0x03` | `LE_FUNC_POLAR2RECT` | `[mag, angle] -> [real, imag]` |
-| `0x04` | `LE_FUNC_PHASOR_SHIFT` | `[real, imag, delta] -> [real', imag']` |
-| `0x05` | `LE_FUNC_PHASOR_1P` | `[sample, sync_cplx] -> [cplx]` |
-| `0x10` | `LE_FUNC_PHASOR_3P` | `[a, b, c, sync_cplx, freq_hz] -> [pa, pb, pc]` |
-| `0x11` | `LE_FUNC_FREQ_EST` | `[sample] -> [freq_hz, valid]` |
-| `0x06` | `LE_FUNC_COMPLEX2POLAR` | `[cplx] -> [mag, angle]` |
-| `0x07` | `LE_FUNC_COMPLEX2RECT` | `[cplx] -> [real, imag]` |
-| `0x0B` | `LE_FUNC_RECT2COMPLEX` | `[real, imag] -> [cplx]` |
-| `0x0C` | `LE_FUNC_POLAR2COMPLEX` | `[mag, angle] -> [cplx]` |
-| `0x0D` | `LE_FUNC_CLAMP_F` | `[value, min, max] -> [out]` |
-| `0x0E` | `LE_FUNC_PHASE_COMP` | `[c_a, c_b, c_c] -> [c_a', c_b', c_c']` (87T) |
-
----
-
-## Zero-heap unified RAM workspace (`src/runtime/src/le_rt.c`, `le_process_image.c`)
-
-The runtime draws **all runtime state from one board-tunable RAM pool**
-(`LE_RAM_WORKSPACE_BYTES`, a fixed static buffer inside `le_vm_t`). At load the
-loader carves it into two contiguous slices:
-
-1. **Register arena** (front) — the packed process-image registers only, sized
-   from the `.lebin`'s declared register counts: a contiguous bit bucket (DIN
-   bits, then DOUT, then BOOL), followed by 4-byte-aligned float, int, complex,
-   and analog buckets. A 8-coil / 1-float program therefore uses a handful of
-   bytes, not fixed per-type arrays.
-2. **State workspace** (back) — `le_rt_workspace()`, a slice the loader fills by
-   memcpy'ing a **preconfigured state image** carried in the `.lebin`. The
-   compiler bakes every stateful block (defaults + all circuit properties) as
-   concrete bytes; the loader just copies it and records each kind group's byte
-   offset.
-
-Register accessors (`le_process_image_get/set_*`) compute offsets into the
-arena from the bound counts; stateful handlers resolve blocks via
-`le_rt_state(kind, idx)`.
-
-| Term | Meaning |
-| :--- | :--- |
-| `le_process_image_bind` / `le_process_image_regs_len` | Pack/locate the register arena from header counts. |
-| `le_rt_bind(base, len)` / `le_rt_workspace_bytes()` | The RAM slice reserved for state after the register arena. |
-| `le_rt_set_kind_base(kind, off)` / `le_rt_kind_base(kind)` | Byte offset of a kind group within the image. |
-| `le_rt_state(kind, idx)` | Resolves block `idx` of `kind` to `workspace + base + idx * sizeof`. |
-| `le_process_image_kind_state(kind, idx)` | Lookup used by handlers (delegates to `le_rt_state`). |
-
-At boot the loader:
-
-1. Computes the register arena size from the header counts and binds the process
-   image to the FRONT of the pool.
-2. Reads the **state-directive table** (`{ kind, count, size }`), then `memcpy`'s
-   the **state image** into the remaining slice and records each kind group's
-   byte offset from the directives. No allocation and no config pass.
-
-During a scan, each stateful handler resolves its block via `le_rt_state(kind, idx)`.
-"Does it fit?" is checked at load (`register arena + state image ≤
-LE_RAM_WORKSPACE_BYTES`), not by any per-type element cap.
-
-**Why:** RAM proportional to use rather than per-type maxima; one shared budget
-across registers *and* state blocks (a register-heavy program leaves less room
-for state and vice versa); still *zero heap* at runtime.
-
----
-
-## Loader & storage (`le_loader.c`, `le_storage.c`)
-
-`le_loader_validate()` checks the `LEB2` (v13 chunked container) magic, version, resource bounds, all
-table sizes, and the IEEE 802.3 **CRC32** over the whole payload.
-`le_loader_load()` zero-copy-binds instructions, block descriptors, state
-slices, and config, then autostarts if flagged.
-
-`le_storage` manages **multi-slot** flash/EEPROM partitions and slot
-activation, so several independent programs can be stored and switched live.
----
-
-## Compiler (`src/compiler`)
-
-### Pipeline (`le_compiler_core.cpp`)
-
-```
-circuit.json + board.json
-  1. Parse & validate elements/nets, map %I/%Q/%M/%R pins & aliases
-  2. Build net graph & tags
-  3. Optimizer (fixed-point passes: constant folding, inversion folding,
-     CSE, direct-destination coalescing, dead-code elimination)
-  4. Instruction generation (emits an instruction per element,
-     LE_OP_BLOCK + descriptors for variable-arity, state-directives +
-     a preconfigured state image for stateful elements)
-  5. Pack payload (instructions + block table + state table + state image),
-     header, CRC32
-```
-
-Optimization levels (`-O0`..`-Os`) are set through `le_compiler_options_t`;
-`-O0` keeps the 1:1 schematic-to-bytecode mapping that the per-element assembly
-tests lock in.
-
-### Public API (`include/le_compiler.h`)
-
-- `le_compile_json_ex(circuit, board, options, result)`
-- `le_disassemble_bin(bin, ...)` → disassembly text
-- `le_export_c_header(bin, name)` → embedded C byte-array header
-
----
-
-## Hardware abstraction layer (`src/runtime/include/le_hal.h`)
-
-`le_hal_t` is a function-pointer table (`g_le_hal`):
-
-| Domain | Callbacks |
-| :--- | :--- |
-| Lifecycle | `init`, `shutdown`, `get_platform_name` |
-| GPIO | `gpio_read`, `gpio_write` |
-| Analog | `adc_read`, `adc_read_raw`, `dac_write` |
-| Time | `get_time_ms`, `get_time_us` |
-| UART | `uart_available`, `uart_read`, `uart_write` |
-| Storage | `storage_read`, `storage_write` |
-| Bus (optional) | `i2c_*`, `spi_transfer` |
-| Custom nodes | `ext_call(func_id, args, in_count, out_count, img)`, `get_custom_nodes_json` |
-
-See [PLATFORM_GUIDE.md](PLATFORM_GUIDE.md) for porting.
-
----
-
-## Tooling
-
-- `tools/compiler/le_compiler.py` — ctypes compiler SDK (plus `le_board.py`,
-  `le_disasm.py`).
-- `tools/sim/main.c` — simulator runner / interactive CLI.
-- `le_compile` — standalone compiler CLI.
-
----
-
-## Testing
-
-The repository ships three automated suites (see root `CMakeLists.txt`):
-
-| Suite | Coverage |
-| :--- | :--- |
-| `test_c_runtime` | Process image, opcodes, timers/counters, DSP, protection, loader/storage, comms, serial bus, blocks, phasors, workspace. |
-| `test_compiler` | Compilation, optimizer passes, multi-output selection, state-image binding, workspace-backed timer execution. |
-| `test_element_assembly` | One fixture per element -> compile + parse disassembly for the exact opcode (see [ElementFixtures.md](ElementFixtures.md)). |
-
----
-
-## Desktop CAD Architecture (`LogicElementsUI`)
-
-`LogicElementsUI` provides the graphical CAD canvas, schematic editor, and embedded hardware workbench for the LogicElements platform. To ensure maintainability, rapid compilation, and clear separation of concerns, the primary window implementation is modularized across five focused translation units:
-
-```
-LogicElementsUI (QMainWindow)
-├── LogicElementsUI.cpp           (Core lifecycle, project I/O, undo/redo snapshots, view & grid)
-├── LogicElementsUI_Setup.cpp     (Actions, main/hardware toolbars, dock widgets, status bar, signal wiring)
-├── LogicElementsUI_Hardware.cpp  (Circuit compilation, firmware upload, live telemetry, SIL simulation, comms)
-├── LogicElementsUI_Modules.cpp   (Subcircuit extraction, module instances & editor tabs, overlays, region nodes)
-└── LogicElementsUI_Nodes.cpp     (Canvas node placement, hardware I/O address allocation, pin alias sync, custom nodes)
-```
-
-### Modular Compilation Units
-
-| Module | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **`LogicElementsUI.cpp`** | Project file I/O (`.leproj`), autosave timer, undo/redo history snapshots, zoom/fit/grid display settings, theme switching, dialog invocation. | `newProject`, `openProject`, `saveProject`, `captureProjectSnapshot`, `restoreProjectSnapshot`, `undo`, `redo`, `setGridStyle` |
-| **`LogicElementsUI_Setup.cpp`** | Window initialization, standard and hardware toolbars, status bar widgets, core Qt signal/slot connection matrix, and orchestration of `MenuActionManager` and `DockLayoutManager`. | `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupStatusBar`, `setupConnections` |
-| **`LogicElementsUI_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le.exe`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
-| **`LogicElementsUI_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
-| **`LogicElementsUI_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
-
----
-
-### Controller Subsystem Architecture (`src/controllers`)
-
-To eliminate bloated monolithic files and keep high-level window logic isolated from subsystem implementation details, `LogicElementsUI` delegates specific functional responsibilities to domain controllers:
-
-```
-src/controllers/
-├── MenuActionManager.cpp         (Action creation, keyboard shortcuts, status tips, QMenuBar generation)
-├── ToolBarManager.cpp            (Main and hardware toolbar construction, status bar, and run-state sync)
-├── DockLayoutManager.cpp         (Dock panel positions, tabbed layout presets, visibility toggles, geometry state)
-├── CompilationController.cpp     (Circuit compilation pipeline orchestration, diagnostics logging)
-├── HardwareController.cpp        (Serial port enumeration, board handshake, firmware upload, timing queries)
-├── ProjectManager.cpp            (Project file serialization, recent files list, template loading, autosave)
-├── ExportController.cpp          (Circuit schematic export to PDF, SVG, C headers, and bytecode artifacts)
-├── SheetController.cpp           (Multi-sheet schematic tab management, canvas switching, and tab duplication)
-├── HelpController.cpp            (User manuals, technical reference dialogs, online help links)
-├── CanvasActionController.cpp    (Node cut/copy/paste, alignment, auto-spacing, zoom/fit navigation)
-├── ProjectUndoController.cpp     (Snapshot-based undo/redo history management and state restoration)
-├── OverlayModeController.cpp     (Sequence of Events (SER) and Event Recorder canvas visual overlays)
-└── ModuleWorkspaceController.cpp (Subcircuit module hierarchy editing sessions and breadcrumbs)
-```
-
-| Controller | Primary Responsibilities |
-| :--- | :--- |
-| **`MenuActionManager`** | Encapsulates all `QAction` instances, keyboard shortcuts, status tips, and the hierarchical population of File, Edit, View, Microcontroller, and Help menus. |
-| **`ToolBarManager`** | Coordinates construction of the primary CAD toolbar, specialized microcontroller hardware toolbar, target device selectors, baud rate controls, execution status indicators, and status bar message dispatch. |
-| **`DockLayoutManager`** | Manages dock panel registration, tabbed dock configurations, panel toggle actions, and dock layout persistence across sessions. |
-| **`CompilationController`** | Bridges UI actions with `CircuitCompiler`, handling pre-compilation validation, compilation logging, and bytecode caching. |
-| **`HardwareController`** | Coordinates UART comms, MCU status polling, live timing telemetry reports, and SIL execution. |
-| **`ProjectManager`** | Coordinates project creation, opening, saving, autosaving, and recent project history. |
-| **`ExportController`** | Handles vector graphics generation (SVG/PDF), C header generation, and raw `.lebin` export. |
-| **`SheetController`** | Manages multi-sheet schematic workflows, active sheet tabs, inter-sheet references, and canvas duplication via `SceneGraphBinder`. |
-| **`HelpController`** | Manages opening local PDF manuals, element docs dialogs, and web documentation. |
-| **`CanvasActionController`** | Manages clipboard, node selection transforms, alignment tools, and canvas navigation. |
-| **`ProjectUndoController`** | Maintains the undo/redo stack using lightweight project snapshots. |
-| **`OverlayModeController`** | Controls real-time waveform and event overlays projected directly onto schematic wires. |
-| **`ModuleWorkspaceController`** | Manages encapsulated hierarchical subcircuit editor tabs and breadcrumb navigation. |
-
----
-
-### Properties Inspector Architecture (`PropertiesPanel`)
-
-The `PropertiesPanel` dock widget provides real-time property inspection, parameter editing, and dynamic hardware binding across all node categories. To maintain low compilation latency and cohesive component design, its implementation is partitioned across four translation units:
-
-```
-PropertiesPanel (QWidget)
-├── PropertiesPanel.cpp            (Core table widget, header layout, dispatch matrix, generic props, pin summaries)
-├── PropertiesPanel_Hardware.cpp   (Hardware I/O pins, digital/analog channels, registers, tags, constants)
-├── PropertiesPanel_Control.cpp    (Timers, counters, arithmetic, logic gates, latches, scale, clamp, bus, vars, code block)
+﻿# Architecture
+
+This document is the technical overview of LogicElements: the runtime engine,
+the compiler pipeline, the `.lebin` binary format, the variable-arity block
+mechanism, the zero-heap state workspace, the hardware abstraction layer, tooling,
+and testing. It is written in the Google developer-documentation style: an
+overview first, then reference detail.
+
+---
+
+## Overview
+
+LogicElements is a two-sided system.
+
+**Host / desktop side**
+- A C++17 **compiler library** (`src/compiler`) that turns a circuit schematic
+  (JSON) into `.lebin` bytecode, with a multi-pass optimizer, a liveness /
+  register allocator, a disassembler, and a C ABI.
+- **Tooling** (`tools/`) — Python ctypes SDK, board profiler, disassembler.
+
+**Microcontroller side**
+- A **zero-heap ANSI C runtime** (`src/runtime`) that loads the `.lebin` and
+  sweeps a scan loop over the process image, driving hardware through a HAL.
+- Stateful elements (timers, counters, PID, DSP filters, protection) get their
+  state **baked into a preconfigured state image** that the loader copies
+  into a static zero-heap workspace at load time — never `malloc` after boot.
+
+```
+Circuit JSON ── compiler ──► .lebin ── UART/upload ──► loader ──► VM ──► process image ──► HAL
+                                                                 └─► zero-heap workspace (state image)
+```
+
+---
+
+## Runtime engine
+
+### Scan loop (`le_vm.c`)
+
+`le_vm_step()` iterates the active instruction array (execute-in-place, no
+copy) and calls `le_exec_instruction_ex()` for each. A `le_vm_t` holds:
+
+| Field | Purpose |
+| :--- | :--- |
+| `image` | The statically allocated process image (registers + region bits). |
+| `instructions` / `instruction_count` | Active `.lebin` program (flash/RAM). |
+| `blocks` / `block_count` | Variable-arity block descriptors (flash/RAM). |
+| `running` / `cycle_count` | Execution state and scan counter. |
+
+### Instruction format (`le_types.h`)
+
+Every instruction is **8 bytes**:
+
+```c
+typedef struct {
+    uint8_t  opcode;    // e.g. LE_OP_ADD_F, LE_OP_TON, LE_OP_BLOCK
+    uint8_t  modifier;  // flags / block instance index / function id
+    uint16_t in_a;      // operand A address
+    uint16_t in_b;      // operand B address (or block table index)
+    uint16_t out;       // destination address
+} le_instruction_t;
+```
+
+Most elements use exactly two data operands. Elements that need **more than
+two** (MUX, phasor conversions, custom nodes) use `LE_OP_BLOCK` and a
+**variable-arity block descriptor**.
+
+### Process image (`le_process_image.c/.h`)
+
+A fixed memory table of registers and per-region status bits:
+
+| Region | Address mask | Contents |
+| :--- | :--- | :--- |
+| `0x0000` | DIN | Digital inputs `%I` (bit-packed) |
+| `0x1000` | DOUT | Digital outputs `%Q` (bit-packed) |
+| `0x2000`/`0x3000` | BOOL | Boolean coils `%M` |
+| `0x4000`–`0x7000` | FLOAT | Float registers `%R` |
+| `0x8000` | TIMER | Timer status bits |
+| `0x9000` | COUNTER | Counter status bits |
+| `0xA000` | INT | Integer registers |
+| `0xB000` | AIN | Analog input channels |
+| `0xC000` | CONST / LITERAL | `FALSE`, `TRUE`, `0.0f`, `1.0f` |
+
+Accessors (`le_process_image_get_bool/float`, `set_bool/float`, and the
+timer/counter/kind resolvers) are the single funnel through which handlers and
+consumers read/write registers and workspace-backed state.
+---
+
+## Variable-arity block mechanism
+
+The 8-byte instruction holds only two data operands. For elements with more
+operands, the compiler emits **one `LE_OP_BLOCK` instruction** plus a compact
+**descriptor** in a block table:
+
+```c
+typedef struct {
+    uint8_t in_count;    // inputs
+    uint8_t out_count;   // outputs
+    uint8_t flags;
+    uint8_t reserved;
+    // followed in memory by (in_count + out_count) uint16 operand addresses:
+    //   args[0..in_count)      inputs
+    //   args[in_count..)       outputs
+} le_block_desc_t;
+```
+
+The disassembler renders a block call with its operand list, e.g. a MUX:
+
+```
+[0000]  MUX          BLK[0]     fn:0x01   -> 3->1 [DIN[2] DIN[0] DIN[1] | DOUT[0]]
+```
+
+Built-in block functions live below `LE_FUNC_CUSTOM_BASE (0x80)`; custom node
+function ids `>= 0x80` are dispatched to the board HAL `ext_call`:
+
+| Func | Name | Signature |
+| :--- | :--- | :--- |
+| `0x01` | `LE_FUNC_MUX_SELECT` | `[sel, in0, in1] -> [out]` |
+| `0x02` | `LE_FUNC_RECT2POLAR` | `[real, imag] -> [mag, angle]` |
+| `0x03` | `LE_FUNC_POLAR2RECT` | `[mag, angle] -> [real, imag]` |
+| `0x04` | `LE_FUNC_PHASOR_SHIFT` | `[real, imag, delta] -> [real', imag']` |
+| `0x05` | `LE_FUNC_PHASOR_1P` | `[sample, sync_cplx] -> [cplx]` |
+| `0x10` | `LE_FUNC_PHASOR_3P` | `[a, b, c, sync_cplx, freq_hz] -> [pa, pb, pc]` |
+| `0x11` | `LE_FUNC_FREQ_EST` | `[sample] -> [freq_hz, valid]` |
+| `0x06` | `LE_FUNC_COMPLEX2POLAR` | `[cplx] -> [mag, angle]` |
+| `0x07` | `LE_FUNC_COMPLEX2RECT` | `[cplx] -> [real, imag]` |
+| `0x0B` | `LE_FUNC_RECT2COMPLEX` | `[real, imag] -> [cplx]` |
+| `0x0C` | `LE_FUNC_POLAR2COMPLEX` | `[mag, angle] -> [cplx]` |
+| `0x0D` | `LE_FUNC_CLAMP_F` | `[value, min, max] -> [out]` |
+| `0x0E` | `LE_FUNC_PHASE_COMP` | `[c_a, c_b, c_c] -> [c_a', c_b', c_c']` (87T) |
+
+---
+
+## Zero-heap unified RAM workspace (`src/runtime/src/le_rt.c`, `le_process_image.c`)
+
+The runtime draws **all runtime state from one board-tunable RAM pool**
+(`LE_RAM_WORKSPACE_BYTES`, a fixed static buffer inside `le_vm_t`). At load the
+loader carves it into two contiguous slices:
+
+1. **Register arena** (front) — the packed process-image registers only, sized
+   from the `.lebin`'s declared register counts: a contiguous bit bucket (DIN
+   bits, then DOUT, then BOOL), followed by 4-byte-aligned float, int, complex,
+   and analog buckets. A 8-coil / 1-float program therefore uses a handful of
+   bytes, not fixed per-type arrays.
+2. **State workspace** (back) — `le_rt_workspace()`, a slice the loader fills by
+   memcpy'ing a **preconfigured state image** carried in the `.lebin`. The
+   compiler bakes every stateful block (defaults + all circuit properties) as
+   concrete bytes; the loader just copies it and records each kind group's byte
+   offset.
+
+Register accessors (`le_process_image_get/set_*`) compute offsets into the
+arena from the bound counts; stateful handlers resolve blocks via
+`le_rt_state(kind, idx)`.
+
+| Term | Meaning |
+| :--- | :--- |
+| `le_process_image_bind` / `le_process_image_regs_len` | Pack/locate the register arena from header counts. |
+| `le_rt_bind(base, len)` / `le_rt_workspace_bytes()` | The RAM slice reserved for state after the register arena. |
+| `le_rt_set_kind_base(kind, off)` / `le_rt_kind_base(kind)` | Byte offset of a kind group within the image. |
+| `le_rt_state(kind, idx)` | Resolves block `idx` of `kind` to `workspace + base + idx * sizeof`. |
+| `le_process_image_kind_state(kind, idx)` | Lookup used by handlers (delegates to `le_rt_state`). |
+
+At boot the loader:
+
+1. Computes the register arena size from the header counts and binds the process
+   image to the FRONT of the pool.
+2. Reads the **state-directive table** (`{ kind, count, size }`), then `memcpy`'s
+   the **state image** into the remaining slice and records each kind group's
+   byte offset from the directives. No allocation and no config pass.
+
+During a scan, each stateful handler resolves its block via `le_rt_state(kind, idx)`.
+"Does it fit?" is checked at load (`register arena + state image ≤
+LE_RAM_WORKSPACE_BYTES`), not by any per-type element cap.
+
+**Why:** RAM proportional to use rather than per-type maxima; one shared budget
+across registers *and* state blocks (a register-heavy program leaves less room
+for state and vice versa); still *zero heap* at runtime.
+
+---
+
+## Loader & storage (`le_loader.c`, `le_storage.c`)
+
+`le_loader_validate()` checks the `LEB2` (v13 chunked container) magic, version, resource bounds, all
+table sizes, and the IEEE 802.3 **CRC32** over the whole payload.
+`le_loader_load()` zero-copy-binds instructions, block descriptors, state
+slices, and config, then autostarts if flagged.
+
+`le_storage` manages **multi-slot** flash/EEPROM partitions and slot
+activation, so several independent programs can be stored and switched live.
+---
+
+## Compiler (`src/compiler`)
+
+### Pipeline (`le_compiler_core.cpp`)
+
+```
+circuit.json + board.json
+  1. Parse & validate elements/nets, map %I/%Q/%M/%R pins & aliases
+  2. Build net graph & tags
+  3. Optimizer (fixed-point passes: constant folding, inversion folding,
+     CSE, direct-destination coalescing, dead-code elimination)
+  4. Instruction generation (emits an instruction per element,
+     LE_OP_BLOCK + descriptors for variable-arity, state-directives +
+     a preconfigured state image for stateful elements)
+  5. Pack payload (instructions + block table + state table + state image),
+     header, CRC32
+```
+
+Optimization levels (`-O0`..`-Os`) are set through `le_compiler_options_t`;
+`-O0` keeps the 1:1 schematic-to-bytecode mapping that the per-element assembly
+tests lock in.
+
+### Public API (`include/le_compiler.h`)
+
+- `le_compile_json_ex(circuit, board, options, result)`
+- `le_disassemble_bin(bin, ...)` → disassembly text
+- `le_export_c_header(bin, name)` → embedded C byte-array header
+
+---
+
+## Hardware abstraction layer (`src/runtime/include/le_hal.h`)
+
+`le_hal_t` is a function-pointer table (`g_le_hal`):
+
+| Domain | Callbacks |
+| :--- | :--- |
+| Lifecycle | `init`, `shutdown`, `get_platform_name` |
+| GPIO | `gpio_read`, `gpio_write` |
+| Analog | `adc_read`, `adc_read_raw`, `dac_write` |
+| Time | `get_time_ms`, `get_time_us` |
+| UART | `uart_available`, `uart_read`, `uart_write` |
+| Storage | `storage_read`, `storage_write` |
+| Bus (optional) | `i2c_*`, `spi_transfer` |
+| Custom nodes | `ext_call(func_id, args, in_count, out_count, img)`, `get_custom_nodes_json` |
+
+See [PLATFORM_GUIDE.md](PLATFORM_GUIDE.md) for porting.
+
+---
+
+## Tooling
+
+- `tools/compiler/le_compiler.py` — ctypes compiler SDK (plus `le_board.py`,
+  `le_disasm.py`).
+- `tools/sim/main.c` — simulator runner / interactive CLI.
+- `le_compile` — standalone compiler CLI.
+
+---
+
+## Testing
+
+The repository ships three automated suites (see root `CMakeLists.txt`):
+
+| Suite | Coverage |
+| :--- | :--- |
+| `test_c_runtime` | Process image, opcodes, timers/counters, DSP, protection, loader/storage, comms, serial bus, blocks, phasors, workspace. |
+| `test_compiler` | Compilation, optimizer passes, multi-output selection, state-image binding, workspace-backed timer execution. |
+| `test_element_assembly` | One fixture per element -> compile + parse disassembly for the exact opcode (see [ElementFixtures.md](ElementFixtures.md)). |
+
+---
+
+## Desktop CAD Architecture (`LogicElementsUI`)
+
+`LogicElementsUI` provides the graphical CAD canvas, schematic editor, and embedded hardware workbench for the LogicElements platform. To ensure maintainability, rapid compilation, and clear separation of concerns, the primary window implementation is modularized across five focused translation units:
+
+```
+LogicElementsUI (QMainWindow)
+├── LogicElementsUI.cpp           (Core lifecycle, project I/O, undo/redo snapshots, view & grid)
+├── LogicElementsUI_Setup.cpp     (Actions, main/hardware toolbars, dock widgets, status bar, signal wiring)
+├── LogicElementsUI_Hardware.cpp  (Circuit compilation, firmware upload, live telemetry, SIL simulation, comms)
+├── LogicElementsUI_Modules.cpp   (Subcircuit extraction, module instances & editor tabs, overlays, region nodes)
+└── LogicElementsUI_Nodes.cpp     (Canvas node placement, hardware I/O address allocation, pin alias sync, custom nodes)
+```
+
+### Modular Compilation Units
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`LogicElementsUI.cpp`** | Project file I/O (`.leproj`), autosave timer, undo/redo history snapshots, zoom/fit/grid display settings, theme switching, dialog invocation. | `newProject`, `openProject`, `saveProject`, `captureProjectSnapshot`, `restoreProjectSnapshot`, `undo`, `redo`, `setGridStyle` |
+| **`LogicElementsUI_Setup.cpp`** | Window initialization, standard and hardware toolbars, status bar widgets, core Qt signal/slot connection matrix, and orchestration of `MenuActionManager` and `DockLayoutManager`. | `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupStatusBar`, `setupConnections` |
+| **`LogicElementsUI_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le.exe`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
+| **`LogicElementsUI_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
+| **`LogicElementsUI_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
+
+---
+
+### Controller Subsystem Architecture (`src/controllers`)
+
+To eliminate bloated monolithic files and keep high-level window logic isolated from subsystem implementation details, `LogicElementsUI` delegates specific functional responsibilities to domain controllers:
+
+```
+src/controllers/
+├── MenuActionManager.cpp         (Action creation, keyboard shortcuts, status tips, QMenuBar generation)
+├── ToolBarManager.cpp            (Main and hardware toolbar construction, status bar, and run-state sync)
+├── DockLayoutManager.cpp         (Dock panel positions, tabbed layout presets, visibility toggles, geometry state)
+├── CompilationController.cpp     (Circuit compilation pipeline orchestration, diagnostics logging)
+├── HardwareController.cpp        (Serial port enumeration, board handshake, firmware upload, timing queries)
+├── ProjectManager.cpp            (Project file serialization, recent files list, template loading, autosave)
+├── ExportController.cpp          (Circuit schematic export to PDF, SVG, C headers, and bytecode artifacts)
+├── SheetController.cpp           (Multi-sheet schematic tab management, canvas switching, and tab duplication)
+├── HelpController.cpp            (User manuals, technical reference dialogs, online help links)
+├── CanvasActionController.cpp    (Node cut/copy/paste, alignment, auto-spacing, zoom/fit navigation)
+├── ProjectUndoController.cpp     (Snapshot-based undo/redo history management and state restoration)
+├── OverlayModeController.cpp     (Sequence of Events (SER) and Event Recorder canvas visual overlays)
+└── ModuleWorkspaceController.cpp (Subcircuit module hierarchy editing sessions and breadcrumbs)
+```
+
+| Controller | Primary Responsibilities |
+| :--- | :--- |
+| **`MenuActionManager`** | Encapsulates all `QAction` instances, keyboard shortcuts, status tips, and the hierarchical population of File, Edit, View, Microcontroller, and Help menus. |
+| **`ToolBarManager`** | Coordinates construction of the primary CAD toolbar, specialized microcontroller hardware toolbar, target device selectors, baud rate controls, execution status indicators, and status bar message dispatch. |
+| **`DockLayoutManager`** | Manages dock panel registration, tabbed dock configurations, panel toggle actions, and dock layout persistence across sessions. |
+| **`CompilationController`** | Bridges UI actions with `CircuitCompiler`, handling pre-compilation validation, compilation logging, and bytecode caching. |
+| **`HardwareController`** | Coordinates UART comms, MCU status polling, live timing telemetry reports, and SIL execution. |
+| **`ProjectManager`** | Coordinates project creation, opening, saving, autosaving, and recent project history. |
+| **`ExportController`** | Handles vector graphics generation (SVG/PDF), C header generation, and raw `.lebin` export. |
+| **`SheetController`** | Manages multi-sheet schematic workflows, active sheet tabs, inter-sheet references, and canvas duplication via `SceneGraphBinder`. |
+| **`HelpController`** | Manages opening local PDF manuals, element docs dialogs, and web documentation. |
+| **`CanvasActionController`** | Manages clipboard, node selection transforms, alignment tools, and canvas navigation. |
+| **`ProjectUndoController`** | Maintains the undo/redo stack using lightweight project snapshots. |
+| **`OverlayModeController`** | Controls real-time waveform and event overlays projected directly onto schematic wires. |
+| **`ModuleWorkspaceController`** | Manages encapsulated hierarchical subcircuit editor tabs and breadcrumb navigation. |
+
+---
+
+### Properties Inspector Architecture (`PropertiesPanel`)
+
+The `PropertiesPanel` dock widget provides real-time property inspection, parameter editing, and dynamic hardware binding across all node categories. To maintain low compilation latency and cohesive component design, its implementation is partitioned across four translation units:
+
+```
+PropertiesPanel (QWidget)
+├── PropertiesPanel.cpp            (Core table widget, header layout, dispatch matrix, generic props, pin summaries)
+├── PropertiesPanel_Hardware.cpp   (Hardware I/O pins, digital/analog channels, registers, tags, constants)
+├── PropertiesPanel_Control.cpp    (Timers, counters, arithmetic, logic gates, latches, scale, clamp, bus, vars, code block)
 ├── PropertiesPanel_Dsp.cpp        (DSP filters, LPF/Biquad plots, interactive FIR windowed designer, moving averages, LUT 1D)
-└── PropertiesPanel_Protection.cpp (SER/Event recorder, PID, Overcurrent 51, Diff 87, Dist 21, Phasors, FreqEst, PhaseComp)
-```
-
-| Module | Primary Responsibilities | Handled Elements & Key Methods |
-| :--- | :--- | :--- |
-| **`PropertiesPanel.cpp`** | Panel lifecycle, compact header widget, dynamic generic property fallback, pin summary, cell change dispatcher, and property mutation signaling. | `setupUI`, `rebuildPanel`, `populateTable`, `populateGenericProperties`, `populatePinSummary`, `onCellChanged`, `notifyNodeChanged` |
-| **`PropertiesPanel_Hardware.cpp`** | Physical I/O and register configurations, address mapping, invert flags, debounce, scaling/calibration ranges, retentive flags. | `populateTagProperties`, `populatePortInputProperties`, `populatePortOutputProperties`, `populateDigitalInputProperties`, `populateDigitalOutputProperties`, `populateAnalogInputProperties`, `populateAnalogOutputProperties`, `populateBoolRegisterProperties`, `populateIntRegisterProperties`, `populateFloatRegisterProperties`, `populateComplexRegisterProperties`, `populateConstantProperties` |
-| **`PropertiesPanel_Control.cpp`** | Discrete and arithmetic logic controls, preset times, accumulator limits, scale/clamp boundaries, bus peripheral definitions, variable scoping, and custom node/code block editors. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateArithmeticProperties`, `populateLogicGateProperties`, `populateLatchTriggerProperties`, `populateI2CProperties`, `populateSpiProperties`, `populateVariableProperties`, `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
+└── PropertiesPanel_Protection.cpp (SER/Event recorder, PID, Overcurrent 51, Diff 87, Dist 21, Phasors, FreqEst, PhaseComp)
+```
+
+| Module | Primary Responsibilities | Handled Elements & Key Methods |
+| :--- | :--- | :--- |
+| **`PropertiesPanel.cpp`** | Panel lifecycle, compact header widget, dynamic generic property fallback, pin summary, cell change dispatcher, and property mutation signaling. | `setupUI`, `rebuildPanel`, `populateTable`, `populateGenericProperties`, `populatePinSummary`, `onCellChanged`, `notifyNodeChanged` |
+| **`PropertiesPanel_Hardware.cpp`** | Physical I/O and register configurations, address mapping, invert flags, debounce, scaling/calibration ranges, retentive flags. | `populateTagProperties`, `populatePortInputProperties`, `populatePortOutputProperties`, `populateDigitalInputProperties`, `populateDigitalOutputProperties`, `populateAnalogInputProperties`, `populateAnalogOutputProperties`, `populateBoolRegisterProperties`, `populateIntRegisterProperties`, `populateFloatRegisterProperties`, `populateComplexRegisterProperties`, `populateConstantProperties` |
+| **`PropertiesPanel_Control.cpp`** | Discrete and arithmetic logic controls, preset times, accumulator limits, scale/clamp boundaries, bus peripheral definitions, variable scoping, and custom node/code block editors. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateArithmeticProperties`, `populateLogicGateProperties`, `populateLatchTriggerProperties`, `populateI2CProperties`, `populateSpiProperties`, `populateVariableProperties`, `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
 | **`PropertiesPanel_Dsp.cpp`** | Digital Signal Processing (DSP) filter inspections, frequency response plots, FIR coefficient design, and time-series data hold/limiters. | `populateDspProperties` (LPF, BIQUAD, FIR, MOVING_AVG, RATE_LIMITER, DEADBAND, WASHOUT, PEAK_DETECTOR, RMS, MEDIAN_FILTER, DERIVATIVE, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD) |
 | **`PropertiesPanel_Protection.cpp`** | Sequence of Events Recording (SER), high-speed transient oscillography levels, protective relays, and power system estimation. | `populateSerAndEventRecorderProperties`, `populatePidProperties`, `populateOvercurrentProperties`, `populateDiff87Properties`, `populateDist21Properties`, `populatePhasorProperties`, `populateFreqEstProperties`, `populatePhaseCompProperties` |
-
----
-
-### Circuit Compiler Architecture (`CircuitCompiler`)
-
-`CircuitCompiler` bridges the visual CAD schematic graph into the target-independent `.lebin` bytecode container. The compiler subsystem separates schematic graph serialization, hierarchical module elaboration, and core bytecode compilation into dedicated compilation units:
-
-```
-CircuitCompiler
-├── CircuitCompiler_GraphToJson.cpp   (AST graph traversal, pin/net resolution, alias validation, circuit JSON formulation)
-├── CircuitCompiler_Elaboration.cpp (Hierarchical module expansion, subcircuit cloning, port substitution, variable scoping)
-└── CircuitCompiler.cpp               (C compiler API bridge, options validation, disassembly, CRC32, Ed25519)
-```
-
-| Module | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **`CircuitCompiler_GraphToJson.cpp`** | Traverses graphical canvas nodes and connections, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
-| **`CircuitCompiler_Elaboration.cpp`** | Orchestrates hierarchical module elaboration, recursive subcircuit expansion, port bridging, variable scope resolution, parameter overrides, and scoped pin/node alias collision validation. | `elaborateModules`, `validateScopeAliases` |
-| **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
-
----
-
-### Node Graphics Architecture (`NodeBase`)
-
-To maintain clean separation between scene-graph geometry, interactive context menus, and bytecode/circuit lowering, `NodeBase` is partitioned across three focused compilation units:
-
-```
-src/nodes/
-├── NodeBase.cpp               (Core QGraphicsItem lifecycle, layout, pin alignment, bounding rect, paint, hover & drag)
-├── NodeBase_ContextMenu.cpp   (Interactive context menus, multi-selection alignment & distribution, dynamic gate/port conversions)
-└── NodeBase_Serialization.cpp (Standardized circuit JSON serialization across default element types and custom nodes)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, theme-aware rendering, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `paint`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
-| **`NodeBase_ContextMenu.cpp`** | Context menu event handling, multi-item CAD alignment and distribution actions, dynamic gate input counting, logic gate / math operator conversions, tag jumping, and SER/Event Recorder monitoring toggles. | `contextMenuEvent` |
-| **`NodeBase_Serialization.cpp`** | Standardized circuit JSON serialization across all native element types (`DIGITALINPUT`, `DIGITALOUTPUT`, registers, timers, counters, math, DSP/relays, custom nodes). | `serializeToJson` |
-
----
-### Element Node Hierarchy (`LogicNodes`)
-
-To maintain clean separation of concerns and fast parallel compilation across dozens of graphical elements, `LogicNodes` is partitioned into domain-specific compilation units matching the `NodeFactory` category registration:
-
-```
-src/elements/
-├── LogicNodes.cpp           (Architectural index and header inclusion unit)
-├── LogicNodes_Io.cpp        (Physical I/O pins, registers %I/%Q/%B/%R/%W/%C, constants, tags)
-├── LogicNodes_Logic.cpp     (Combinational gates AND/OR/XOR/NOT, MUX, R_TRIG/F_TRIG, latches)
-├── LogicNodes_Memory.cpp    (IEC 61131-3 timers TON/TOF/TP and counters CTU/CTD/CTUD)
-├── LogicNodes_Math.cpp      (Arithmetic ADD/SUB/MUL/DIV, trigonometry, comparators, CLAMP, SCALE, phasor conversions)
+| **`BoundPropertyEditor.cpp`** | Standalone editor widget for binding CAD node parameters to scoped variables (`@VAR_NAME`), managing chain-link icons, variable suggestion menus, and inline creation dialogs. | `create`, `setupUI`, `getLinkVariableIcon` |
+
+---
+
+### Circuit Compiler Architecture (`CircuitCompiler`)
+
+`CircuitCompiler` bridges the visual CAD schematic graph into the target-independent `.lebin` bytecode container. The compiler subsystem separates schematic graph serialization, hierarchical module elaboration, and core bytecode compilation into dedicated compilation units:
+
+```
+CircuitCompiler
+├── CircuitCompiler_GraphToJson.cpp   (AST graph traversal, pin/net resolution, alias validation, circuit JSON formulation)
+├── CircuitCompiler_Elaboration.cpp (Hierarchical module expansion, subcircuit cloning, port substitution, variable scoping)
+└── CircuitCompiler.cpp               (C compiler API bridge, options validation, disassembly, CRC32, Ed25519)
+```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`CircuitCompiler_GraphToJson.cpp`** | Traverses graphical canvas nodes and connections, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
+| **`CircuitCompiler_Elaboration.cpp`** | Orchestrates hierarchical module elaboration, recursive subcircuit expansion, port bridging, variable scope resolution, parameter overrides, and scoped pin/node alias collision validation. | `elaborateModules`, `validateScopeAliases` |
+| **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
+
+---
+
+### Node Graphics Architecture (`NodeBase`)
+
+To maintain clean separation between scene-graph geometry, interactive context menus, and bytecode/circuit lowering, `NodeBase` is partitioned across three focused compilation units:
+
+```
+src/nodes/
+├── NodeBase.cpp               (Core QGraphicsItem lifecycle, layout, pin alignment, bounding rect, paint, hover & drag)
+├── NodeBase_ContextMenu.cpp   (Interactive context menus, multi-selection alignment & distribution, dynamic gate/port conversions)
+└── NodeBase_Serialization.cpp (Standardized circuit JSON serialization across default element types and custom nodes)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, theme-aware rendering, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `paint`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
+| **`NodeBase_ContextMenu.cpp`** | Context menu event handling, multi-item CAD alignment and distribution actions, dynamic gate input counting, logic gate / math operator conversions, tag jumping, and SER/Event Recorder monitoring toggles. | `contextMenuEvent` |
+| **`NodeBase_Serialization.cpp`** | Standardized circuit JSON serialization across all native element types (`DIGITALINPUT`, `DIGITALOUTPUT`, registers, timers, counters, math, DSP/relays, custom nodes). | `serializeToJson` |
+
+---
+### Element Node Hierarchy (`LogicNodes`)
+
+To maintain clean separation of concerns and fast parallel compilation across dozens of graphical elements, `LogicNodes` is partitioned into domain-specific compilation units matching the `NodeFactory` category registration:
+
+```
+src/elements/
+├── LogicNodes.cpp           (Architectural index and header inclusion unit)
+├── LogicNodes_Io.cpp        (Physical I/O pins, registers %I/%Q/%B/%R/%W/%C, constants, tags)
+├── LogicNodes_Logic.cpp     (Combinational gates AND/OR/XOR/NOT, MUX, R_TRIG/F_TRIG, latches)
+├── LogicNodes_Memory.cpp    (IEC 61131-3 timers TON/TOF/TP and counters CTU/CTD/CTUD)
+├── LogicNodes_Math.cpp      (Arithmetic ADD/SUB/MUL/DIV, trigonometry, comparators, CLAMP, SCALE, phasor conversions)
 ├── LogicNodes_Dsp.cpp       (Digital signal processing filters, windowed FIR designer, moving averages, LUT 1D, totalizer)
-├── LogicNodes_Protection.cpp (Protection relays 51/87/21, phasors, frequency estimation, symmetric components, I2C/SPI buses)
-└── LogicNodes_Visual.cpp    (CAD visual organization and commentary region nodes)
-```
-
-| Module | Node Classes | Key Responsibilities |
-| :--- | :--- | :--- |
-| **`LogicNodes_Io.cpp`** | `InputPinNode`, `OutputPinNode`, `DigitalInputNode`, `DigitalOutputNode`, `AnalogInputNode`, `AnalogOutputNode`, `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode`, `ConstantNode`, `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode` | Direct interface to microcontroller process image registers, physical pins, memory tags, and numeric constants. |
-| **`LogicNodes_Logic.cpp`** | `AndNode`, `OrNode`, `NotNode`, `XorNode`, `NandNode`, `NorNode`, `XnorNode`, `MuxNode`, `RTrigNode`, `FTrigNode`, `EventRecTriggerNode`, `LatchNode` | Combinational logic gates, multiplexers, rising/falling edge detection triggers, and SR/RS latch bistables. |
-| **`LogicNodes_Memory.cpp`** | `TonNode`, `TofNode`, `TpNode`, `CtuNode`, `CtdNode`, `CtudNode` | Standard IEC 61131-3 on-delay, off-delay, pulse timers, and up/down event counters with retentive states. |
-| **`LogicNodes_Math.cpp`** | `AddNode`, `SubNode`, `MulNode`, `DivNode`, `CAddNode`, `CSubNode`, `CMulNode`, `CDivNode`, `SinNode`, `CosNode`, `TanNode`, `SqrtNode`, `AbsNode`, `CmpEqNode`, `CmpGtNode`, `CmpLtNode`, `ClampNode`, `ScaleNode`, `Rect2PolarNode`, `Polar2RectNode`, `PhasorShiftNode`, `Complex2PolarNode`, `Complex2RectNode`, `Rect2ComplexNode`, `Polar2ComplexNode` | Scalar float and complex arithmetic, trigonometry, boundary clamping, linear calibration scaling, and phasor coordinate transformations. |
+├── LogicNodes_Protection.cpp (Protection relays 51/87/21, phasors, frequency estimation, symmetric components, I2C/SPI buses)
+└── LogicNodes_Visual.cpp    (CAD visual organization and commentary region nodes)
+```
+
+| Module | Node Classes | Key Responsibilities |
+| :--- | :--- | :--- |
+| **`LogicNodes_Io.cpp`** | `InputPinNode`, `OutputPinNode`, `DigitalInputNode`, `DigitalOutputNode`, `AnalogInputNode`, `AnalogOutputNode`, `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode`, `ConstantNode`, `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode` | Direct interface to microcontroller process image registers, physical pins, memory tags, and numeric constants. |
+| **`LogicNodes_Logic.cpp`** | `AndNode`, `OrNode`, `NotNode`, `XorNode`, `NandNode`, `NorNode`, `XnorNode`, `MuxNode`, `RTrigNode`, `FTrigNode`, `EventRecTriggerNode`, `LatchNode` | Combinational logic gates, multiplexers, rising/falling edge detection triggers, and SR/RS latch bistables. |
+| **`LogicNodes_Memory.cpp`** | `TonNode`, `TofNode`, `TpNode`, `CtuNode`, `CtdNode`, `CtudNode` | Standard IEC 61131-3 on-delay, off-delay, pulse timers, and up/down event counters with retentive states. |
+| **`LogicNodes_Math.cpp`** | `AddNode`, `SubNode`, `MulNode`, `DivNode`, `CAddNode`, `CSubNode`, `CMulNode`, `CDivNode`, `SinNode`, `CosNode`, `TanNode`, `SqrtNode`, `AbsNode`, `CmpEqNode`, `CmpGtNode`, `CmpLtNode`, `ClampNode`, `ScaleNode`, `Rect2PolarNode`, `Polar2RectNode`, `PhasorShiftNode`, `Complex2PolarNode`, `Complex2RectNode`, `Rect2ComplexNode`, `Polar2ComplexNode` | Scalar float and complex arithmetic, trigonometry, boundary clamping, linear calibration scaling, and phasor coordinate transformations. |
 | **`LogicNodes_Dsp.cpp`** | `LpfNode`, `BiquadNode`, `FirFilterNode`, `MovingAvgNode`, `DataHoldNode`, `RateLimiterNode`, `DeadbandNode`, `WashoutNode`, `PeakDetectorNode`, `RmsNode`, `MedianFilterNode`, `DerivativeNode`, `ZeroCrossingNode`, `Lut1DNode`, `TotalizerNode`, `MinMaxHoldNode` | Digital filters (IIR/FIR), moving averages, rate limiters, deadband, totalizer accumulation, and 1D look-up tables. |
-| **`LogicNodes_Protection.cpp`** | `PidNode`, `Overcurrent51Node`, `Diff87Node`, `Dist21Node`, `Phasor1PNode`, `Phasor3PNode`, `FreqEstNode`, `SymCompNode`, `PhaseCompNode`, `I2cMasterNode`, `SpiMasterNode` | Protective relay logic, closed-loop PID control, sequence components, phasor extraction, frequency estimation, and serial bus communications. |
-| **`LogicNodes_Visual.cpp`** | `RegionNode` | Resizable colored canvas grouping boxes for visual organization and documentation of sub-circuits. |
-
----
-
+| **`LogicNodes_Protection.cpp`** | `PidNode`, `Overcurrent51Node`, `Diff87Node`, `Dist21Node`, `Phasor1PNode`, `Phasor3PNode`, `FreqEstNode`, `SymCompNode`, `PhaseCompNode`, `I2cMasterNode`, `SpiMasterNode` | Protective relay logic, closed-loop PID control, sequence components, phasor extraction, frequency estimation, and serial bus communications. |
+| **`LogicNodes_Visual.cpp`** | `RegionNode` | Resizable colored canvas grouping boxes for visual organization and documentation of sub-circuits. |
+
+---
+
 ### Embedded HDL Code Editor Architecture (`CodeBlockTextEdit` & `CodeBlockEditorDialog`)
 
 To support high-performance embedded C / HDL algorithm authoring without UI bloat, the code editor subsystem separates the core syntax-highlighted code editor widget from the modal dialog orchestration:
@@ -427,43 +428,65 @@ src/dialogs/
 
 ---
 
-### Target Hardware Board Profiles (`BoardProfile`)
-
-The target hardware configuration defines microcontroller architecture, clock frequency, cycle execution timing, pin mappings, and memory budgets:
-
-- **`src/boards/BoardProfile.cpp`**: Board profile validation, JSON serialization/deserialization, timing calculations, and peripheral discovery.
-- **`src/boards/DefaultBoardProfiles.cpp`**: Built-in target catalog (`builtinProfiles()`) containing calibrated hardware definitions for:
-  - `STM32F401RE-Nucleo` (ARM Cortex-M4 @ 84 MHz)
-  - `STM32F746G-DISCO` (ARM Cortex-M7 @ 216 MHz)
-  - `RP2040-Pico` (Dual Cortex-M0+ @ 133 MHz)
-  - `RP2350-Pico2-W` (Dual Cortex-M33 @ 150 MHz with Wi-Fi)
-  - `Arduino-Uno-ATmega328P` (AVR 8-bit @ 16 MHz)
-  - `Desktop-Simulator-HAL` (Host x86/x64 emulation)
-  - `RPi_Zero_W_BareMetal` (ARM1176JZF-S @ 1 GHz bare-metal runtime)
+### Target Hardware Board Profiles (`BoardProfile`)
+
+The target hardware configuration defines microcontroller architecture, clock frequency, cycle execution timing, pin mappings, and memory budgets:
+
+- **`src/boards/BoardProfile.cpp`**: Board profile validation, JSON serialization/deserialization, timing calculations, and peripheral discovery.
+- **`src/boards/DefaultBoardProfiles.cpp`**: Built-in target catalog (`builtinProfiles()`) containing calibrated hardware definitions for:
+  - `STM32F401RE-Nucleo` (ARM Cortex-M4 @ 84 MHz)
+  - `STM32F746G-DISCO` (ARM Cortex-M7 @ 216 MHz)
+  - `RP2040-Pico` (Dual Cortex-M0+ @ 133 MHz)
+  - `RP2350-Pico2-W` (Dual Cortex-M33 @ 150 MHz with Wi-Fi)
+  - `Arduino-Uno-ATmega328P` (AVR 8-bit @ 16 MHz)
+  - `Desktop-Simulator-HAL` (Host x86/x64 emulation)
+  - `RPi_Zero_W_BareMetal` (ARM1176JZF-S @ 1 GHz bare-metal runtime)
+
+---
+
+### Help & Documentation Catalog Architecture (`HelpManager`)
+
+`HelpManager` provides high-density HTML tooltips, technical element documentation dialogs (`ElementDocDialog`), and GitHub-flavored markdown rendering for user guides. To eliminate monolithic data files while aligning with the domain categories established across `NodeFactory` and `LogicNodes`, the element reference specifications are modularized across five domain catalog units:
+
+```
+src/utils/
+├── HelpManager.h            (Central catalog queries, markdown parsing, and HTML generator)
+├── HelpManager.cpp          (Singleton lifecycle, markdown-to-rich-HTML, and dialog launchers)
+├── HelpCatalog_DspProt.cpp  (Protection & control relays 51/87/21, DSP filters, PID, phasors, frequency estimation)
+├── HelpCatalog_Logic.cpp    (Combinational gates AND/OR/XOR/NOT/NAND/NOR, MUX, latches, edge triggers)
+├── HelpCatalog_Memory.cpp   (IEC 61131-3 timers TON/TOF/TP and event counters CTU/CTD/CTUD)
+├── HelpCatalog_Math.cpp     (Arithmetic, trigonometry, comparators, scale, clamp, complex coordinate conversions, FMA/FMS)
+└── HelpCatalog_Io.cpp       (Microcontroller GPIO %I/%Q, ADC/DAC, memory coils/registers %M/%R/%N/%C, tags, I2C/SPI, code blocks)
+```
+
+| Catalog Unit | Method | Domain Elements Documented |
+| :--- | :--- | :--- |
+| **`HelpCatalog_DspProt.cpp`** | `initializeCatalogDspProt()` | `OVERCURRENT_51`, `PID`, `DIFF_87`, `DIST_21`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `PHASE_COMP`, `LPF`, `BIQUAD`, `FIR_FILTER`, `MOVING_AVG`, `RATE_LIMITER`, `RMS`, `DEADBAND`, `PHASOR_SHIFT`, `WASHOUT`, `DERIVATIVE`, `PEAK_DETECTOR`, `MEDIAN_FILTER`, `ZERO_CROSSING`, `LUT_1D`, `TOTALIZER`, `MIN_MAX_HOLD` |
+| **`HelpCatalog_Logic.cpp`** | `initializeCatalogLogic()` | `AND`, `OR`, `NOT`, `XOR`, `NAND`, `NOR`, `MUX`, `RTRIG`, `FTRIG`, `Latch` |
+| **`HelpCatalog_Memory.cpp`** | `initializeCatalogMemory()` | `TON`, `TOF`, `TP`, `CTU`, `CTD`, `CTUD` |
+| **`HelpCatalog_Math.cpp`** | `initializeCatalogMath()` | `ADD`, `SUB`, `MUL`, `DIV`, `SCALE`, `CLAMP`, `CMP_GT`, `CMP_LT`, `CMP_EQ`, `NEG`, `ABS`, `MIN`, `MAX`, `CMP_GE`, `CMP_LE`, `CMP_NE`, `CADD`, `CSUB`, `CMUL`, `CDIV`, `COMPLEX2POLAR`, `COMPLEX2RECT`, `RECT2COMPLEX`, `POLAR2COMPLEX`, `RECT2POLAR`, `POLAR2RECT`, `SQRT`, `POW`, `EXP`, `LOG`, `LOG10`, `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN`, `ATAN2`, `FMA`, `FMS` |
+| **`HelpCatalog_Io.cpp`** | `initializeCatalogIo()` | `DigitalInput`, `DigitalOutput`, `AnalogInput`, `AnalogOutput`, `BoolRegister`, `FloatRegister`, `Constant`, `I2C`, `SPI`, `BoolTag`, `IntTag`, `FloatTag`, `ComplexTag`, `Tag`, `IntRegister`, `ComplexRegister`, `CODE_BLOCK` |
 
 ---
 
-### Help & Documentation Catalog Architecture (`HelpManager`)
+### Variable System & Spreadsheet Architecture (`VariablePanel`)
 
-`HelpManager` provides high-density HTML tooltips, technical element documentation dialogs (`ElementDocDialog`), and GitHub-flavored markdown rendering for user guides. To eliminate monolithic data files while aligning with the domain categories established across `NodeFactory` and `LogicNodes`, the element reference specifications are modularized across five domain catalog units:
+`VariablePanel` provides full CRUD management and live inspection of project- and module-scoped PLC variables. To maintain crisp UI performance and separation of concerns, spreadsheet interactions and clipboard handling are isolated into `VariableTableWidget`:
 
 ```
-src/utils/
-├── HelpManager.h            (Central catalog queries, markdown parsing, and HTML generator)
-├── HelpManager.cpp          (Singleton lifecycle, markdown-to-rich-HTML, and dialog launchers)
-├── HelpCatalog_DspProt.cpp  (Protection & control relays 51/87/21, DSP filters, PID, phasors, frequency estimation)
-├── HelpCatalog_Logic.cpp    (Combinational gates AND/OR/XOR/NOT/NAND/NOR, MUX, latches, edge triggers)
-├── HelpCatalog_Memory.cpp   (IEC 61131-3 timers TON/TOF/TP and event counters CTU/CTD/CTUD)
-├── HelpCatalog_Math.cpp     (Arithmetic, trigonometry, comparators, scale, clamp, complex coordinate conversions, FMA/FMS)
-└── HelpCatalog_Io.cpp       (Microcontroller GPIO %I/%Q, ADC/DAC, memory coils/registers %M/%R/%N/%C, tags, I2C/SPI, code blocks)
+VariablePanel (QWidget)
+├── VariablePanel.cpp        (Filter bar, scope tree navigation, add/edit/delete CRUD actions, status indicators)
+└── VariableTableWidget.cpp   (High-density QTableWidget, Excel-style TSV clipboard copy/paste, keyboard navigation)
 ```
 
-| Catalog Unit | Method | Domain Elements Documented |
-| :--- | :--- | :--- |
-| **`HelpCatalog_DspProt.cpp`** | `initializeCatalogDspProt()` | `OVERCURRENT_51`, `PID`, `DIFF_87`, `DIST_21`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `PHASE_COMP`, `LPF`, `BIQUAD`, `FIR_FILTER`, `MOVING_AVG`, `RATE_LIMITER`, `RMS`, `DEADBAND`, `PHASOR_SHIFT`, `WASHOUT`, `DERIVATIVE`, `PEAK_DETECTOR`, `MEDIAN_FILTER`, `ZERO_CROSSING`, `LUT_1D`, `TOTALIZER`, `MIN_MAX_HOLD` |
-| **`HelpCatalog_Logic.cpp`** | `initializeCatalogLogic()` | `AND`, `OR`, `NOT`, `XOR`, `NAND`, `NOR`, `MUX`, `RTRIG`, `FTRIG`, `Latch` |
-| **`HelpCatalog_Memory.cpp`** | `initializeCatalogMemory()` | `TON`, `TOF`, `TP`, `CTU`, `CTD`, `CTUD` |
-| **`HelpCatalog_Math.cpp`** | `initializeCatalogMath()` | `ADD`, `SUB`, `MUL`, `DIV`, `SCALE`, `CLAMP`, `CMP_GT`, `CMP_LT`, `CMP_EQ`, `NEG`, `ABS`, `MIN`, `MAX`, `CMP_GE`, `CMP_LE`, `CMP_NE`, `CADD`, `CSUB`, `CMUL`, `CDIV`, `COMPLEX2POLAR`, `COMPLEX2RECT`, `RECT2COMPLEX`, `POLAR2COMPLEX`, `RECT2POLAR`, `POLAR2RECT`, `SQRT`, `POW`, `EXP`, `LOG`, `LOG10`, `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN`, `ATAN2`, `FMA`, `FMS` |
-| **`HelpCatalog_Io.cpp`** | `initializeCatalogIo()` | `DigitalInput`, `DigitalOutput`, `AnalogInput`, `AnalogOutput`, `BoolRegister`, `FloatRegister`, `Constant`, `I2C`, `SPI`, `BoolTag`, `IntTag`, `FloatTag`, `ComplexTag`, `Tag`, `IntRegister`, `ComplexRegister`, `CODE_BLOCK` |
+---
 
+### Target Board Management & Telemetry Architecture (`BoardPanel`)
 
+`BoardPanel` displays target hardware configuration, pin mapping summaries, and real-time execution timing budgets. Visual telemetry gauges are separated into `BudgetProgressBar`:
+
+```
+BoardPanel (QWidget)
+├── BoardPanel.cpp          (Board selector, profile inspector, hardware capabilities, pin maps, compile timing checks)
+└── BudgetProgressBar.cpp  (Custom-painted CAD budget gauge, three-zone RAM telemetry, drop-shadow typography)
+```

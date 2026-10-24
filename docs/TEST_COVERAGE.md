@@ -1,4 +1,4 @@
-# Test Bench Coverage Matrix
+﻿# Test Bench Coverage Matrix
 
 This document is the coverage contract for the LogicElements test bench. It maps
 every runtime subsystem and compiler feature to the test(s) that exercise it, so
@@ -80,7 +80,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElementsUI Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElementsUI.exe --test`. As of the most recent build: **1583 / 1583 assertions pass (0 failed)** across 37 test suites.
+Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **3,491 / 3,491 assertions pass (0 failed)** across 37 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
