@@ -366,18 +366,20 @@ CircuitCompiler
 
 ### Node Graphics Architecture (`NodeBase`)
 
-To maintain clean separation between scene-graph geometry, interactive context menus, and bytecode/circuit lowering, `NodeBase` is partitioned across three focused compilation units:
+To maintain clean separation between scene-graph geometry, interactive context menus, and bytecode/circuit lowering, `NodeBase` is partitioned across four focused compilation units:
 
 ```
 src/nodes/
-├── NodeBase.cpp               (Core QGraphicsItem lifecycle, layout, pin alignment, bounding rect, paint, hover & drag)
+├── NodeBase.cpp               (Core QGraphicsItem lifecycle, layout, pin alignment, bounding rect, hover & drag)
+├── NodeBase_Paint.cpp         (Vector watermark rendering, theme surfaces, drop shadows, SER & Event Recorder badges)
 ├── NodeBase_ContextMenu.cpp   (Interactive context menus, multi-selection alignment & distribution, dynamic gate/port conversions)
 └── NodeBase_Serialization.cpp (Standardized circuit JSON serialization across default element types and custom nodes)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, theme-aware rendering, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `paint`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
+| **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
+| **`NodeBase_Paint.cpp`** | Theme-aware vector watermarks for all gates/relays/math blocks, drop shadows, SER badge overlays, and Event Recorder monitoring badges. | `paint`, `drawElementWatermark` |
 | **`NodeBase_ContextMenu.cpp`** | Context menu event handling, multi-item CAD alignment and distribution actions, dynamic gate input counting, logic gate / math operator conversions, tag jumping, and SER/Event Recorder monitoring toggles. | `contextMenuEvent` |
 | **`NodeBase_Serialization.cpp`** | Standardized circuit JSON serialization across all native element types (`DIGITALINPUT`, `DIGITALOUTPUT`, registers, timers, counters, math, DSP/relays, custom nodes). | `serializeToJson` |
 
@@ -389,7 +391,8 @@ To maintain clean separation of concerns and fast parallel compilation across do
 ```
 src/elements/
 ├── LogicNodes.cpp           (Architectural index and header inclusion unit)
-├── LogicNodes_Io.cpp        (Physical I/O pins, registers %I/%Q/%B/%R/%W/%C, constants, tags)
+├── LogicNodes_Io.cpp        (Physical I/O pins, registers %I/%Q/%B/%R/%W/%C, constants)
+├── LogicNodes_Tags.cpp      (Project-wide variable tags, publisher/subscriber cross-sheet sync, direction toggling)
 ├── LogicNodes_Logic.cpp     (Combinational gates AND/OR/XOR/NOT, MUX, R_TRIG/F_TRIG, latches)
 ├── LogicNodes_Memory.cpp    (IEC 61131-3 timers TON/TOF/TP and counters CTU/CTD/CTUD)
 ├── LogicNodes_Math.cpp      (Arithmetic ADD/SUB/MUL/DIV, trigonometry, comparators, CLAMP, SCALE, phasor conversions)
@@ -400,7 +403,8 @@ src/elements/
 
 | Module | Node Classes | Key Responsibilities |
 | :--- | :--- | :--- |
-| **`LogicNodes_Io.cpp`** | `InputPinNode`, `OutputPinNode`, `DigitalInputNode`, `DigitalOutputNode`, `AnalogInputNode`, `AnalogOutputNode`, `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode`, `ConstantNode`, `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode` | Direct interface to microcontroller process image registers, physical pins, memory tags, and numeric constants. |
+| **`LogicNodes_Io.cpp`** | `InputPinNode`, `OutputPinNode`, `DigitalInputNode`, `DigitalOutputNode`, `AnalogInputNode`, `AnalogOutputNode`, `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode`, `ConstantNode` | Direct interface to microcontroller process image registers, physical pins, and numeric constants. |
+| **`LogicNodes_Tags.cpp`** | `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode`, `ComplexTagNode` | Project-wide cross-sheet signal routing, publisher/subscriber name synchronization, and direction toggles. |
 | **`LogicNodes_Logic.cpp`** | `AndNode`, `OrNode`, `NotNode`, `XorNode`, `NandNode`, `NorNode`, `XnorNode`, `MuxNode`, `RTrigNode`, `FTrigNode`, `EventRecTriggerNode`, `LatchNode` | Combinational logic gates, multiplexers, rising/falling edge detection triggers, and SR/RS latch bistables. |
 | **`LogicNodes_Memory.cpp`** | `TonNode`, `TofNode`, `TpNode`, `CtuNode`, `CtdNode`, `CtudNode` | Standard IEC 61131-3 on-delay, off-delay, pulse timers, and up/down event counters with retentive states. |
 | **`LogicNodes_Math.cpp`** | `AddNode`, `SubNode`, `MulNode`, `DivNode`, `CAddNode`, `CSubNode`, `CMulNode`, `CDivNode`, `SinNode`, `CosNode`, `TanNode`, `SqrtNode`, `AbsNode`, `CmpEqNode`, `CmpGtNode`, `CmpLtNode`, `ClampNode`, `ScaleNode`, `Rect2PolarNode`, `Polar2RectNode`, `PhasorShiftNode`, `Complex2PolarNode`, `Complex2RectNode`, `Rect2ComplexNode`, `Polar2ComplexNode` | Scalar float and complex arithmetic, trigonometry, boundary clamping, linear calibration scaling, and phasor coordinate transformations. |
@@ -432,7 +436,8 @@ src/dialogs/
 
 The target hardware configuration defines microcontroller architecture, clock frequency, cycle execution timing, pin mappings, and memory budgets:
 
-- **`src/boards/BoardProfile.cpp`**: Board profile validation, JSON serialization/deserialization, timing calculations, and peripheral discovery.
+- **`src/boards/BoardProfile.cpp`**: Board profile validation, runtime capability querying, timing calculations, and peripheral discovery.
+- **`src/boards/BoardProfile_Serialization.cpp`**: JSON and `.leconfig` file serialization/deserialization (`loadFromJson`, `toJson`, `loadFromFile`, `saveToFile`).
 - **`src/boards/DefaultBoardProfiles.cpp`**: Built-in target catalog (`builtinProfiles()`) containing calibrated hardware definitions for:
   - `STM32F401RE-Nucleo` (ARM Cortex-M4 @ 84 MHz)
   - `STM32F746G-DISCO` (ARM Cortex-M7 @ 216 MHz)
@@ -489,4 +494,17 @@ VariablePanel (QWidget)
 BoardPanel (QWidget)
 ├── BoardPanel.cpp          (Board selector, profile inspector, hardware capabilities, pin maps, compile timing checks)
 └── BudgetProgressBar.cpp  (Custom-painted CAD budget gauge, three-zone RAM telemetry, drop-shadow typography)
+```
+
+---
+
+### Event Recorder & Waveform Viewer Architecture (`EventViewerDialog`)
+
+`EventViewerDialog` provides multi-channel oscillography analysis and waveform inspection for hardware events. Graph plotting and multi-pane display management are modularized into `EventTabWidget`:
+
+```
+src/viewers/
+├── EventViewerDialog.h/.cpp (Session import/export, offline/live telemetry capture, event filtering, rate controls)
+├── EventTabWidget.h/.cpp     (Modular waveform displays, "+ Add Graph" dynamic plotting, marker synchronization, JSON state)
+└── WaveformPlotWidget.h/.cpp (OpenGL/QPainter oscillogram traces, signal selection, measurement cursors)
 ```

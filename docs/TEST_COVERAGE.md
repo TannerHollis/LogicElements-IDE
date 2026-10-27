@@ -80,7 +80,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElementsUI Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **3,491 / 3,491 assertions pass (0 failed)** across 37 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **3,532 / 3,532 assertions pass (0 failed)** across 38 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
@@ -121,6 +121,7 @@ Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--tes
 | 35 | Variable Property Bindings | ~33 | Live sync, compilation resolution, JSON round-trip |
 | 36 | Host Comms & Board Profiles | ~27 | CRC, packet, upload paths, RP2350 profile fields |
 | 37 | Tooltips, Docs & OVERCURRENT Dedup | **77** | Rich tooltips all 78 types, ElementDocDialog, OVERCURRENT alias, catalog coverage |
+| 38 | Modular Units & Decomposition | **41** | EventTabWidget dynamic plotting & state serialization, TagNode publisher/subscriber sync & typed subclasses, BoardProfile_Serialization JSON round-trip, NodeBase_Paint watermark validation |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.

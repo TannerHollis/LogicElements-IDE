@@ -124,6 +124,9 @@
     <ClCompile Include="src\nodes\NodeBase_Serialization.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
+    <ClCompile Include="src\nodes\NodeBase_Paint.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
     <ClCompile Include="src\nodes\NodePin.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -168,6 +171,9 @@
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\LogicNodes_Io.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_Tags.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\LogicNodes_Logic.cpp">
@@ -510,6 +516,9 @@
     <ClCompile Include="src\boards\BoardProfile.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
+    <ClCompile Include="src\boards\BoardProfile_Serialization.cpp">
+      <Filter>Boards</Filter>
+    </ClCompile>
     <ClCompile Include="src\boards\DefaultBoardProfiles.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
@@ -574,6 +583,12 @@
       <Filter>Viewers</Filter>
     </ClCompile>
     <QtMoc Include="src\viewers\EventViewerDialog.h">
+      <Filter>Viewers</Filter>
+    </QtMoc>
+    <ClCompile Include="src\viewers\EventTabWidget.cpp">
+      <Filter>Viewers</Filter>
+    </ClCompile>
+    <QtMoc Include="src\viewers\EventTabWidget.h">
       <Filter>Viewers</Filter>
     </QtMoc>
     <ClCompile Include="src\viewers\InteractiveDisassemblyViewer.cpp">

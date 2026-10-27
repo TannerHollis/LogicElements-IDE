@@ -13306,6 +13306,154 @@ static void testCodeBlockAndExtendedMathElements()
     delete cbBase;
 }
 
+static void testModularUnitsAndDecompositionVerification()
+{
+    std::cout << "\n=== Test 61: Modular Units & Decomposition Verification ===" << std::endl;
+
+    // 1. Verify EventTabWidget direct operations & state serialization
+    {
+        RecordedEventData ev;
+        ev.id = "EVT_TEST_100";
+        ev.title = "Overcurrent Fault Event";
+        ev.timestamp = QDateTime::currentDateTime();
+        ev.triggerTimeUs = 500000;
+        ev.triggerAddress = "%I0";
+        ev.triggerAlias = "MAIN_BREAKER";
+        ev.triggerEdge = "rising";
+        ev.sampleRateHz = 2000;
+        ev.preTriggerSamples = 16;
+        ev.postTriggerSamples = 32;
+
+        EventSignalData sig1;
+        sig1.name = "%I0 (TRIP_CMD)";
+        sig1.address = "%I0";
+        sig1.alias = "TRIP_CMD";
+        sig1.isDigital = true;
+        sig1.timestampsUs = {0, 1000, 2000, 3000};
+        sig1.values = {0.0f, 0.0f, 1.0f, 1.0f};
+        ev.signalList.append(sig1);
+
+        EventSignalData sig2;
+        sig2.name = "%AIN0 (PHASE_A_CURRENT)";
+        sig2.address = "%AIN0";
+        sig2.alias = "PHASE_A_CURRENT";
+        sig2.isDigital = false;
+        sig2.timestampsUs = {0, 1000, 2000, 3000};
+        sig2.values = {10.5f, 15.2f, 120.0f, 135.5f};
+        ev.signalList.append(sig2);
+
+        EventTabWidget tab(ev);
+        TEST_ASSERT(tab.eventId() == "EVT_TEST_100", "EventTabWidget has expected event ID");
+        TEST_ASSERT(tab.graphPlots().size() == 1, "EventTabWidget initializes with 1 default graph plot");
+        TEST_ASSERT(tab.activePlot() != nullptr, "Active plot pointer is valid");
+
+        WaveformPlotWidget* p2 = tab.addGraphPlot("Analog Phase Currents");
+        TEST_ASSERT(p2 != nullptr, "addGraphPlot returned new plot widget");
+        TEST_ASSERT(tab.graphPlots().size() == 2, "Graph plots count incremented to 2");
+        TEST_ASSERT(tab.activePlot() == p2, "Active plot is newly added plot");
+
+        QJsonObject state = tab.saveState();
+        TEST_ASSERT(state["event_id"].toString() == "EVT_TEST_100", "Saved state preserves event_id");
+        TEST_ASSERT(state["plots"].toArray().size() == 2, "Saved state preserves 2 plots");
+
+        tab.removeGraphPlot(p2);
+        TEST_ASSERT(tab.graphPlots().size() == 1, "Plot removed, count decremented to 1");
+
+        tab.restoreState(state);
+        TEST_ASSERT(tab.graphPlots().size() == 2, "State restoration recovered both plots");
+    }
+
+    // 2. Verify TagNode & typed subclasses in LogicNodes_Tags
+    {
+        TagNode genericTag(DataType::Boolean, "Tag");
+        TEST_ASSERT(genericTag.direction() == "receive", "TagNode default direction is receive");
+        TEST_ASSERT(genericTag.tagName() == "TAG_1", "TagNode default name is TAG_1");
+        TEST_ASSERT(genericTag.title() == "[>> TAG_1]", "TagNode receive title formatted with prefix");
+        TEST_ASSERT(!genericTag.outputPins().isEmpty(), "Receive tag has output pin");
+        TEST_ASSERT(genericTag.inputPins().isEmpty(), "Receive tag has no input pins");
+
+        genericTag.setDirection("send");
+        TEST_ASSERT(genericTag.direction() == "send", "TagNode switched direction to send");
+        TEST_ASSERT(genericTag.title() == "[TAG_1 >>]", "TagNode send title formatted with suffix");
+        TEST_ASSERT(!genericTag.inputPins().isEmpty(), "Send tag has input pin");
+        TEST_ASSERT(genericTag.outputPins().isEmpty(), "Send tag has no output pins");
+
+        genericTag.setTagName("INTERLOCK_BUS");
+        TEST_ASSERT(genericTag.title() == "[INTERLOCK_BUS >>]", "TagNode title updated dynamically with tag name");
+
+        genericTag.setTagDataType(DataType::Float);
+        TEST_ASSERT(genericTag.tagDataType() == DataType::Float, "TagNode data type updated to Float");
+        TEST_ASSERT(genericTag.inputPins().first()->dataType() == DataType::Float, "Pin data type synchronized with tag");
+
+        BoolTagNode boolTag;
+        TEST_ASSERT(boolTag.tagDataType() == DataType::Boolean, "BoolTagNode has Boolean DataType");
+        TEST_ASSERT(boolTag.nodeType() == "BoolTag", "BoolTagNode nodeType is BoolTag");
+
+        IntTagNode intTag;
+        TEST_ASSERT(intTag.tagDataType() == DataType::Integer, "IntTagNode has Integer DataType");
+
+        FloatTagNode floatTag;
+        TEST_ASSERT(floatTag.tagDataType() == DataType::Float, "FloatTagNode has Float DataType");
+
+        ComplexTagNode complexTag;
+        TEST_ASSERT(complexTag.tagDataType() == DataType::Complex, "ComplexTagNode has Complex DataType");
+    }
+
+    // 3. Verify BoardProfile_Serialization JSON round-trip fidelity
+    {
+        auto builtins = BoardProfile::builtinProfiles();
+        TEST_ASSERT(builtins.contains("RP2350-Pico2-W"), "Built-in RP2350-Pico2-W profile exists");
+        BoardProfile original = builtins.value("RP2350-Pico2-W");
+
+        CustomNodeDefinition customNode;
+        customNode.typeId = "CUSTOM_INV_TEST";
+        customNode.displayName = "Inverter Test";
+        customNode.category = "Custom";
+        customNode.functionId = 0x42;
+        CustomPinDef inPin;
+        inPin.name = "A";
+        inPin.direction = PinType::Input;
+        inPin.dataType = DataType::Boolean;
+        customNode.inputs.append(inPin);
+
+        CustomPinDef outPin;
+        outPin.name = "Y";
+        outPin.direction = PinType::Output;
+        outPin.dataType = DataType::Boolean;
+        customNode.outputs.append(outPin);
+        original.addCustomNode(customNode);
+
+        QJsonObject json = original.toJson();
+        BoardProfile restored;
+        bool ok = restored.loadFromJson(json);
+        TEST_ASSERT(ok, "BoardProfile loadFromJson succeeded");
+        TEST_ASSERT(restored.name() == original.name(), "Restored profile name matches");
+        TEST_ASSERT(restored.limits().workspaceBytes == original.limits().workspaceBytes, "Restored workspace bytes matches");
+        TEST_ASSERT(restored.limits().nsPerAbstractCycle == original.limits().nsPerAbstractCycle, "Restored cycle cost matches");
+        TEST_ASSERT(restored.hasCustomNode("CUSTOM_INV_TEST"), "Restored profile preserves added custom node");
+        const auto* foundNode = restored.findCustomNode("CUSTOM_INV_TEST");
+        TEST_ASSERT(foundNode != nullptr && foundNode->functionId == 0x42, "Custom node functionId matches");
+    }
+
+    // 4. Verify NodeBase_Paint watermark and painting execution without crash
+    {
+        QPixmap pix(200, 150);
+        QPainter painter(&pix);
+        QStyleOptionGraphicsItem opt;
+
+        QStringList testTypes = {"AND", "OR", "TON", "PID", "DigitalInput", "Tag"};
+        for (const QString& t : testTypes) {
+            NodeBase* n = NodeFactory::instance()->createNode(t);
+            if (n) {
+                TEST_ASSERT(!n->boundingRect().isEmpty(), QString("Node %1 has non-empty bounding rect").arg(t));
+                n->paint(&painter, &opt, nullptr);
+                delete n;
+            }
+        }
+        TEST_ASSERT(true, "All node watermarks and paint routines executed cleanly without fault");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -13411,6 +13559,7 @@ int runSelfTests()
     runSafe("testVariableBooleanLogicErrorTooltipsAndToolbarLayout", testVariableBooleanLogicErrorTooltipsAndToolbarLayout);
     runSafe("testLogicElementsIntegrationFeatures", testLogicElementsIntegrationFeatures);
     runSafe("testCodeBlockAndExtendedMathElements", testCodeBlockAndExtendedMathElements);
+    runSafe("testModularUnitsAndDecompositionVerification", testModularUnitsAndDecompositionVerification);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

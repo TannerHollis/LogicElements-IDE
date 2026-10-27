@@ -153,6 +153,7 @@
     <ClCompile Include="src\nodes\NodeBase.cpp" />
     <ClCompile Include="src\nodes\NodeBase_ContextMenu.cpp" />
     <ClCompile Include="src\nodes\NodeBase_Serialization.cpp" />
+    <ClCompile Include="src\nodes\NodeBase_Paint.cpp" />
     <ClCompile Include="src\nodes\NodePin.cpp" />
     <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClCompile Include="src\nodes\NodeConnection.cpp" />
@@ -174,6 +175,7 @@
     <ClCompile Include="src\elements\LogicNodes_Math.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Dsp.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Protection.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
     <ClCompile Include="src\elements\PortNodes.cpp" />
@@ -245,6 +247,7 @@
     <ClInclude Include="src\variables\VariableEvaluator.h" />
     <!-- Board Management -->
     <ClCompile Include="src\boards\BoardProfile.cpp" />
+    <ClCompile Include="src\boards\BoardProfile_Serialization.cpp" />
     <ClCompile Include="src\boards\DefaultBoardProfiles.cpp" />
     <ClCompile Include="src\boards\BoardPanel.cpp" />
     <ClCompile Include="src\boards\BudgetProgressBar.cpp" />
@@ -274,6 +277,7 @@
     <ClCompile Include="src\viewers\SerViewerDialog.cpp" />
     <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
     <ClCompile Include="src\viewers\EventViewerDialog.cpp" />
+    <ClCompile Include="src\viewers\EventTabWidget.cpp" />
     <ClCompile Include="src\viewers\InteractiveDisassemblyViewer.cpp" />
     <ClCompile Include="src\panels\DspPlotWidget.cpp" />
     <ClCompile Include="src\panels\DspFilterDesignerDialog.cpp" />
@@ -351,6 +355,7 @@
     <QtMoc Include="src\viewers\SerViewerDialog.h" />
     <QtMoc Include="src\viewers\WaveformPlotWidget.h" />
     <QtMoc Include="src\viewers\EventViewerDialog.h" />
+    <QtMoc Include="src\viewers\EventTabWidget.h" />
     <QtMoc Include="src\viewers\InteractiveDisassemblyViewer.h" />
     <!-- Controllers MOC -->
     <QtMoc Include="src\controllers\CompilationController.h" />
