@@ -71,6 +71,7 @@ public:
     // Slot activation / switching (le_host_activate_slot / `le control ... select <slot>`)
     void activateSlotViaCli(const QString& portName, quint8 slot, quint32 baudRate = 115200);
     void activateSlot(quint8 slot);
+    static QString uploadNackDescription(quint8 code, quint8 subCode = 0);
 
     // Live Telemetry Polling
     void setLiveMonitoringEnabled(bool enabled, int intervalMs = 100);

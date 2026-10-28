@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -170,6 +170,8 @@
     <!-- Logic Elements -->
     <ClCompile Include="src\elements\LogicNodes.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Io.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Registers.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Constant.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Logic.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Memory.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Math.cpp" />
@@ -213,6 +215,7 @@
     <ClCompile Include="src\models\NodeGraph.cpp" />
     <!-- Serialization -->
     <ClCompile Include="src\serialization\JsonSerializer.cpp" />
+    <ClCompile Include="src\serialization\JsonSerializer_Graph.cpp" />
     <!-- Utils -->
     <ClCompile Include="src\utils\Logger.cpp" />
     <ClCompile Include="src\utils\HelpManager.cpp" />
@@ -250,6 +253,7 @@
     <ClCompile Include="src\boards\BoardProfile_Serialization.cpp" />
     <ClCompile Include="src\boards\DefaultBoardProfiles.cpp" />
     <ClCompile Include="src\boards\BoardPanel.cpp" />
+    <ClCompile Include="src\boards\BoardPanel_Telemetry.cpp" />
     <ClCompile Include="src\boards\BudgetProgressBar.cpp" />
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
     <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp" />
@@ -271,6 +275,7 @@
     <ClInclude Include="src\compiler\CircuitCompiler.h" />
     <!-- Communications -->
     <ClCompile Include="src\comms\BoardComms.cpp" />
+    <ClCompile Include="src\comms\BoardComms_Upload.cpp" />
     <!-- Self Test -->
     <ClCompile Include="src\test\SelfTest.cpp" />
     <ClInclude Include="src\test\SelfTest.h" />

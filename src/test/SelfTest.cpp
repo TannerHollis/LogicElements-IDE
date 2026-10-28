@@ -13454,6 +13454,142 @@ static void testModularUnitsAndDecompositionVerification()
     }
 }
 
+static void testArchitecturalDecompositionPhase2()
+{
+    std::cout << "\n=== Test 62: Architectural Decomposition & Domain Units Verification ===" << std::endl;
+
+    // 1. Verify LogicNodes_Registers.cpp: Bool, Int, Float, Complex registers
+    {
+        BoolRegisterNode boolReg;
+        TEST_ASSERT(boolReg.nodeType() == "BoolRegister", "BoolRegisterNode nodeType matches");
+        TEST_ASSERT(boolReg.address() == "%M0", "BoolRegisterNode default address is %M0");
+        TEST_ASSERT(boolReg.registerMode() == "Normal", "BoolRegisterNode default mode is Normal");
+        boolReg.setAddress("%M15");
+        boolReg.setAlias("MOTOR_PERMISSIVE");
+        TEST_ASSERT(boolReg.address() == "%M15", "BoolRegisterNode mutated address is %M15");
+        TEST_ASSERT(boolReg.alias() == "MOTOR_PERMISSIVE", "BoolRegisterNode alias matches");
+        TEST_ASSERT(boolReg.title() == "MOTOR_PERMISSIVE", "BoolRegisterNode title tracks alias");
+
+        IntRegisterNode intReg;
+        TEST_ASSERT(intReg.nodeType() == "IntRegister", "IntRegisterNode nodeType matches");
+        TEST_ASSERT(intReg.initialValue() == 0, "IntRegisterNode default initial value is 0");
+        intReg.setInitialValue(1234);
+        intReg.setUnits("RPM");
+        TEST_ASSERT(intReg.initialValue() == 1234, "IntRegisterNode mutated value is 1234");
+        TEST_ASSERT(intReg.units() == "RPM", "IntRegisterNode units match");
+
+        FloatRegisterNode floatReg;
+        TEST_ASSERT(floatReg.nodeType() == "FloatRegister", "FloatRegisterNode nodeType matches");
+        TEST_ASSERT(floatReg.address() == "%R0", "FloatRegisterNode default address is %R0");
+        floatReg.setInitialValue(42.5);
+        TEST_ASSERT(qFuzzyCompare(floatReg.initialValue(), 42.5), "FloatRegisterNode initial value preserved");
+
+        ComplexRegisterNode complexReg;
+        TEST_ASSERT(complexReg.nodeType() == "ComplexRegister", "ComplexRegisterNode nodeType matches");
+        TEST_ASSERT(complexReg.address() == "%C0", "ComplexRegisterNode default address is %C0");
+        complexReg.setAlias("PHASOR_Z");
+        TEST_ASSERT(complexReg.alias() == "PHASOR_Z", "ComplexRegisterNode alias updated");
+    }
+
+    // 2. Verify LogicNodes_Constant.cpp: ConstantNode polymorphism and variable binding
+    {
+        ConstantNode cNode;
+        TEST_ASSERT(cNode.nodeType() == "Constant", "ConstantNode nodeType matches");
+        TEST_ASSERT(cNode.dataType() == DataType::Boolean, "ConstantNode default dataType is Boolean");
+        TEST_ASSERT(cNode.value().toBool() == true, "ConstantNode default value is true");
+        TEST_ASSERT(cNode.title() == "TRUE", "ConstantNode title is TRUE");
+
+        cNode.setValue(false);
+        TEST_ASSERT(cNode.title() == "FALSE", "ConstantNode title toggles to FALSE");
+
+        cNode.setDataType(DataType::Integer);
+        TEST_ASSERT(cNode.dataType() == DataType::Integer, "ConstantNode switched to Integer");
+        cNode.setValue(100);
+        TEST_ASSERT(cNode.title() == "100", "ConstantNode integer title matches");
+
+        cNode.setDataType(DataType::Float);
+        TEST_ASSERT(cNode.dataType() == DataType::Float, "ConstantNode switched to Float");
+        cNode.setValue(3.1415);
+        TEST_ASSERT(cNode.title().startsWith("3.14"), "ConstantNode float title formatted");
+
+        cNode.setValue("@MAX_SETPOINT");
+        TEST_ASSERT(cNode.hasPropertyVariable("value"), "ConstantNode bound to variable MAX_SETPOINT");
+        TEST_ASSERT(cNode.title() == "MAX_SETPOINT", "ConstantNode title reflects bound variable name");
+    }
+
+    // 3. Verify JsonSerializer_Graph.cpp: graph and node serialization round-trip
+    {
+        ProjectModel proj;
+        NodeGraph graph("GraphSerializerTest", &proj);
+        DigitalInputNode* din = new DigitalInputNode();
+        din->setNodeId("N_DIN_0");
+        din->setAddress("%I0");
+        din->setAlias("START_CMD");
+        graph.addNode(din);
+
+        DigitalOutputNode* dout = new DigitalOutputNode();
+        dout->setNodeId("N_DOUT_0");
+        dout->setAddress("%Q0");
+        dout->setAlias("VALVE_SOLENOID");
+        graph.addNode(dout);
+
+        NodePin* pOut = din->getPinByName("Out", PinType::Output);
+        NodePin* pIn = dout->getPinByName("In", PinType::Input);
+        TEST_ASSERT(pOut != nullptr && pIn != nullptr, "Pins found on test nodes");
+        NodeConnection* conn = new NodeConnection(pOut, pIn);
+        graph.addConnection(conn);
+
+        JsonSerializer serializer;
+        QJsonObject graphJson = serializer.serializeGraph(&graph);
+        TEST_ASSERT(!graphJson.isEmpty(), "serializeGraph produced non-empty JSON");
+        TEST_ASSERT(graphJson["name"].toString() == "GraphSerializerTest", "Serialized graph name matches");
+        TEST_ASSERT(graphJson["nodes"].toArray().size() == 2, "Serialized 2 nodes");
+        TEST_ASSERT(graphJson["connections"].toArray().size() == 1, "Serialized 1 connection");
+
+        NodeGraph restoredGraph("RestoredGraph", &proj);
+        bool deserOk = serializer.deserializeGraph(&restoredGraph, graphJson);
+        TEST_ASSERT(deserOk, "deserializeGraph succeeded");
+        TEST_ASSERT(restoredGraph.nodes().size() == 2, "Restored graph has 2 nodes");
+        TEST_ASSERT(restoredGraph.connections().size() == 1, "Restored graph has 1 connection");
+    }
+
+    // 4. Verify BoardComms_Upload.cpp: CLI path resolution and NACK descriptions
+    {
+        QString cliPath = BoardComms::findCliExecutable();
+        TEST_ASSERT(!cliPath.isEmpty(), "BoardComms located CLI executable via BoardComms_Upload");
+        TEST_ASSERT(QFile::exists(cliPath), "CLI executable exists on disk");
+
+        QString nack1 = BoardComms::uploadNackDescription(0x01);
+        TEST_ASSERT(!nack1.isEmpty() && nack1.contains("too large"), "NACK 0x01 description matches");
+        QString nack5_2 = BoardComms::uploadNackDescription(0x05, 2);
+        TEST_ASSERT(nack5_2.contains("LEB2"), "NACK 0x05 sub 2 describes LEB2 magic error");
+        QString nack6 = BoardComms::uploadNackDescription(0x06);
+        TEST_ASSERT(nack6.contains("active slot"), "NACK 0x06 describes active slot error");
+    }
+
+    // 5. Verify BoardPanel_Telemetry.cpp: real-time telemetry updates and budget meters
+    {
+        BoardPanel panel;
+        panel.updateUsage(4, 2, 8, 4, 1, 1, 256, false, false, 2, 4, 0, 1024, false, 0, false, 128);
+        TEST_ASSERT(panel.isVisible() == false, "BoardPanel initialized offscreen");
+
+        panel.updateTimingReport(1000, 400, 600, 200, 60, 150, true);
+        panel.updateSecurityStatus(true, true);
+        TEST_ASSERT(panel.securityBadge() != nullptr, "Security badge pointer valid");
+        TEST_ASSERT(panel.securityBadge()->text().contains("SIGNED"), "Security badge shows SIGNED");
+        TEST_ASSERT(panel.containerBadge() != nullptr, "Container badge pointer valid");
+        TEST_ASSERT(panel.containerBadge()->text() == "LEB2 CHUNKED", "Container badge shows LEB2 CHUNKED");
+
+        panel.updateMultiRateCadence(true, 10000, 10, 100);
+        TEST_ASSERT(panel.multiRateDomainsLabel() != nullptr, "Multi-rate domains label pointer valid");
+        TEST_ASSERT(panel.multiRateDomainsLabel()->text().contains("Fast: 10000 Hz"), "Multi-rate domains displays fast cadence");
+
+        panel.updateNvramWearTelemetry(25, 96);
+        TEST_ASSERT(panel.nvramHealthLabel() != nullptr, "NVRAM health label pointer valid");
+        TEST_ASSERT(panel.nvramHealthLabel()->text().contains("96%"), "NVRAM health label displays 96% health");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -13560,6 +13696,7 @@ int runSelfTests()
     runSafe("testLogicElementsIntegrationFeatures", testLogicElementsIntegrationFeatures);
     runSafe("testCodeBlockAndExtendedMathElements", testCodeBlockAndExtendedMathElements);
     runSafe("testModularUnitsAndDecompositionVerification", testModularUnitsAndDecompositionVerification);
+    runSafe("testArchitecturalDecompositionPhase2", testArchitecturalDecompositionPhase2);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

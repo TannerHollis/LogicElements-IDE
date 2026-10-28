@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 This document is the technical overview of LogicElements: the runtime engine,
 the compiler pipeline, the `.lebin` binary format, the variable-arity block
@@ -403,7 +403,9 @@ src/elements/
 
 | Module | Node Classes | Key Responsibilities |
 | :--- | :--- | :--- |
-| **`LogicNodes_Io.cpp`** | `InputPinNode`, `OutputPinNode`, `DigitalInputNode`, `DigitalOutputNode`, `AnalogInputNode`, `AnalogOutputNode`, `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode`, `ConstantNode` | Direct interface to microcontroller process image registers, physical pins, and numeric constants. |
+| **`LogicNodes_Io.cpp`** | `InputPinNode`, `OutputPinNode`, `DigitalInputNode`, `DigitalOutputNode`, `AnalogInputNode`, `AnalogOutputNode` | Direct interface to physical microcontroller pins, ADC analog inputs, and DAC scaled outputs. |
+| **`LogicNodes_Registers.cpp`** | `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode` | Internal microcontroller process image memory registers (%M, %R, %N, %C), aliasing, and initial states. |
+| **`LogicNodes_Constant.cpp`** | `ConstantNode` | Polymorphic numeric/boolean constants (Boolean, Integer, Float, Complex), variable binding (`@VAR`), and inline canvas editing. |
 | **`LogicNodes_Tags.cpp`** | `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode`, `ComplexTagNode` | Project-wide cross-sheet signal routing, publisher/subscriber name synchronization, and direction toggles. |
 | **`LogicNodes_Logic.cpp`** | `AndNode`, `OrNode`, `NotNode`, `XorNode`, `NandNode`, `NorNode`, `XnorNode`, `MuxNode`, `RTrigNode`, `FTrigNode`, `EventRecTriggerNode`, `LatchNode` | Combinational logic gates, multiplexers, rising/falling edge detection triggers, and SR/RS latch bistables. |
 | **`LogicNodes_Memory.cpp`** | `TonNode`, `TofNode`, `TpNode`, `CtuNode`, `CtdNode`, `CtudNode` | Standard IEC 61131-3 on-delay, off-delay, pulse timers, and up/down event counters with retentive states. |
@@ -488,13 +490,20 @@ VariablePanel (QWidget)
 
 ### Target Board Management & Telemetry Architecture (`BoardPanel`)
 
-`BoardPanel` displays target hardware configuration, pin mapping summaries, and real-time execution timing budgets. Visual telemetry gauges are separated into `BudgetProgressBar`:
+`BoardPanel` displays target hardware configuration, pin mapping summaries, and real-time execution timing budgets. Visual telemetry gauges and metric computations are modularized into dedicated units:
 
 ```
 BoardPanel (QWidget)
-├── BoardPanel.cpp          (Board selector, profile inspector, hardware capabilities, pin maps, compile timing checks)
-└── BudgetProgressBar.cpp  (Custom-painted CAD budget gauge, three-zone RAM telemetry, drop-shadow typography)
+├── BoardPanel.cpp           (Board selector, profile inspector, hardware capabilities, pin maps, discovery banner)
+├── BoardPanel_Telemetry.cpp (Resource budget meters, RAM workspace telemetry, timing analysis, Ed25519 signature, NVRAM wear)
+└── BudgetProgressBar.cpp   (Custom-painted CAD budget gauge, three-zone RAM telemetry, drop-shadow typography)
 ```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`BoardPanel.cpp`** | Target hardware board selector, live device discovery banner, capability badges, and CAD theme styling. | `setupUI`, `applyTheme`, `setProfile`, `showDiscoveredBoard`, `hideDiscoveredBanner` |
+| **`BoardPanel_Telemetry.cpp`** | Real-time resource meter updates, unified RAM workspace budget tracking, timing analysis, Ed25519 signature verification, multi-rate cadence reporting, and flash NVRAM wear-leveling endurance. | `updateUsage`, `updateTimingReport`, `updateSecurityStatus`, `updateMultiRateCadence`, `updateNvramWearTelemetry` |
+| **`BudgetProgressBar.cpp`** | Custom QPainter CAD gauge with three-zone threshold colors, embedded typography, and drop-shadow overlays. | `paintEvent`, `setCustomText`, `setOverBudget` |
 
 ---
 
@@ -508,3 +517,38 @@ src/viewers/
 ├── EventTabWidget.h/.cpp     (Modular waveform displays, "+ Add Graph" dynamic plotting, marker synchronization, JSON state)
 └── WaveformPlotWidget.h/.cpp (OpenGL/QPainter oscillogram traces, signal selection, measurement cursors)
 ```
+
+
+### Project & Schematic Serialization Architecture (`JsonSerializer`)
+
+`JsonSerializer` handles persistent storage, format versioning, and project interchange. To decouple project-level document container management from sheet graph AST traversal, serialization is partitioned across two compilation units:
+
+```
+src/serialization/
+├── JsonSerializer.h             (Document schema, validation interface, and export definitions)
+├── JsonSerializer.cpp           (Project model container, board profile embedding, variables, SER/ER config, file I/O, validation)
+└── JsonSerializer_Graph.cpp     (Schematic graph traversal, node instantiation, pin/net serialization, module hierarchy expansion)
+```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`JsonSerializer.cpp`** | Project file I/O (`.leproj`), schema validation, embedded hardware profiles, pin alias mappings, variable table persistence, event recorder & SER session definitions, and `.lebin` JSON export. | `serializeProject`, `deserializeProject`, `saveProjectToFile`, `loadProjectFromFile`, `validateProjectJson`, `exportLogicElementsJson` |
+| **`JsonSerializer_Graph.cpp`** | Sheet scene graph serialization, node type factory resolution, dynamic pin arity restoration, connection routing pairs, property variable binding restoration, and module subcircuit referencing. | `serializeGraph`, `deserializeGraph`, `serializeNodes`, `deserializeNodes`, `serializeNode`, `deserializeNode`, `serializeConnections`, `deserializeConnections` |
+
+---
+
+### Target Communications & Firmware Upload Architecture (`BoardComms`)
+
+`BoardComms` manages UART serial connectivity, live telemetry polling, and microcontroller run-state control. To separate real-time telemetry streaming from asynchronous firmware delivery and CLI subprocess orchestration, communications are partitioned into:
+
+```
+src/comms/
+├── BoardComms.h                (Serial state machine, packet definitions, and comms API)
+├── BoardComms.cpp              (Serial port lifecycle, live process image polling, register forcing, CRC16 slip framing, packet parser)
+└── BoardComms_Upload.cpp       (Firmware flashing, CLI `le.exe` discovery, worker thread upload fallback, config slot activation, NACK diagnosis)
+```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`BoardComms.cpp`** | Serial connection lifecycle, periodic telemetry polling timer, force I/O, pulse registers, CRC16 packet framing, slip framing parser, and packet dispatch. | `connectToPort`, `disconnectFromPort`, `setLiveMonitoringEnabled`, `forceIO`, `pulseRegister`, `buildPacket`, `processIncomingBytes`, `handleCompletePacket` |
+| **`BoardComms_Upload.cpp`** | Microcontroller firmware upload via decoupled CLI (`le.exe upload`) or background worker thread, user config slot selection/switching, and NACK diagnostic code translation. | `findCliExecutable`, `uploadProgramViaCli`, `uploadProgramViaThread`, `uploadProgram`, `activateSlot`, `activateSlotViaCli`, `uploadNackDescription` |

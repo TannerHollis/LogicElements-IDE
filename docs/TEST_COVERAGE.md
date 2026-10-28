@@ -1,4 +1,4 @@
-﻿# Test Bench Coverage Matrix
+# Test Bench Coverage Matrix
 
 This document is the coverage contract for the LogicElements test bench. It maps
 every runtime subsystem and compiler feature to the test(s) that exercise it, so
@@ -122,6 +122,7 @@ Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--tes
 | 36 | Host Comms & Board Profiles | ~27 | CRC, packet, upload paths, RP2350 profile fields |
 | 37 | Tooltips, Docs & OVERCURRENT Dedup | **77** | Rich tooltips all 78 types, ElementDocDialog, OVERCURRENT alias, catalog coverage |
 | 38 | Modular Units & Decomposition | **41** | EventTabWidget dynamic plotting & state serialization, TagNode publisher/subscriber sync & typed subclasses, BoardProfile_Serialization JSON round-trip, NodeBase_Paint watermark validation |
+| 39 | Architectural Decomposition (Phase 2) | **49** | LogicNodes_Registers (%M/%R/%N/%C), LogicNodes_Constant (polymorphic types, @VAR binding), JsonSerializer_Graph round-trip, BoardComms_Upload (CLI resolution, NACK translation), BoardPanel_Telemetry (usage, timing, security, multi-rate, NVRAM wear) |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.
