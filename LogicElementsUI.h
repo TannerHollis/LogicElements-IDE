@@ -202,6 +202,7 @@ public slots:
     void applyHardwareAccelerationToAllViews();
     void setGridStyle(AppSettings::GridStyle style);
     void applyGridSettingsToAllViews();
+    QList<NodeGraphicsView*> allGraphicsViews() const;
 
 private slots:
     void newProject();
@@ -323,7 +324,6 @@ private:
     void syncCircuitUsage();
     void syncProjectModelFromScenes();
     void setupViewSignals(NodeGraphicsView* view);
-    QList<NodeGraphicsView*> allGraphicsViews() const;
 
     Ui::LogicElementsUIClass ui;
     

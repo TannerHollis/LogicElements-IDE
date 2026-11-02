@@ -259,7 +259,7 @@ The repository ships three automated suites (see root `CMakeLists.txt`):
 
 ## Desktop CAD Architecture (`LogicElementsUI`)
 
-`LogicElementsUI` provides the graphical CAD canvas, schematic editor, and embedded hardware workbench for the LogicElements platform. To ensure maintainability, rapid compilation, and clear separation of concerns, the primary window implementation is modularized across five focused translation units:
+`LogicElementsUI` provides the graphical CAD canvas, schematic editor, and embedded hardware workbench for the LogicElements platform. To ensure maintainability, rapid compilation, and clear separation of concerns, the primary window implementation is modularized across six focused translation units:
 
 ```
 LogicElementsUI (QMainWindow)
@@ -267,7 +267,8 @@ LogicElementsUI (QMainWindow)
 ├── LogicElementsUI_Setup.cpp     (Actions, main/hardware toolbars, dock widgets, status bar, signal wiring)
 ├── LogicElementsUI_Hardware.cpp  (Circuit compilation, firmware upload, live telemetry, SIL simulation, comms)
 ├── LogicElementsUI_Modules.cpp   (Subcircuit extraction, module instances & editor tabs, overlays, region nodes)
-└── LogicElementsUI_Nodes.cpp     (Canvas node placement, hardware I/O address allocation, pin alias sync, custom nodes)
+├── LogicElementsUI_Nodes.cpp     (Canvas node placement, hardware I/O address allocation, pin alias sync, custom nodes)
+└── LogicElementsUI_Views.cpp     (View enumeration, circuit usage sync, grid style, zoom/pan/align, HW acceleration, overlay modes)
 ```
 
 ### Modular Compilation Units
@@ -552,3 +553,75 @@ src/comms/
 | :--- | :--- | :--- |
 | **`BoardComms.cpp`** | Serial connection lifecycle, periodic telemetry polling timer, force I/O, pulse registers, CRC16 packet framing, slip framing parser, and packet dispatch. | `connectToPort`, `disconnectFromPort`, `setLiveMonitoringEnabled`, `forceIO`, `pulseRegister`, `buildPacket`, `processIncomingBytes`, `handleCompletePacket` |
 | **`BoardComms_Upload.cpp`** | Microcontroller firmware upload via decoupled CLI (`le.exe upload`) or background worker thread, user config slot selection/switching, and NACK diagnostic code translation. | `findCliExecutable`, `uploadProgramViaCli`, `uploadProgramViaThread`, `uploadProgram`, `activateSlot`, `activateSlotViaCli`, `uploadNackDescription` |
+---
+
+### Canvas Context Menu & Selection Operations Architecture (`NodeGraphicsScene`)
+
+`NodeGraphicsScene` coordinates interactive CAD schematic manipulation, item selections, and connection routing. Contextual manipulation, layout alignments, uniform distribution, and clipboard workflows are modularized into a dedicated unit:
+
+```
+src/canvas/
+├── NodeGraphicsScene.h
+├── NodeGraphicsScene.cpp              (Canvas event dispatch, node addition/removal, wire drawing state machine, grid management, module isolation)
+└── NodeGraphicsScene_ContextMenu.cpp  (Selection alignment, uniform distribution, grid snapping, clipboard copy/cut/paste, module encapsulation)
+```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`NodeGraphicsScene.cpp`** | Canvas interaction routing, node lifecycle (`addNode`, `removeNode`), connection drawing gestures, grid style & zoom scaling, boundary checks, and edit mode stack management. | `addNode`, `removeNode`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent`, `drawBackground`, `drawGrid`, `snapToGrid`, `clearSelection` |
+| **`NodeGraphicsScene_ContextMenu.cpp`** | Multi-node alignment (Left, Right, Top, Bottom, Centers), uniform spacing distribution, grid snapping batch execution, clipboard interaction (`copySelection`, `cutSelection`, `pasteAtPosition`), cursor scene mapping, and module extraction triggers. | `alignSelectedNodes`, `distributeSelectedNodes`, `snapSelectedNodesToGrid`, `copySelection`, `cutSelection`, `pasteAtPosition`, `canPaste`, `currentCursorScenePosition`, `contextMenuEvent` |
+
+---
+
+### Variable Evaluation & Expression Parsing Architecture (`VariableEvaluator`)
+
+`VariableEvaluator` parses arithmetic, logical, and relational expressions and resolves dependency graphs for project parameters. To decouple grammatical lexing and recursive-descent parsing from dependency cycle detection and topological evaluation, the subsystem is split across dedicated units:
+
+```
+src/variables/
+├── VariableParser.h                   (Internal Lexer/Parser declarations, TokenType enum, built-in function catalog)
+├── VariableEvaluator.h                (Evaluation result types, validation, topological evaluation public API)
+├── VariableEvaluator_Parser.cpp       (Lexical tokenizer, Pratt/recursive-descent expression parser, built-in math/trig library)
+└── VariableEvaluator.cpp              (Topological dependency sort, 3-state DFS cycle detection, `#CIRCULAR`/`#UNDEFINED` resolution, number formatting)
+```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`VariableEvaluator_Parser.cpp`** | Lexical analysis of formula strings, token stream generation, recursive-descent parsing of ternary (`? :`), logical (`&&`, `||`, `!`), relational (`==`, `!=`, `<`, `<=`, `>`, `>=`), and power (`^`) expressions, and evaluation of 25+ built-in math/trig functions. | `Lexer::nextToken`, `Parser::parse`, `Parser::parseTernary`, `Parser::parseEquality`, `Parser::parseRelational`, `Parser::parseExpression`, `Parser::parseTerm`, `Parser::parsePower`, `Parser::parseUnary`, `Parser::parsePrimary`, `Parser::evalFunction`, `getKnownFunctions` |
+| **`VariableEvaluator.cpp`** | Dependency extraction from formulas, 3-state DFS graph traversal for cycle detection (`#CIRCULAR`), propagation of invalid dependency states, topological evaluation order, and number formatting. | `extractDependencies`, `evaluateSingle`, `evaluateAll`, `formatNumber`, `isValidIdentifier` |
+
+---
+
+### DSP Protection & Characteristic Curve Plotting Architecture (`DspPlotWidget`)
+
+`DspPlotWidget` renders digital signal processing filter characteristics and power system protective relay curves. Protection-specific curves (inverse-time overcurrent, differential percent restraint, and distance impedance circles) are modularized into a dedicated rendering unit:
+
+```
+src/panels/
+├── DspPlotWidget.h
+├── DspPlotWidget.cpp                  (Bode magnitude/phase frequency responses, step response, transfer curves, stem impulse plots, mouse inspection)
+└── DspPlotWidget_Protection.cpp       (Overcurrent 51 TCC log-log curves, Differential 87 dual-slope restraint, Distance 21 Mho impedance circles)
+```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`DspPlotWidget.cpp`** | Frequency response evaluation (IIR biquad, FIR coefficients), time-domain step response simulation, transfer curves (deadband, rate limiters, lookup tables), and interactive hover markers. | `setFirData`, `setBiquadData`, `setTransferCurveData`, `paintFrequencyResponse`, `paintTransferCurve`, `paintStepResponse`, `paintStemPlot` |
+| **`DspPlotWidget_Protection.cpp`** | Log-log time-current characteristic (TCC) curve plotting with ANSI/IEEE/IEC curve models, dual-slope percentage differential restraint curves with slope breakpoints, and complex impedance plane Mho circles with line angle and offset. | `setOvercurrentData`, `setDiff87Data`, `setDist21Data`, `paintOvercurrentTcc`, `paintDiff87Restraint`, `paintDist21Mho` |
+
+---
+
+### Application Options & Theme Management Architecture (`ApplicationOptionsDialog`)
+
+`ApplicationOptionsDialog` presents user preferences across autosave intervals, general storage directories, canvas grids, and hardware acceleration. The Theme & Appearance page, including CAD color swatches and interactive preview styling, is modularized into:
+
+```
+src/dialogs/
+├── ApplicationOptionsDialog.h
+├── ApplicationOptionsDialog.cpp       (Dialog lifecycle, Autosave tab, General & Storage tab, Canvas & Grid tab, Acceleration tab, settings persistence)
+└── ApplicationOptionsDialog_Theme.cpp (Theme & Appearance tab, preset combo selection, color swatch buttons, live preview stylesheet, reset defaults)
+```
+
+| Module | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`ApplicationOptionsDialog.cpp`** | Multi-tab dialog frame, autosave configuration, directory paths, grid step and style controls, hardware acceleration & GPU/MSAA settings, `QSettings` load and apply logic. | `loadSettings`, `applySettings`, `createAutosaveTab`, `createGeneralTab`, `createCanvasTab`, `createAccelerationTab` |
+| **`ApplicationOptionsDialog_Theme.cpp`** | Theme & Appearance tab construction, theme preset synchronization (`ThemeManager`), color swatch buttons for UI/canvas/data-type colors, color dialog invocation, and preview panel styling. | `createThemeTab`, `updateColorButton`, `updateThemePreview`, `onPresetChanged`, `onResetThemeClicked`, `onPickColorClicked`, `onPreviewThemeClicked` |

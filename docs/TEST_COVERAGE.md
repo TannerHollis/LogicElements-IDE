@@ -123,6 +123,7 @@ Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--tes
 | 37 | Tooltips, Docs & OVERCURRENT Dedup | **77** | Rich tooltips all 78 types, ElementDocDialog, OVERCURRENT alias, catalog coverage |
 | 38 | Modular Units & Decomposition | **41** | EventTabWidget dynamic plotting & state serialization, TagNode publisher/subscriber sync & typed subclasses, BoardProfile_Serialization JSON round-trip, NodeBase_Paint watermark validation |
 | 39 | Architectural Decomposition (Phase 2) | **49** | LogicNodes_Registers (%M/%R/%N/%C), LogicNodes_Constant (polymorphic types, @VAR binding), JsonSerializer_Graph round-trip, BoardComms_Upload (CLI resolution, NACK translation), BoardPanel_Telemetry (usage, timing, security, multi-rate, NVRAM wear) |
+| 40 | Architectural Decomposition (Phase 3) | **66** | VariableParser recursive descent parser & VariableEvaluator topological cycles, DspPlotWidget_Protection TCC/87/21 curves, ApplicationOptionsDialog_Theme preset & swatch configuration, NodeGraphicsScene_ContextMenu alignment & clipboard, LogicElementsUI_Views view synchronization & grid propagation |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.

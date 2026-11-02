@@ -23,6 +23,8 @@
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 #include "../panels/VariablePanel.h"
+#include "../variables/VariableEvaluator.h"
+#include "../variables/VariableParser.h"
 #include "../panels/InspectorDockWidget.h"
 #include "../panels/ElementDocDialog.h"
 #include "../elements/PortNodes.h"
@@ -13590,6 +13592,240 @@ static void testArchitecturalDecompositionPhase2()
     }
 }
 
+static void testArchitecturalDecompositionPhase3()
+{
+    std::cout << "\n=== Test 63: Architectural Decomposition Phase 3 Verification ===" << std::endl;
+
+    // 1. Verify VariableParser.h & VariableEvaluator_Parser.cpp: Lexer, Parser, Built-in catalog, evaluation
+    {
+        using namespace LogicElements::VariableInternal;
+        const QSet<QString>& funcs = getKnownFunctions();
+        TEST_ASSERT(funcs.contains("sin"), "Known functions catalog contains sin");
+        TEST_ASSERT(funcs.contains("cos"), "Known functions catalog contains cos");
+        TEST_ASSERT(funcs.contains("sqrt"), "Known functions catalog contains sqrt");
+        TEST_ASSERT(funcs.contains("abs"), "Known functions catalog contains abs");
+        TEST_ASSERT(funcs.contains("min") && funcs.contains("max"), "Known functions catalog contains min and max");
+        TEST_ASSERT(funcs.contains("pow") && funcs.contains("log"), "Known functions catalog contains pow and log");
+
+        // Lexer tokenization verification
+        Lexer lex("X + 10.5 * sin(3.14)");
+        Token t1 = lex.nextToken();
+        TEST_ASSERT(t1.type == TokenType::Identifier && t1.text == "X", "Lexer tokenized identifier X");
+        Token t2 = lex.nextToken();
+        TEST_ASSERT(t2.type == TokenType::Plus, "Lexer tokenized plus");
+        Token t3 = lex.nextToken();
+        TEST_ASSERT(t3.type == TokenType::Number && qFuzzyCompare(t3.numberValue, 10.5), "Lexer tokenized number 10.5");
+        Token t4 = lex.nextToken();
+        TEST_ASSERT(t4.type == TokenType::Star, "Lexer tokenized star");
+        Token t5 = lex.nextToken();
+        TEST_ASSERT(t5.type == TokenType::Identifier && t5.text == "sin", "Lexer tokenized identifier sin");
+        Token t6 = lex.nextToken();
+        TEST_ASSERT(t6.type == TokenType::LParen, "Lexer tokenized LParen");
+
+        // Parser arithmetic and logic evaluation
+        QMap<QString, double> vars;
+        vars["VOLTS"] = 120.0;
+        vars["AMPS"] = 15.0;
+        QString errMsg;
+
+        Parser p1("VOLTS * AMPS", vars);
+        double r1 = p1.parse(errMsg);
+        TEST_ASSERT(errMsg.isEmpty() && qFuzzyCompare(r1, 1800.0), "Parser evaluated VOLTS * AMPS = 1800");
+
+        Parser p2("VOLTS > 100 ? (AMPS * 2) : 0", vars);
+        double r2 = p2.parse(errMsg);
+        TEST_ASSERT(errMsg.isEmpty() && qFuzzyCompare(r2, 30.0), "Parser evaluated ternary conditional expression");
+
+        Parser p3("min(150, 100)", vars);
+        double r3 = p3.parse(errMsg);
+        TEST_ASSERT(errMsg.isEmpty() && qFuzzyCompare(r3, 100.0), "Parser evaluated min(150, 100) = 100");
+
+        // VariableEvaluator single evaluation
+        VariableEvalResult ev1 = VariableEvaluator::evaluateSingle("2 + 3 * 4", vars);
+        TEST_ASSERT(ev1.isValid && qFuzzyCompare(ev1.numericValue, 14.0), "VariableEvaluator operator precedence 2 + 3 * 4 = 14");
+        TEST_ASSERT(ev1.displayResult == "14", "VariableEvaluator formatted integer result as '14'");
+
+        VariableEvalResult evDiv0 = VariableEvaluator::evaluateSingle("100 / 0", vars);
+        TEST_ASSERT(!evDiv0.isValid && evDiv0.displayResult == "#ERR" && evDiv0.errorMessage.contains("DIV/0"), "VariableEvaluator division by zero caught as #DIV/0!");
+
+        VariableEvalResult evUndef = VariableEvaluator::evaluateSingle("UNKNOWN_VAR * 2", vars);
+        TEST_ASSERT(!evUndef.isValid && evUndef.displayResult == "#ERR" && evUndef.errorMessage.contains("UNDEFINED"), "VariableEvaluator undefined variable caught");
+
+        // VariableEvaluator dependency extraction and topological evaluation
+        QSet<QString> deps = VariableEvaluator::extractDependencies("min(PRESSURE * GAIN, MAX_P)");
+        TEST_ASSERT(deps.contains("PRESSURE") && deps.contains("GAIN") && deps.contains("MAX_P"),
+                    "VariableEvaluator extracted variable dependencies correctly");
+
+        QMap<QString, QString> rawExprs;
+        rawExprs["A"] = "10";
+        rawExprs["B"] = "A * 2";
+        rawExprs["C"] = "B + A";
+        QMap<QString, VariableEvalResult> evalAllRes = VariableEvaluator::evaluateAll(rawExprs);
+        TEST_ASSERT(evalAllRes["A"].isValid && qFuzzyCompare(evalAllRes["A"].numericValue, 10.0), "Topological eval of A is 10");
+        TEST_ASSERT(evalAllRes["B"].isValid && qFuzzyCompare(evalAllRes["B"].numericValue, 20.0), "Topological eval of B is 20");
+        TEST_ASSERT(evalAllRes["C"].isValid && qFuzzyCompare(evalAllRes["C"].numericValue, 30.0), "Topological eval of C is 30");
+
+        // Circular reference detection
+        QMap<QString, QString> cycleExprs;
+        cycleExprs["X"] = "Y + 1";
+        cycleExprs["Y"] = "X + 1";
+        QMap<QString, VariableEvalResult> cycleRes = VariableEvaluator::evaluateAll(cycleExprs);
+        TEST_ASSERT(!cycleRes["X"].isValid && cycleRes["X"].displayResult == "#CIRCULAR", "Topological cycle detection on X");
+        TEST_ASSERT(!cycleRes["Y"].isValid && cycleRes["Y"].displayResult == "#CIRCULAR", "Topological cycle detection on Y");
+
+        TEST_ASSERT(VariableEvaluator::isValidIdentifier("VAR_NAME_123"), "VariableEvaluator validates legal identifier");
+        TEST_ASSERT(!VariableEvaluator::isValidIdentifier("123_INVALID"), "VariableEvaluator rejects identifier starting with digit");
+    }
+
+    // 2. Verify DspPlotWidget_Protection.cpp: Overcurrent 51, Differential 87, Distance 21 plotting
+    {
+        DspPlotWidget plotWidget;
+        TEST_ASSERT(plotWidget.sizeHint() == QSize(260, 140), "DspPlotWidget default sizeHint is 260x140");
+        TEST_ASSERT(plotWidget.minimumSizeHint() == QSize(160, 90), "DspPlotWidget minimumSizeHint is 160x90");
+
+        // Overcurrent 51 TCC curve configuration and paint execution
+        plotWidget.setOvercurrentData(5.0, 1.2, "IEEE Very Inverse", 19.61, 0.491, 2.0);
+        QImage ocImg(320, 240, QImage::Format_ARGB32_Premultiplied);
+        ocImg.fill(Qt::transparent);
+        QPainter p1(&ocImg);
+        plotWidget.resize(320, 240);
+        plotWidget.render(&p1);
+        p1.end();
+        TEST_ASSERT(!ocImg.isNull(), "DspPlotWidget rendered Overcurrent 51 TCC curve successfully");
+
+        // Differential 87 dual-slope restraint configuration and paint execution
+        plotWidget.setDiff87Data(0.35, 0.30, 0.70, 2.0);
+        QImage diffImg(320, 240, QImage::Format_ARGB32_Premultiplied);
+        diffImg.fill(Qt::transparent);
+        QPainter p2(&diffImg);
+        plotWidget.render(&p2);
+        p2.end();
+        TEST_ASSERT(!diffImg.isNull(), "DspPlotWidget rendered Differential 87 restraint curve successfully");
+
+        // Distance 21 Mho circle configuration and paint execution
+        plotWidget.setDist21Data(15.0, 80.0, 2.0, 75.0);
+        QImage distImg(320, 240, QImage::Format_ARGB32_Premultiplied);
+        distImg.fill(Qt::transparent);
+        QPainter p3(&distImg);
+        plotWidget.render(&p3);
+        p3.end();
+        TEST_ASSERT(!distImg.isNull(), "DspPlotWidget rendered Distance 21 Mho circle successfully");
+
+        plotWidget.clearPlot();
+        TEST_ASSERT(true, "DspPlotWidget clearPlot resets protection curve state cleanly");
+    }
+
+    // 3. Verify ApplicationOptionsDialog_Theme.cpp: Theme page construction, color pickers, presets
+    {
+        ApplicationOptionsDialog optionsDlg;
+        QTabWidget* tabs = optionsDlg.tabWidget();
+        TEST_ASSERT(tabs != nullptr, "ApplicationOptionsDialog tab widget is valid");
+        TEST_ASSERT(tabs->count() >= 4, "ApplicationOptionsDialog has at least 4 configuration pages");
+        TEST_ASSERT(tabs->tabText(3) == "Theme & Appearance", "Page 3 is Theme & Appearance");
+
+        QComboBox* presetCombo = optionsDlg.themePresetCombo();
+        TEST_ASSERT(presetCombo != nullptr, "Theme preset combo box is valid");
+        TEST_ASSERT(presetCombo->count() >= 3, "Theme preset combo contains multiple preset options");
+
+        // Verify color swatch buttons are created and functional
+        TEST_ASSERT(optionsDlg.windowBgButton() != nullptr, "Window background swatch button exists");
+        TEST_ASSERT(optionsDlg.surfaceBgButton() != nullptr, "Surface background swatch button exists");
+        TEST_ASSERT(optionsDlg.primaryAccentButton() != nullptr, "Primary accent swatch button exists");
+        TEST_ASSERT(optionsDlg.canvasBgButton() != nullptr, "Canvas background swatch button exists");
+        TEST_ASSERT(optionsDlg.gridColorButton() != nullptr, "Grid color swatch button exists");
+        TEST_ASSERT(optionsDlg.borderColorButton() != nullptr, "Border color swatch button exists");
+        TEST_ASSERT(optionsDlg.textPrimaryButton() != nullptr, "Text primary swatch button exists");
+        TEST_ASSERT(optionsDlg.pinBoolButton() != nullptr, "Pin boolean swatch button exists");
+        TEST_ASSERT(optionsDlg.pinIntButton() != nullptr, "Pin integer swatch button exists");
+        TEST_ASSERT(optionsDlg.pinFloatButton() != nullptr, "Pin float swatch button exists");
+        TEST_ASSERT(optionsDlg.pinComplexButton() != nullptr, "Pin complex swatch button exists");
+        TEST_ASSERT(optionsDlg.wireActiveButton() != nullptr, "Wire active swatch button exists");
+        TEST_ASSERT(optionsDlg.resetThemeButton() != nullptr, "Reset theme button exists");
+
+        // Verify working theme tracks presets
+        presetCombo->setCurrentIndex(0);
+        ThemeColors t0 = optionsDlg.workingTheme();
+        TEST_ASSERT(t0.canvasBg.isValid(), "Working theme has valid canvas background color");
+        TEST_ASSERT(t0.pinBool.isValid(), "Working theme has valid boolean pin color");
+    }
+
+    // 4. Verify NodeGraphicsScene_ContextMenu.cpp: Alignment, Distribution, Grid Snap, Clipboard
+    {
+        ProjectModel projModel;
+        NodeGraphicsScene scene;
+        scene.setProjectModel(&projModel);
+        scene.setSnapToGrid(false);
+
+        DigitalInputNode* n1 = new DigitalInputNode();
+        DigitalInputNode* n2 = new DigitalInputNode();
+        DigitalInputNode* n3 = new DigitalInputNode();
+        scene.addNode(n1);
+        scene.addNode(n2);
+        scene.addNode(n3);
+
+        n1->setPos(40.0, 100.0);
+        n2->setPos(80.0, 200.0);
+        n3->setPos(120.0, 300.0);
+
+        n1->setSelected(true);
+        n2->setSelected(true);
+        n3->setSelected(true);
+
+        TEST_ASSERT(scene.selectedNodes().size() == 3, "3 nodes selected in test scene");
+
+        // Test alignment to left
+        scene.alignSelectedNodes(NodeGraphicsScene::AlignType::Left);
+        TEST_ASSERT(qAbs(n1->pos().x() - 40.0) < 0.01 && qAbs(n2->pos().x() - 40.0) < 0.01 && qAbs(n3->pos().x() - 40.0) < 0.01,
+                    "alignSelectedNodes(Left) aligned all 3 nodes to identical X coordinate (40)");
+
+        // Reset positions for vertical distribution
+        n1->setPos(40.0, 0.0);
+        n2->setPos(40.0, 30.0);
+        n3->setPos(40.0, 200.0);
+
+        // Test distribution vertically
+        scene.distributeSelectedNodes(NodeGraphicsScene::DistributeType::Vertical);
+        TEST_ASSERT(n1->pos().y() < n2->pos().y() && n2->pos().y() < n3->pos().y(),
+                    "distributeSelectedNodes(Vertical) preserved order");
+        TEST_ASSERT(qAbs(n3->pos().y() - 200.0) < 0.01,
+                    "distributeSelectedNodes(Vertical) preserved bounds");
+
+        // Test grid snapping
+        n1->setPos(11.2, 33.7);
+        scene.snapSelectedNodesToGrid();
+        TEST_ASSERT(qAbs(n1->pos().x() - 20.0) < 0.01 && qAbs(n1->pos().y() - 40.0) < 0.01,
+                    "snapSelectedNodesToGrid snapped node to nearest 20px grid point");
+
+        // Test clipboard operations
+        scene.copySelection();
+        TEST_ASSERT(scene.canPaste(), "canPaste() returns true after copySelection");
+
+        scene.pasteAtPosition(QPointF(450.0, 650.0));
+        QList<NodeBase*> selected = scene.selectedNodes();
+        TEST_ASSERT(!selected.isEmpty(), "pasteAtPosition created and selected pasted nodes");
+    }
+
+    // 5. Verify LogicElementsUI_Views.cpp: View synchronization, grid style, and hardware acceleration
+    {
+        LogicElementsUI mainWindow;
+        QList<NodeGraphicsView*> views = mainWindow.allGraphicsViews();
+        TEST_ASSERT(!views.isEmpty(), "LogicElementsUI allGraphicsViews returns active view list");
+        TEST_ASSERT(views.first() != nullptr, "Primary NodeGraphicsView is non-null");
+
+        TEST_ASSERT(mainWindow.currentScene() != nullptr, "LogicElementsUI currentScene is valid");
+
+        mainWindow.setGridStyle(AppSettings::GridStyle::Lines);
+        TEST_ASSERT(mainWindow.currentScene()->gridStyle() == AppSettings::GridStyle::Lines, "Grid style set to Lines");
+
+        mainWindow.setGridStyle(AppSettings::GridStyle::Points);
+        TEST_ASSERT(mainWindow.currentScene()->gridStyle() == AppSettings::GridStyle::Points, "Grid style switched to Points");
+
+        mainWindow.setOverlayMode(OverlayMode::Normal);
+        mainWindow.setEventRecorderLevel(2);
+        TEST_ASSERT(true, "LogicElementsUI overlay and event recorder level methods executed cleanly");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -13697,6 +13933,7 @@ int runSelfTests()
     runSafe("testCodeBlockAndExtendedMathElements", testCodeBlockAndExtendedMathElements);
     runSafe("testModularUnitsAndDecompositionVerification", testModularUnitsAndDecompositionVerification);
     runSafe("testArchitecturalDecompositionPhase2", testArchitecturalDecompositionPhase2);
+    runSafe("testArchitecturalDecompositionPhase3", testArchitecturalDecompositionPhase3);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

@@ -80,6 +80,9 @@
     <ClCompile Include="LogicElementsUI_Nodes.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="LogicElementsUI_Views.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClInclude Include="stdafx.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -109,6 +112,9 @@
       <Filter>Canvas</Filter>
     </ClCompile>
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp">
+      <Filter>Canvas</Filter>
+    </ClCompile>
+    <ClCompile Include="src\canvas\NodeGraphicsScene_ContextMenu.cpp">
       <Filter>Canvas</Filter>
     </ClCompile>
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp">
@@ -401,6 +407,9 @@
     <ClCompile Include="src\variables\VariableEvaluator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\variables\VariableEvaluator_Parser.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -426,6 +435,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Theme.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\styles\ThemeManager.cpp">
@@ -615,6 +627,9 @@
     <ClCompile Include="src\panels\DspPlotWidget.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\DspPlotWidget_Protection.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
     <QtMoc Include="src\panels\DspPlotWidget.h">
       <Filter>Panels</Filter>
     </QtMoc>
@@ -718,6 +733,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\variables\VariableEvaluator.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\variables\VariableParser.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

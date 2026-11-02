@@ -129,6 +129,7 @@
     <ClCompile Include="LogicElementsUI_Hardware.cpp" />
     <ClCompile Include="LogicElementsUI_Modules.cpp" />
     <ClCompile Include="LogicElementsUI_Nodes.cpp" />
+    <ClCompile Include="LogicElementsUI_Views.cpp" />
     <ClCompile Include="main.cpp" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="src\Common.h" />
@@ -143,6 +144,7 @@
     <ClCompile Include="src\canvas\SceneGraphBinder.cpp" />
     <ClCompile Include="src\canvas\ModuleCanvasCoordinator.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp" />
+    <ClCompile Include="src\canvas\NodeGraphicsScene_ContextMenu.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp" />
     <ClCompile Include="src\canvas\SelectionManager.cpp" />
     <ClCompile Include="src\canvas\ConnectionManager.cpp" />
@@ -248,6 +250,8 @@
     <ClCompile Include="src\variables\VariableReferenceNode.cpp" />
     <ClCompile Include="src\variables\VariableEvaluator.cpp" />
     <ClInclude Include="src\variables\VariableEvaluator.h" />
+    <ClCompile Include="src\variables\VariableEvaluator_Parser.cpp" />
+    <ClInclude Include="src\variables\VariableParser.h" />
     <!-- Board Management -->
     <ClCompile Include="src\boards\BoardProfile.cpp" />
     <ClCompile Include="src\boards\BoardProfile_Serialization.cpp" />
@@ -285,8 +289,10 @@
     <ClCompile Include="src\viewers\EventTabWidget.cpp" />
     <ClCompile Include="src\viewers\InteractiveDisassemblyViewer.cpp" />
     <ClCompile Include="src\panels\DspPlotWidget.cpp" />
+    <ClCompile Include="src\panels\DspPlotWidget_Protection.cpp" />
     <ClCompile Include="src\panels\DspFilterDesignerDialog.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp" />
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Theme.cpp" />
     <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockTextEdit.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
