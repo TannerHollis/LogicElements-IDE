@@ -324,11 +324,12 @@ src/controllers/
 
 ### Properties Inspector Architecture (`PropertiesPanel`)
 
-The `PropertiesPanel` dock widget provides real-time property inspection, parameter editing, and dynamic hardware binding across all node categories. To maintain low compilation latency and cohesive component design, its implementation is partitioned across four translation units:
+The `PropertiesPanel` dock widget provides real-time property inspection, parameter editing, and dynamic hardware binding across all node categories. To maintain low compilation latency and cohesive component design, its implementation is partitioned across six translation units:
 
 ```
 PropertiesPanel (QWidget)
-├── PropertiesPanel.cpp            (Core table widget, header layout, dispatch matrix, generic props, pin summaries)
+├── PropertiesPanel.cpp            (Core table widget, header layout, cell change dispatch, live signaling)
+├── PropertiesPanel_Builders.cpp   (Property builder dispatch catalog across all 78 element types, generic fallback, pin summary)
 ├── PropertiesPanel_Hardware.cpp   (Hardware I/O pins, digital/analog channels, registers, tags, constants)
 ├── PropertiesPanel_Control.cpp    (Timers, counters, arithmetic, logic gates, latches, scale, clamp, bus, vars, code block)
 ├── PropertiesPanel_Dsp.cpp        (DSP filters, LPF/Biquad plots, interactive FIR windowed designer, moving averages, LUT 1D)
@@ -337,7 +338,8 @@ PropertiesPanel (QWidget)
 
 | Module | Primary Responsibilities | Handled Elements & Key Methods |
 | :--- | :--- | :--- |
-| **`PropertiesPanel.cpp`** | Panel lifecycle, compact header widget, dynamic generic property fallback, pin summary, cell change dispatcher, and property mutation signaling. | `setupUI`, `rebuildPanel`, `populateTable`, `populateGenericProperties`, `populatePinSummary`, `onCellChanged`, `notifyNodeChanged` |
+| **`PropertiesPanel.cpp`** | Panel lifecycle, compact header widget, dynamic property cell change dispatcher, and property mutation signaling. | `setupUI`, `rebuildPanel`, `updateProperties`, `clearProperties`, `onCellChanged`, `notifyNodeChanged` |
+| **`PropertiesPanel_Builders.cpp`** | Dispatch mapping for all 78 element types, generic property fallback table generator, and input/output pin connection summary. | `initializePropertyBuilders`, `populateGenericProperties`, `populatePinSummary` |
 | **`PropertiesPanel_Hardware.cpp`** | Physical I/O and register configurations, address mapping, invert flags, debounce, scaling/calibration ranges, retentive flags. | `populateTagProperties`, `populatePortInputProperties`, `populatePortOutputProperties`, `populateDigitalInputProperties`, `populateDigitalOutputProperties`, `populateAnalogInputProperties`, `populateAnalogOutputProperties`, `populateBoolRegisterProperties`, `populateIntRegisterProperties`, `populateFloatRegisterProperties`, `populateComplexRegisterProperties`, `populateConstantProperties` |
 | **`PropertiesPanel_Control.cpp`** | Discrete and arithmetic logic controls, preset times, accumulator limits, scale/clamp boundaries, bus peripheral definitions, variable scoping, and custom node/code block editors. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateArithmeticProperties`, `populateLogicGateProperties`, `populateLatchTriggerProperties`, `populateI2CProperties`, `populateSpiProperties`, `populateVariableProperties`, `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
 | **`PropertiesPanel_Dsp.cpp`** | Digital Signal Processing (DSP) filter inspections, frequency response plots, FIR coefficient design, and time-series data hold/limiters. | `populateDspProperties` (LPF, BIQUAD, FIR, MOVING_AVG, RATE_LIMITER, DEADBAND, WASHOUT, PEAK_DETECTOR, RMS, MEDIAN_FILTER, DERIVATIVE, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD) |
@@ -367,11 +369,12 @@ CircuitCompiler
 
 ### Node Graphics Architecture (`NodeBase`)
 
-To maintain clean separation between scene-graph geometry, interactive context menus, and bytecode/circuit lowering, `NodeBase` is partitioned across four focused compilation units:
+To maintain clean separation between scene-graph geometry, interactive context menus, variable bindings, and bytecode/circuit lowering, `NodeBase` is partitioned across five focused compilation units:
 
 ```
 src/nodes/
 ├── NodeBase.cpp               (Core QGraphicsItem lifecycle, layout, pin alignment, bounding rect, hover & drag)
+├── NodeBase_Properties.cpp    (Variable property bindings (@VAR), SER trigger, Event Recorder levels, gate arity & op switching)
 ├── NodeBase_Paint.cpp         (Vector watermark rendering, theme surfaces, drop shadows, SER & Event Recorder badges)
 ├── NodeBase_ContextMenu.cpp   (Interactive context menus, multi-selection alignment & distribution, dynamic gate/port conversions)
 └── NodeBase_Serialization.cpp (Standardized circuit JSON serialization across default element types and custom nodes)
@@ -380,6 +383,7 @@ src/nodes/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
+| **`NodeBase_Properties.cpp`** | Scoped variable property bindings (`@VAR`), Sequence of Events (SER) triggers, multi-level Event Recorder bitmask telemetry, dynamic gate input arity, and arithmetic operator polymorphism. | `setProperty`, `getProperty`, `setPropertyVariable`, `clearPropertyVariable`, `isSerEnabled`, `serTrigger`, `eventRecLevelsMask`, `switchOperation`, `setGateInputCount`, `setArithmeticDataType` |
 | **`NodeBase_Paint.cpp`** | Theme-aware vector watermarks for all gates/relays/math blocks, drop shadows, SER badge overlays, and Event Recorder monitoring badges. | `paint`, `drawElementWatermark` |
 | **`NodeBase_ContextMenu.cpp`** | Context menu event handling, multi-item CAD alignment and distribution actions, dynamic gate input counting, logic gate / math operator conversions, tag jumping, and SER/Event Recorder monitoring toggles. | `contextMenuEvent` |
 | **`NodeBase_Serialization.cpp`** | Standardized circuit JSON serialization across all native element types (`DIGITALINPUT`, `DIGITALOUTPUT`, registers, timers, counters, math, DSP/relays, custom nodes). | `serializeToJson` |
@@ -479,13 +483,22 @@ src/utils/
 
 ### Variable System & Spreadsheet Architecture (`VariablePanel`)
 
-`VariablePanel` provides full CRUD management and live inspection of project- and module-scoped PLC variables. To maintain crisp UI performance and separation of concerns, spreadsheet interactions and clipboard handling are isolated into `VariableTableWidget`:
+`VariablePanel` provides full CRUD management, live spreadsheet editing, and batch file interchange for project- and module-scoped PLC variables. Its implementation is partitioned across three focused units:
 
 ```
 VariablePanel (QWidget)
-├── VariablePanel.cpp        (Filter bar, scope tree navigation, add/edit/delete CRUD actions, status indicators)
-└── VariableTableWidget.cpp   (High-density QTableWidget, Excel-style TSV clipboard copy/paste, keyboard navigation)
+├── VariablePanel.cpp              (Filter bar, scope combo navigation, add/edit/delete CRUD actions, status indicators)
+├── VariablePanel_ImportExport.cpp (TSV spreadsheet, CSV spreadsheet, and .variables.json batch interchange dialogs)
+└── VariableTableWidget.cpp        (High-density QTableWidget, Excel-style TSV clipboard copy/paste, keyboard navigation)
 ```
+
+---
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`VariablePanel.cpp`** | Spreadsheet panel lifecycle, context filtering (`activeCircuit`, `activeModuleId`), CRUD operations, search filtering, and cell change propagation. | `setupUI`, `populateTable`, `setActiveContext`, `refreshVariables`, `onAddVariable`, `onDeleteVariable` |
+| **`VariablePanel_ImportExport.cpp`** | File format negotiation, batch importing and exporting for TSV, CSV, and `.variables.json` variable definitions with automatic UUID generation. | `onImportVariables`, `onExportVariables` |
+| **`VariableTableWidget.cpp`** | High-density Excel-like table widget, keyboard navigation, copy/paste TSV serialization, cell editing triggers. | `keyPressEvent`, `copySelection`, `pasteClipboard` |
 
 ---
 
@@ -625,3 +638,37 @@ src/dialogs/
 | :--- | :--- | :--- |
 | **`ApplicationOptionsDialog.cpp`** | Multi-tab dialog frame, autosave configuration, directory paths, grid step and style controls, hardware acceleration & GPU/MSAA settings, `QSettings` load and apply logic. | `loadSettings`, `applySettings`, `createAutosaveTab`, `createGeneralTab`, `createCanvasTab`, `createAccelerationTab` |
 | **`ApplicationOptionsDialog_Theme.cpp`** | Theme & Appearance tab construction, theme preset synchronization (`ThemeManager`), color swatch buttons for UI/canvas/data-type colors, color dialog invocation, and preview panel styling. | `createThemeTab`, `updateColorButton`, `updateThemePreview`, `onPresetChanged`, `onResetThemeClicked`, `onPickColorClicked`, `onPreviewThemeClicked` |
+
+---
+
+### Markdown & Documentation Rendering Architecture (`MarkdownRenderer`)
+
+`MarkdownRenderer` transforms Markdown specifications into CAD theme-styled HTML documentation and high-density element tooltips. Its implementation is partitioned into:
+
+```
+src/utils/
+├── MarkdownRenderer.cpp         (GFM markdown parser, alert boxes, headers, lists, code blocks, math typography)
+└── MarkdownRenderer_Mermaid.cpp (Mermaid flowchart AST parsing, directional layouts LR/TD, node shapes, theme tables)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`MarkdownRenderer.cpp`** | GFM headings, alert callouts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), code blocks, inline styling, and CAD theme palette HTML integration. | `toRichHtml`, `renderElementHtml`, `renderRichTooltip`, `processInline` |
+| **`MarkdownRenderer_Mermaid.cpp`** | Flowchart and graph AST parsing (`graph LR`, `flowchart TD`), node label extraction, edge label parsing, arrow generation (`&#9654;`, `&#9660;`), and theme-aware HTML table generation. | `renderMermaidDiagram` |
+
+---
+
+### Module Definition & Boundary Ports Architecture (`ModuleDefinitionDialog`)
+
+`ModuleDefinitionDialog` provides editing and configuration for reusable project modules, boundary I/O ports, and parameter interfaces. Its implementation is partitioned into:
+
+```
+src/modules/
+├── ModuleDefinitionDialog.cpp       (Dialog lifecycle, general tab, name/ID editing, tab orchestration, validation)
+└── ModuleDefinitionDialog_Ports.cpp (Boundary port tables, parameter tables, row addition, deletion, and reordering)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`ModuleDefinitionDialog.cpp`** | Tab navigation, dialog accept/reject handling, module validation against namespace collisions, and definition serialization. | `setupUI`, `loadFromDefinition`, `validateAndSave`, `onAccept` |
+| **`ModuleDefinitionDialog_Ports.cpp`** | Boundary input/output port table row manipulation, parameter data types, default values, and row order shifting. | `addInputRow`, `addOutputRow`, `addParameterRow`, `moveTableRow`, `onAddInput`, `onDeleteInput`, `onMoveInputUp`, `onMoveInputDown`, `onAddOutput`, `onDeleteOutput`, `onAddParameter`, `onDeleteParameter` |

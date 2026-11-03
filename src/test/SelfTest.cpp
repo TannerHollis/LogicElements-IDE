@@ -34,6 +34,7 @@
 #include "../modules/ModuleDefinitionDialog.h"
 #include "../modules/ModuleManager.h"
 #include "../utils/HelpManager.h"
+#include "../utils/MarkdownRenderer.h"
 #include "../panels/DspPlotWidget.h"
 #include "../panels/DspFilterDesignerDialog.h"
 #include "../viewers/SerViewerDialog.h"
@@ -13826,6 +13827,163 @@ static void testArchitecturalDecompositionPhase3()
     }
 }
 
+static void testArchitecturalDecompositionPhase4()
+{
+    std::cout << "\n=== Test 64: Architectural Decomposition Phase 4 Verification ===" << std::endl;
+
+    // 1. Verify NodeBase_Properties.cpp: Property variables (@VAR), SER trigger, Event Recorder masks, and operator quick-switching
+    {
+        // Variable binding and resolution
+        VariableManager* vm = VariableManager::instance();
+        TEST_ASSERT(vm != nullptr, "VariableManager instance is valid");
+        VariableDefinition* setpointVar = new VariableDefinition("VAR_SP_UUID", "SP_VAL", vm);
+        setpointVar->setDefaultValue(42.5);
+        setpointVar->setCurrentValue(42.5);
+        vm->registerVariable(setpointVar);
+
+        AndNode andGate;
+        andGate.setProperty("threshold", "@SP_VAL");
+        TEST_ASSERT(andGate.hasPropertyVariable("threshold"), "hasPropertyVariable detects @SP_VAL binding");
+        TEST_ASSERT(andGate.getPropertyVariable("threshold") == "SP_VAL", "getPropertyVariable returns 'SP_VAL'");
+        TEST_ASSERT(qFuzzyCompare(andGate.getProperty("threshold").toDouble(), 42.5), "getProperty resolves @SP_VAL to 42.5");
+
+        andGate.clearPropertyVariable("threshold");
+        TEST_ASSERT(!andGate.hasPropertyVariable("threshold"), "clearPropertyVariable detached variable reference");
+
+        // SER properties
+        andGate.setSerEnabled(true);
+        TEST_ASSERT(andGate.isSerEnabled(), "NodeBase isSerEnabled returns true after setSerEnabled(true)");
+        andGate.setSerTrigger("Falling");
+        TEST_ASSERT(andGate.serTrigger() == "falling", "NodeBase serTrigger normalized to lowercase 'falling'");
+
+        // Event Recorder bitmask & multi-level telemetry
+        andGate.setEventRecEnabled(true);
+        TEST_ASSERT(andGate.isEventRecEnabled(), "NodeBase isEventRecEnabled returns true");
+        andGate.setEventRecLevelsMask(0x05); // Levels 1 and 3 (bits 0 and 2)
+        TEST_ASSERT(andGate.isEventRecEnabledForLevel(1), "Level 1 enabled in mask 0x05");
+        TEST_ASSERT(!andGate.isEventRecEnabledForLevel(2), "Level 2 disabled in mask 0x05");
+        TEST_ASSERT(andGate.isEventRecEnabledForLevel(3), "Level 3 enabled in mask 0x05");
+        andGate.setEventRecLevelEnabled(2, true);
+        TEST_ASSERT(andGate.eventRecLevelsMask() == 0x07, "setEventRecLevelEnabled added level 2 (mask 0x07)");
+        andGate.setEventRecTrigger(true);
+        TEST_ASSERT(andGate.isEventRecTrigger(), "isEventRecTrigger returns true");
+
+        // Gate & arithmetic quick-switching and arity
+        TEST_ASSERT(andGate.isBooleanGate(), "andGate identified as boolean gate");
+        TEST_ASSERT(!andGate.isArithmeticOp(), "andGate is not arithmetic op");
+        TEST_ASSERT(andGate.gateInputCount() == 2, "Default gateInputCount is 2");
+        andGate.setGateInputCount(4);
+        TEST_ASSERT(andGate.gateInputCount() == 4, "setGateInputCount expanded input pin count to 4");
+        andGate.switchOperation("OR");
+        TEST_ASSERT(andGate.nodeType() == "OR", "switchOperation transitioned AND gate to OR");
+        TEST_ASSERT(andGate.title() == "OR", "switchOperation updated title to OR");
+
+        AddNode addNode;
+        TEST_ASSERT(addNode.isArithmeticOp(), "addNode identified as arithmetic op");
+        addNode.setArithmeticDataType(DataType::Integer);
+        TEST_ASSERT(addNode.arithmeticDataType() == DataType::Integer, "setArithmeticDataType set pins to Integer");
+        addNode.switchOperation("MULTIPLY");
+        TEST_ASSERT(addNode.nodeType() == "MULTIPLY", "switchOperation transitioned ADD to MULTIPLY");
+        TEST_ASSERT(addNode.title() == "MUL (*)", "switchOperation updated title to MUL (*)");
+    }
+
+    // 2. Verify MarkdownRenderer_Mermaid.cpp: Mermaid Flowchart & Graph AST parsing to rich CAD HTML
+    {
+        ThemeColors theme = ThemeManager::instance()->currentTheme();
+
+        // Horizontal Mermaid diagram
+        QString mermaidLrHdr =
+            "```mermaid\n"
+            "graph LR\n"
+            "A[\"Sensor\"] --> B[\"Filter\"] --> C[\"Output\"]\n"
+            "```";
+        QString htmlLr = MarkdownRenderer::toRichHtml(mermaidLrHdr, theme);
+        TEST_ASSERT(htmlLr.contains("<table"), "MarkdownRenderer rendered HTML table for Mermaid graph LR");
+        TEST_ASSERT(htmlLr.contains("Sensor"), "Mermaid output contains node label 'Sensor'");
+        TEST_ASSERT(htmlLr.contains("Filter"), "Mermaid output contains node label 'Filter'");
+        TEST_ASSERT(htmlLr.contains("Output"), "Mermaid output contains node label 'Output'");
+        TEST_ASSERT(htmlLr.contains("&#9654;"), "Mermaid horizontal diagram contains right arrow glyph &#9654;");
+
+        // Vertical Mermaid diagram with edge label
+        QString mermaidTdHdr =
+            "```mermaid\n"
+            "flowchart TD\n"
+            "Step1[\"Init\"] -->|valid| Step2[\"Process\"]\n"
+            "```";
+        QString htmlTd = MarkdownRenderer::toRichHtml(mermaidTdHdr, theme);
+        TEST_ASSERT(htmlTd.contains("Init"), "Mermaid flowchart TD contains 'Init'");
+        TEST_ASSERT(htmlTd.contains("Process"), "Mermaid flowchart TD contains 'Process'");
+        TEST_ASSERT(htmlTd.contains("valid"), "Mermaid flowchart TD contains edge label 'valid'");
+        TEST_ASSERT(htmlTd.contains("&#9660;"), "Mermaid vertical diagram contains down arrow glyph &#9660;");
+    }
+
+    // 3. Verify VariablePanel_ImportExport.cpp & VariablePanel UI lifecycle
+    {
+        VariablePanel varPanel;
+        TEST_ASSERT(varPanel.tableWidget() != nullptr, "VariablePanel tableWidget is non-null");
+        TEST_ASSERT(varPanel.searchEdit() != nullptr, "VariablePanel searchEdit is non-null");
+        TEST_ASSERT(varPanel.addButton() != nullptr, "VariablePanel addButton is non-null");
+        TEST_ASSERT(varPanel.addParamButton() != nullptr, "VariablePanel addParamButton is non-null");
+        TEST_ASSERT(varPanel.deleteButton() != nullptr, "VariablePanel deleteButton is non-null");
+        TEST_ASSERT(varPanel.scopeCombo() != nullptr, "VariablePanel scopeCombo is non-null");
+
+        varPanel.setActiveContext("SheetMain", "MOD_DEMO", "DemoModule");
+        TEST_ASSERT(varPanel.activeCircuit() == "SheetMain", "activeCircuit updated to SheetMain");
+        TEST_ASSERT(varPanel.activeModuleId() == "MOD_DEMO", "activeModuleId updated to MOD_DEMO");
+        TEST_ASSERT(varPanel.activeModuleName() == "DemoModule", "activeModuleName updated to DemoModule");
+
+        varPanel.refreshVariables();
+        TEST_ASSERT(varPanel.sizeHint() == QSize(340, 600), "VariablePanel sizeHint is 340x600");
+        TEST_ASSERT(varPanel.minimumSizeHint() == QSize(180, 100), "VariablePanel minimumSizeHint is 180x100");
+    }
+
+    // 4. Verify PropertiesPanel_Builders.cpp: Property dispatch builders, table population, and lifecycle
+    {
+        PropertiesPanel propPanel;
+        TEST_ASSERT(propPanel.currentNode() == nullptr, "Default currentNode is null");
+        TEST_ASSERT(propPanel.propertiesTable() == nullptr, "Default propertiesTable is null when no node selected");
+
+        BoardProfile prof;
+        prof.setName("TestBoard");
+        propPanel.setBoardProfile(prof);
+        TEST_ASSERT(propPanel.boardProfile().name() == "TestBoard", "PropertiesPanel board profile set successfully");
+
+        propPanel.setScanRateHz(500.0);
+        TEST_ASSERT(qFuzzyCompare(propPanel.scanRateHz(), 500.0), "PropertiesPanel scanRateHz set to 500 Hz");
+
+        AndNode testGate;
+        testGate.setTitle("TestGate4");
+        propPanel.setNode(&testGate);
+        TEST_ASSERT(propPanel.currentNode() == &testGate, "PropertiesPanel setNode set active node");
+        TEST_ASSERT(propPanel.propertiesTable() != nullptr, "PropertiesPanel propertiesTable created when node selected");
+        TEST_ASSERT(propPanel.propertiesTable()->rowCount() > 0, "PropertiesPanel populated property rows for AndNode");
+
+        propPanel.clearNode();
+        TEST_ASSERT(propPanel.currentNode() == nullptr, "PropertiesPanel clearNode cleared active node");
+        TEST_ASSERT(propPanel.propertiesTable() == nullptr, "PropertiesPanel propertiesTable reset to null on clearNode");
+    }
+
+    // 5. Verify ModuleDefinitionDialog_Ports.cpp: Port & parameter rows, tab indexing, and validation
+    {
+        ProjectModel project;
+        ModuleDefinition* modDef = new ModuleDefinition("MOD_PORTS_TEST", "PortsTestModule", &project);
+        modDef->addInputPin("IN_SIG", DataType::Boolean);
+        modDef->addOutputPin("OUT_VAL", DataType::Float);
+        modDef->addParameter("PARAM_GAIN", DataType::Float, 3.14, "Scaling Gain");
+
+        ModuleDefinitionDialog dlg(modDef);
+        dlg.setCurrentTab(0); // Boundary Ports
+        dlg.setCurrentTab(1); // Parameters
+        TEST_ASSERT(dlg.validateAndSave() == true, "ModuleDefinitionDialog validateAndSave succeeds with inputs, outputs, and parameters");
+
+        TEST_ASSERT(modDef->inputPins().size() == 1 && modDef->inputPins().first().name == "IN_SIG", "Input pin preserved after dialog lifecycle");
+        TEST_ASSERT(modDef->outputPins().size() == 1 && modDef->outputPins().first().name == "OUT_VAL", "Output pin preserved after dialog lifecycle");
+        TEST_ASSERT(modDef->parameters().size() == 1 && modDef->parameters().first()->name() == "PARAM_GAIN", "Parameter preserved after dialog lifecycle");
+
+        delete modDef;
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -13934,6 +14092,7 @@ int runSelfTests()
     runSafe("testModularUnitsAndDecompositionVerification", testModularUnitsAndDecompositionVerification);
     runSafe("testArchitecturalDecompositionPhase2", testArchitecturalDecompositionPhase2);
     runSafe("testArchitecturalDecompositionPhase3", testArchitecturalDecompositionPhase3);
+    runSafe("testArchitecturalDecompositionPhase4", testArchitecturalDecompositionPhase4);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

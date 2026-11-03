@@ -80,7 +80,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElementsUI Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **3,532 / 3,532 assertions pass (0 failed)** across 38 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **3,703 / 3,703 assertions pass (0 failed)** across 41 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
@@ -124,6 +124,7 @@ Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--tes
 | 38 | Modular Units & Decomposition | **41** | EventTabWidget dynamic plotting & state serialization, TagNode publisher/subscriber sync & typed subclasses, BoardProfile_Serialization JSON round-trip, NodeBase_Paint watermark validation |
 | 39 | Architectural Decomposition (Phase 2) | **49** | LogicNodes_Registers (%M/%R/%N/%C), LogicNodes_Constant (polymorphic types, @VAR binding), JsonSerializer_Graph round-trip, BoardComms_Upload (CLI resolution, NACK translation), BoardPanel_Telemetry (usage, timing, security, multi-rate, NVRAM wear) |
 | 40 | Architectural Decomposition (Phase 3) | **66** | VariableParser recursive descent parser & VariableEvaluator topological cycles, DspPlotWidget_Protection TCC/87/21 curves, ApplicationOptionsDialog_Theme preset & swatch configuration, NodeGraphicsScene_ContextMenu alignment & clipboard, LogicElementsUI_Views view synchronization & grid propagation |
+| 41 | Architectural Decomposition (Phase 4) | **56** | NodeBase_Properties (@VAR bindings, SER triggers, Event Recorder masks, gate input arity, operator switching), MarkdownRenderer_Mermaid (Mermaid flowchart AST parsing, directional layouts LR/TD, node shapes, theme tables), VariablePanel_ImportExport (TSV/CSV/.variables.json batch import/export, UI context & size bounds), PropertiesPanel_Builders (property builder dispatch catalog across 78 element types, dynamic table population & reset), ModuleDefinitionDialog_Ports (boundary port tables, parameter tables, row addition, deletion, and reordering) |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.

@@ -156,6 +156,7 @@
     <ClCompile Include="src\nodes\NodeBase_ContextMenu.cpp" />
     <ClCompile Include="src\nodes\NodeBase_Serialization.cpp" />
     <ClCompile Include="src\nodes\NodeBase_Paint.cpp" />
+    <ClCompile Include="src\nodes\NodeBase_Properties.cpp" />
     <ClCompile Include="src\nodes\NodePin.cpp" />
     <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClCompile Include="src\nodes\NodeConnection.cpp" />
@@ -206,10 +207,12 @@
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
     <ClCompile Include="src\panels\ConsolePanel.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
     <ClCompile Include="src\panels\VariablePanel.cpp" />
+    <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp" />
     <ClCompile Include="src\panels\BoundPropertyEditor.cpp" />
     <ClCompile Include="src\panels\VariableTableWidget.cpp" />
     <!-- Data Models -->
@@ -228,6 +231,7 @@
     <ClCompile Include="src\utils\HelpCatalog_Io.cpp" />
     <ClInclude Include="src\utils\HelpManager.h" />
     <ClCompile Include="src\utils\MarkdownRenderer.cpp" />
+    <ClCompile Include="src\utils\MarkdownRenderer_Mermaid.cpp" />
     <ClInclude Include="src\utils\MarkdownRenderer.h" />
     <ClCompile Include="src\utils\GpuUtils.cpp" />
     <ClInclude Include="src\utils\GpuUtils.h" />
@@ -243,6 +247,7 @@
     <ClCompile Include="src\modules\ModuleEditorWindow.cpp" />
     <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinitionDialog_Ports.cpp" />
     <!-- Variable System -->
     <ClCompile Include="src\variables\VariableDefinition.cpp" />
     <ClCompile Include="src\variables\VariableManager.cpp" />

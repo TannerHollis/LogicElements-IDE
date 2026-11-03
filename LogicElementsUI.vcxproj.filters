@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -133,6 +133,9 @@
     <ClCompile Include="src\nodes\NodeBase_Paint.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
+    <ClCompile Include="src\nodes\NodeBase_Properties.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
     <ClCompile Include="src\nodes\NodePin.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -234,6 +237,9 @@
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_DspProt.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
@@ -320,6 +326,9 @@
     <ClCompile Include="src\panels\VariablePanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\clipboard\ClipboardManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -345,6 +354,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleDefinitionDialog_Ports.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\variables\VariableDefinition.cpp">
@@ -384,6 +396,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\MarkdownRenderer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\MarkdownRenderer_Mermaid.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\HelpCatalog_DspProt.cpp">
