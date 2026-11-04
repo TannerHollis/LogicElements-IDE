@@ -672,3 +672,87 @@ src/modules/
 | :--- | :--- | :--- |
 | **`ModuleDefinitionDialog.cpp`** | Tab navigation, dialog accept/reject handling, module validation against namespace collisions, and definition serialization. | `setupUI`, `loadFromDefinition`, `validateAndSave`, `onAccept` |
 | **`ModuleDefinitionDialog_Ports.cpp`** | Boundary input/output port table row manipulation, parameter data types, default values, and row order shifting. | `addInputRow`, `addOutputRow`, `addParameterRow`, `moveTableRow`, `onAddInput`, `onDeleteInput`, `onMoveInputUp`, `onMoveInputDown`, `onAddOutput`, `onDeleteOutput`, `onAddParameter`, `onDeleteParameter` |
+
+---
+
+### Project Model & Serialization Architecture (`ProjectModel`)
+
+`ProjectModel` serves as the root document model for circuits, submodules, target hardware profiles, pin aliases, and telemetry configurations. Its serialization and NVRAM accounting logic are partitioned into:
+
+```
+src/models/
+├── ProjectModel.cpp               (Core model lifecycle, graph and module collections, modification tracking, pin debounce/aliases)
+└── ProjectModel_Serialization.cpp (NVRAM byte calculation, VariantMap serialization/deserialization, disk save/load)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`ProjectModel.cpp`** | Project metadata accessor/mutator methods, graph list management, reusable module definitions, debounce and pin alias maps. | `setProjectInfo`, `addGraph`, `removeGraph`, `addModule`, `removeModule`, `setPinAliases`, `setPinDebounceOverrides` |
+| **`ProjectModel_Serialization.cpp`** | Retentive node memory analysis, SER and Event Recorder buffer footprint estimation, project graph JSON tree serialization, and atomic file persistence. | `calculateTotalNvramBytes`, `toVariantMap`, `fromVariantMap`, `saveToFile`, `loadFromFile` |
+
+---
+
+### Transient Event Recording & Waveform Architecture (`EventViewerDialog`)
+
+`EventViewerDialog` visualizes multi-channel oscillography waveforms captured during system trips and transient events. Its telemetry simulation and session persistence logic are partitioned into:
+
+```
+src/viewers/
+├── EventViewerDialog.cpp         (UI layout, device polling timer, channel selection, live process image trigger evaluation, tab lifecycle)
+└── EventViewerDialog_Session.cpp (Simulated waveform capture synthesis, JSON session file export/import, file dialog interaction)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`EventViewerDialog.cpp`** | Event list and signal table synchronization, tab bar docking, live process image monitoring for edge trigger detection, and poll interval adjustment. | `setupUi`, `pollDevice`, `onLiveProcessImageReceived`, `openEventInTab`, `closeEventTab`, `updateEventsListUI` |
+| **`EventViewerDialog_Session.cpp`** | Multi-channel transient waveform synthesis across digital and analog channels, complete session JSON persistence (events, signals, tabs, cursors), and offline session restore. | `triggerSimulatedEvent`, `exportSession`, `importSession`, `onExportClicked`, `onImportClicked` |
+
+---
+
+### Sequence of Events Recording Architecture (`SerViewerDialog`)
+
+`SerViewerDialog` inspects microsecond-accurate digital input and internal coil state transitions. Its table sorting, multi-criteria filtering, and session persistence are partitioned into:
+
+```
+src/viewers/
+├── SerViewerDialog.cpp         (UI layout, device polling loop, table setup, clear/pause controls, live process image delta ingestion)
+└── SerViewerDialog_Session.cpp (NumericTableWidgetItem custom sorting, SerEventItem JSON persistence, table filtering, session export/import)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`SerViewerDialog.cpp`** | Filter bar and action buttons construction, polling timer lifecycle, live process image transition detection, and device command dispatch. | `setupUi`, `pollDevice`, `onLiveProcessImageReceived`, `onTogglePauseClicked`, `onRateChanged` |
+| **`SerViewerDialog_Session.cpp`** | High-precision numeric sorting for sequence IDs and microsecond timestamps, search query and direction/type filtering, table cell population, and session file persistence. | `NumericTableWidgetItem`, `SerEventItem::toJson`, `SerEventItem::fromJson`, `populateTableRow`, `applyFilters`, `exportSession`, `importSession` |
+
+---
+
+### Canvas Event Dispatch & Gesture Routing Architecture (`NodeGraphicsScene`)
+
+`NodeGraphicsScene` coordinates interactive CAD gestures, connection creation, coordinate snapping, and visual debugging overlays. Its interactive event routing is partitioned into:
+
+```
+src/canvas/
+├── NodeGraphicsScene.cpp        (Core scene initialization, background grid rendering, selection tracking, alignment, module edit mode)
+└── NodeGraphicsScene_Events.cpp (Mouse/keyboard event routing, drag-drop handling, pin highlighting, connection gestures, overlay click toggling)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`NodeGraphicsScene.cpp`** | Grid rendering delegation (`GridRenderer`), coordinate snapping, alignment and distribution algorithms, clipboard cut/copy/paste, module editor entry/exit. | `drawBackground`, `snapToGrid`, `alignSelectedNodes`, `distributeSelectedNodes`, `copySelection`, `pasteAtPosition`, `setModuleEditMode` |
+| **`NodeGraphicsScene_Events.cpp`** | Mouse press/move/release routing, connection drafting and target pin snapping (`ConnectionManager`), drag-drop MIME event validation, and SER/Event-Recorder overlay node click toggling. | `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent`, `keyPressEvent`, `dragEnterEvent`, `dragMoveEvent`, `dropEvent`, `onNodeClicked` |
+
+---
+
+### Application Configuration, Autosave & Export Architecture (`LogicElementsUI`)
+
+`LogicElementsUI` orchestrates the top-level application lifecycle, CAD toolbars, dock widgets, and compilation pipeline. Its configuration and export workflows are partitioned into:
+
+```
+├── LogicElementsUI.cpp        (Main window lifecycle, tab coordination, undo/redo dispatch, zoom/pan controls, dock visibility)
+└── LogicElementsUI_Config.cpp (Project settings dialog, board profile loading, autosave timer orchestration, C header/binary/disassembly export)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`LogicElementsUI.cpp`** | Core window construction, central tab widget management, dock widget action binding, status bar notifications, and zoom/pan actions. | `LogicElementsUI`, `~LogicElementsUI`, `showPropertiesPanel`, `showBoardPanel`, `showVariablePanel`, `zoomIn`, `zoomOut`, `zoomFit` |
+| **`LogicElementsUI_Config.cpp`** | ProjectSettingsDialog modal lifecycle and board profile sync, user board configuration loading, autosave timer interval execution, recent project list management, and export/import delegation. | `openProjectSettings`, `loadBoardConfig`, `setupAutosaveTimer`, `performAutosave`, `openApplicationOptions`, `exportConfiguration`, `exportCHeader`, `exportDisassembly`, `importBinaryProgram` |

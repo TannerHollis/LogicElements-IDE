@@ -130,6 +130,7 @@
     <ClCompile Include="LogicElementsUI_Modules.cpp" />
     <ClCompile Include="LogicElementsUI_Nodes.cpp" />
     <ClCompile Include="LogicElementsUI_Views.cpp" />
+    <ClCompile Include="LogicElementsUI_Config.cpp" />
     <ClCompile Include="main.cpp" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="src\Common.h" />
@@ -145,6 +146,7 @@
     <ClCompile Include="src\canvas\ModuleCanvasCoordinator.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene_ContextMenu.cpp" />
+    <ClCompile Include="src\canvas\NodeGraphicsScene_Events.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp" />
     <ClCompile Include="src\canvas\SelectionManager.cpp" />
     <ClCompile Include="src\canvas\ConnectionManager.cpp" />
@@ -217,6 +219,7 @@
     <ClCompile Include="src\panels\VariableTableWidget.cpp" />
     <!-- Data Models -->
     <ClCompile Include="src\models\ProjectModel.cpp" />
+    <ClCompile Include="src\models\ProjectModel_Serialization.cpp" />
     <ClCompile Include="src\models\NodeGraph.cpp" />
     <!-- Serialization -->
     <ClCompile Include="src\serialization\JsonSerializer.cpp" />
@@ -289,8 +292,10 @@
     <ClCompile Include="src\test\SelfTest.cpp" />
     <ClInclude Include="src\test\SelfTest.h" />
     <ClCompile Include="src\viewers\SerViewerDialog.cpp" />
+    <ClCompile Include="src\viewers\SerViewerDialog_Session.cpp" />
     <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
     <ClCompile Include="src\viewers\EventViewerDialog.cpp" />
+    <ClCompile Include="src\viewers\EventViewerDialog_Session.cpp" />
     <ClCompile Include="src\viewers\EventTabWidget.cpp" />
     <ClCompile Include="src\viewers\InteractiveDisassemblyViewer.cpp" />
     <ClCompile Include="src\panels\DspPlotWidget.cpp" />

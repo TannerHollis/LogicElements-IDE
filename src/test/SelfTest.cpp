@@ -13984,6 +13984,328 @@ static void testArchitecturalDecompositionPhase4()
     }
 }
 
+
+static void testArchitecturalDecompositionPhase5()
+{
+    logMessage("\n--- Suite 42: Architectural Decomposition Phase 5 ---");
+
+    // 1. Verify ProjectModel_Serialization.cpp: NVRAM byte calculations, VariantMap serialization, Save/Load
+    {
+        ProjectModel project;
+        ProjectInfo pInfo;
+        pInfo.name = "Phase5DecompositionProject";
+        pInfo.version = "2.1.0";
+        pInfo.description = "Phase 5 Serialization & Decomposition Suite";
+        pInfo.targetDevice = "LE-PHASE5-DEV";
+        pInfo.scanRateHz = 250;
+        project.setProjectInfo(pInfo);
+
+        // Verify initial NVRAM byte calculation is 0
+        TEST_ASSERT(project.calculateTotalNvramBytes() == 0, "Initial NVRAM byte calculation is 0");
+
+        // Create a graph and add retentive nodes
+        NodeGraph* graph = new NodeGraph("MainGraph", &project);
+        project.addGraph(graph);
+
+        // Add a BOOL node with retentive = true
+        auto* boolNode = new BoolRegisterNode();
+        TEST_ASSERT(boolNode != nullptr, "Created BoolRegisterNode for NVRAM calculation test");
+        boolNode->setProperty("retentive", true);
+        graph->addNode(boolNode);
+
+        // Retentive BOOL node: 1 byte + 32 header = 33 bytes
+        TEST_ASSERT(project.calculateTotalNvramBytes() == 33, "calculateTotalNvramBytes calculates 33 bytes for single retentive BOOL node (1 byte + 32 slot header)");
+
+        // Add an INT/other node with retentive = true
+        auto* intNode = new IntRegisterNode();
+        TEST_ASSERT(intNode != nullptr, "Created IntRegisterNode for NVRAM calculation test");
+        intNode->setProperty("retentive", true);
+        graph->addNode(intNode);
+
+        // Retentive BOOL (1) + ADD (4) + 32 header = 37 bytes
+        TEST_ASSERT(project.calculateTotalNvramBytes() == 37, "calculateTotalNvramBytes calculates 37 bytes for BOOL + INT retentive nodes");
+
+        // Enable SER config: 20 + 64 * 16 = 1044 bytes
+        SerConfig serCfg;
+        serCfg.enabled = true;
+        serCfg.capacity = 64;
+        project.setSerConfig(serCfg);
+        TEST_ASSERT(project.calculateTotalNvramBytes() == (37 + 1044), "calculateTotalNvramBytes adds 1044 SER buffer bytes when SER is enabled");
+
+        // Enable EventRecorder config
+        EventRecorderConfig erCfg;
+        erCfg.enabled = true;
+        erCfg.trigger = "%I0";
+        erCfg.triggerEdge = "rising";
+        erCfg.levels[0].registers = QStringList() << "%I0" << "%Q0";
+        project.setEventRecorderConfig(erCfg);
+        // Level 1: rowSize = 8 (time_us) + 1 (%I0) + 1 (%Q0) = 10. length = 32. 32 * 10 = 320. Header = 100. eventRecBytes = 420.
+        // Total = 37 + 1044 + 420 = 1501
+        TEST_ASSERT(project.calculateTotalNvramBytes() == 1501, "calculateTotalNvramBytes accounts for EventRecorder level 1 buffer footprint");
+
+        // Verify toVariantMap serialization
+        QVariantMap map = project.toVariantMap();
+        TEST_ASSERT(map.contains("project"), "toVariantMap contains project dictionary");
+        QVariantMap projMap = map.value("project").toMap();
+        TEST_ASSERT(projMap.value("name").toString() == "Phase5DecompositionProject", "toVariantMap preserved project name");
+        TEST_ASSERT(projMap.value("version").toString() == "2.1.0", "toVariantMap preserved project version");
+        TEST_ASSERT(projMap.value("targetDevice").toString() == "LE-PHASE5-DEV", "toVariantMap preserved target device");
+        TEST_ASSERT(projMap.value("scanRateHz").toInt() == 250, "toVariantMap preserved scanRateHz");
+        TEST_ASSERT(map.contains("graphs"), "toVariantMap contains graphs list");
+        TEST_ASSERT(map.contains("ser"), "toVariantMap contains ser configuration");
+        TEST_ASSERT(map.contains("event_recorder"), "toVariantMap contains event_recorder configuration");
+
+        // Verify fromVariantMap deserialization
+        ProjectModel restoredProject;
+        bool fromMapOk = restoredProject.fromVariantMap(map);
+        TEST_ASSERT(fromMapOk, "fromVariantMap returned true");
+        TEST_ASSERT(restoredProject.projectName() == "Phase5DecompositionProject", "fromVariantMap restored project name");
+        TEST_ASSERT(restoredProject.projectVersion() == "2.1.0", "fromVariantMap restored project version");
+        TEST_ASSERT(restoredProject.scanRateHz() == 250, "fromVariantMap restored scanRateHz");
+        TEST_ASSERT(restoredProject.targetDevice() == "LE-PHASE5-DEV", "fromVariantMap restored target device");
+        TEST_ASSERT(restoredProject.serConfig().enabled, "fromVariantMap restored serConfig enabled flag");
+        TEST_ASSERT(restoredProject.serConfig().capacity == 64, "fromVariantMap restored serConfig capacity");
+        TEST_ASSERT(restoredProject.eventRecorderConfig().enabled, "fromVariantMap restored eventRecorderConfig enabled flag");
+
+        // Verify saveToFile & loadFromFile with temporary file
+        QTemporaryDir tempDir;
+        TEST_ASSERT(tempDir.isValid(), "Temporary directory created for ProjectModel serialization test");
+        QString savePath = tempDir.filePath("Phase5_TestProject.leproj");
+        bool saveOk = project.saveToFile(savePath);
+        TEST_ASSERT(saveOk, "ProjectModel saveToFile returned true");
+        TEST_ASSERT(QFile::exists(savePath), "ProjectModel saveToFile created file on disk");
+
+        ProjectModel loadedFromFile;
+        bool loadOk = loadedFromFile.loadFromFile(savePath);
+        TEST_ASSERT(loadOk, "ProjectModel loadFromFile returned true");
+        TEST_ASSERT(loadedFromFile.projectName() == "Phase5DecompositionProject", "loadFromFile restored project name");
+        TEST_ASSERT(loadedFromFile.projectFilePath() == savePath, "loadFromFile updated project model filePath");
+        TEST_ASSERT(!loadedFromFile.isModified(), "loadFromFile cleared isModified flag");
+    }
+
+    // 2. Verify EventViewerDialog_Session.cpp: Waveform generation, session export/import
+    {
+        // Test RecordedEventData serialization roundtrip
+        RecordedEventData rev;
+        rev.id = "EVT_TEST_42";
+        rev.title = "Test Trip Event";
+        rev.timestamp = QDateTime::currentDateTime();
+        rev.triggerTimeUs = 1234567890;
+        rev.triggerAddress = "%I0";
+        rev.triggerAlias = "ESTOP";
+        rev.triggerEdge = "rising";
+        rev.levelId = 1;
+        rev.sampleRateHz = 1000;
+        rev.preTriggerSamples = 8;
+        rev.postTriggerSamples = 24;
+
+        EventSignalData sig;
+        sig.name = "%I0 (ESTOP)";
+        sig.address = "%I0";
+        sig.alias = "ESTOP";
+        sig.isDigital = true;
+        sig.timestampsUs << 1000 << 2000 << 3000;
+        sig.values << 0.0f << 1.0f << 1.0f;
+        rev.signalList.append(sig);
+
+        QJsonObject revJson = rev.toJson();
+        TEST_ASSERT(revJson["id"].toString() == "EVT_TEST_42", "RecordedEventData toJson serialized id");
+        TEST_ASSERT(revJson["trigger_address"].toString() == "%I0", "RecordedEventData toJson serialized trigger_address");
+        TEST_ASSERT(revJson["trigger_alias"].toString() == "ESTOP", "RecordedEventData toJson serialized trigger_alias");
+
+        RecordedEventData restoredRev = RecordedEventData::fromJson(revJson);
+        TEST_ASSERT(restoredRev.id == "EVT_TEST_42", "RecordedEventData fromJson restored id");
+        TEST_ASSERT(restoredRev.triggerAddress == "%I0", "RecordedEventData fromJson restored triggerAddress");
+        TEST_ASSERT(restoredRev.signalList.size() == 1, "RecordedEventData fromJson restored signalList count");
+        TEST_ASSERT(restoredRev.signalList.first().alias == "ESTOP", "RecordedEventData fromJson restored signal alias");
+
+        // Test EventViewerDialog session persistence
+        EventViewerDialog evDlg;
+        TEST_ASSERT(evDlg.eventCount() == 0, "EventViewerDialog initial event count is 0");
+        TEST_ASSERT(!evDlg.isPaused(), "EventViewerDialog default isPaused is false");
+        evDlg.setPaused(true);
+        TEST_ASSERT(evDlg.isPaused(), "EventViewerDialog setPaused(true) updated pause state");
+        evDlg.setPaused(false);
+
+        // Add event and trigger simulated capture
+        evDlg.addEvent(rev);
+        TEST_ASSERT(evDlg.eventCount() == 1, "EventViewerDialog addEvent incremented count to 1");
+
+        evDlg.triggerSimulatedEvent();
+        TEST_ASSERT(evDlg.eventCount() == 2, "triggerSimulatedEvent added simulated event capture (count=2)");
+
+        // Export session to file
+        QTemporaryDir tempDir;
+        QString exportPath = tempDir.filePath("EventViewer_Session.json");
+        bool exportOk = evDlg.exportSession(exportPath);
+        TEST_ASSERT(exportOk, "EventViewerDialog exportSession returned true");
+        TEST_ASSERT(QFile::exists(exportPath), "EventViewerDialog exportSession wrote session file to disk");
+
+        // Import session into a fresh dialog
+        EventViewerDialog importedDlg;
+        bool importOk = importedDlg.importSession(exportPath);
+        TEST_ASSERT(importOk, "EventViewerDialog importSession returned true");
+        TEST_ASSERT(importedDlg.eventCount() == 2, "EventViewerDialog importSession restored 2 events");
+        TEST_ASSERT(importedDlg.isOffline(), "EventViewerDialog importSession set offline mode");
+        TEST_ASSERT(importedDlg.events().first().id == "EVT_TEST_42", "Imported first event matches original eventId");
+
+        importedDlg.clearEvents();
+        TEST_ASSERT(importedDlg.eventCount() == 0, "clearEvents reset imported event count to 0");
+    }
+
+    // 3. Verify SerViewerDialog_Session.cpp: SerEventItem serialization, table filtering, session export/import
+    {
+        // SerEventItem JSON round-trip
+        SerEventItem item;
+        item.sequenceId = 101;
+        item.timestampUs = 12345678000;
+        item.dateTime = QDateTime::currentDateTime();
+        item.address = "X001";
+        item.alias = "EmergencyStopButton";
+        item.direction = "Falling";
+        item.value = 0;
+        item.deltaMs = 12.5;
+
+        QJsonObject json = item.toJson();
+        TEST_ASSERT(json["sequence_id"].toInt() == 101, "SerEventItem toJson sequence_id is 101");
+        TEST_ASSERT(json["address"].toString() == "X001", "SerEventItem toJson address is X001");
+        TEST_ASSERT(json["alias"].toString() == "EmergencyStopButton", "SerEventItem toJson alias is EmergencyStopButton");
+        TEST_ASSERT(json["direction"].toString() == "Falling", "SerEventItem toJson direction is Falling");
+
+        SerEventItem restoredItem = SerEventItem::fromJson(json);
+        TEST_ASSERT(restoredItem.sequenceId == 101, "SerEventItem fromJson restored sequenceId");
+        TEST_ASSERT(restoredItem.address == "X001", "SerEventItem fromJson restored address");
+        TEST_ASSERT(restoredItem.alias == "EmergencyStopButton", "SerEventItem fromJson restored alias");
+        TEST_ASSERT(restoredItem.direction == "Falling", "SerEventItem fromJson restored direction");
+        TEST_ASSERT(restoredItem.value == 0, "SerEventItem fromJson restored value");
+
+        // SerViewerDialog session and filtering lifecycle
+        SerViewerDialog serDlg;
+        TEST_ASSERT(serDlg.eventCount() == 0, "SerViewerDialog initial event count is 0");
+
+        SerEventItem item2;
+        item2.sequenceId = 102;
+        item2.timestampUs = 12345679000;
+        item2.dateTime = QDateTime::currentDateTime();
+        item2.address = "Y002";
+        item2.alias = "MotorContactor";
+        item2.direction = "Rising";
+        item2.value = 1;
+        item2.deltaMs = 1.0;
+
+        serDlg.addEvent(item);
+        serDlg.addEvent(item2);
+        TEST_ASSERT(serDlg.eventCount() == 2, "SerViewerDialog addEvent populated 2 events");
+        TEST_ASSERT(serDlg.tableWidget()->rowCount() == 2, "SerViewerDialog populated 2 table rows");
+
+        // Test filtering
+        serDlg.searchFilterEdit()->setText("Emergency");
+        serDlg.applyFilters();
+        TEST_ASSERT(!serDlg.tableWidget()->isRowHidden(0), "Row 0 (EmergencyStopButton) is visible with 'Emergency' filter");
+        TEST_ASSERT(serDlg.tableWidget()->isRowHidden(1), "Row 1 (MotorContactor) is hidden with 'Emergency' filter");
+
+        serDlg.searchFilterEdit()->clear();
+        serDlg.directionFilterCombo()->setCurrentIndex(1); // 1 = Rising Only
+        serDlg.applyFilters();
+        TEST_ASSERT(serDlg.tableWidget()->isRowHidden(0), "Row 0 (Falling) is hidden with 'Rising' direction filter");
+        TEST_ASSERT(!serDlg.tableWidget()->isRowHidden(1), "Row 1 (Rising) is visible with 'Rising' direction filter");
+
+        serDlg.directionFilterCombo()->setCurrentIndex(0); // All
+        serDlg.applyFilters();
+        TEST_ASSERT(!serDlg.tableWidget()->isRowHidden(0), "Row 0 visible after resetting filters");
+        TEST_ASSERT(!serDlg.tableWidget()->isRowHidden(1), "Row 1 visible after resetting filters");
+
+        // Session export and import
+        QTemporaryDir tempDir;
+        QString serSessionPath = tempDir.filePath("SerViewer_Session.json");
+        bool serExportOk = serDlg.exportSession(serSessionPath);
+        TEST_ASSERT(serExportOk, "SerViewerDialog exportSession returned true");
+        TEST_ASSERT(QFile::exists(serSessionPath), "SerViewerDialog session file exists on disk");
+
+        SerViewerDialog importedSerDlg;
+        bool serImportOk = importedSerDlg.importSession(serSessionPath);
+        TEST_ASSERT(serImportOk, "SerViewerDialog importSession returned true");
+        TEST_ASSERT(importedSerDlg.eventCount() == 2, "SerViewerDialog imported 2 events");
+        TEST_ASSERT(importedSerDlg.isOffline(), "SerViewerDialog set offline mode on import");
+        TEST_ASSERT(importedSerDlg.events()[0].alias == "EmergencyStopButton", "Imported item 0 alias is EmergencyStopButton");
+        TEST_ASSERT(importedSerDlg.events()[1].alias == "MotorContactor", "Imported item 1 alias is MotorContactor");
+    }
+
+    // 4. Verify NodeGraphicsScene_Events.cpp: Overlay modes, event recorder levels, interaction routing
+    {
+        NodeGraphicsScene scene;
+        TEST_ASSERT(scene.overlayMode() == OverlayMode::Normal, "Default overlayMode is Normal");
+        TEST_ASSERT(scene.eventRecorderLevel() == 1, "Default eventRecorderLevel is 1");
+
+        // Overlay modes
+        scene.setOverlayMode(OverlayMode::SER);
+        TEST_ASSERT(scene.overlayMode() == OverlayMode::SER, "setOverlayMode updated to OverlayMode::SER");
+
+        scene.setOverlayMode(OverlayMode::EventRecorderLevel2);
+        TEST_ASSERT(scene.overlayMode() == OverlayMode::EventRecorderLevel2, "setOverlayMode updated to OverlayMode::EventRecorderLevel2");
+
+        scene.setEventRecorderLevel(3);
+        TEST_ASSERT(scene.eventRecorderLevel() == 3, "setEventRecorderLevel updated level to 3");
+
+        // Test interaction routing in EventRecorder overlay mode
+        BoolRegisterNode regNode;
+        regNode.setTitle("Phase5OverlayReg");
+        scene.addNode(&regNode);
+
+        TEST_ASSERT(!regNode.isEventRecEnabledForLevel(2), "regNode initially disabled for EventRecorder level 2");
+        scene.onNodeClicked(&regNode, Qt::LeftButton, Qt::NoModifier);
+        TEST_ASSERT(regNode.isEventRecEnabledForLevel(2), "onNodeClicked in EventRecorderLevel2 mode toggled level 2 enabled to true");
+        scene.onNodeClicked(&regNode, Qt::LeftButton, Qt::NoModifier);
+        TEST_ASSERT(!regNode.isEventRecEnabledForLevel(2), "Second onNodeClicked in EventRecorderLevel2 mode toggled level 2 back to false");
+
+        // Test interaction routing in SER overlay mode
+        scene.setOverlayMode(OverlayMode::SER);
+        TEST_ASSERT(!regNode.isSerEnabled(), "regNode initially not serEnabled");
+        scene.onNodeClicked(&regNode, Qt::LeftButton, Qt::NoModifier);
+        TEST_ASSERT(regNode.isSerEnabled(), "onNodeClicked in SER mode enabled serEnabled");
+        TEST_ASSERT(regNode.serTrigger() == "rising", "onNodeClicked initialized serTrigger to 'rising'");
+        scene.onNodeClicked(&regNode, Qt::LeftButton, Qt::NoModifier);
+        TEST_ASSERT(regNode.serTrigger() == "falling", "Subsequent onNodeClicked transitioned serTrigger to 'falling'");
+        scene.onNodeClicked(&regNode, Qt::LeftButton, Qt::NoModifier);
+        TEST_ASSERT(regNode.serTrigger() == "both", "Subsequent onNodeClicked transitioned serTrigger to 'both'");
+        scene.onNodeClicked(&regNode, Qt::LeftButton, Qt::NoModifier);
+        TEST_ASSERT(!regNode.isSerEnabled(), "Final onNodeClicked in cycle disabled serEnabled");
+
+        // Revert overlay mode to Normal
+        scene.setOverlayMode(OverlayMode::Normal);
+        TEST_ASSERT(scene.overlayMode() == OverlayMode::Normal, "OverlayMode reverted to Normal");
+
+        scene.removeNode(&regNode);
+    }
+
+    // 5. Verify LogicElementsUI_Config.cpp: Autosave timer orchestration, recent projects, options integration
+    {
+        LogicElementsUI ui;
+        TEST_ASSERT(ui.projectModel() != nullptr, "LogicElementsUI projectModel is non-null");
+        TEST_ASSERT(ui.exportController() != nullptr, "LogicElementsUI exportController is non-null");
+
+        // Autosave orchestration
+        ui.setupAutosaveTimer();
+        TEST_ASSERT(ui.autosaveTimer() != nullptr, "setupAutosaveTimer initialized QTimer instance");
+        TEST_ASSERT(ui.autosaveTimer()->isActive(), "Autosave timer is active after setupAutosaveTimer");
+
+        // Recent projects management
+        ui.clearRecentProjects();
+        TEST_ASSERT(ui.recentProjects().isEmpty(), "clearRecentProjects cleared recent projects list");
+        ui.addRecentProject("C:/FakePath/Project1.leproj");
+        ui.addRecentProject("C:/FakePath/Project2.leproj");
+        TEST_ASSERT(ui.recentProjects().size() == 2, "addRecentProject added 2 project paths");
+        TEST_ASSERT(ui.recentProjects().first().contains("Project2.leproj"), "Most recent project is at index 0");
+
+        ui.updateRecentProjectsMenu();
+        TEST_ASSERT(ui.recentProjectsMenu() != nullptr, "recentProjectsMenu is non-null");
+        TEST_ASSERT(!ui.recentProjectsMenu()->actions().isEmpty(), "updateRecentProjectsMenu populated menu actions");
+
+        ui.clearRecentProjects();
+        TEST_ASSERT(ui.recentProjects().isEmpty(), "clearRecentProjects cleared recent list again");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -14093,6 +14415,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase2", testArchitecturalDecompositionPhase2);
     runSafe("testArchitecturalDecompositionPhase3", testArchitecturalDecompositionPhase3);
     runSafe("testArchitecturalDecompositionPhase4", testArchitecturalDecompositionPhase4);
+    runSafe("testArchitecturalDecompositionPhase5", testArchitecturalDecompositionPhase5);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")
