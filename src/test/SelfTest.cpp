@@ -39,6 +39,7 @@
 #include "../panels/DspFilterDesignerDialog.h"
 #include "../viewers/SerViewerDialog.h"
 #include "../viewers/WaveformPlotWidget.h"
+#include "../viewers/WaveformCanvas.h"
 #include "../viewers/EventViewerDialog.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
 #include "../dialogs/ApplicationOptionsDialog.h"
@@ -14306,6 +14307,247 @@ static void testArchitecturalDecompositionPhase5()
     }
 }
 
+static void testArchitecturalDecompositionPhase6()
+{
+    logMessage("\n--- Suite 43: Architectural Decomposition Phase 6 ---");
+
+    // 1. Verify WaveformCanvas (src/viewers/WaveformCanvas.h/.cpp):
+    // High-speed oscillography rendering, signal mapping, cursors, and drop routing
+    {
+        WaveformCanvas canvas;
+        TEST_ASSERT(canvas.triggerTimeUs() == 0, "WaveformCanvas default triggerTimeUs is 0");
+        TEST_ASSERT(canvas.hoverTimeUs() == -1, "WaveformCanvas default hoverTimeUs is -1");
+        TEST_ASSERT(!canvas.hasHover(), "WaveformCanvas default hasHover is false");
+        TEST_ASSERT(canvas.activeAddresses().isEmpty(), "WaveformCanvas default activeAddresses is empty");
+        TEST_ASSERT(canvas.signalMap().isEmpty(), "WaveformCanvas default signalMap is empty");
+
+        // Populate mock signals (digital + analog)
+        EventSignalData dSig;
+        dSig.name = "%I0 (ESTOP)";
+        dSig.address = "%I0";
+        dSig.alias = "ESTOP";
+        dSig.isDigital = true;
+        dSig.timestampsUs = { 0, 1000, 2500, 5000, 7500 };
+        dSig.values = { 0.0f, 1.0f, 1.0f, 0.0f, 0.0f };
+
+        EventSignalData aSig;
+        aSig.name = "AIN0 (Current Phase A)";
+        aSig.address = "AIN0";
+        aSig.alias = "IA";
+        aSig.isDigital = false;
+        aSig.timestampsUs = { 0, 1000, 2500, 5000, 7500 };
+        aSig.values = { 0.0f, 12.5f, 25.0f, 18.2f, 5.1f };
+
+        QMap<QString, EventSignalData> sigMap;
+        sigMap.insert(dSig.address, dSig);
+        sigMap.insert(aSig.address, aSig);
+
+        QStringList activeList = { "%I0", "AIN0" };
+        QMap<QString, QColor> colMap;
+        colMap.insert("%I0", QColor("#FF5722"));
+        colMap.insert("AIN0", QColor("#2196F3"));
+
+        QMap<QString, bool> visMap;
+        visMap.insert("%I0", true);
+        visMap.insert("AIN0", true);
+
+        canvas.setSignals(sigMap, activeList, colMap, visMap, 2500);
+
+        TEST_ASSERT(canvas.signalMap().size() == 2, "WaveformCanvas signalMap populated with 2 signals");
+        TEST_ASSERT(canvas.activeAddresses().size() == 2, "WaveformCanvas activeAddresses populated with 2 signals");
+        TEST_ASSERT(canvas.triggerTimeUs() == 2500, "WaveformCanvas triggerTimeUs set to 2500 µs");
+        TEST_ASSERT(canvas.colors().value("%I0") == QColor("#FF5722"), "WaveformCanvas color map preserved for %I0");
+        TEST_ASSERT(canvas.visibility().value("AIN0") == true, "WaveformCanvas visibility preserved for AIN0");
+
+        // Hover cursor tracking
+        canvas.setHoverCursorUs(1800);
+        TEST_ASSERT(canvas.hoverTimeUs() == 1800, "WaveformCanvas setHoverCursorUs updated hover cursor to 1800 µs");
+
+        // Integration with WaveformPlotWidget
+        WaveformPlotWidget plot(3);
+        TEST_ASSERT(plot.canvas() != nullptr, "WaveformPlotWidget::canvas accessor returns non-null WaveformCanvas");
+        TEST_ASSERT(plot.plotIndex() == 3, "WaveformPlotWidget plotIndex matches 3");
+    }
+
+    // 2. Verify ModuleNode_Paint (src/modules/ModuleNode_Paint.cpp):
+    // Custom sizing, aspect ratio, minimum bounds, resize grip hit testing, and linked badge
+    {
+        ModuleDefinition modDef("PHASE6_MOD_DEF", "Phase6Module");
+
+        ModuleNode modNode(&modDef);
+        TEST_ASSERT(modNode.definition() == &modDef, "ModuleNode initialized with definition");
+
+        QSizeF minSz = modNode.minimumSize();
+        TEST_ASSERT(minSz.width() > 0 && minSz.height() > 0, "ModuleNode has positive minimum dimensions");
+
+        // Test custom sizing
+        qreal targetW = minSz.width() + 60.0;
+        qreal targetH = minSz.height() + 80.0;
+        modNode.setCustomSize(targetW, targetH);
+
+        TEST_ASSERT(qFuzzyCompare(modNode.customWidth(), targetW), "ModuleNode customWidth matches target width");
+        TEST_ASSERT(qFuzzyCompare(modNode.customHeight(), targetH), "ModuleNode customHeight matches target height");
+        TEST_ASSERT(modNode.boundingRect().width() >= targetW, "ModuleNode boundingRect width reflects custom size");
+        TEST_ASSERT(modNode.boundingRect().height() >= targetH, "ModuleNode boundingRect height reflects custom size");
+
+        // Test resize grip hit testing (18x18 px corner at bottom-right)
+        QRectF br = modNode.boundingRect();
+        QPointF gripPt(br.width() - 5.0, br.height() - 5.0);
+        TEST_ASSERT(modNode.isInResizeGrip(gripPt), "ModuleNode::isInResizeGrip detects point inside bottom-right resize corner");
+
+        QPointF nonGripPt(br.width() - 30.0, br.height() - 30.0);
+        TEST_ASSERT(!modNode.isInResizeGrip(nonGripPt), "ModuleNode::isInResizeGrip returns false for point outside corner");
+
+        QPointF topPt(10.0, 10.0);
+        TEST_ASSERT(!modNode.isInResizeGrip(topPt), "ModuleNode::isInResizeGrip returns false for top-left point");
+
+        // Reset to minimum size
+        modNode.resetToMinimumSize();
+        TEST_ASSERT(modNode.boundingRect().width() <= targetW, "ModuleNode resetToMinimumSize restored compact dimensions");
+    }
+
+    // 3. Verify VariableManager_Storage (src/variables/VariableManager_Storage.cpp):
+    // Variables directory resolution, atomic creation, file path, and batch export/import
+    {
+        VariableManager* vm = VariableManager::instance();
+        TEST_ASSERT(vm != nullptr, "VariableManager instance is valid");
+
+        QString varDir = vm->getVariablesDirectory();
+        TEST_ASSERT(!varDir.isEmpty(), "VariableManager getVariablesDirectory returns non-empty path");
+        TEST_ASSERT(varDir.contains("variables", Qt::CaseInsensitive), "VariableManager getVariablesDirectory contains 'variables'");
+
+        bool dirEnsured = vm->ensureVariablesDirectory();
+        TEST_ASSERT(dirEnsured, "VariableManager ensureVariablesDirectory successfully validated directory");
+
+        QString varFilePath = vm->getVariableFilePath();
+        TEST_ASSERT(varFilePath.endsWith("variables.json", Qt::CaseInsensitive), "VariableManager getVariableFilePath ends with 'variables.json'");
+
+        // Test batch export/import
+        QTemporaryDir tempDir;
+        TEST_ASSERT(tempDir.isValid(), "Temporary directory created for VariableManager storage tests");
+
+        QString exportPath = QDir(tempDir.path()).filePath("phase6_exported_vars.json");
+
+        // Register a temporary test variable
+        auto* testVar = new VariableDefinition("P6_STORAGE_TEST_VAR_ID", "P6_STORAGE_TEST_VAR");
+        testVar->setDataType(DataType::Integer);
+        testVar->setDefaultValue(12345);
+        testVar->setCurrentValue(12345);
+        testVar->setDescription("Phase 6 Variable Storage Test");
+        vm->registerVariable(testVar);
+
+        bool exportOk = vm->exportVariables(exportPath);
+        TEST_ASSERT(exportOk, "VariableManager exportVariables succeeded");
+        TEST_ASSERT(QFile::exists(exportPath), "Exported variables file exists on disk");
+
+        // Verify JSON contents
+        QFile exportedFile(exportPath);
+        TEST_ASSERT(exportedFile.open(QFile::ReadOnly), "Exported variables file opened for reading");
+        QJsonDocument expDoc = QJsonDocument::fromJson(exportedFile.readAll());
+        exportedFile.close();
+        TEST_ASSERT(!expDoc.isNull(), "Exported JSON is a valid JSON document");
+        TEST_ASSERT(expDoc.object().contains("variables"), "Exported JSON contains 'variables' array");
+
+        // Clean up test variable from manager
+        vm->unregisterVariable(testVar->variableId());
+    }
+
+    // 4. Verify CodeBlockEditorDialog_Validation (src/dialogs/CodeBlockEditorDialog_Validation.cpp):
+    // Validation harness, driver synthesis, compiler diagnostics, and syntax checks
+    {
+        // Test empty code snippet validation
+        QString emptyStatus;
+        bool emptyWarnings = false;
+        int emptyInst = 0;
+        int emptyBytes = 0;
+        bool emptyRes = CodeBlockEditorDialog::validateCodeSnippet("", {}, {}, "", "",
+                                                                  &emptyStatus, &emptyWarnings, &emptyInst, &emptyBytes);
+        TEST_ASSERT(!emptyRes, "validateCodeSnippet returns false for empty code");
+        TEST_ASSERT(emptyStatus.contains("empty", Qt::CaseInsensitive), "Status text warns about empty editor");
+
+        // Test valid HDL code snippet
+        QString validCode = "out = a & b;\n";
+        QVariantList ins;
+        QVariantMap inA; inA["name"] = "a"; inA["type"] = "bool"; ins.append(inA);
+        QVariantMap inB; inB["name"] = "b"; inB["type"] = "bool"; ins.append(inB);
+
+        QVariantList outs;
+        QVariantMap outPin; outPin["name"] = "out"; outPin["type"] = "bool"; outs.append(outPin);
+
+        QString validStatus;
+        bool hasWarnings = false;
+        int instCount = 0;
+        int binSize = 0;
+        bool validRes = CodeBlockEditorDialog::validateCodeSnippet(validCode, ins, outs, "", "",
+                                                                  &validStatus, &hasWarnings, &instCount, &binSize);
+        TEST_ASSERT(validRes, "validateCodeSnippet successfully validated logical AND snippet");
+        TEST_ASSERT(instCount > 0, "Valid snippet compiles to hardware instructions (instruction_count > 0)");
+        TEST_ASSERT(binSize > 0, "Valid snippet produces binary bytecode (binary_size > 0)");
+        TEST_ASSERT(validStatus.contains("Syntax valid", Qt::CaseInsensitive), "Status message confirms 'Syntax valid'");
+
+        // Test invalid HDL syntax
+        QString badCode = "out = a & ;;; // syntax error\n";
+        QString badStatus;
+        bool badRes = CodeBlockEditorDialog::validateCodeSnippet(badCode, ins, outs, "", "",
+                                                                &badStatus, nullptr, nullptr, nullptr);
+        TEST_ASSERT(!badRes, "validateCodeSnippet returns false for syntax error");
+        TEST_ASSERT(badStatus.contains("Compilation error", Qt::CaseInsensitive) || badStatus.contains("ERROR"),
+                    "Status message contains compilation error diagnostic");
+    }
+
+    // 5. Verify PropertiesPanel_Custom (src/panels/PropertiesPanel_Custom.cpp):
+    // Custom node inspection, HDL block summary, and module parameter overrides
+    {
+        PropertiesPanel panel;
+
+        // Custom Node
+        CustomNodeDefinition cDef;
+        cDef.typeId = "P6_CUSTOM_NODE";
+        cDef.displayName = "Phase6CustomNode";
+        cDef.category = "Power System Controls";
+        cDef.bspFunction = "bsp_phase6_control";
+        cDef.functionId = 0x42;
+        cDef.targetHardware = "STM32G474";
+
+        CustomPropertyDef prop1;
+        prop1.key = "gain";
+        prop1.label = "Loop Gain";
+        prop1.type = "float";
+        prop1.minVal = 0.0;
+        prop1.maxVal = 100.0;
+        prop1.unit = "V/A";
+        cDef.properties.append(prop1);
+
+        CustomNode cNode(cDef);
+        panel.setNode(&cNode);
+        TEST_ASSERT(panel.propertiesTable() != nullptr, "PropertiesPanel populated table for CustomNode");
+        TEST_ASSERT(panel.propertiesTable()->rowCount() >= 4, "populateCustomNodeProperties populated table rows for category, BSP, HW, and properties");
+
+        // CodeBlock Node
+        CodeBlockNode cbNode;
+        cbNode.setCode("y = x * 2.0;");
+        cbNode.setInputsList(QVariantList{ QVariantMap{ {"name", "x"}, {"type", "float"} } });
+        cbNode.setOutputsList(QVariantList{ QVariantMap{ {"name", "y"}, {"type", "float"} } });
+
+        panel.setNode(&cbNode);
+        TEST_ASSERT(panel.propertiesTable() != nullptr, "PropertiesPanel populated table for CodeBlockNode");
+        TEST_ASSERT(panel.propertiesTable()->rowCount() >= 4, "populateCodeBlockProperties populated HDL editor button, declared I/O, and code snippet");
+
+        // Module Node
+        ModuleDefinition mDef("P6_PANEL_MOD", "PanelTestModule");
+        mDef.addParameter("P6_PARAM_GAIN", DataType::Float, 3.14159, "Gain parameter");
+
+        ModuleNode mNode(&mDef);
+        mNode.setAlias("MOD_TEST_1");
+        panel.setNode(&mNode);
+        TEST_ASSERT(panel.propertiesTable() != nullptr, "PropertiesPanel populated table for ModuleNode");
+        TEST_ASSERT(panel.propertiesTable()->rowCount() >= 4, "populateModuleProperties populated Alias, Dimensions, Reset button, and Module Parameters");
+
+        panel.clearNode();
+        TEST_ASSERT(panel.propertiesTable() == nullptr, "PropertiesPanel cleared table after test");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -14416,6 +14658,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase3", testArchitecturalDecompositionPhase3);
     runSafe("testArchitecturalDecompositionPhase4", testArchitecturalDecompositionPhase4);
     runSafe("testArchitecturalDecompositionPhase5", testArchitecturalDecompositionPhase5);
+    runSafe("testArchitecturalDecompositionPhase6", testArchitecturalDecompositionPhase6);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

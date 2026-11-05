@@ -207,6 +207,7 @@
     <ClCompile Include="src\panels\PropertiesPanel.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Custom.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
@@ -246,6 +247,7 @@
     <ClCompile Include="src\modules\ModuleDefinition.cpp" />
     <ClCompile Include="src\modules\ModuleManager.cpp" />
     <ClCompile Include="src\modules\ModuleNode.cpp" />
+    <ClCompile Include="src\modules\ModuleNode_Paint.cpp" />
     <ClCompile Include="src\modules\ModuleCreationDialog.cpp" />
     <ClCompile Include="src\modules\ModuleEditorWindow.cpp" />
     <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
@@ -254,6 +256,7 @@
     <!-- Variable System -->
     <ClCompile Include="src\variables\VariableDefinition.cpp" />
     <ClCompile Include="src\variables\VariableManager.cpp" />
+    <ClCompile Include="src\variables\VariableManager_Storage.cpp" />
     <ClCompile Include="src\variables\VariableNode.cpp" />
     <ClCompile Include="src\variables\VariableReferenceNode.cpp" />
     <ClCompile Include="src\variables\VariableEvaluator.cpp" />
@@ -294,6 +297,7 @@
     <ClCompile Include="src\viewers\SerViewerDialog.cpp" />
     <ClCompile Include="src\viewers\SerViewerDialog_Session.cpp" />
     <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
+    <ClCompile Include="src\viewers\WaveformCanvas.cpp" />
     <ClCompile Include="src\viewers\EventViewerDialog.cpp" />
     <ClCompile Include="src\viewers\EventViewerDialog_Session.cpp" />
     <ClCompile Include="src\viewers\EventTabWidget.cpp" />
@@ -306,6 +310,7 @@
     <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockTextEdit.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Validation.cpp" />
     <ClCompile Include="src\styles\ThemeManager.cpp" />
   </ItemGroup>
   <!-- MOC Files -->
@@ -375,6 +380,7 @@
     <!-- Viewers MOC -->
     <QtMoc Include="src\viewers\SerViewerDialog.h" />
     <QtMoc Include="src\viewers\WaveformPlotWidget.h" />
+    <QtMoc Include="src\viewers\WaveformCanvas.h" />
     <QtMoc Include="src\viewers\EventViewerDialog.h" />
     <QtMoc Include="src\viewers\EventTabWidget.h" />
     <QtMoc Include="src\viewers\InteractiveDisassemblyViewer.h" />

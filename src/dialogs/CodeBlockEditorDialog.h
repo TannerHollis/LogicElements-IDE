@@ -37,6 +37,16 @@ public:
 
     void setActiveScope(const QString& activeCircuit, const QString& activeModule);
 
+    static bool validateCodeSnippet(const QString& code,
+                                    const QVariantList& inputs,
+                                    const QVariantList& outputs,
+                                    const QString& activeCircuit = QString(),
+                                    const QString& activeModule = QString(),
+                                    QString* outStatusText = nullptr,
+                                    bool* outHasWarnings = nullptr,
+                                    int* outInstructionCount = nullptr,
+                                    int* outBinarySize = nullptr);
+
 public slots:
     void onValidateCode();
     void applyTheme(const ThemeColors& theme);

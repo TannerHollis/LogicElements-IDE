@@ -48,7 +48,7 @@ public:
     // Directory management
     QString getVariablesDirectory() const;
     bool ensureVariablesDirectory() const;
-    
+    QString getVariableFilePath() const;    
     // Variable validation
     bool validateVariableName(const QString& name) const;
     bool isVariableNameAvailable(const QString& name, const QString& excludeId = QString()) const;
@@ -62,10 +62,7 @@ signals:
 
 private:
     explicit VariableManager(QObject* parent = nullptr);
-    ~VariableManager();
-    
-    QString getVariableFilePath() const;
-    
+    ~VariableManager();    
     QMap<QString, VariableDefinition*> m_variables;
     QList<QString> m_variableOrder;
     QMap<QString, QVariant> m_variableValues;

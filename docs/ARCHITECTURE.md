@@ -756,3 +756,91 @@ src/canvas/
 | :--- | :--- | :--- |
 | **`LogicElementsUI.cpp`** | Core window construction, central tab widget management, dock widget action binding, status bar notifications, and zoom/pan actions. | `LogicElementsUI`, `~LogicElementsUI`, `showPropertiesPanel`, `showBoardPanel`, `showVariablePanel`, `zoomIn`, `zoomOut`, `zoomFit` |
 | **`LogicElementsUI_Config.cpp`** | ProjectSettingsDialog modal lifecycle and board profile sync, user board configuration loading, autosave timer interval execution, recent project list management, and export/import delegation. | `openProjectSettings`, `loadBoardConfig`, `setupAutosaveTimer`, `performAutosave`, `openApplicationOptions`, `exportConfiguration`, `exportCHeader`, `exportDisassembly`, `importBinaryProgram` |
+
+
+---
+
+### Waveform Canvas & Signal Oscillography Architecture (`WaveformCanvas`)
+
+`WaveformCanvas` provides high-speed vector oscillography rendering for multi-channel transient events, sequence recording, and telemetry waveforms. Its rendering pipeline is partitioned from `WaveformPlotWidget` into:
+
+```
+src/viewers/
+├── WaveformPlotWidget.cpp  (Plot container lifecycle, header bar, dynamic signal legend chips, color picker dialog, visibility toggles, JSON state)
+├── WaveformPlotWidget.h    (EventSignalData serialization, WaveformPlotWidget interface, canvas accessor)
+├── WaveformCanvas.cpp      (Oscillography vector rendering, dual analog/digital signal lanes, time grids, trigger badges, hover inspection)
+└── WaveformCanvas.h        (WaveformCanvas widget definition, signal mappings, drop events, hover time notification)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`WaveformPlotWidget.cpp`** | Plot widget container management, title bar actions, color selection dialogs, legend badge sync, and plot-level state persistence. | `setPlotTitle`, `setAvailableSignals`, `addSignal`, `removeSignal`, `updateLegend`, `saveState`, `restoreState` |
+| **`WaveformCanvas.cpp`** | Multi-channel digital staircase and analog continuous spline plotting, horizontal lane separation, vertical time divisions, red trigger line badge, crosshair cursor tracking, and drag-drop signal payload ingestion. | `setSignals`, `setHoverCursorUs`, `paintEvent`, `mouseMoveEvent`, `leaveEvent`, `dragEnterEvent`, `dragMoveEvent`, `dropEvent` |
+
+---
+
+### Module Node Sizing & Surface Rendering Architecture (`ModuleNode_Paint`)
+
+`ModuleNode` represents reusable subcircuit blocks with dynamic boundary ports and parameter overrides. Its interactive canvas resizing, corner grip tracking, and surface styling are partitioned into:
+
+```
+src/modules/
+├── ModuleNode.cpp        (Core module node lifecycle, definition binding, boundary pin synchronization, parameter overrides, variable evaluation)
+└── ModuleNode_Paint.cpp  (Interactive corner resize grips, aspect ratio / grid snapping, hover cursors, context menu dispatch, LINKED / MOD surface badges)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`ModuleNode.cpp`** | Instance parameter overrides, variable resolution, port pin synchronization with definition, and subcircuit unpack requests. | `setDefinition`, `setInstanceOverrides`, `setParameterOverride`, `syncPinsFromDefinition`, `evaluateInstanceVariables`, `getLinkedInstanceCount` |
+| **`ModuleNode_Paint.cpp`** | Interactive resizing via bottom-right grip, grid snapping enforcement, hover cursor switching, context menu execution, and QPainter styling (LINKED badge for shared instances, MOD badge, corner grip lines). | `setCustomSize`, `resetToMinimumSize`, `updateNodeSize`, `isInResizeGrip`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent`, `hoverMoveEvent`, `hoverLeaveEvent`, `contextMenuEvent`, `paint` |
+
+---
+
+### Scoped Variable Persistence & Directory Management Architecture (`VariableManager_Storage`)
+
+`VariableManager` acts as the central scoped symbol table for project-wide, circuit-level, and module-scoped variables. Its file persistence and export/import workflows are partitioned into:
+
+```
+src/variables/
+├── VariableManager.cpp         (In-memory symbol tables, lexical scoping, hierarchical inheritance, evaluation resolution, name collision checks)
+└── VariableManager_Storage.cpp (Variables directory discovery, atomic file operations, JSON disk persistence, scheduled saving, batch export/import)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`VariableManager.cpp`** | In-memory registry, variable lookup by ID and name, active circuit/module context, hierarchical value resolution with instance overrides, and identifier validation. | `registerVariable`, `unregisterVariable`, `getVariable`, `resolveVariable`, `resolveVariableValue`, `validateVariableName`, `isVariableNameAvailable` |
+| **`VariableManager_Storage.cpp`** | Safe directory creation under standard AppData, atomic JSON serialization, debounced 300 ms save scheduling, and batch JSON export/import with validation. | `saveVariables`, `scheduleSaveVariables`, `loadVariables`, `exportVariables`, `importVariables`, `getVariablesDirectory`, `ensureVariablesDirectory`, `getVariableFilePath` |
+
+---
+
+### Hardware Description Language Code Validation Architecture (`CodeBlockEditorDialog_Validation`)
+
+`CodeBlockEditorDialog` allows industrial users to author custom HDL and C control algorithms. Its headless compilation harness, virtual testbed synthesis, and diagnostics formatting are partitioned into:
+
+```
+src/dialogs/
+├── CodeBlockEditorDialog.cpp            (Dialog modal lifecycle, tab layout, port tables, scoped variable explorer, theme application)
+└── CodeBlockEditorDialog_Validation.cpp (Virtual driver synthesis, scoped variable binding, headless compiler execution, diagnostic formatting)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`CodeBlockEditorDialog.cpp`** | UI layout construction, line-numbered code editor binding, input/output port row management, and scoped variable filtering. | `setupUI`, `populateIo`, `populateVariables`, `applyTheme`, `onAddInput`, `onRemoveInput`, `onAddOutput`, `onRemoveOutput` |
+| **`CodeBlockEditorDialog_Validation.cpp`** | Synthesis of standalone test circuits with virtual drivers, binding in-scope project variables, execution of `le_compile_json_ex`, error/warning extraction, and status badge styling. | `validateCodeSnippet`, `onValidateCode` |
+
+---
+
+### Modular & Custom Node Property Inspector Architecture (`PropertiesPanel_Custom`)
+
+`PropertiesPanel` provides property inspection and live parameter binding across all element families. Custom hardware elements, user-defined modules, and HDL code blocks are partitioned into:
+
+```
+src/panels/
+├── PropertiesPanel_Control.cpp (Core deterministic automation: timers, counters, latches, logic gates, comparators, arithmetic, scales, clamps, I2C/SPI)
+└── PropertiesPanel_Custom.cpp  (Reusable subcircuit modules, custom C/C++ board elements, HDL code block parameter editors)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **`PropertiesPanel_Control.cpp`** | Timer preset times, counter presets, analog scaling formulas, saturation clamps, logic gate types, and serial bus master addresses. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateLogicGateProperties` |
+| **`PropertiesPanel_Custom.cpp`** | User module dimension editors (width/height/reset), parameter override tables with live type-specific editors, BSP custom element properties, and HDL code block action triggers. | `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
