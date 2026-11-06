@@ -844,3 +844,90 @@ src/panels/
 | :--- | :--- | :--- |
 | **`PropertiesPanel_Control.cpp`** | Timer preset times, counter presets, analog scaling formulas, saturation clamps, logic gate types, and serial bus master addresses. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateLogicGateProperties` |
 | **`PropertiesPanel_Custom.cpp`** | User module dimension editors (width/height/reset), parameter override tables with live type-specific editors, BSP custom element properties, and HDL code block action triggers. | `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
+---
+
+### HDL Syntax Highlighting & Token Classification Architecture (CodeBlockHighlighter)
+
+CodeBlockHighlighter decouples the lexical token classification and real-time syntax coloring engine from the line-numbered text editing container (CodeBlockTextEdit):
+
+`
+src/dialogs/
+├── CodeBlockTextEdit.h / .cpp       (QPlainTextEdit subclass, line number gutter widget, indent/dedent logic, brace matching, cursor highlighting)
+└── CodeBlockHighlighter.h / .cpp    (QSyntaxHighlighter subclass, keyword/type regex matching, built-in DSP/math primitives, scoped variables binding, theme coloring)
+`
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **CodeBlockTextEdit.cpp** | Line-numbered code gutter rendering, smart tab/backtab indentation, auto-closing delimiter pairs, type-through navigation, and cursor position tracking. | lineNumberAreaPaintEvent, lineNumberAreaWidth, handleReturn, handleTab, handleAutoClose, highlightCurrentLine |
+| **CodeBlockHighlighter.cpp** | Real-time lexical analysis across C/HDL keywords (wire, eg, complex), built-in math/DSP functions (sin, clamp, polar2rect), phasor member accessors (.real, .imag), comments, and dynamic in-scope project variable highlighting. | setupRules, setScopedVariables, setDarkMode, pplyTheme, highlightBlock |
+
+---
+
+### Element Documentation & Rich Tooltip Layout Architecture (MarkdownRenderer_Doc)
+
+MarkdownRenderer transforms technical specifications into responsive, theme-styled rich HTML. Its element documentation layout and tooltip card generation are partitioned into:
+
+`
+src/utils/
+├── MarkdownRenderer.cpp         (GFM document parser, headings, tables, blockquotes, lists, alert badges, LaTeX math entity substitution, inline formatting)
+├── MarkdownRenderer_Mermaid.cpp (Mermaid flowchart AST parsing, directional layouts LR/TD, node shapes, theme tables)
+└── MarkdownRenderer_Doc.cpp     (Rich hover tooltip HTML cards, comprehensive element documentation view generator, operating equations, pin and baked parameter tables)
+`
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **MarkdownRenderer.cpp** | Core GitHub-Flavored Markdown to rich HTML rendering, anchor slug generation, theme color mapping, and inline typography formatting. | 	oRichHtml, processInline, makeSlugs |
+| **MarkdownRenderer_Doc.cpp** | High-density rich tooltip HTML cards for canvas elements, comprehensive element documentation view generation with ANSI standard badges, operating equations, pin tables, baked runtime state properties, and lowered bytecode examples. | enderRichTooltip, enderElementHtml |
+
+---
+
+### Subcircuit User Library & Filesystem Persistence Architecture (ModuleWorkspaceController_Library)
+
+ModuleWorkspaceController manages module instance placement, tab lifecycle, and subcircuit editing. Its persistent "My Modules" filesystem library operations are partitioned into:
+
+`
+src/controllers/
+├── ModuleWorkspaceController.cpp         (Module instance instantiation, pin connection binding, subcircuit tab switching, selection collapse, make-unique cloning)
+└── ModuleWorkspaceController_Library.cpp (Persistent "My Modules" directory discovery, variable containment conversion, JSON serialization, duplicate prompts, module deletion)
+`
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **ModuleWorkspaceController.cpp** | Creating module instances on canvas, wiring pin connections, subcircuit tab lifecycle, collapsing selected nodes into modules, and make-unique subcircuit cloning. | createModuleInstance, setupModuleNodeConnections, openModuleEditor, createModuleFromSelection, onModuleMakeUnique |
+| **ModuleWorkspaceController_Library.cpp** | Resolving %APPDATA%/LogicElements/modules/, sanitizing module filenames, converting referenced global project variables into internal module variables for self-containment, saving .module.json files, updating palette categories, and deleting modules from disk. | saveModuleToMyModules, deleteMyModule |
+
+---
+
+### Module Definition Modal Validation & Graph Pin Synchronization Architecture (ModuleDefinitionDialog_Validation)
+
+ModuleDefinitionDialog allows users to configure module metadata, interface pins, and parameters. Its modal validation and boundary pin synchronization algorithms are partitioned into:
+
+`
+src/modules/
+├── ModuleDefinitionDialog.cpp            (Dialog modal lifecycle, tab widget construction, General/Boundary Ports/Parameters layout)
+├── ModuleDefinitionDialog_Ports.cpp      (Port row addition, deletion, vertical reordering, parameter row operations)
+└── ModuleDefinitionDialog_Validation.cpp (Module name validation, duplicate port name checks, parameter type checking, NodeGraph boundary pin synchronization, instance change notifications)
+`
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **ModuleDefinitionDialog.cpp** | General settings, Boundary Ports table, and Parameters table layout construction, dialog acceptance dispatch. | setupUI, loadFromDefinition, onAccept |
+| **ModuleDefinitionDialog_Validation.cpp** | Validating module name uniqueness, detecting duplicate input/output pin identifiers, validating parameter syntax and default values, matching and synchronizing boundary PortInputNode/PortOutputNode elements in the underlying NodeGraph, and emitting moduleChanged. | alidateAndSave |
+
+---
+
+### Variable Spreadsheet Action Dispatch & Filtering Architecture (VariablePanel_Actions)
+
+VariablePanel provides an Excel-like interface for managing scoped project, circuit, and module variables. Its user action handling and cell modification pipeline are partitioned into:
+
+`
+src/panels/
+├── VariablePanel.cpp              (Widget UI construction, toolbar layout, column header formatting, table row result evaluation)
+├── VariablePanel_ImportExport.cpp (Batch TSV, CSV, and JSON import/export, file dialog interaction)
+└── VariablePanel_Actions.cpp      (Variable and parameter addition slots, deletion prompts, cell changed validation, result copying, real-time query search filtering)
+`
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **VariablePanel.cpp** | Spreadsheet table initialization, sizing and column stretching, active circuit/module context synchronization, and row evaluation result formatting. | setupUI, populateTable, updateRowResults, setActiveContext, efreshVariables |
+| **VariablePanel_Actions.cpp** | Adding scoped variables with auto-numbering, adding module parameters, deleting variables with confirmation, in-place cell editing with identifier validation and duplicate detection, double-click result copying to clipboard, and instant search query row filtering. | onAddVariable, onAddParameter, onDeleteVariable, onCellChanged, onTableDoubleClicked, onSearchTextChanged |

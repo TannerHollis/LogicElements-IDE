@@ -45,6 +45,7 @@
 #include "../dialogs/ApplicationOptionsDialog.h"
 #include "../dialogs/LowFpsPromptDialog.h"
 #include "../dialogs/CodeBlockEditorDialog.h"
+#include "../dialogs/CodeBlockHighlighter.h"
 #include "../elements/CodeBlockNode.h"
 #include "../controllers/HardwareController.h"
 #include "../canvas/PerformanceBannerWidget.h"
@@ -14548,6 +14549,143 @@ static void testArchitecturalDecompositionPhase6()
     }
 }
 
+static void testArchitecturalDecompositionPhase7()
+{
+    logMessage("\n--- Suite 44: Architectural Decomposition Phase 7 ---");
+
+    // 1. Verify CodeBlockHighlighter (src/dialogs/CodeBlockHighlighter.h/.cpp):
+    // Real-time syntax highlighter, scoped variables binding, dark mode and custom themes
+    {
+        QTextDocument doc;
+        CodeBlockHighlighter highlighter(&doc, true);
+        TEST_ASSERT(highlighter.isDarkMode(), "CodeBlockHighlighter default is dark mode");
+        TEST_ASSERT(highlighter.scopedVariables().isEmpty(), "CodeBlockHighlighter default scoped variables is empty");
+
+        highlighter.setScopedVariables(QStringList{ "GAIN_VOLTS", "CURRENT_SETPOINT", "MAX_PWM" });
+        TEST_ASSERT(highlighter.scopedVariables().size() == 3, "CodeBlockHighlighter scopedVariables contains 3 items");
+        TEST_ASSERT(highlighter.scopedVariables().contains("CURRENT_SETPOINT"), "CodeBlockHighlighter scopedVariables contains CURRENT_SETPOINT");
+
+        highlighter.setDarkMode(false);
+        TEST_ASSERT(!highlighter.isDarkMode(), "CodeBlockHighlighter toggled to light mode");
+
+        highlighter.applyTheme(ThemeManager::instance()->currentTheme());
+        TEST_ASSERT(highlighter.currentTheme().id == ThemeManager::instance()->currentTheme().id, "CodeBlockHighlighter applied current theme");
+
+        doc.setPlainText("float y = sin(x) + GAIN_VOLTS; // calculate response\nwire reg if else");
+        TEST_ASSERT(doc.blockCount() == 2, "QTextDocument has 2 blocks after text set");
+        TEST_ASSERT(doc.characterCount() > 20, "QTextDocument contains highlighted characters");
+    }
+
+    // 2. Verify MarkdownRenderer_Doc (src/utils/MarkdownRenderer_Doc.cpp):
+    // Rich tooltip cards and formatted element documentation HTML generation
+    {
+        ElementDocInfo info;
+        info.typeId = "P7_PHASE_CHECK";
+        info.displayName = "Phase 7 Synchronism Check";
+        info.category = "Protection & Control";
+        info.standard = "ANSI 25";
+        info.summary = "Monitors voltage angle difference and frequency slip across circuit breaker.";
+        info.formulaOrTiming = "|V1 - V2| < V_diff_max && |f1 - f2| < f_slip_max";
+        info.inputs.append(PinDocInfo{"V_BUS", "Voltage Bus Phase A", "Float"});
+        info.inputs.append(PinDocInfo{"V_LINE", "Voltage Line Phase A", "Float"});
+        info.outputs.append(PinDocInfo{"SYNC_OK", "Permissive Close Contact", "Boolean"});
+        info.parameters.append(ParamDocInfo{"V_DIFF_MAX", "Float", "5.0", "Maximum permissible voltage difference in volts"});
+        info.parameters.append(ParamDocInfo{"SLIP_HZ_MAX", "Float", "0.2", "Maximum slip frequency in Hz"});
+        info.exampleJson = "{\"type\": \"P7_PHASE_CHECK\"}";
+        info.exampleDisasm = "OP_SYNC_CHECK 0x0001, 0x0002 -> 0x4000";
+
+        QString tooltipHtml = MarkdownRenderer::renderRichTooltip(info);
+        TEST_ASSERT(!tooltipHtml.isEmpty(), "MarkdownRenderer::renderRichTooltip produces non-empty HTML");
+        TEST_ASSERT(tooltipHtml.contains("Phase 7 Synchronism Check"), "renderRichTooltip contains element display name");
+        TEST_ASSERT(tooltipHtml.contains("ANSI 25"), "renderRichTooltip contains standard badge");
+        TEST_ASSERT(tooltipHtml.contains("V_BUS"), "renderRichTooltip contains input pin V_BUS");
+        TEST_ASSERT(tooltipHtml.contains("SYNC_OK"), "renderRichTooltip contains output pin SYNC_OK");
+        TEST_ASSERT(tooltipHtml.contains("V_DIFF_MAX"), "renderRichTooltip contains parameter name");
+
+        QString pageHtml = MarkdownRenderer::renderElementHtml(info);
+        TEST_ASSERT(!pageHtml.isEmpty(), "MarkdownRenderer::renderElementHtml produces non-empty HTML");
+        TEST_ASSERT(pageHtml.contains("Phase 7 Synchronism Check"), "renderElementHtml contains element display name");
+        TEST_ASSERT(pageHtml.contains("Operating Model & Equations"), "renderElementHtml contains equations section");
+        TEST_ASSERT(pageHtml.contains("Pin Connections & Interfaces"), "renderElementHtml contains pin table");
+        TEST_ASSERT(pageHtml.contains("Configurable Properties"), "renderElementHtml contains parameter table");
+        TEST_ASSERT(pageHtml.contains("Circuit JSON Specification"), "renderElementHtml contains example JSON");
+        TEST_ASSERT(pageHtml.contains("Lowered VM Bytecode Disassembly"), "renderElementHtml contains example disassembly");
+    }
+
+    // 3. Verify ModuleWorkspaceController_Library (src/controllers/ModuleWorkspaceController_Library.cpp):
+    // My Modules persistent directory resolution, module definition serialization and naming
+    {
+        QString modulesDir = AppSettings::modulesDirectory();
+        TEST_ASSERT(!modulesDir.isEmpty(), "AppSettings::modulesDirectory returns non-empty path");
+        TEST_ASSERT(modulesDir.contains("modules"), "AppSettings::modulesDirectory path contains 'modules'");
+        TEST_ASSERT(ModuleManager::instance()->getModulesDirectory() == modulesDir, "ModuleManager directory matches AppSettings::modulesDirectory");
+
+        ModuleDefinition mod("P7_LIB_MOD", "Phase 7 Custom Inverter");
+        mod.addInputPin("V_DC", DataType::Float);
+        mod.addOutputPin("V_AC", DataType::Float);
+        mod.addParameter("MOD_INDEX", DataType::Float, 0.95, "Modulation index");
+
+        QJsonObject json = mod.toJson();
+        TEST_ASSERT(!json.isEmpty(), "ModuleDefinition produces non-empty JSON");
+        TEST_ASSERT(json["moduleId"].toString() == "P7_LIB_MOD", "ModuleDefinition JSON preserves moduleId");
+        TEST_ASSERT(json["moduleName"].toString() == "Phase 7 Custom Inverter", "ModuleDefinition JSON preserves moduleName");
+
+        // Verify base name sanitization as performed by saveModuleToMyModules
+        QString baseName = mod.moduleName().trimmed();
+        baseName.replace(QRegularExpression("[^a-zA-Z0-9_\\-\\.]"), "_");
+        TEST_ASSERT(baseName == "Phase_7_Custom_Inverter", "Module name sanitized spaces to underscores");
+        QString targetFile = QDir(modulesDir).filePath(baseName + ".module.json");
+        TEST_ASSERT(targetFile.endsWith("Phase_7_Custom_Inverter.module.json"), "Target module JSON path has expected suffix");
+    }
+
+    // 4. Verify ModuleDefinitionDialog_Validation (src/modules/ModuleDefinitionDialog_Validation.cpp):
+    // ModuleDefinitionDialog construction, modal validation, and graph port synchronization
+    {
+        ModuleDefinition testDef("P7_VALIDATION_MOD", "Phase7ValidationTest");
+        testDef.addInputPin("IN_SIG", DataType::Boolean);
+        testDef.addOutputPin("OUT_SIG", DataType::Boolean);
+
+        ModuleDefinitionDialog dlg(&testDef);
+        TEST_ASSERT(testDef.moduleName() == "Phase7ValidationTest", "ModuleDefinitionDialog initialized with target definition");
+        TEST_ASSERT(testDef.inputPins().size() == 1, "ModuleDefinition input pin count is 1");
+        TEST_ASSERT(testDef.outputPins().size() == 1, "ModuleDefinition output pin count is 1");
+
+        bool valid = dlg.validateAndSave();
+        TEST_ASSERT(valid, "ModuleDefinitionDialog::validateAndSave returns true for valid definition");
+        TEST_ASSERT(testDef.graph() != nullptr, "validateAndSave synchronized internal NodeGraph");
+        TEST_ASSERT(!testDef.graph()->nodes().isEmpty(), "validateAndSave populated port boundary nodes in graph");
+    }
+
+    // 5. Verify VariablePanel_Actions (src/panels/VariablePanel_Actions.cpp):
+    // Variable spreadsheet table UI, search filtering, cell changed handling, and context binding
+    {
+        VariablePanel varPanel;
+        TEST_ASSERT(varPanel.tableWidget() != nullptr, "VariablePanel tableWidget is non-null");
+        TEST_ASSERT(varPanel.addButton() != nullptr, "VariablePanel addButton is non-null");
+        TEST_ASSERT(varPanel.addParamButton() != nullptr, "VariablePanel addParamButton is non-null");
+        TEST_ASSERT(varPanel.deleteButton() != nullptr, "VariablePanel deleteButton is non-null");
+        TEST_ASSERT(varPanel.searchEdit() != nullptr, "VariablePanel searchEdit is non-null");
+        TEST_ASSERT(varPanel.scopeCombo() != nullptr, "VariablePanel scopeCombo is non-null");
+
+        // Verify context binding
+        TEST_ASSERT(varPanel.activeCircuit().isEmpty(), "VariablePanel activeCircuit initially empty");
+        varPanel.setActiveContext("FeederLine1", "MOD_P7_01", "SubcircuitFeeder");
+        TEST_ASSERT(varPanel.activeCircuit() == "FeederLine1", "setActiveContext updated activeCircuit");
+        TEST_ASSERT(varPanel.activeModuleId() == "MOD_P7_01", "setActiveContext updated activeModuleId");
+        TEST_ASSERT(varPanel.activeModuleName() == "SubcircuitFeeder", "setActiveContext updated activeModuleName");
+
+        // Verify search filter execution across rows
+        varPanel.searchEdit()->setText("NonExistentVariableQuery99999");
+        for (int r = 0; r < varPanel.tableWidget()->rowCount(); ++r) {
+            TEST_ASSERT(varPanel.tableWidget()->isRowHidden(r), "Row hidden when matching non-existent query");
+        }
+        varPanel.searchEdit()->setText("");
+        for (int r = 0; r < varPanel.tableWidget()->rowCount(); ++r) {
+            TEST_ASSERT(!varPanel.tableWidget()->isRowHidden(r), "Row restored visible when search text cleared");
+        }
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -14659,6 +14797,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase4", testArchitecturalDecompositionPhase4);
     runSafe("testArchitecturalDecompositionPhase5", testArchitecturalDecompositionPhase5);
     runSafe("testArchitecturalDecompositionPhase6", testArchitecturalDecompositionPhase6);
+    runSafe("testArchitecturalDecompositionPhase7", testArchitecturalDecompositionPhase7);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

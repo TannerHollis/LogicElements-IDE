@@ -198,6 +198,7 @@
     <ClCompile Include="src\controllers\ProjectUndoController.cpp" />
     <ClCompile Include="src\controllers\OverlayModeController.cpp" />
     <ClCompile Include="src\controllers\ModuleWorkspaceController.cpp" />
+    <ClCompile Include="src\controllers\ModuleWorkspaceController_Library.cpp" />
     <ClCompile Include="src\controllers\DockLayoutManager.cpp" />
     <ClCompile Include="src\controllers\MenuActionManager.cpp" />
     <ClCompile Include="src\controllers\ToolBarManager.cpp" />
@@ -216,6 +217,7 @@
     <ClCompile Include="src\panels\ModulePanel.cpp" />
     <ClCompile Include="src\panels\VariablePanel.cpp" />
     <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp" />
+    <ClCompile Include="src\panels\VariablePanel_Actions.cpp" />
     <ClCompile Include="src\panels\BoundPropertyEditor.cpp" />
     <ClCompile Include="src\panels\VariableTableWidget.cpp" />
     <!-- Data Models -->
@@ -236,6 +238,7 @@
     <ClInclude Include="src\utils\HelpManager.h" />
     <ClCompile Include="src\utils\MarkdownRenderer.cpp" />
     <ClCompile Include="src\utils\MarkdownRenderer_Mermaid.cpp" />
+    <ClCompile Include="src\utils\MarkdownRenderer_Doc.cpp" />
     <ClInclude Include="src\utils\MarkdownRenderer.h" />
     <ClCompile Include="src\utils\GpuUtils.cpp" />
     <ClInclude Include="src\utils\GpuUtils.h" />
@@ -253,6 +256,7 @@
     <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog_Ports.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinitionDialog_Validation.cpp" />
     <!-- Variable System -->
     <ClCompile Include="src\variables\VariableDefinition.cpp" />
     <ClCompile Include="src\variables\VariableManager.cpp" />
@@ -309,6 +313,7 @@
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Theme.cpp" />
     <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockTextEdit.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Validation.cpp" />
     <ClCompile Include="src\styles\ThemeManager.cpp" />
@@ -317,6 +322,7 @@
   <ItemGroup>
     <QtMoc Include="src\elements\CodeBlockNode.h" />
     <QtMoc Include="src\dialogs\CodeBlockTextEdit.h" />
+    <QtMoc Include="src\dialogs\CodeBlockHighlighter.h" />
     <QtMoc Include="src\dialogs\CodeBlockEditorDialog.h" />
     <QtMoc Include="src\dialogs\LowFpsPromptDialog.h" />
     <QtMoc Include="src\styles\ThemeManager.h" />

@@ -1,9 +1,6 @@
 #pragma once
 
 #include <QtWidgets/QPlainTextEdit>
-#include <QtGui/QSyntaxHighlighter>
-#include <QtGui/QTextCharFormat>
-#include <QtCore/QRegularExpression>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QPainter>
 #include <QtGui/QTextBlock>
@@ -11,33 +8,7 @@
 #include <QtGui/QPaintEvent>
 #include <QtGui/QMouseEvent>
 #include "../styles/ThemeManager.h"
-
-class CodeBlockHighlighter : public QSyntaxHighlighter
-{
-    Q_OBJECT
-public:
-    explicit CodeBlockHighlighter(QTextDocument* parent = nullptr, bool isDark = true);
-    void setScopedVariables(const QStringList& varNames);
-    void setDarkMode(bool isDark);
-    void applyTheme(const ThemeColors& theme);
-
-protected:
-    void highlightBlock(const QString& text) override;
-
-private:
-    void setupRules();
-
-    bool m_isDark{true};
-    ThemeColors m_theme;
-    QStringList m_scopedVars;
-    struct HighlightingRule {
-        QRegularExpression pattern;
-        QTextCharFormat format;
-    };
-    QVector<HighlightingRule> m_highlightingRules;
-    QVector<HighlightingRule> m_variableRules;
-    QTextCharFormat m_commentFormat;
-};
+#include "CodeBlockHighlighter.h"
 
 class LineNumberArea;
 

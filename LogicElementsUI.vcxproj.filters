@@ -343,6 +343,9 @@
     <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\VariablePanel_Actions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\clipboard\ClipboardManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -374,6 +377,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleDefinitionDialog_Ports.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleDefinitionDialog_Validation.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\variables\VariableDefinition.cpp">
@@ -419,6 +425,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\MarkdownRenderer_Mermaid.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\MarkdownRenderer_Doc.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\HelpCatalog_DspProt.cpp">
@@ -481,11 +490,17 @@
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Validation.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\styles\ThemeManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <QtMoc Include="src\dialogs\CodeBlockHighlighter.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
     <QtMoc Include="src\dialogs\LowFpsPromptDialog.h">
       <Filter>Header Files</Filter>
     </QtMoc>
@@ -748,6 +763,9 @@
       <Filter>Controllers</Filter>
     </QtMoc>
     <ClCompile Include="src\controllers\ModuleWorkspaceController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\ModuleWorkspaceController_Library.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
     <QtMoc Include="src\controllers\ModuleWorkspaceController.h">
