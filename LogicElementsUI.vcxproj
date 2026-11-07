@@ -181,6 +181,7 @@
     <ClCompile Include="src\elements\LogicNodes_Memory.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Math.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Dsp.cpp" />
+    <ClCompile Include="src\elements\FirFilter_Design.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Protection.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
@@ -190,6 +191,7 @@
     <!-- Controllers -->
     <ClCompile Include="src\controllers\CompilationController.cpp" />
     <ClCompile Include="src\controllers\HardwareController.cpp" />
+    <ClCompile Include="src\controllers\HardwareController_Upload.cpp" />
     <ClCompile Include="src\controllers\ProjectManager.cpp" />
     <ClCompile Include="src\controllers\ExportController.cpp" />
     <ClCompile Include="src\controllers\SheetController.cpp" />
@@ -205,6 +207,7 @@
     <!-- UI Panels -->
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel.cpp" />
+    <ClCompile Include="src\panels\NodePalettePanel_Tree.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
@@ -212,6 +215,7 @@
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp" />
     <ClCompile Include="src\panels\ConsolePanel.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
@@ -295,6 +299,7 @@
     <!-- Communications -->
     <ClCompile Include="src\comms\BoardComms.cpp" />
     <ClCompile Include="src\comms\BoardComms_Upload.cpp" />
+    <ClCompile Include="src\comms\BoardComms_Packet.cpp" />
     <!-- Self Test -->
     <ClCompile Include="src\test\SelfTest.cpp" />
     <ClInclude Include="src\test\SelfTest.h" />

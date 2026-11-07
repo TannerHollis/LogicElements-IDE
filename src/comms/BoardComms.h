@@ -72,6 +72,7 @@ public:
     void activateSlotViaCli(const QString& portName, quint8 slot, quint32 baudRate = 115200);
     void activateSlot(quint8 slot);
     static QString uploadNackDescription(quint8 code, quint8 subCode = 0);
+    void handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& payload);
 
     // Live Telemetry Polling
     void setLiveMonitoringEnabled(bool enabled, int intervalMs = 100);
@@ -122,7 +123,6 @@ private slots:
 private:
     void sendPacket(quint8 cmd, quint8 seq, const quint8* payload, quint16 len);
     void parseIncomingByte(quint8 byte);
-    void handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& payload);
 
     QSerialPort* m_serial;
     QTimer* m_telemetryTimer;

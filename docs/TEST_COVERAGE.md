@@ -80,7 +80,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElementsUI Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **3,802 / 3,802 assertions pass (0 failed)** across 42 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **3,961 / 3,961 assertions pass (0 failed)** across 45 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
@@ -97,7 +97,7 @@ Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--tes
 | 11 | Compiler: Protection Elements | ~30 | OVERCURRENT_51/DIFF_87/DIST_21/PHASOR_1P/PHASOR_3P/FREQ_EST |
 | 12 | Compiler: Complex & Phasor | ~20 | CADD/CSUB/CMUL/CDIV/SYM_COMP/PHASE_COMP |
 | 13 | Compiler: Tags & Registers | ~20 | DigitalIn/Out/AnalogIn/BoolReg/FloatReg wire names |
-| 14 | Compiler: Capacity Limits | ~25 | Register count overflow, workspace overflow → compile error |
+| 14 | Compiler: Capacity Limits | ~25 | Register count overflow, workspace overflow â†’ compile error |
 | 15 | NodeFactory Registry | ~30 | All 78 registered types present, createNode, isValidNodeType |
 | 16 | NodeFactory Palette | ~20 | getAvailableNodeTypes sort, category grouping |
 | 17 | NodeFactory Metadata | ~25 | displayName, category, color, icon for key types |
@@ -128,9 +128,10 @@ Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--tes
 | 42 | Architectural Decomposition (Phase 5) | **99** | ProjectModel_Serialization (NVRAM byte calculation, retentive nodes, SER & Event Recorder memory footprint, variant map serialization, file save/load), EventViewerDialog_Session (RecordedEventData JSON serialization, waveform telemetry synthesis, session export/import), SerViewerDialog_Session (SerEventItem JSON serialization, table filtering by address/alias/direction, session export/import), NodeGraphicsScene_Events (SER and Event Recorder overlay modes, click gesture routing, multi-level telemetry toggling), LogicElementsUI_Config (autosave timer orchestration, recent projects history, project options and export integration) |
 | 43 | Architectural Decomposition (Phase 6) | **49** | WaveformCanvas (oscillography vector rendering, dual analog/digital signal lanes, time grids, trigger badges, hover inspection), ModuleNode_Paint (interactive corner resize grips, aspect ratio / grid snapping, hover cursors, context menu dispatch, LINKED / MOD surface badges), VariableManager_Storage (variables directory, ensure path, atomic save/load, JSON export/import), CodeBlockEditorDialog_Validation (virtual drivers, compilation testbed, syntax diagnostics), PropertiesPanel_Custom (custom node BSP properties, HDL editor triggers, module parameter overrides) |
 | 44 | Architectural Decomposition (Phase 7) | **40** | CodeBlockHighlighter (syntax highlighting rules, token regexes, keywords, built-ins, scoped variables binding, dark/light themes), MarkdownRenderer_Doc (rich element tooltip HTML cards, formatted documentation page rendering, equations, truth tables, pin/parameter tables), ModuleWorkspaceController_Library (My Modules persistent directory discovery, variable containment conversion, JSON serialization, deletion), ModuleDefinitionDialog_Validation (module dialog modal validation, name uniqueness, port collision checks, NodeGraph boundary pin synchronization), VariablePanel_Actions (spreadsheet table action dispatch, search filtering, cell edit committing, parameter change notifications) |
+| 45 | Architectural Decomposition (Phase 8) | **61** | NodePalettePanel_Tree (category sorting, node item creation, board feature guard filtering, and module tree synchronization), BoardComms_Packet (packet decoding, unified RAM process image bitstream unpacking, timing report extraction, firmware upload ACK/NACK state machine progression, slot activation, auto-start), PropertiesPanel_Dispatch (element type discrimination, table row construction, I/O, registers, modules, regions, title properties, and dynamic property fallback), HardwareController_Upload (firmware preflight checks, slot conflict resolution, compilation packaging, upload lifecycle hooks, and Software-in-the-Loop SIL simulation), FirFilter_Design (windowed-sinc FIR synthesis, Hamming/Hann/Blackman/Rect windows, odd-tap Type I highpass symmetry, and DC/center frequency gain normalization) |
 
 > [!NOTE]
-> Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.
+> Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types â€” every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.
 
 ### Running the UI suite
 

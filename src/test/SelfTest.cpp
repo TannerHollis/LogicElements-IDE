@@ -131,7 +131,7 @@ static void testBoardProfiles()
     TEST_ASSERT(nucleo.limits().nsPerAbstractCycle == 600, "Nucleo cost model is 600 ns per abstract cycle");
     TEST_ASSERT(picoBuiltin.limits().nsPerAbstractCycle == 400, "RP2040 cost model is 400 ns per abstract cycle");
     TEST_ASSERT(simBuiltin.limits().nsPerAbstractCycle == 50, "Desktop Simulator cost model is 50 ns per abstract cycle");
-    TEST_ASSERT(qFuzzyCompare(nucleo.limits().estimateScanTimeUs(100, 150), 90.0), "Nucleo scan time estimate for 100 cycles at 150% margin is 90 µs");
+    TEST_ASSERT(qFuzzyCompare(nucleo.limits().estimateScanTimeUs(100, 150), 90.0), "Nucleo scan time estimate for 100 cycles at 150% margin is 90 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµs");
     TEST_ASSERT(std::abs(nucleo.limits().maxAchievableRateHz(100, 150) - 11111.11) < 1.0, "Nucleo max achievable rate for 100 cycles at 150% margin is ~11.1 kHz");
 
     // Test JSON Serialization & Deserialization
@@ -2820,7 +2820,7 @@ static void testDspFilterNodesAndCompilation()
         TEST_ASSERT(fir.taps() == 32, "FirFilterNode taps updated to 32");
         TEST_ASSERT(fir.parsedCoefficients().size() == 32, "FirFilterNode generated 32 synthesized coefficients");
 
-        // Test DC gain normalization for Lowpass (sum of coefficients ≈ 1.0)
+        // Test DC gain normalization for Lowpass (sum of coefficients ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¹ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â  1.0)
         double dcSum = 0.0;
         for (double c : fir.parsedCoefficients()) dcSum += c;
         TEST_ASSERT(std::abs(dcSum - 1.0) < 0.01, "Lowpass FIR coefficients sum to 1.0 (unity DC gain)");
@@ -4174,7 +4174,7 @@ static void testVariableEditingInRightTabAndProjectSettings()
     TEST_ASSERT(vm->getVariable("test_var_1_id") != nullptr, "test_sensor_limit registered in VariableManager");
     TEST_ASSERT(vm->getVariable("test_var_2_id") != nullptr, "test_pump_enable registered in VariableManager");
 
-    // 2. Test VariablePanel — Excel-like spreadsheet table editor
+    // 2. Test VariablePanel ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â Excel-like spreadsheet table editor
     {
         VariablePanel varPanel;
         varPanel.setActiveContext("TestCircuit");
@@ -4689,8 +4689,8 @@ static void testDeterministicTimingAndAdvancedProtection()
             if (lbl->text().contains("steps")) foundStepsLabel = true;
         }
         TEST_ASSERT(foundTimingOkBadge, "BoardPanel displays 'TIMING OK' status badge");
-        TEST_ASSERT(foundHeadroomLabel, "BoardPanel formats headroom cleanly (e.g. '88% free (916 µs spare)')");
-        TEST_ASSERT(foundStepsLabel, "BoardPanel formats scan duration with step count (e.g. '125 µs (142 steps)')");
+        TEST_ASSERT(foundHeadroomLabel, "BoardPanel formats headroom cleanly (e.g. '88% free (916 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµs spare)')");
+        TEST_ASSERT(foundStepsLabel, "BoardPanel formats scan duration with step count (e.g. '125 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµs (142 steps)')");
     }
 }
 
@@ -5822,7 +5822,7 @@ void testElementTooltipsDocsAndOvercurrentDeduplication()
         TEST_ASSERT(richHtml.contains("<hr"), "markdownToRichHtml renders subtle horizontal rule");
     }
 
-    // 5. Expanded Catalog Coverage — all previously-missing element types
+    // 5. Expanded Catalog Coverage ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â all previously-missing element types
     {
         // Unary Arithmetic
         TEST_ASSERT(HelpManager::hasElementInfo("NEG"),    "HelpManager catalog covers NEG (Negate)");
@@ -14356,13 +14356,13 @@ static void testArchitecturalDecompositionPhase6()
 
         TEST_ASSERT(canvas.signalMap().size() == 2, "WaveformCanvas signalMap populated with 2 signals");
         TEST_ASSERT(canvas.activeAddresses().size() == 2, "WaveformCanvas activeAddresses populated with 2 signals");
-        TEST_ASSERT(canvas.triggerTimeUs() == 2500, "WaveformCanvas triggerTimeUs set to 2500 µs");
+        TEST_ASSERT(canvas.triggerTimeUs() == 2500, "WaveformCanvas triggerTimeUs set to 2500 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµs");
         TEST_ASSERT(canvas.colors().value("%I0") == QColor("#FF5722"), "WaveformCanvas color map preserved for %I0");
         TEST_ASSERT(canvas.visibility().value("AIN0") == true, "WaveformCanvas visibility preserved for AIN0");
 
         // Hover cursor tracking
         canvas.setHoverCursorUs(1800);
-        TEST_ASSERT(canvas.hoverTimeUs() == 1800, "WaveformCanvas setHoverCursorUs updated hover cursor to 1800 µs");
+        TEST_ASSERT(canvas.hoverTimeUs() == 1800, "WaveformCanvas setHoverCursorUs updated hover cursor to 1800 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµs");
 
         // Integration with WaveformPlotWidget
         WaveformPlotWidget plot(3);
@@ -14686,6 +14686,257 @@ static void testArchitecturalDecompositionPhase7()
     }
 }
 
+
+static void testArchitecturalDecompositionPhase8()
+{
+    logMessage("\n--- Suite 45: Architectural Decomposition Phase 8 ---");
+
+    // 1. Verify NodePalettePanel_Tree (src/panels/NodePalettePanel_Tree.cpp):
+    // Category sorting, node creation, guard feature filtering, and module tree synchronization
+    {
+        NodePalettePanel palette;
+        TEST_ASSERT(palette.nodeTree() != nullptr, "NodePalettePanel nodeTree is non-null");
+
+        palette.populateNodeTree();
+        TEST_ASSERT(palette.nodeTree()->topLevelItemCount() > 0, "NodePalettePanel populated categories into nodeTree");
+
+        // Verify search filter across categories and elements
+        palette.filterNodes("FIR_FILTER");
+        bool firFound = false;
+        for (int i = 0; i < palette.nodeTree()->topLevelItemCount(); ++i) {
+            auto* cat = palette.nodeTree()->topLevelItem(i);
+            if (!cat->isHidden()) {
+                for (int j = 0; j < cat->childCount(); ++j) {
+                    if (!cat->child(j)->isHidden() && cat->child(j)->data(0, Qt::UserRole + 1).toString().contains("FIR_FILTER", Qt::CaseInsensitive)) {
+                        firFound = true;
+                    }
+                }
+            }
+        }
+        TEST_ASSERT(firFound, "filterNodes kept FIR_FILTER element visible");
+
+        palette.filterNodes("NonExistent_Search_Token_99999");
+        bool anyVisible = false;
+        for (int i = 0; i < palette.nodeTree()->topLevelItemCount(); ++i) {
+            if (!palette.nodeTree()->topLevelItem(i)->isHidden()) {
+                anyVisible = true;
+                break;
+            }
+        }
+        TEST_ASSERT(!anyVisible, "All category items hidden when search filter finds no match");
+
+        palette.filterNodes("");
+        int visibleCategories = 0;
+        for (int i = 0; i < palette.nodeTree()->topLevelItemCount(); ++i) {
+            if (!palette.nodeTree()->topLevelItem(i)->isHidden()) {
+                visibleCategories++;
+            }
+        }
+        TEST_ASSERT(visibleCategories > 3, "Categories restored visible when filter string cleared");
+
+        // Verify project modules tree synchronization
+        ProjectModel projModel;
+        palette.setProjectModel(&projModel);
+        ModuleDefinition* mod = new ModuleDefinition("P8_PALETTE_MOD", "Phase 8 Palette Filter", &projModel);
+        mod->addInputPin("IN", DataType::Float);
+        mod->addOutputPin("OUT", DataType::Float);
+        projModel.addModule(mod);
+
+        palette.refreshProjectModules();
+        QTreeWidgetItem* projModCategory = nullptr;
+        for (int i = 0; i < palette.nodeTree()->topLevelItemCount(); ++i) {
+            if (palette.nodeTree()->topLevelItem(i)->text(0) == "Project Modules") {
+                projModCategory = palette.nodeTree()->topLevelItem(i);
+                break;
+            }
+        }
+        TEST_ASSERT(projModCategory != nullptr, "refreshProjectModules added Project Modules category");
+        if (projModCategory) {
+            TEST_ASSERT(projModCategory->childCount() == 1, "Project Modules category has 1 child");
+            TEST_ASSERT(projModCategory->child(0)->text(0) == "Phase 8 Palette Filter", "Child item matches module name");
+            TEST_ASSERT(projModCategory->child(0)->data(0, Qt::UserRole + 1).toString() == "Module:P8_PALETTE_MOD", "Child item data matches module ID");
+        }
+    }
+
+    // 2. Verify BoardComms_Packet (src/comms/BoardComms_Packet.cpp):
+    // Complete packet decoding, process image bitstream unpacking, caps data, and NACK descriptions
+    {
+        BoardComms comms;
+        TEST_ASSERT(!comms.isConnected(), "BoardComms initially disconnected");
+
+        // Verify NACK error description decoding
+        QString nackErr = BoardComms::uploadNackDescription(1);
+        TEST_ASSERT(!nackErr.isEmpty(), "uploadNackDescription produces non-empty string for code 1");
+        TEST_ASSERT(nackErr.contains("too large", Qt::CaseInsensitive) || nackErr.contains("target slot", Qt::CaseInsensitive), "NACK code 1 describes program too large for slot");
+
+        // Verify CMD_CAPS_DATA packet handling
+        LogicElements::CapsPayload caps{};
+        caps.protocol_version = 0x02;
+        caps.firmware_major = 1;
+        caps.firmware_minor = 0;
+        caps.max_digital_in = 32;
+        caps.max_digital_out = 16;
+        caps.max_bool_regs = 64;
+        caps.max_floats = 32;
+        caps.feature_flags = 0x07; // Analog, DSP, Protection
+        qstrncpy(caps.platform_name, "Nucleo-H743ZI2", sizeof(caps.platform_name));
+
+        QByteArray capsPayload(reinterpret_cast<const char*>(&caps), sizeof(caps));
+        bool capsSignalEmitted = false;
+        QObject::connect(&comms, &BoardComms::capsReceived, [&capsSignalEmitted](const BoardProfile& prof) {
+            capsSignalEmitted = true;
+            TEST_ASSERT(prof.limits().digitalInputs == 32, "Decoded caps profile digitalInputs is 32");
+            TEST_ASSERT(prof.limits().digitalOutputs == 16, "Decoded caps profile digitalOutputs is 16");
+            TEST_ASSERT(prof.limits().boolRegs == 64, "Decoded caps profile boolRegs is 64");
+            TEST_ASSERT(prof.name() == "Nucleo-H743ZI2", "Decoded caps profile board name matches");
+        });
+
+        comms.handleCompletePacket(LogicElements::CMD_CAPS_DATA, 1, capsPayload);
+        TEST_ASSERT(capsSignalEmitted, "handleCompletePacket with CMD_CAPS_DATA emitted capsReceived");
+        TEST_ASSERT(comms.lastProfile().limits().digitalInputs == 32, "comms.lastProfile preserved digitalInputs");
+
+        // Verify CMD_IMAGE_DATA unified RAM bitstream unpacking
+        bool imageUpdated = false;
+        QObject::connect(&comms, &BoardComms::processImageUpdated, [&imageUpdated](const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs) {
+            imageUpdated = true;
+            TEST_ASSERT(!din.isEmpty(), "Unpacked DIN bitstream is non-empty");
+            TEST_ASSERT(!dout.isEmpty(), "Unpacked DOUT bitstream is non-empty");
+            TEST_ASSERT(!boolRegs.isEmpty(), "Unpacked boolRegs bitstream is non-empty");
+            // Check bit 0 and bit 2 in DIN
+            quint8 din0 = static_cast<quint8>(din.at(0));
+            TEST_ASSERT((din0 & 0x05) == 0x05, "Unpacked DIN bits 0 and 2 are high");
+        });
+
+        // 32 DIN + 16 DOUT + 64 BoolRegs = 112 bits = 14 bytes
+        QByteArray imagePayload(16, 0);
+        imagePayload[0] = static_cast<char>(0x05); // Bit 0 and Bit 2 of DIN set
+        comms.handleCompletePacket(LogicElements::CMD_IMAGE_DATA, 2, imagePayload);
+        TEST_ASSERT(imageUpdated, "handleCompletePacket with CMD_IMAGE_DATA emitted processImageUpdated");
+    }
+
+    // 3. Verify PropertiesPanel_Dispatch (src/panels/PropertiesPanel_Dispatch.cpp):
+    // Element type discrimination and specialized table property population
+    {
+        PropertiesPanel panel;
+        TEST_ASSERT(panel.currentNode() == nullptr, "PropertiesPanel initially has no current node");
+
+        // Test DigitalInputNode dispatch
+        DigitalInputNode din;
+        din.setTitle("Sensor_Input_1");
+        panel.setNode(&din);
+        TEST_ASSERT(panel.currentNode() == &din, "PropertiesPanel currentNode set to DigitalInputNode");
+        TEST_ASSERT(panel.propertiesTable() != nullptr, "PropertiesPanel propertiesTable created after setNode");
+        TEST_ASSERT(panel.propertiesTable()->rowCount() >= 3, "DigitalInputNode populated table with property rows");
+
+        // Test ConstantNode dispatch
+        ConstantNode cst;
+        cst.setValue(42.5);
+        panel.setNode(&cst);
+        TEST_ASSERT(panel.currentNode() == &cst, "PropertiesPanel currentNode set to ConstantNode");
+        TEST_ASSERT(panel.propertiesTable()->rowCount() >= 2, "ConstantNode populated table with constant rows");
+
+        // Test BoolRegisterNode dispatch
+        BoolRegisterNode breg;
+        breg.setAlias("MOTOR_RUN_FLAG");
+        panel.setNode(&breg);
+        TEST_ASSERT(panel.currentNode() == &breg, "PropertiesPanel currentNode set to BoolRegisterNode");
+        TEST_ASSERT(panel.propertiesTable()->rowCount() >= 2, "BoolRegisterNode populated table with alias/SER rows");
+
+        // Test RegionNode dispatch
+        RegionNode reg;
+        reg.setSubtitle("Substation Bus Feeder 1");
+        reg.setRegionWidth(320.0);
+        reg.setRegionHeight(240.0);
+        panel.setNode(&reg);
+        TEST_ASSERT(panel.currentNode() == &reg, "PropertiesPanel currentNode set to RegionNode");
+        TEST_ASSERT(panel.propertiesTable()->rowCount() >= 3, "RegionNode populated table with Subtitle, Width, Height rows");
+
+        // Test clearNode
+        panel.clearNode();
+        TEST_ASSERT(panel.currentNode() == nullptr, "PropertiesPanel cleared currentNode");
+    }
+
+    // 4. Verify HardwareController_Upload (src/controllers/HardwareController_Upload.cpp):
+    // Hardware slot resolution, target execution checking, and toolbar state coordination
+    {
+        QWidget parentWidget;
+        HardwareController hwCtrl(&parentWidget);
+
+        // Verify slot resolution
+        TEST_ASSERT(hwCtrl.resolveTargetSlot(0) == 0, "resolveTargetSlot(0) resolves to 0");
+        TEST_ASSERT(hwCtrl.resolveTargetSlot(1) == 1, "resolveTargetSlot(1) resolves to 1");
+        TEST_ASSERT(hwCtrl.resolveTargetSlot(2) == 2, "resolveTargetSlot(2) resolves to 2");
+        TEST_ASSERT(hwCtrl.resolveTargetSlot(-1) == 1, "resolveTargetSlot(-1) auto-selects alternate safe slot 1");
+
+        // Verify slot running detection when no comms connected
+        TEST_ASSERT(!hwCtrl.isTargetSlotRunning(0), "isTargetSlotRunning(0) returns false when disconnected");
+        TEST_ASSERT(!hwCtrl.isTargetSlotRunning(1), "isTargetSlotRunning(1) returns false when disconnected");
+
+        QPushButton connectBtn("Connect");
+        QPushButton uploadBtn("Upload");
+        hwCtrl.setContext(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                          &connectBtn, nullptr, &uploadBtn, nullptr, nullptr, nullptr,
+                          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+
+        hwCtrl.updateHardwareToolbarState(false);
+        TEST_ASSERT(!uploadBtn.isEnabled(), "Upload button disabled when disconnected");
+        TEST_ASSERT(connectBtn.isEnabled(), "Connect button enabled when disconnected");
+
+        hwCtrl.updateHardwareToolbarState(true);
+        TEST_ASSERT(uploadBtn.isEnabled(), "Upload button enabled when connected");
+    }
+
+    // 5. Verify FirFilter_Design (src/elements/FirFilter_Design.cpp):
+    // Windowed-sinc FIR synthesis, Hamming/Blackman/Hann/Rect windows, and normalization
+    {
+        FirFilterNode fir;
+        TEST_ASSERT(fir.nodeType() == "FIR_FILTER", "FirFilterNode nodeType is FIR_FILTER");
+
+        // Design 16-tap Lowpass Hamming filter at 1000 Hz, cutoff 100 Hz
+        fir.setFilterType("Lowpass");
+        fir.setWindowType("Hamming");
+        fir.setTaps(16);
+        fir.setCutoffHz(100.0);
+        fir.designFilter(1000.0);
+
+        QVector<double> coeffs = fir.parsedCoefficients();
+        TEST_ASSERT(coeffs.size() == 16, "FirFilterNode designed 16 coefficients for Lowpass");
+
+        // Check DC gain normalization (sum should be approximately 1.0)
+        double dcSum = 0.0;
+        for (double c : coeffs) dcSum += c;
+        TEST_ASSERT(std::abs(dcSum - 1.0) < 1e-3, "Lowpass FIR DC gain normalized to ~1.0");
+
+        // Design Highpass filter: symmetric Type I requires odd taps to prevent zero at Nyquist
+        fir.setFilterType("Highpass");
+        fir.setTaps(16); // Even taps should be automatically adjusted to odd (17)
+        fir.designFilter(1000.0);
+        TEST_ASSERT(fir.taps() % 2 == 1, "Highpass FIR adjusted even taps to odd symmetric Type I");
+        TEST_ASSERT(fir.parsedCoefficients().size() % 2 == 1, "parsedCoefficients matches odd taps count");
+
+        // Verify Moving Average FIR mode
+        fir.setFilterType("Moving Average");
+        fir.setTaps(10);
+        fir.designFilter(1000.0);
+        QVector<double> avgCoeffs = fir.parsedCoefficients();
+        TEST_ASSERT(avgCoeffs.size() == 10, "Moving Average FIR has 10 coefficients");
+        for (double c : avgCoeffs) {
+            TEST_ASSERT(std::abs(c - 0.1) < 1e-4, "Moving Average coefficient is uniform 1/N = 0.1");
+        }
+
+        // Verify Blackman and Hann window designs complete without error
+        fir.setFilterType("Lowpass");
+        fir.setWindowType("Blackman");
+        fir.setTaps(21);
+        fir.designFilter(1000.0);
+        TEST_ASSERT(fir.parsedCoefficients().size() == 21, "Blackman windowed FIR designed 21 coefficients");
+
+        fir.setWindowType("Hann");
+        fir.designFilter(1000.0);
+        TEST_ASSERT(fir.parsedCoefficients().size() == 21, "Hann windowed FIR designed 21 coefficients");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -14798,6 +15049,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase5", testArchitecturalDecompositionPhase5);
     runSafe("testArchitecturalDecompositionPhase6", testArchitecturalDecompositionPhase6);
     runSafe("testArchitecturalDecompositionPhase7", testArchitecturalDecompositionPhase7);
+    runSafe("testArchitecturalDecompositionPhase8", testArchitecturalDecompositionPhase8);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

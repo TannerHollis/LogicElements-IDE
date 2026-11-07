@@ -34,6 +34,8 @@ public:
     void setBoardProfile(const BoardProfile& profile);
     const BoardProfile& boardProfile() const { return m_boardProfile; }
     QTreeWidget* nodeTree() const { return m_nodeTree; }
+    QLineEdit* searchEdit() const { return m_searchEdit; }
+    void filterNodes(const QString& filter);
 
 signals:
     void nodeRequested(const QString& nodeType, const QPointF& position);
@@ -50,7 +52,6 @@ private slots:
 
 private:
     void setupUI();
-    void filterNodes(const QString& filter);
     void addCategory(const QString& category);
     void addNodeType(const QString& typeId, const QString& category);
     void updateFilterButtons();
