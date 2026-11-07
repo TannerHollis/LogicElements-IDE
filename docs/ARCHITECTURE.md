@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 This document is the technical overview of LogicElements: the runtime engine,
 the compiler pipeline, the `.lebin` binary format, the variable-arity block
@@ -1025,3 +1025,91 @@ src/elements/
 | :--- | :--- | :--- |
 | **LogicNodes_Dsp.cpp** | DSP element node instantiation, pin specifications, properties getters/setters, FIR taps and coefficient string serialization. | 	aps, setTaps, coefficients, setCoefficients, parsedCoefficients, setParsedCoefficients, ilterType, setFilterType, cutoffHz, setCutoffHz, cutoff2Hz, setCutoff2Hz, windowType, setWindowType |
 | **FirFilter_Design.cpp** | Mathematical windowed-sinc synthesis: ideal lowpass prototype sinc calculation, highpass delta-lowpass subtraction, bandpass dual-cutoff subtraction, bandstop notch calculation, window application (Hamming $\alpha=0.54$, Hann, Blackman 3-term, Rectangular), Type I odd-tap symmetry enforcement for highpass/bandstop filters to prevent Nyquist zero, and DC / center frequency unity gain calibration. | FirFilterNode::designFilter |
+
+---
+
+### Board Profile Pin Mapping & Address Normalization Architecture (BoardProfile_Pins)
+
+`BoardProfile_Pins` decouples pin assignment tables, physical/logical address normalization, alias resolution, debounce timings, and I/O mode settings out of `BoardProfile`:
+
+```
+src/boards/
+â”œâ”€â”€ BoardProfile.h / .cpp       (Target profile lifecycle, limits, feature guards, circuit capacity validation, user config discovery)
+â”œâ”€â”€ BoardProfile_Serialization.cpp (JSON and .leconfig file serialization, schema translation)
+â””â”€â”€ BoardProfile_Pins.cpp       (Pin mappings, address key normalization, alias resolution, debounce, hardware pin modes)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **BoardProfile.cpp** | Target profile container, hardware resource budgets, capability guard checking, deterministic execution cycle timing budget model, and user config file directory scanning. | validateCircuit, fromCapsPayload, defaultConfigsDirectory, userConfigsDirectory, loadUserConfigs, saveUserConfig |
+| **BoardProfile_Pins.cpp** | Address key normalization (`%I0`, `DIN0`, `Input 0`, `%Q0`, `DOUT0`, `Output 0`, `AIN0`, `Analog In 0`, `AOUT0`), logical alias resolution, physical pin lookup, input debounce configuration, and electrical pin mode settings (Pull-Up, Push-Pull, Floating). | setPinMapping, normalizeAddressKey, setPinAlias, setPinDebounce, getPinDebounce, setPinMode, getPinMode, setAnalogPinMapping, getPinInfo, resolvePinAlias, getPinAlias |
+
+---
+
+### Target Hardware Panel Theme Styling & Discovered Hardware Architecture (BoardPanel_Theme)
+
+`BoardPanel_Theme` decouples interactive UI styling, discovery banner actions, and active microcontroller slot selection out of `BoardPanel`:
+
+```
+src/boards/
+â”œâ”€â”€ BoardPanel.h / .cpp       (Panel UI layout, resource meter creation, timing report labels, profile synchronization)
+â”œâ”€â”€ BoardPanel_Telemetry.cpp  (Live telemetry updating, usage meter calculations, timing feasible badges, NVRAM wear tracking)
+â””â”€â”€ BoardPanel_Theme.cpp      (Dynamic theme palette styling, discovery banner orchestration, active slot switching menu)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **BoardPanel.cpp** | Scroll area layout, target hardware status group, resource meter widgets, execution timing display, and feature badge setup. | setupUI, setProfile, updateFeatureBadges |
+| **BoardPanel_Theme.cpp** | Theme color propagation across group boxes, buttons, labels, and meters; detected hardware discovery banner display and dismissal; saving detected board profiles to user configs directory; and active execution slot dropdown selection menu. | applyTheme, refreshBoardSelector, showDiscoveredBoard, hideDiscoveredBanner, onApplyDiscoveredClicked, onSaveDiscoveredClicked, onSwitchSlotClicked |
+
+---
+
+### JSON Project Configuration Export & Validation Architecture (JsonSerializer_Export)
+
+`JsonSerializer_Export` decouples project configuration export, circuit schema validation, and LogicElements JSON generation out of `JsonSerializer`:
+
+```
+src/serialization/
+â”œâ”€â”€ JsonSerializer.h / .cpp       (Project serialization lifecycle, file reading/writing, project info JSON parsing)
+â”œâ”€â”€ JsonSerializer_Graph.cpp     (NodeGraph, NodeBase, Pin, and Wire Connection serialization and deserialization)
+â””â”€â”€ JsonSerializer_Export.cpp    (Standalone configuration export, schema validation, LogicElements JSON circuit export)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **JsonSerializer.cpp** | Core `.lep` project file read/write, document serialization, embedded board profile saving, SER/Event Recorder config, and module serialization. | serializeProject, deserializeProject, saveProjectToFile, loadProjectFromFile, serializeProjectInfo, deserializeProjectInfo |
+| **JsonSerializer_Export.cpp** | Full configuration extraction across all graphs, validation checks for project and graph document structures with diagnostic error recording, file export, and standalone `.json` circuit compilation export via CircuitCompiler invocation. | exportConfiguration, exportGraphConfiguration, exportConfigurationToFile, exportLogicElementsJson, validateProjectJson, validateGraphJson, getValidationErrors, createConfigurationHeader, createNodeConfigurations, createConnectionConfigurations |
+
+---
+
+### Project History MRU & Autosave Orchestration Architecture (ProjectManager_History)
+
+`ProjectManager_History` decouples most-recently-used (MRU) project history, autosave background triggers, and user directory persistence out of `ProjectManager`:
+
+```
+src/controllers/
+â”œâ”€â”€ ProjectManager.h / .cpp        (Project lifecycle: newProject, openProject, saveProject, saveProjectAs, unsaved changes prompt)
+â””â”€â”€ ProjectManager_History.cpp     (Recent projects MRU management, QSettings persistence, autosave timer, location memory)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **ProjectManager.cpp** | User project actions, save confirmation dialog, tab widget cleanup, project model resets, scene deserialization synchronization, and file dialog interactions. | setContext, maybeSave, newProject, openProject, openProjectFile, saveProject, saveProjectAs |
+| **ProjectManager_History.cpp** | Maintaining recent project file paths with MRU deduplication up to 10 entries, building dynamic QMenu action lists with keyboard accelerators, background periodic autosave timer management with disk quota pruning, and remembering last open/save directories. | recentProjects, addRecentProject, clearRecentProjects, updateRecentProjectsMenu, setupAutosaveTimer, performAutosave, lastOpenLocation, setLastOpenLocation, lastSaveLocation, setLastSaveLocation |
+
+---
+
+### Canvas Viewport Zoom Scaling & Pan Coordinates Architecture (NodeGraphicsView_Zoom)
+
+`NodeGraphicsView_Zoom` decouples canvas zoom scaling limits, selection fitting, pan coordinate translations, and grid toggling out of `NodeGraphicsView`:
+
+```
+src/canvas/
+â”œâ”€â”€ NodeGraphicsView.h / .cpp      (Viewport initialization, OpenGL hardware acceleration, FPS tracking, mouse/keyboard event dispatch)
+â””â”€â”€ NodeGraphicsView_Zoom.cpp     (Zoom level bounding, fit-to-view calculations, pan centering, and grid visibility/snapping states)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **NodeGraphicsView.cpp** | Viewport construction, antialiasing flags, background rendering via NodeGraphicsScene, middle-click/space pan dragging, rubber band selection, FPS calculation, and hardware acceleration toggling. | setupView, wheelEvent, mousePressEvent, mouseMoveEvent, mouseReleaseEvent, keyPressEvent, drawBackground, recordInteraction, recordFrame, checkLowFpsCondition, simulateFpsForTest, setHardwareAcceleration |
+| **NodeGraphicsView_Zoom.cpp** | Stepped zoom in/out with 0.1x to 5.0x bounds, zooming to fit all scene items or current selection bounding rect, 1:1 zoom reset, pan coordinate translation, scene center tracking, and grid visibility / snap-to-grid state propagation. | zoomIn, zoomOut, zoomFit, zoomToSelection, resetZoom, updateZoom, panTo, centerOnContent, updatePan, currentPan, setGridVisible, isGridVisible, setSnapToGrid, snapToGrid |

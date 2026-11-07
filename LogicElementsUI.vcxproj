@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -148,6 +148,7 @@
     <ClCompile Include="src\canvas\NodeGraphicsScene_ContextMenu.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene_Events.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp" />
+    <ClCompile Include="src\canvas\NodeGraphicsView_Zoom.cpp" />
     <ClCompile Include="src\canvas\SelectionManager.cpp" />
     <ClCompile Include="src\canvas\ConnectionManager.cpp" />
     <ClCompile Include="src\canvas\GridRenderer.cpp" />
@@ -193,6 +194,7 @@
     <ClCompile Include="src\controllers\HardwareController.cpp" />
     <ClCompile Include="src\controllers\HardwareController_Upload.cpp" />
     <ClCompile Include="src\controllers\ProjectManager.cpp" />
+    <ClCompile Include="src\controllers\ProjectManager_History.cpp" />
     <ClCompile Include="src\controllers\ExportController.cpp" />
     <ClCompile Include="src\controllers\SheetController.cpp" />
     <ClCompile Include="src\controllers\HelpController.cpp" />
@@ -231,6 +233,7 @@
     <!-- Serialization -->
     <ClCompile Include="src\serialization\JsonSerializer.cpp" />
     <ClCompile Include="src\serialization\JsonSerializer_Graph.cpp" />
+    <ClCompile Include="src\serialization\JsonSerializer_Export.cpp" />
     <!-- Utils -->
     <ClCompile Include="src\utils\Logger.cpp" />
     <ClCompile Include="src\utils\HelpManager.cpp" />
@@ -274,9 +277,11 @@
     <!-- Board Management -->
     <ClCompile Include="src\boards\BoardProfile.cpp" />
     <ClCompile Include="src\boards\BoardProfile_Serialization.cpp" />
+    <ClCompile Include="src\boards\BoardProfile_Pins.cpp" />
     <ClCompile Include="src\boards\DefaultBoardProfiles.cpp" />
     <ClCompile Include="src\boards\BoardPanel.cpp" />
     <ClCompile Include="src\boards\BoardPanel_Telemetry.cpp" />
+    <ClCompile Include="src\boards\BoardPanel_Theme.cpp" />
     <ClCompile Include="src\boards\BudgetProgressBar.cpp" />
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
     <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp" />

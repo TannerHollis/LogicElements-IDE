@@ -1,4 +1,4 @@
-# Test Bench Coverage Matrix
+﻿# Test Bench Coverage Matrix
 
 This document is the coverage contract for the LogicElements test bench. It maps
 every runtime subsystem and compiler feature to the test(s) that exercise it, so
@@ -80,7 +80,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElementsUI Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **3,961 / 3,961 assertions pass (0 failed)** across 45 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **4,024 / 4,024 assertions pass (0 failed)** across 46 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
@@ -129,6 +129,7 @@ Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--tes
 | 43 | Architectural Decomposition (Phase 6) | **49** | WaveformCanvas (oscillography vector rendering, dual analog/digital signal lanes, time grids, trigger badges, hover inspection), ModuleNode_Paint (interactive corner resize grips, aspect ratio / grid snapping, hover cursors, context menu dispatch, LINKED / MOD surface badges), VariableManager_Storage (variables directory, ensure path, atomic save/load, JSON export/import), CodeBlockEditorDialog_Validation (virtual drivers, compilation testbed, syntax diagnostics), PropertiesPanel_Custom (custom node BSP properties, HDL editor triggers, module parameter overrides) |
 | 44 | Architectural Decomposition (Phase 7) | **40** | CodeBlockHighlighter (syntax highlighting rules, token regexes, keywords, built-ins, scoped variables binding, dark/light themes), MarkdownRenderer_Doc (rich element tooltip HTML cards, formatted documentation page rendering, equations, truth tables, pin/parameter tables), ModuleWorkspaceController_Library (My Modules persistent directory discovery, variable containment conversion, JSON serialization, deletion), ModuleDefinitionDialog_Validation (module dialog modal validation, name uniqueness, port collision checks, NodeGraph boundary pin synchronization), VariablePanel_Actions (spreadsheet table action dispatch, search filtering, cell edit committing, parameter change notifications) |
 | 45 | Architectural Decomposition (Phase 8) | **61** | NodePalettePanel_Tree (category sorting, node item creation, board feature guard filtering, and module tree synchronization), BoardComms_Packet (packet decoding, unified RAM process image bitstream unpacking, timing report extraction, firmware upload ACK/NACK state machine progression, slot activation, auto-start), PropertiesPanel_Dispatch (element type discrimination, table row construction, I/O, registers, modules, regions, title properties, and dynamic property fallback), HardwareController_Upload (firmware preflight checks, slot conflict resolution, compilation packaging, upload lifecycle hooks, and Software-in-the-Loop SIL simulation), FirFilter_Design (windowed-sinc FIR synthesis, Hamming/Hann/Blackman/Rect windows, odd-tap Type I highpass symmetry, and DC/center frequency gain normalization) |
+| 46 | Architectural Decomposition (Phase 9) | **63** | BoardProfile_Pins (pin mapping, address normalization, alias lookup, input debounce, pin modes, analog pin assignments), BoardPanel_Theme (theme styling, discovery banner UI, slot switching), JsonSerializer_Export (configuration export, schema validation, LogicElements JSON generation), ProjectManager_History (recent projects MRU list, autosave orchestration, location persistence), NodeGraphicsView_Zoom (viewport zoom, pan coordinates, grid toggling) |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types â€” every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.

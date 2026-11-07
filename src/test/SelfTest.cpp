@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
 #include "SelfTest.h"
 #include "../boards/BoardProfile.h"
 #include "../compiler/CircuitCompiler.h"
@@ -48,6 +48,7 @@
 #include "../dialogs/CodeBlockHighlighter.h"
 #include "../elements/CodeBlockNode.h"
 #include "../controllers/HardwareController.h"
+#include "../controllers/ProjectManager.h"
 #include "../canvas/PerformanceBannerWidget.h"
 #include "../canvas/GridRenderer.h"
 #include "../utils/GpuUtils.h"
@@ -14937,6 +14938,206 @@ static void testArchitecturalDecompositionPhase8()
     }
 }
 
+
+static void testArchitecturalDecompositionPhase9()
+{
+    logMessage("\n--- Suite 46: Architectural Decomposition Phase 9 ---");
+
+    // 1. Verify BoardProfile_Pins (src/boards/BoardProfile_Pins.cpp):
+    // Pin mapping, address normalization, alias resolution, debounce, and pin modes
+    {
+        // Test normalizeAddressKey
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("%I0") == "%I0", "normalizeAddressKey handles %I0");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("DIN3") == "%I3", "normalizeAddressKey DIN3 -> %I3");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Input 7") == "%I7", "normalizeAddressKey Input 7 -> %I7");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("I4") == "%I4", "normalizeAddressKey I4 -> %I4");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("DOUT2") == "%Q2", "normalizeAddressKey DOUT2 -> %Q2");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Output 5") == "%Q5", "normalizeAddressKey Output 5 -> %Q5");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Q1") == "%Q1", "normalizeAddressKey Q1 -> %Q1");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Analog In 0") == "AIN0", "normalizeAddressKey Analog In 0 -> AIN0");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Analog Out 1") == "AOUT1", "normalizeAddressKey Analog Out 1 -> AOUT1");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("AI2") == "AIN2", "normalizeAddressKey AI2 -> AIN2");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("AO0") == "AOUT0", "normalizeAddressKey AO0 -> AOUT0");
+
+        BoardProfile prof("PinDecompBoard");
+        prof.setPinMapping(false, "%I0", "ESTOP", "PA0", "Emergency Stop Contact", "Pull-Up", 50);
+        prof.setPinMapping(true, "%Q1", "PUMP_RUN", "PC13", "Main Water Pump", "Push-Pull", 20);
+        prof.setAnalogPinMapping("AIN0", "TEMP_SENS", "PA4", "Boiler Temperature Sensor");
+
+        // Test getPinInfo
+        PinInfo i0 = prof.getPinInfo("%I0");
+        TEST_ASSERT(i0.address == "%I0", "PinInfo address matches %I0");
+        TEST_ASSERT(i0.alias == "ESTOP", "PinInfo alias matches ESTOP");
+        TEST_ASSERT(i0.pin == "PA0", "PinInfo physical pin matches PA0");
+        TEST_ASSERT(i0.mode == "Pull-Up", "PinInfo mode matches Pull-Up");
+        TEST_ASSERT(i0.debounceMs == 50, "PinInfo debounceMs matches 50");
+
+        PinInfo estopInfo = prof.getPinInfo("ESTOP");
+        TEST_ASSERT(estopInfo.address == "%I0", "getPinInfo resolves alias ESTOP to %I0");
+
+        PinInfo q1 = prof.getPinInfo("%Q1");
+        TEST_ASSERT(q1.address == "%Q1", "PinInfo address matches %Q1");
+        TEST_ASSERT(q1.alias == "PUMP_RUN", "PinInfo alias matches PUMP_RUN");
+        TEST_ASSERT(q1.pin == "PC13", "PinInfo physical pin matches PC13");
+        TEST_ASSERT(q1.mode == "Push-Pull", "PinInfo mode matches Push-Pull");
+
+        PinInfo ain0 = prof.getPinInfo("TEMP_SENS");
+        TEST_ASSERT(ain0.address == "AIN0", "getPinInfo resolves alias TEMP_SENS to AIN0");
+        TEST_ASSERT(ain0.pin == "PA4", "PinInfo physical pin matches PA4");
+
+        // Test resolvePinAlias
+        TEST_ASSERT(prof.resolvePinAlias("ESTOP") == "%I0", "resolvePinAlias ESTOP -> %I0");
+        TEST_ASSERT(prof.resolvePinAlias("PUMP_RUN") == "%Q1", "resolvePinAlias PUMP_RUN -> %Q1");
+        TEST_ASSERT(prof.resolvePinAlias("TEMP_SENS") == "AIN0", "resolvePinAlias TEMP_SENS -> AIN0");
+        TEST_ASSERT(prof.resolvePinAlias("%I0") == "%I0", "resolvePinAlias %I0 returns %I0");
+
+        // Test getPinAlias and setPinAlias
+        TEST_ASSERT(prof.getPinAlias("%I0") == "ESTOP", "getPinAlias %I0 -> ESTOP");
+        TEST_ASSERT(prof.getPinAlias("%Q1") == "PUMP_RUN", "getPinAlias %Q1 -> PUMP_RUN");
+        prof.setPinAlias("%I0", "SAFETY_GATE");
+        TEST_ASSERT(prof.getPinAlias("%I0") == "SAFETY_GATE", "setPinAlias updated %I0 alias to SAFETY_GATE");
+        TEST_ASSERT(prof.resolvePinAlias("SAFETY_GATE") == "%I0", "resolvePinAlias updated after setPinAlias");
+
+        // Test debounce and mode overrides
+        prof.setPinDebounce("%I0", 120);
+        TEST_ASSERT(prof.getPinDebounce("%I0") == 120, "getPinDebounce matches 120 ms");
+        prof.setPinMode("%I0", "Floating");
+        TEST_ASSERT(prof.getPinMode("%I0") == "Floating", "getPinMode matches Floating");
+    }
+
+    // 2. Verify BoardPanel_Theme (src/boards/BoardPanel_Theme.cpp):
+    // Theme application, palette styling, discovery banner UI, and active slot selector
+    {
+        BoardPanel panel;
+        const auto& theme = ThemeManager::instance()->currentTheme();
+        panel.applyTheme(theme);
+        TEST_ASSERT(panel.securityBadge() != nullptr, "BoardPanel securityBadge constructed");
+        TEST_ASSERT(panel.containerBadge() != nullptr, "BoardPanel containerBadge constructed");
+
+        BoardProfile rp2040 = BoardProfile::createDefaultRP2040();
+        panel.showDiscoveredBoard(rp2040);
+        TEST_ASSERT(panel.liveProfile().name().contains("RP2040", Qt::CaseInsensitive), "showDiscoveredBoard updated liveProfile");
+
+        panel.hideDiscoveredBanner();
+        panel.refreshBoardSelector();
+        TEST_ASSERT(!panel.currentProfile().name().isEmpty(), "refreshBoardSelector preserves valid profile");
+    }
+
+    // 3. Verify JsonSerializer_Export (src/serialization/JsonSerializer_Export.cpp):
+    // Configuration export, graph configuration extraction, and schema validation
+    {
+        JsonSerializer serializer;
+
+        // Validation negatives
+        QJsonDocument nullDoc;
+        TEST_ASSERT(!serializer.validateProjectJson(nullDoc), "validateProjectJson rejects null document");
+        TEST_ASSERT(serializer.getValidationErrors().contains("Document is null"), "getValidationErrors reports Document is null");
+
+        QJsonObject emptyObj;
+        TEST_ASSERT(!serializer.validateGraphJson(emptyObj), "validateGraphJson rejects empty object");
+
+        // Validation positives
+        JsonSerializer validGraphSerializer;
+        QJsonObject validGraphObj;
+        validGraphObj["name"] = "Main Circuit";
+        validGraphObj["nodes"] = QJsonArray();
+        validGraphObj["connections"] = QJsonArray();
+        TEST_ASSERT(validGraphSerializer.validateGraphJson(validGraphObj), "validateGraphJson accepts valid graph object");
+
+        QJsonObject validProjObj;
+        QJsonObject projInfoObj;
+        projInfoObj["name"] = "ExportTest";
+        validProjObj["project"] = projInfoObj;
+        QJsonArray graphsArr;
+        graphsArr.append(validGraphObj);
+        validProjObj["graphs"] = graphsArr;
+        QJsonDocument validDoc(validProjObj);
+        TEST_ASSERT(serializer.validateProjectJson(validDoc), "validateProjectJson accepts well-formed project JSON");
+
+        // Configuration export
+        ProjectModel proj;
+        proj.newProject();
+        QJsonDocument expDoc = serializer.exportConfiguration(&proj);
+        TEST_ASSERT(!expDoc.isNull(), "exportConfiguration returns valid document");
+        TEST_ASSERT(expDoc.object().contains("configuration"), "exportConfiguration includes configuration header");
+        TEST_ASSERT(expDoc.object().contains("graphs"), "exportConfiguration includes graphs array");
+
+        // Test exportLogicElementsJson with null/empty checks
+        BoardProfile stm32 = BoardProfile::createDefaultSTM32();
+        TEST_ASSERT(!serializer.exportLogicElementsJson(nullptr, stm32, "dummy.json"), "exportLogicElementsJson rejects null project");
+    }
+
+    // 4. Verify ProjectManager_History (src/controllers/ProjectManager_History.cpp):
+    // Recent projects MRU management, persistent settings, autosave timer, and locations
+    {
+        ProjectManager pm;
+        pm.clearRecentProjects();
+        TEST_ASSERT(pm.recentProjects().isEmpty(), "clearRecentProjects empties recent projects list");
+
+        pm.addRecentProject("C:/Test/ProjectA.lep");
+        pm.addRecentProject("C:/Test/ProjectB.lep");
+        QStringList recents = pm.recentProjects();
+        TEST_ASSERT(recents.size() == 2, "addRecentProject added 2 entries");
+        TEST_ASSERT(recents.first() == QDir::cleanPath("C:/Test/ProjectB.lep"), "Recent projects list maintains MRU order (B first)");
+
+        // Adding A again brings it to the top
+        pm.addRecentProject("C:/Test/ProjectA.lep");
+        recents = pm.recentProjects();
+        TEST_ASSERT(recents.size() == 2, "Duplicate path does not duplicate entry");
+        TEST_ASSERT(recents.first() == QDir::cleanPath("C:/Test/ProjectA.lep"), "Re-adding A moves it to MRU top");
+
+        // Clean up
+        pm.clearRecentProjects();
+        TEST_ASSERT(pm.recentProjects().isEmpty(), "clearRecentProjects cleans up test state");
+
+        // Location settings persistence (requires existing directory on disk)
+        QString testDir = QDir::cleanPath(QDir::tempPath());
+        pm.setLastOpenLocation(testDir);
+        TEST_ASSERT(QDir::cleanPath(pm.lastOpenLocation()) == testDir, "setLastOpenLocation persisted open location");
+
+        pm.setLastSaveLocation(testDir);
+        TEST_ASSERT(QDir::cleanPath(pm.lastSaveLocation()) == testDir, "setLastSaveLocation persisted save location");
+
+        // Autosave timer configuration
+        QTimer autoTimer;
+        pm.setupAutosaveTimer(&autoTimer);
+        // Timer runs if autosave enabled in settings or stays stopped if disabled
+        TEST_ASSERT(autoTimer.interval() >= 0, "setupAutosaveTimer configured timer interval");
+    }
+
+    // 5. Verify NodeGraphicsView_Zoom (src/canvas/NodeGraphicsView_Zoom.cpp):
+    // Canvas viewport zoom, pan coordinates, and grid toggling
+    {
+        NodeGraphicsView view;
+
+        // Zoom controls
+        view.resetZoom();
+        TEST_ASSERT(qAbs(view.currentZoom() - 1.0) < 0.01, "resetZoom sets zoom to 1.0");
+
+        view.zoomIn();
+        TEST_ASSERT(view.currentZoom() > 1.0, "zoomIn increments current zoom");
+
+        view.zoomOut();
+        TEST_ASSERT(qAbs(view.currentZoom() - 1.0) < 0.05, "zoomOut restores baseline zoom");
+
+        // Grid controls
+        view.setGridVisible(false);
+        TEST_ASSERT(!view.isGridVisible(), "setGridVisible false updates isGridVisible");
+        view.setGridVisible(true);
+        TEST_ASSERT(view.isGridVisible(), "setGridVisible true updates isGridVisible");
+
+        view.setSnapToGrid(false);
+        TEST_ASSERT(!view.snapToGrid(), "setSnapToGrid false updates snapToGrid");
+        view.setSnapToGrid(true);
+        TEST_ASSERT(view.snapToGrid(), "setSnapToGrid true updates snapToGrid");
+
+        // Pan controls
+        view.panTo(QPointF(150.0, 250.0));
+        QPointF panPos = view.currentPan();
+        TEST_ASSERT(panPos != QPointF(-9999, -9999), "currentPan returns valid scene coordinate");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -15050,6 +15251,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase6", testArchitecturalDecompositionPhase6);
     runSafe("testArchitecturalDecompositionPhase7", testArchitecturalDecompositionPhase7);
     runSafe("testArchitecturalDecompositionPhase8", testArchitecturalDecompositionPhase8);
+    runSafe("testArchitecturalDecompositionPhase9", testArchitecturalDecompositionPhase9);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

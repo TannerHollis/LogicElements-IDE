@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -126,6 +126,9 @@
       <Filter>Canvas</Filter>
     </ClCompile>
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp">
+      <Filter>Canvas</Filter>
+    </ClCompile>
+    <ClCompile Include="src\canvas\NodeGraphicsView_Zoom.cpp">
       <Filter>Canvas</Filter>
     </ClCompile>
     <!-- Node System -->
@@ -287,6 +290,9 @@
       <Filter>Serialization</Filter>
     </ClCompile>
     <ClCompile Include="src\serialization\JsonSerializer_Graph.cpp">
+      <Filter>Serialization</Filter>
+    </ClCompile>
+    <ClCompile Include="src\serialization\JsonSerializer_Export.cpp">
       <Filter>Serialization</Filter>
     </ClCompile>
     <!-- MOC Files -->
@@ -605,6 +611,9 @@
     <ClCompile Include="src\boards\BoardProfile_Serialization.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
+    <ClCompile Include="src\boards\BoardProfile_Pins.cpp">
+      <Filter>Boards</Filter>
+    </ClCompile>
     <ClCompile Include="src\boards\DefaultBoardProfiles.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
@@ -615,6 +624,9 @@
       <Filter>Boards</Filter>
     </ClCompile>
     <ClCompile Include="src\boards\BoardPanel_Telemetry.cpp">
+      <Filter>Boards</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boards\BoardPanel_Theme.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
     <QtMoc Include="src\boards\BoardPanel.h">
@@ -736,6 +748,9 @@
       <Filter>Controllers</Filter>
     </QtMoc>
     <ClCompile Include="src\controllers\ProjectManager.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\ProjectManager_History.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
     <QtMoc Include="src\controllers\ProjectManager.h">
