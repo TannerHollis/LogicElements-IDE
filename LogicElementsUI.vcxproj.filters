@@ -214,6 +214,9 @@
     <ClCompile Include="src\elements\LogicNodes_DspProt.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_Bus.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
     <ClCompile Include="src\elements\FirFilter_Design.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
@@ -258,6 +261,9 @@
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp">
@@ -368,6 +374,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleDefinition.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\modules\ModuleDefinition_Serialization.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleManager.cpp">
@@ -497,6 +506,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Theme.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Storage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp">
@@ -720,6 +732,9 @@
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\DspPlotWidget_Protection.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\DspPlotWidget_Compute.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
     <QtMoc Include="src\panels\DspPlotWidget.h">

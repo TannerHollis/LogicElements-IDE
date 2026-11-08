@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 This document is the technical overview of LogicElements: the runtime engine,
 the compiler pipeline, the `.lebin` binary format, the variable-arity block
@@ -850,11 +850,11 @@ src/panels/
 
 CodeBlockHighlighter decouples the lexical token classification and real-time syntax coloring engine from the line-numbered text editing container (CodeBlockTextEdit):
 
-`
+```
 src/dialogs/
 â”œâ”€â”€ CodeBlockTextEdit.h / .cpp       (QPlainTextEdit subclass, line number gutter widget, indent/dedent logic, brace matching, cursor highlighting)
 â””â”€â”€ CodeBlockHighlighter.h / .cpp    (QSyntaxHighlighter subclass, keyword/type regex matching, built-in DSP/math primitives, scoped variables binding, theme coloring)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -867,12 +867,12 @@ src/dialogs/
 
 MarkdownRenderer transforms technical specifications into responsive, theme-styled rich HTML. Its element documentation layout and tooltip card generation are partitioned into:
 
-`
+```
 src/utils/
 â”œâ”€â”€ MarkdownRenderer.cpp         (GFM document parser, headings, tables, blockquotes, lists, alert badges, LaTeX math entity substitution, inline formatting)
 â”œâ”€â”€ MarkdownRenderer_Mermaid.cpp (Mermaid flowchart AST parsing, directional layouts LR/TD, node shapes, theme tables)
 â””â”€â”€ MarkdownRenderer_Doc.cpp     (Rich hover tooltip HTML cards, comprehensive element documentation view generator, operating equations, pin and baked parameter tables)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -885,11 +885,11 @@ src/utils/
 
 ModuleWorkspaceController manages module instance placement, tab lifecycle, and subcircuit editing. Its persistent "My Modules" filesystem library operations are partitioned into:
 
-`
+```
 src/controllers/
 â”œâ”€â”€ ModuleWorkspaceController.cpp         (Module instance instantiation, pin connection binding, subcircuit tab switching, selection collapse, make-unique cloning)
 â””â”€â”€ ModuleWorkspaceController_Library.cpp (Persistent "My Modules" directory discovery, variable containment conversion, JSON serialization, duplicate prompts, module deletion)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -902,12 +902,12 @@ src/controllers/
 
 ModuleDefinitionDialog allows users to configure module metadata, interface pins, and parameters. Its modal validation and boundary pin synchronization algorithms are partitioned into:
 
-`
+```
 src/modules/
 â”œâ”€â”€ ModuleDefinitionDialog.cpp            (Dialog modal lifecycle, tab widget construction, General/Boundary Ports/Parameters layout)
 â”œâ”€â”€ ModuleDefinitionDialog_Ports.cpp      (Port row addition, deletion, vertical reordering, parameter row operations)
 â””â”€â”€ ModuleDefinitionDialog_Validation.cpp (Module name validation, duplicate port name checks, parameter type checking, NodeGraph boundary pin synchronization, instance change notifications)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -920,12 +920,12 @@ src/modules/
 
 VariablePanel provides an Excel-like interface for managing scoped project, circuit, and module variables. Its user action handling and cell modification pipeline are partitioned into:
 
-`
+```
 src/panels/
 â”œâ”€â”€ VariablePanel.cpp              (Widget UI construction, toolbar layout, column header formatting, table row result evaluation)
 â”œâ”€â”€ VariablePanel_ImportExport.cpp (Batch TSV, CSV, and JSON import/export, file dialog interaction)
 â””â”€â”€ VariablePanel_Actions.cpp      (Variable and parameter addition slots, deletion prompts, cell changed validation, result copying, real-time query search filtering)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -938,7 +938,7 @@ src/panels/
 
 `PropertiesPanel_Dispatch` decouples runtime element type discrimination, table row construction, and specialized property routing out of `PropertiesPanel`:
 
-`
+```
 src/panels/
 ├── PropertiesPanel.cpp            (Panel lifecycle, header layout, cell change dispatch, live signaling)
 ├── PropertiesPanel_Dispatch.cpp   (Dynamic element type discrimination, populateTable routing, I/O, registers, modules, regions)
@@ -948,7 +948,7 @@ src/panels/
 ├── PropertiesPanel_Custom.cpp     (Reusable subcircuit modules, custom C/C++ board elements, HDL code block parameter editors)
 ├── PropertiesPanel_Dsp.cpp        (DSP filters, LPF/Biquad plots, interactive FIR windowed designer, moving averages, LUT 1D)
 └── PropertiesPanel_Protection.cpp (SER/Event recorder, PID, Overcurrent 51, Diff 87, Dist 21, Phasors, FreqEst, PhaseComp)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -962,13 +962,13 @@ otifyNodeChanged |
 
 `BoardComms_Packet` encapsulates the complete packet decoding engine, real-time bitstream unpacking, and firmware upload acknowledgment state machine out of `BoardComms`:
 
-`
+```
 src/comms/
 ├── BoardComms.h          (Serial state machine, packet definitions, and comms API)
 ├── BoardComms.cpp        (Serial port lifecycle, live process image polling, register forcing, CRC16 slip framing, streaming parser)
 ├── BoardComms_Packet.cpp (Complete packet decoding, process image bitstream unpacking, timing report parsing, upload ACK/NACK state machine)
 └── BoardComms_Upload.cpp (Firmware flashing, CLI le.exe discovery, worker thread upload fallback, config slot activation, NACK diagnosis)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -981,11 +981,11 @@ src/comms/
 
 `NodePalettePanel_Tree` decouples palette category tree population, target board feature guard filtering, and project subcircuit module tree synchronization out of `NodePalettePanel`:
 
-`
+```
 src/panels/
 ├── NodePalettePanel.h / .cpp       (Dock widget container, search edit, filter pill buttons, tree widget layout, drag-and-drop startDrag)
 └── NodePalettePanel_Tree.cpp       (Category generation, node item construction, feature guard filters, search query filtering, module sync)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -998,11 +998,11 @@ src/panels/
 
 `HardwareController_Upload` encapsulates firmware binary upload preflight checks, running slot conflict detection, bytecode packaging, and Software-in-the-Loop (SIL) simulation execution out of `HardwareController`:
 
-`
+```
 src/controllers/
 ├── HardwareController.h / .cpp         (Toolbar button states, connection lifecycle, slot resolution, PLC start/stop/reset, live monitoring)
 └── HardwareController_Upload.cpp       (Preflight verification, running slot conflict prompts, upload orchestration, SIL subprocess simulation)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -1015,11 +1015,11 @@ src/controllers/
 
 `FirFilter_Design` decouples digital signal processing filter synthesis, window generation algorithms, and gain normalization out of `LogicNodes_Dsp`:
 
-`
+```
 src/elements/
 ├── LogicNodes_Dsp.h / .cpp  (LPF, Biquad, Moving Average, Rate Limiter, Deadband, Washout, Peak Detector, RMS, Median, Derivative, Zero Crossing, LUT 1D, Totalizer, Min/Max Hold nodes)
 └── FirFilter_Design.cpp     (Windowed-sinc FIR synthesis, Hamming/Hann/Blackman/Rectangular windows, Type I symmetry, DC/center gain normalization)
-`
+```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -1113,3 +1113,90 @@ src/canvas/
 | :--- | :--- | :--- |
 | **NodeGraphicsView.cpp** | Viewport construction, antialiasing flags, background rendering via NodeGraphicsScene, middle-click/space pan dragging, rubber band selection, FPS calculation, and hardware acceleration toggling. | setupView, wheelEvent, mousePressEvent, mouseMoveEvent, mouseReleaseEvent, keyPressEvent, drawBackground, recordInteraction, recordFrame, checkLowFpsCondition, simulateFpsForTest, setHardwareAcceleration |
 | **NodeGraphicsView_Zoom.cpp** | Stepped zoom in/out with 0.1x to 5.0x bounds, zooming to fit all scene items or current selection bounding rect, 1:1 zoom reset, pan coordinate translation, scene center tracking, and grid visibility / snap-to-grid state propagation. | zoomIn, zoomOut, zoomFit, zoomToSelection, resetZoom, updateZoom, panTo, centerOnContent, updatePan, currentPan, setGridVisible, isGridVisible, setSnapToGrid, snapToGrid |
+
+---
+
+### Serial Bus Communication Elements Architecture (LogicNodes_Bus)
+
+LogicNodes_Bus decouples synchronous/asynchronous microcontroller peripheral bus interfaces (I2CNode, SpiNode) out of LogicNodes_Protection:
+
+```
+src/elements/
+├── LogicNodes_Protection.cpp    (Protective relaying: ANSI 51 Overcurrent, ANSI 87 Differential, ANSI 21 Distance, Symmetrical Components, Frequency Estimation, Phase Compensation, PID)
+└── LogicNodes_Bus.cpp           (Hardware bus masters: I2C Master device addressing, registers, and clock rates; SPI Master CS pin, SPI modes, bus frequency)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **LogicNodes_Protection.cpp** | Protection relays, ANSI curves, complex phasor transforms, differential restraint boundaries, mho circles, and continuous PID control loops. | PidNode, OvercurrentNode, Phasor1PNode, Phasor3PNode, FreqEstNode, SymCompNode, Diff87Node, Dist21Node, PhaseCompNode |
+| **LogicNodes_Bus.cpp** | I2C and SPI peripheral bus master elements, device address formatting, register offsets, transaction polling rates, SPI chip select routing, and clock speed negotiation. | I2CNode, devAddr, setDevAddr, reg, setReg, speed, setSpeed, pollRateMs, setPollRateMs, SpiNode, csPin, setCsPin, mode, setMode |
+
+---
+
+### Module Definition JSON Serialization & Validation Architecture (ModuleDefinition_Serialization)
+
+ModuleDefinition_Serialization decouples JSON serialization, deserialization, deep cloning, and schema validation out of ModuleDefinition:
+
+```
+src/modules/
+├── ModuleDefinition.h / .cpp             (Module definition runtime container, port and parameter binding, internal graph synchronization)
+└── ModuleDefinition_Serialization.cpp    (JSON schema generation, parsing, deep cloning, and port/parameter validation)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **ModuleDefinition.cpp** | Subcircuit module definition container, port lists, parameter lists, internal variable references, graph synchronization, and timestamp mutation tracking. | ModuleDefinition, ~ModuleDefinition, setGraph, syncFromGraph, parameters, addParameter, removeParameter, hasParameter, getParameter, moduleVariables, addModuleVariable, hasModuleVariable, getModuleVariable, updateModified |
+| **ModuleDefinition_Serialization.cpp** | Full .toJson / .fromJson JSON document serialization for user modules, recursive parameter/variable export, deep cloning with UUID generation, and pin name duplicate validation checks. | clone, toJson, fromJson, isValid, validationErrors |
+
+---
+
+### Memory Register & Constant Element Properties Architecture (PropertiesPanel_Registers)
+
+PropertiesPanel_Registers decouples hardware memory registers and constant element property forms out of PropertiesPanel_Hardware:
+
+```
+src/panels/
+├── PropertiesPanel_Hardware.cpp    (Physical target board I/O pin properties: digital inputs/outputs, analog inputs/outputs, and sub-sheet ports/tags)
+└── PropertiesPanel_Registers.cpp   (Volatile memory registers: Bool, Int, Float, Complex registers; Constant literal and expression editors)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **PropertiesPanel_Hardware.cpp** | Physical board I/O pin channels, aliases, debounce timing, safe output state, and sub-sheet Port/Tag publishers/subscribers. | populateTagProperties, populatePortInputProperties, populatePortOutputProperties, populateDigitalInputProperties, populateDigitalOutputProperties, populateAnalogInputProperties, populateAnalogOutputProperties |
+| **PropertiesPanel_Registers.cpp** | Memory register aliases, header synchronizations, constant data types (Boolean, Integer, Float), live value editing, and scoped variable expression bindings (@VAR). | populateBoolRegisterProperties, populateIntRegisterProperties, populateFloatRegisterProperties, populateComplexRegisterProperties, populateConstantProperties |
+
+---
+
+### DSP Mathematical Response & Simulation Architecture (DspPlotWidget_Compute)
+
+DspPlotWidget_Compute decouples frequency response calculations, transfer curves, and transient step simulations out of DspPlotWidget:
+
+```
+src/panels/
+├── DspPlotWidget.h / .cpp           (Widget viewport lifecycle, hover crosshairs, size policies, and vector curve rendering)
+├── DspPlotWidget_Protection.cpp    (ANSI protection curve plotting: 51 inverse-time, 87 dual-slope restraint, 21 mho circle)
+└── DspPlotWidget_Compute.cpp       (FIR/Biquad frequency response math, PID step response, lowpass/washout impulse, and rate limiter curves)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **DspPlotWidget.cpp** | Viewport paint events, vector curve styling, coordinate remapping, hover tracking, crosshair inspection, and stem plot rendering. | clearPlot, mouseMoveEvent, leaveEvent, paintEvent, paintFrequencyResponse, paintTransferCurve, paintStepResponse, paintStemPlot |
+| **DspPlotWidget_Compute.cpp** | Mathematical evaluation: 120-bin FIR DFT synthesis with -3dB cutoff detection, biquad second-order transfer function evaluation, numerical second-order plant simulation with PID feedback, deadband characteristics, and rate limiter slopes. | setFirData, setBiquadData, setTransferCurveData, setDeadbandData, setRateLimiterData, setPidStepResponse, setLpfStepResponse, setWashoutStepResponse, computeFirResponse, computeBiquadResponse, computePidResponse |
+
+---
+
+### Application Options Storage & Autosave Management Architecture (ApplicationOptionsDialog_Storage)
+
+ApplicationOptionsDialog_Storage decouples autosave configuration tabs, user data paths, and disk quota pruning out of ApplicationOptionsDialog:
+
+```
+src/dialogs/
+├── ApplicationOptionsDialog.h / .cpp          (Dialog lifecycle, general/canvas configuration tabs, GPU acceleration options, settings persistence)
+├── ApplicationOptionsDialog_Theme.cpp         (Color palette customizer, preset themes, and live color swatch rendering)
+└── ApplicationOptionsDialog_Storage.cpp       (Autosave tab construction, directory explorers, backup retention pruning, and storage statistics)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **ApplicationOptionsDialog.cpp** | Multi-tab dialog frame, general settings, canvas preferences, OpenGL GPU acceleration selection, MSAA antialiasing, and dialog commit/cancel slots. | ApplicationOptionsDialog, setupUI, createGeneralTab, createCanvasTab, loadSettings, applySettings, accept, reject, onApplyClicked |
+| **ApplicationOptionsDialog_Storage.cpp** | Autosave backup interval/retention UI, storage path displays, opening OS file explorer, user data folder redirection, backup pruning, batch deletion prompts, and disk consumption calculation. | createAutosaveTab, onOpenAutosavesFolder, onOpenUserDataFolder, onBrowseUserDataFolder, onResetUserDataFolder, onPurgeAutosaves, onClearAllAutosaves, refreshStorageStats |

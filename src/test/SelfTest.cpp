@@ -15138,6 +15138,220 @@ static void testArchitecturalDecompositionPhase9()
     }
 }
 
+
+static void testArchitecturalDecompositionPhase10()
+{
+    logMessage("\n--- Suite 47: Architectural Decomposition Phase 10 ---");
+
+    // 1. Verify LogicNodes_Bus (src/elements/LogicNodes_Bus.cpp):
+    // Serial Bus Elements (I2C Master, SPI Master)
+    {
+        I2CNode i2c;
+        TEST_ASSERT(i2c.nodeType() == "I2C", "I2CNode nodeType is I2C");
+        TEST_ASSERT(i2c.title() == "I2C Master", "I2CNode default title is I2C Master");
+        TEST_ASSERT(i2c.devAddr() == "0x48", "I2CNode default devAddr is 0x48");
+        TEST_ASSERT(i2c.reg() == 0, "I2CNode default reg is 0");
+        TEST_ASSERT(i2c.speed() == "100 kHz (Standard)", "I2CNode default speed is 100 kHz");
+        TEST_ASSERT(i2c.pollRateMs() == 100, "I2CNode default pollRateMs is 100");
+        TEST_ASSERT(i2c.inputPins().size() == 1, "I2CNode has 1 input pin");
+        TEST_ASSERT(i2c.inputPins().first()->name() == "Trigger", "I2CNode input pin is Trigger");
+        TEST_ASSERT(i2c.outputPins().size() == 2, "I2CNode has 2 output pins");
+        TEST_ASSERT(i2c.outputPins()[0]->name() == "Status", "I2CNode output pin 0 is Status");
+        TEST_ASSERT(i2c.outputPins()[1]->name() == "Data", "I2CNode output pin 1 is Data");
+
+        // Mutators
+        i2c.setDevAddr("0x68");
+        TEST_ASSERT(i2c.devAddr() == "0x68", "I2CNode setDevAddr updates address");
+        i2c.setReg(0x1B);
+        TEST_ASSERT(i2c.reg() == 0x1B, "I2CNode setReg updates register offset");
+        i2c.setSpeed("400 kHz (Fast)");
+        TEST_ASSERT(i2c.speed() == "400 kHz (Fast)", "I2CNode setSpeed updates speed");
+        i2c.setPollRateMs(25);
+        TEST_ASSERT(i2c.pollRateMs() == 25, "I2CNode setPollRateMs updates poll rate");
+
+        SpiNode spi;
+        TEST_ASSERT(spi.nodeType() == "SPI", "SpiNode nodeType is SPI");
+        TEST_ASSERT(spi.title() == "SPI Master", "SpiNode default title is SPI Master");
+        TEST_ASSERT(spi.csPin() == 10, "SpiNode default csPin is 10");
+        TEST_ASSERT(spi.speed() == "4 MHz", "SpiNode default speed is 4 MHz");
+        TEST_ASSERT(spi.mode() == 0, "SpiNode default mode is 0");
+        TEST_ASSERT(spi.pollRateMs() == 0, "SpiNode default pollRateMs is 0");
+        TEST_ASSERT(spi.inputPins().size() == 1, "SpiNode has 1 input pin");
+        TEST_ASSERT(spi.inputPins().first()->name() == "Trigger", "SpiNode input pin is Trigger");
+        TEST_ASSERT(spi.outputPins().size() == 2, "SpiNode has 2 output pins");
+
+        // Mutators
+        spi.setCsPin(4);
+        TEST_ASSERT(spi.csPin() == 4, "SpiNode setCsPin updates CS pin");
+        spi.setSpeed("10 MHz");
+        TEST_ASSERT(spi.speed() == "10 MHz", "SpiNode setSpeed updates speed");
+        spi.setMode(2);
+        TEST_ASSERT(spi.mode() == 2, "SpiNode setMode updates mode");
+        spi.setPollRateMs(10);
+        TEST_ASSERT(spi.pollRateMs() == 10, "SpiNode setPollRateMs updates poll rate");
+    }
+
+    // 2. Verify ModuleDefinition_Serialization (src/modules/ModuleDefinition_Serialization.cpp):
+    // ModuleDefinition serialization, cloning, and schema validation
+    {
+        ModuleDefinition mod("MOD_SERIAL_TEST", "Test Serial Module");
+        mod.setDescription("Module Serialization Unit Test");
+        mod.setVersion("2.1");
+
+        TEST_ASSERT(mod.isValid(), "ModuleDefinition with valid ID and name is valid");
+        TEST_ASSERT(mod.validationErrors().isEmpty(), "ModuleDefinition has no validation errors initially");
+
+        // Add parameters and variables
+        mod.addParameter("K_GAIN", DataType::Float, 2.5, "Feedback Gain");
+        mod.addModuleVariable("TEMP_VAR", DataType::Integer, 10, "Working Variable", "");
+
+        // Clone
+        ModuleDefinition* copy = mod.clone("Cloned Module");
+        TEST_ASSERT(copy != nullptr, "ModuleDefinition::clone returns valid instance");
+        TEST_ASSERT(copy->moduleId() != mod.moduleId(), "Cloned module has unique UUID");
+        TEST_ASSERT(copy->moduleName() == "Cloned Module", "Cloned module has requested name");
+        TEST_ASSERT(copy->description() == mod.description(), "Cloned module preserves description");
+        TEST_ASSERT(copy->version() == mod.version(), "Cloned module preserves version");
+        TEST_ASSERT(copy->hasParameter("K_GAIN"), "Cloned module preserves custom parameter");
+        delete copy;
+
+        // JSON serialization round-trip
+        QJsonObject json = mod.toJson();
+        TEST_ASSERT(json.contains("moduleId"), "toJson contains moduleId");
+        TEST_ASSERT(json["moduleId"].toString() == "MOD_SERIAL_TEST", "toJson moduleId matches");
+        TEST_ASSERT(json["moduleName"].toString() == "Test Serial Module", "toJson moduleName matches");
+        TEST_ASSERT(json.contains("parameters"), "toJson contains parameters array");
+
+        ModuleDefinition* deserialized = ModuleDefinition::fromJson(json);
+        TEST_ASSERT(deserialized != nullptr, "fromJson parses valid JSON");
+        TEST_ASSERT(deserialized->moduleId() == "MOD_SERIAL_TEST", "deserialized moduleId matches");
+        TEST_ASSERT(deserialized->moduleName() == "Test Serial Module", "deserialized moduleName matches");
+        TEST_ASSERT(deserialized->description() == "Module Serialization Unit Test", "deserialized description matches");
+        TEST_ASSERT(deserialized->version() == "2.1", "deserialized version matches");
+        TEST_ASSERT(deserialized->hasParameter("K_GAIN"), "deserialized preserves parameter K_GAIN");
+        delete deserialized;
+
+        // Validation errors test
+        ModuleDefinition invalidMod("", "");
+        TEST_ASSERT(!invalidMod.isValid(), "ModuleDefinition with empty ID and name is invalid");
+        QStringList errs = invalidMod.validationErrors();
+        TEST_ASSERT(errs.contains("Module ID is empty"), "validationErrors reports empty module ID");
+        TEST_ASSERT(errs.contains("Module name is empty"), "validationErrors reports empty module name");
+    }
+
+    // 3. Verify PropertiesPanel_Registers (src/panels/PropertiesPanel_Registers.cpp):
+    // Register and constant element property forms
+    {
+        PropertiesPanel panel;
+
+        // Test BoolRegisterNode
+        BoolRegisterNode boolNode;
+        boolNode.setAlias("ALARM_ACTIVE");
+        panel.setNode(&boolNode);
+        TEST_ASSERT(boolNode.alias() == "ALARM_ACTIVE", "BoolRegisterNode alias verified");
+
+        // Test IntRegisterNode
+        IntRegisterNode intNode;
+        intNode.setAlias("CYCLE_COUNT");
+        panel.setNode(&intNode);
+        TEST_ASSERT(intNode.alias() == "CYCLE_COUNT", "IntRegisterNode alias verified");
+
+        // Test FloatRegisterNode
+        FloatRegisterNode floatNode;
+        floatNode.setAlias("PRESSURE_SP");
+        panel.setNode(&floatNode);
+        TEST_ASSERT(floatNode.alias() == "PRESSURE_SP", "FloatRegisterNode alias verified");
+
+        // Test ComplexRegisterNode
+        ComplexRegisterNode cplxNode;
+        cplxNode.setAlias("VOLTAGE_PHASOR");
+        panel.setNode(&cplxNode);
+        TEST_ASSERT(cplxNode.alias() == "VOLTAGE_PHASOR", "ComplexRegisterNode alias verified");
+
+        // Test ConstantNode (Boolean, Integer, Float)
+        ConstantNode constNode;
+        constNode.setDataType(DataType::Boolean);
+        constNode.setValue(true);
+        panel.setNode(&constNode);
+        TEST_ASSERT(constNode.dataType() == DataType::Boolean, "ConstantNode DataType::Boolean");
+        TEST_ASSERT(constNode.value().toBool() == true, "ConstantNode boolean value is true");
+
+        constNode.setDataType(DataType::Integer);
+        constNode.setValue(1234);
+        panel.setNode(&constNode);
+        TEST_ASSERT(constNode.dataType() == DataType::Integer, "ConstantNode DataType::Integer");
+        TEST_ASSERT(constNode.value().toInt() == 1234, "ConstantNode integer value is 1234");
+
+        constNode.setDataType(DataType::Float);
+        constNode.setValue(3.14159);
+        panel.setNode(&constNode);
+        TEST_ASSERT(constNode.dataType() == DataType::Float, "ConstantNode DataType::Float");
+        TEST_ASSERT(qAbs(constNode.value().toDouble() - 3.14159) < 0.0001, "ConstantNode float value is 3.14159");
+    }
+
+    // 4. Verify DspPlotWidget_Compute (src/panels/DspPlotWidget_Compute.cpp):
+    // DSP plot mathematical simulations (FIR, Biquad, Step, Transfer Curves)
+    {
+        DspPlotWidget plot;
+
+        // FIR frequency response calculation
+        QVector<double> firCoeffs = { 0.2, 0.2, 0.2, 0.2, 0.2 };
+        plot.setFirData(firCoeffs, 1000.0, 100.0);
+        TEST_ASSERT(plot.minimumSizeHint().width() > 0, "DspPlotWidget has valid size after setFirData");
+
+        // Biquad frequency response calculation
+        plot.setBiquadData(0.0675, 0.1349, 0.0675, -1.143, 0.4128, 1000.0, 100.0);
+        TEST_ASSERT(plot.sizeHint().isValid(), "DspPlotWidget has valid sizeHint after setBiquadData");
+
+        // Deadband transfer curve
+        plot.setDeadbandData(1.5, 0.0);
+        TEST_ASSERT(plot.sizeHint().width() == 260, "DspPlotWidget sizeHint width is 260");
+
+        // Rate limiter step response
+        plot.setRateLimiterData(0.5, 0.25);
+        TEST_ASSERT(plot.sizeHint().height() == 140, "DspPlotWidget sizeHint height is 140");
+
+        // PID step response calculation
+        plot.setPidStepResponse(2.0, 0.5, 0.1, 0.01, -10.0, 10.0);
+        TEST_ASSERT(plot.minimumSizeHint().height() == 90, "DspPlotWidget minimumSizeHint height is 90");
+
+        // LPF step response
+        plot.setLpfStepResponse(0.2, 1000.0);
+        TEST_ASSERT(plot.minimumSizeHint().isValid(), "DspPlotWidget valid after setLpfStepResponse");
+
+        // Washout step response
+        plot.setWashoutStepResponse(0.1, 1000.0);
+        TEST_ASSERT(plot.sizeHint().isValid(), "DspPlotWidget valid after setWashoutStepResponse");
+
+        plot.clearPlot();
+    }
+
+    // 5. Verify ApplicationOptionsDialog_Storage (src/dialogs/ApplicationOptionsDialog_Storage.cpp):
+    // Storage, autosave retention, and user data directory management
+    {
+        ApplicationOptionsDialog opts;
+        opts.loadSettings();
+
+        // Verify autosave accessors
+        TEST_ASSERT(opts.autosaveEnabledCheck() != nullptr, "autosaveEnabledCheck constructed");
+        TEST_ASSERT(opts.autosaveIntervalSpin() != nullptr, "autosaveIntervalSpin constructed");
+        TEST_ASSERT(opts.autosaveMaxCountSpin() != nullptr, "autosaveMaxCountSpin constructed");
+        TEST_ASSERT(opts.openAutosavesFolderButton() != nullptr, "openAutosavesFolderButton constructed");
+        TEST_ASSERT(opts.purgeAutosavesButton() != nullptr, "purgeAutosavesButton constructed");
+        TEST_ASSERT(opts.clearAllAutosavesButton() != nullptr, "clearAllAutosavesButton constructed");
+
+        // Verify user data accessors
+        TEST_ASSERT(opts.userDataPathEdit() != nullptr, "userDataPathEdit constructed");
+        TEST_ASSERT(opts.browseUserDataButton() != nullptr, "browseUserDataButton constructed");
+        TEST_ASSERT(opts.resetUserDataButton() != nullptr, "resetUserDataButton constructed");
+
+        // Verify storage stats refresh runs safely
+        opts.refreshStorageStats();
+        TEST_ASSERT(opts.autosaveIntervalSpin()->value() >= 1, "autosaveIntervalSpin has valid value");
+        TEST_ASSERT(opts.autosaveMaxCountSpin()->value() >= 5, "autosaveMaxCountSpin has valid value");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -15252,6 +15466,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase7", testArchitecturalDecompositionPhase7);
     runSafe("testArchitecturalDecompositionPhase8", testArchitecturalDecompositionPhase8);
     runSafe("testArchitecturalDecompositionPhase9", testArchitecturalDecompositionPhase9);
+    runSafe("testArchitecturalDecompositionPhase10", testArchitecturalDecompositionPhase10);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

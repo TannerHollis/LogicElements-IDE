@@ -184,6 +184,7 @@
     <ClCompile Include="src\elements\LogicNodes_Dsp.cpp" />
     <ClCompile Include="src\elements\FirFilter_Design.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Protection.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Bus.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
@@ -218,6 +219,7 @@
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp" />
     <ClCompile Include="src\panels\ConsolePanel.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
@@ -255,6 +257,7 @@
     <ClInclude Include="src\modules\SubcircuitExtractor.h" />
     <ClCompile Include="src\modules\SubcircuitExtractor.cpp" />
     <ClCompile Include="src\modules\ModuleDefinition.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinition_Serialization.cpp" />
     <ClCompile Include="src\modules\ModuleManager.cpp" />
     <ClCompile Include="src\modules\ModuleNode.cpp" />
     <ClCompile Include="src\modules\ModuleNode_Paint.cpp" />
@@ -318,9 +321,11 @@
     <ClCompile Include="src\viewers\InteractiveDisassemblyViewer.cpp" />
     <ClCompile Include="src\panels\DspPlotWidget.cpp" />
     <ClCompile Include="src\panels\DspPlotWidget_Protection.cpp" />
+    <ClCompile Include="src\panels\DspPlotWidget_Compute.cpp" />
     <ClCompile Include="src\panels\DspFilterDesignerDialog.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Theme.cpp" />
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Storage.cpp" />
     <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockTextEdit.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp" />
