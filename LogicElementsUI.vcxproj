@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -206,6 +206,7 @@
     <ClCompile Include="src\controllers\ModuleWorkspaceController_Library.cpp" />
     <ClCompile Include="src\controllers\DockLayoutManager.cpp" />
     <ClCompile Include="src\controllers\MenuActionManager.cpp" />
+    <ClCompile Include="src\controllers\MenuActionManager_Microcontroller.cpp" />
     <ClCompile Include="src\controllers\ToolBarManager.cpp" />
     <!-- UI Panels -->
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
@@ -220,8 +221,10 @@
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp" />
     <ClCompile Include="src\panels\ConsolePanel.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
+    <ClCompile Include="src\panels\ElementDocDialog_Nav.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
     <ClCompile Include="src\panels\VariablePanel.cpp" />
     <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp" />
@@ -293,6 +296,7 @@
     <ClCompile Include="src\boards\settings\MemoryPages.cpp" />
     <ClCompile Include="src\boards\settings\CustomNodesPage.cpp" />
     <ClCompile Include="src\boards\settings\EventRecorderPage.cpp" />
+    <ClCompile Include="src\boards\settings\EventRecorderPage_Budget.cpp" />
     <ClInclude Include="src\boards\BoardProfile.h" />
     <!-- Custom Nodes System -->
     <ClCompile Include="src\nodes\CustomNodeDefinition.cpp" />
@@ -332,6 +336,7 @@
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Validation.cpp" />
     <ClCompile Include="src\styles\ThemeManager.cpp" />
+    <ClCompile Include="src\styles\ThemeManager_Presets.cpp" />
   </ItemGroup>
   <!-- MOC Files -->
   <ItemGroup>

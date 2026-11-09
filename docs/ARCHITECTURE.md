@@ -1200,3 +1200,88 @@ src/dialogs/
 | :--- | :--- | :--- |
 | **ApplicationOptionsDialog.cpp** | Multi-tab dialog frame, general settings, canvas preferences, OpenGL GPU acceleration selection, MSAA antialiasing, and dialog commit/cancel slots. | ApplicationOptionsDialog, setupUI, createGeneralTab, createCanvasTab, loadSettings, applySettings, accept, reject, onApplyClicked |
 | **ApplicationOptionsDialog_Storage.cpp** | Autosave backup interval/retention UI, storage path displays, opening OS file explorer, user data folder redirection, backup pruning, batch deletion prompts, and disk consumption calculation. | createAutosaveTab, onOpenAutosavesFolder, onOpenUserDataFolder, onBrowseUserDataFolder, onResetUserDataFolder, onPurgeAutosaves, onClearAllAutosaves, refreshStorageStats |
+
+---
+
+### Microcontroller Target & Help Menu Controller Architecture (MenuActionManager_Microcontroller)
+
+MenuActionManager_Microcontroller decouples physical target board programming, SIL simulation, runtime PLC execution controls, and documentation reference actions out of MenuActionManager:
+
+```
+src/controllers/
+├── MenuActionManager.h / .cpp             (File, Edit, and View menu bars, alignment/distribution actions, and dock panel visibility toggles)
+└── MenuActionManager_Microcontroller.cpp  (Microcontroller compile, upload to flash, SIL simulation, PLC start/stop/reset, and Help documentation actions)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **MenuActionManager.cpp** | Project file lifecycle (New, Open, Save, Save As), canvas editing (Undo, Redo, Module creation, alignment, distribution, grid snap), View menus (Zoom In/Out/Fit, Grid style, Panels menu, Layer overlays). | createActions, setupFileMenuActions, setupEditMenuActions, setupViewMenuActions |
+| **MenuActionManager_Microcontroller.cpp** | Target microcontroller management: circuit compilation (F7), firmware flash upload (F5), Software-in-the-Loop SIL simulation (F6), board configuration loading, PLC start/stop/reset commands; and Help menu documentation guides (F1 User Manual, Element Reference, DSP & Protection, Compiler, Platform, About). | setupMicrocontrollerMenuActions, setupHelpMenuActions |
+
+---
+
+### Hardware NVRAM Allocation & Telemetry Budget Architecture (EventRecorderPage_Budget)
+
+EventRecorderPage_Budget decouples non-volatile memory footprint calculations, flash wear-leveling endurance projections, and project settings persistence out of EventRecorderPage:
+
+```
+src/boards/settings/
+├── EventRecorderPage.h / .cpp       (Settings tab layout, trigger block tables, 3-level capture configuration, and SER channel tables)
+└── EventRecorderPage_Budget.cpp     (NVRAM byte estimation, retentive memory calculation, SER ring buffer allocation, and project config persistence)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **EventRecorderPage.cpp** | Multi-level oscillography tab construction, trigger source signal summary, rate divider/sample length/pre-trigger spinboxes, and SER capacity UI. | EventRecorderPage, setupUI, levelRegistersTable, triggerTable, serRegistersTable |
+| **EventRecorderPage_Budget.cpp** | Hardware NVRAM footprint calculation (retentive variable bytes + SER capacity records + 3-level oscillography samples), board allocation limit validation, real-time feasibility badges, and bidirectional project settings synchronization. | populateEventRecorderSettings, saveEventRecorderSettings, updateNvramBudgetPreview |
+
+---
+
+### Element Documentation Navigation & Search Architecture (ElementDocDialog_Nav)
+
+ElementDocDialog_Nav decouples category tree population, real-time search query filtering, documentation link dispatching, and heading anchor scrolling out of ElementDocDialog:
+
+```
+src/panels/
+├── ElementDocDialog.h / .cpp   (Dialog lifecycle, top action bar, markdown HTML browser, clipboard copying, and theme styling)
+└── ElementDocDialog_Nav.cpp    (Hierarchical guide/element tree construction, search filtering, external link dispatch, and heading slug scrolling)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **ElementDocDialog.cpp** | Top search/action bar layout, split-pane layout, markdown text browser, clipboard text copying, external system viewer dispatch, and dynamic theme propagation. | ElementDocDialog, setupUI, showElement, showGuide, applyTheme, renderCurrentSelection, onOpenExternalClicked, onCopyClicked |
+| **ElementDocDialog_Nav.cpp** | Hierarchical guide and 78-element catalog tree generation, fuzzy text search filtering, element type and markdown file tree selection, cross-reference anchor dispatch (`doc:`, `element:`, `.md`), and QTextDocument heading slug anchor scrolling. | populateNavTree, selectElementInTree, selectGuideInTree, onItemSelectionChanged, onSearchTextChanged, onAnchorClicked, scrollToHeadingOrAnchor |
+
+---
+
+### Sequence of Events & Transient Telemetry Properties Architecture (PropertiesPanel_Ser)
+
+PropertiesPanel_Ser decouples Sequence of Events Recording (SER) edge-trigger inspection and multi-level Transient Event Recorder telemetry assignment out of PropertiesPanel_Protection:
+
+```
+src/panels/
+├── PropertiesPanel_Protection.cpp  (Protective relaying: ANSI 51 Overcurrent, ANSI 87 Differential, ANSI 21 Distance, Symmetrical Components, Frequency Estimation, Phase Compensation, and PID control)
+└── PropertiesPanel_Ser.cpp         (Sequence of Events Recording [SER] edge triggers, and Level 1/2/3 Transient Event Recorder channel assignments)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **PropertiesPanel_Protection.cpp** | Protective relay forms: ANSI 51 inverse-time curves, ANSI 87 dual-slope restraint boundaries, ANSI 21 mho circle reach, phasor estimators, sequence component transforms, and PID loops. | populatePidProperties, populateOvercurrentProperties, populateDiff87Properties, populateDist21Properties, populatePhasorProperties, populateFreqEstProperties, populatePhaseCompProperties |
+| **PropertiesPanel_Ser.cpp** | Telemetry inspection: SER buffer monitoring checkbox, transition edge selection (rising, falling, both edges) for boolean registers and digital I/O, and multi-rate Transient Event Recorder channel masks (Level 1 fast 1 kHz, Level 2 medium, Level 3 slow). | populateSerAndEventRecorderProperties |
+
+---
+
+### Theme Catalog Presets & Custom Theme Storage Architecture (ThemeManager_Presets)
+
+ThemeManager_Presets decouples built-in color preset palette definitions and persistent custom theme configuration storage out of ThemeManager:
+
+```
+src/styles/
+├── ThemeManager.h / .cpp      (Singleton lifecycle, active theme resolution, runtime stylesheet synthesis, and theme change signal broadcasting)
+└── ThemeManager_Presets.cpp   (Built-in theme preset catalog [VS Dark, VS Blue, Cyberpunk, Nordic Frost, Matrix, Solarized Dark, Studio Light] and QSettings custom theme storage)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **ThemeManager.cpp** | Theme singleton instance, preset retrieval (`preset`, `hasPreset`), active theme application to target windows, and full QSS Qt stylesheet string generation for buttons, menus, tables, canvas, and dock widgets. | instance, ThemeManager, hasPreset, preset, applyTheme, applyCustomTheme, generateStyleSheet |
+| **ThemeManager_Presets.cpp** | Catalog initialization of 7 high-contrast engineering palettes (surfaces, text, canvas, grid, pin data types: bool/int/float/complex, active wire), default theme fallback, and QSettings custom theme persistence. | initPresets, defaultTheme, loadCustomTheme, saveCustomTheme |

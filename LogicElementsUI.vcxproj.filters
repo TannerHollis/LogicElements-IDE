@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -266,6 +266,9 @@
     <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
@@ -439,6 +442,9 @@
     <ClCompile Include="src\panels\ElementDocDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\ElementDocDialog_Nav.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\utils\Logger.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -499,6 +505,9 @@
     <ClCompile Include="src\boards\settings\EventRecorderPage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\boards\settings\EventRecorderPage_Budget.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -521,6 +530,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\styles\ThemeManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\styles\ThemeManager_Presets.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -820,6 +832,9 @@
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\MenuActionManager.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\MenuActionManager_Microcontroller.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\ToolBarManager.cpp">

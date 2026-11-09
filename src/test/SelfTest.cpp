@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "SelfTest.h"
 #include "../boards/BoardProfile.h"
 #include "../compiler/CircuitCompiler.h"
@@ -49,6 +49,8 @@
 #include "../elements/CodeBlockNode.h"
 #include "../controllers/HardwareController.h"
 #include "../controllers/ProjectManager.h"
+#include "../controllers/MenuActionManager.h"
+#include "../boards/settings/EventRecorderPage.h"
 #include "../canvas/PerformanceBannerWidget.h"
 #include "../canvas/GridRenderer.h"
 #include "../utils/GpuUtils.h"
@@ -15352,6 +15354,265 @@ static void testArchitecturalDecompositionPhase10()
     }
 }
 
+static void testArchitecturalDecompositionPhase11()
+{
+    logMessage("\n--- Suite 48: Architectural Decomposition Phase 11 ---");
+
+    // 1. Verify MenuActionManager_Microcontroller (src/controllers/MenuActionManager_Microcontroller.cpp):
+    // Microcontroller target menus, compilation, upload, SIL simulation, PLC start/stop, and Help actions
+    {
+        LogicElementsUI dummyUi;
+        MenuActionManager mam(&dummyUi);
+        mam.setupMicrocontrollerMenuActions();
+
+        QMenuBar* mb = dummyUi.menuBar();
+        TEST_ASSERT(mb != nullptr, "LogicElementsUI menuBar exists");
+
+        // Find Microcontroller menu
+        QMenu* mcMenu = nullptr;
+        for (QAction* act : mb->actions()) {
+            if (act->menu() && act->text().contains("Microcontroller")) {
+                mcMenu = act->menu();
+                break;
+            }
+        }
+        TEST_ASSERT(mcMenu != nullptr, "Microcontroller menu created by MenuActionManager");
+
+        if (mcMenu) {
+            bool hasCompile = false;
+            bool hasUpload = false;
+            bool hasSil = false;
+            bool hasStartPlc = false;
+            bool hasStopPlc = false;
+            bool hasResetPlc = false;
+            for (QAction* a : mcMenu->actions()) {
+                if (a->text().contains("Compile Circuit")) hasCompile = true;
+                if (a->text().contains("Upload to Flash")) hasUpload = true;
+                if (a->text().contains("Run SIL Simulation")) hasSil = true;
+                if (a->text().contains("Start PLC")) hasStartPlc = true;
+                if (a->text().contains("Stop PLC")) hasStopPlc = true;
+                if (a->text().contains("Reset PLC")) hasResetPlc = true;
+            }
+            TEST_ASSERT(hasCompile, "Microcontroller menu has Compile Circuit action");
+            TEST_ASSERT(hasUpload, "Microcontroller menu has Upload to Flash action");
+            TEST_ASSERT(hasSil, "Microcontroller menu has Run SIL Simulation action");
+            TEST_ASSERT(hasStartPlc, "Microcontroller menu has Start PLC action");
+            TEST_ASSERT(hasStopPlc, "Microcontroller menu has Stop PLC action");
+            TEST_ASSERT(hasResetPlc, "Microcontroller menu has Reset PLC action");
+        }
+
+        // Setup Help Menu
+        mam.setupHelpMenuActions();
+        QMenu* helpMenu = nullptr;
+        for (QAction* act : mb->actions()) {
+            if (act->menu() && act->text().contains("Help")) {
+                helpMenu = act->menu();
+                break;
+            }
+        }
+        TEST_ASSERT(helpMenu != nullptr, "Help menu created by MenuActionManager");
+        if (helpMenu) {
+            bool hasUserManual = false;
+            bool hasElementRef = false;
+            bool hasDspGuide = false;
+            bool hasModulesGuide = false;
+            bool hasAbout = false;
+            for (QAction* a : helpMenu->actions()) {
+                if (a->text().contains("User Manual")) hasUserManual = true;
+                if (a->text().contains("Element Reference")) hasElementRef = true;
+                if (a->text().contains("DSP & Electrical Protection")) hasDspGuide = true;
+                if (a->text().contains("Hierarchical Modules")) hasModulesGuide = true;
+                if (a->text().contains("About LogicElements")) hasAbout = true;
+            }
+            TEST_ASSERT(hasUserManual, "Help menu has User Manual action");
+            TEST_ASSERT(hasElementRef, "Help menu has Element Reference Guide action");
+            TEST_ASSERT(hasDspGuide, "Help menu has DSP & Electrical Protection Guide action");
+            TEST_ASSERT(hasModulesGuide, "Help menu has Hierarchical Modules & Variables action");
+            TEST_ASSERT(hasAbout, "Help menu has About LogicElements action");
+        }
+    }
+
+    // 2. Verify EventRecorderPage_Budget (src/boards/settings/EventRecorderPage_Budget.cpp):
+    // Hardware NVRAM allocation, wear-leveling budget calculation, and project settings persistence
+    {
+        EventRecorderPage erPage;
+        ProjectModel model;
+        BoardProfile profile = BoardProfile::createDefaultSTM32();
+
+        // Populate settings
+        erPage.populateEventRecorderSettings(&model, profile);
+        TEST_ASSERT(erPage.levelRegistersTable(0) != nullptr, "Level 1 registers table exists");
+        TEST_ASSERT(erPage.levelRegistersTable(1) != nullptr, "Level 2 registers table exists");
+        TEST_ASSERT(erPage.levelRegistersTable(2) != nullptr, "Level 3 registers table exists");
+        TEST_ASSERT(erPage.triggerTable() != nullptr, "Event recorder trigger table exists");
+        TEST_ASSERT(erPage.serRegistersTable() != nullptr, "SER registers table exists");
+
+        // Verify budget calculation runs
+        erPage.updateNvramBudgetPreview(&model, profile);
+        QLabel* budgetLbl = erPage.findChild<QLabel*>();
+        TEST_ASSERT(budgetLbl != nullptr, "NVRAM budget preview label found");
+
+        // Add dummy nodes with retentive and SER flags to model graph
+        NodeGraph* g = new NodeGraph("MainSheet");
+        model.addGraph(g);
+        TEST_ASSERT(g != nullptr, "ProjectModel has currentGraph");
+        if (g) {
+            BoolRegisterNode* bNode = new BoolRegisterNode();
+            bNode->setProperty("address", "%M10");
+            bNode->setProperty("alias", "ALARM_LATCH");
+            bNode->setProperty("retentive", true);
+            bNode->setSerEnabled(true);
+            bNode->setSerTrigger("both");
+            bNode->setEventRecLevelEnabled(1, true);
+            g->addNode(bNode);
+
+            erPage.populateEventRecorderSettings(&model, profile);
+            TEST_ASSERT(erPage.levelRegistersTable(0)->rowCount() >= 1, "Level 1 table populated with canvas node");
+            TEST_ASSERT(erPage.serRegistersTable()->rowCount() >= 1, "SER table populated with canvas node");
+
+            erPage.saveEventRecorderSettings(&model);
+            const auto& erCfg = model.eventRecorderConfig();
+            TEST_ASSERT(erCfg.levels.size() == 3, "Saved event recorder has 3 levels configured");
+
+            const auto& serCfg = model.serConfig();
+            TEST_ASSERT(serCfg.channels.size() >= 1, "Saved SER config has channel persisted");
+            TEST_ASSERT(serCfg.capacity == 64, "Default SER capacity is 64");
+        }
+    }
+
+    // 3. Verify ElementDocDialog_Nav (src/panels/ElementDocDialog_Nav.cpp):
+    // Documentation navigation tree hierarchy, search filtering, and anchor lookup
+    {
+        ElementDocDialog docDlg;
+        QTreeWidget* tree = docDlg.findChild<QTreeWidget*>();
+        QLineEdit* searchEdit = docDlg.findChild<QLineEdit*>();
+        QTextBrowser* browser = docDlg.findChild<QTextBrowser*>();
+
+        TEST_ASSERT(tree != nullptr, "ElementDocDialog QTreeWidget constructed");
+        TEST_ASSERT(searchEdit != nullptr, "ElementDocDialog QLineEdit search constructed");
+        TEST_ASSERT(browser != nullptr, "ElementDocDialog QTextBrowser constructed");
+
+        TEST_ASSERT(tree->topLevelItemCount() >= 4, "Nav tree has at least 4 top-level sections");
+
+        // Test element selection
+        docDlg.showElement("ADD");
+        TEST_ASSERT(browser->toPlainText().contains("ADD") || browser->toHtml().contains("ADD"),
+                    "showElement('ADD') renders ADD element documentation");
+
+        docDlg.showElement("PID");
+        TEST_ASSERT(browser->toPlainText().contains("PID") || browser->toHtml().contains("PID"),
+                    "showElement('PID') renders PID element documentation");
+
+        // Test guide selection
+        docDlg.showGuide("PLATFORM_GUIDE.md");
+        TEST_ASSERT(browser->toPlainText().contains("Platform") || browser->toHtml().contains("Platform"),
+                    "showGuide('PLATFORM_GUIDE.md') renders Platform guide");
+
+        // Test search filter
+        searchEdit->setText("Overcurrent");
+        bool anyVisible = false;
+        for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+            if (!tree->topLevelItem(i)->isHidden()) anyVisible = true;
+        }
+        TEST_ASSERT(anyVisible, "Search for 'Overcurrent' keeps matching items visible");
+
+        searchEdit->clear();
+    }
+
+    // 4. Verify PropertiesPanel_Ser (src/panels/PropertiesPanel_Ser.cpp):
+    // Sequence of Events Recording (SER) inspection and multi-level Event Recorder telemetry
+    {
+        PropertiesPanel panel;
+        BoolRegisterNode boolNode;
+        boolNode.setProperty("address", "%M42");
+        boolNode.setProperty("alias", "CRITICAL_TRIP");
+
+        panel.setNode(&boolNode);
+        TEST_ASSERT(panel.currentNode() == &boolNode, "PropertiesPanel node is set to bool register");
+
+        QTableWidget* table = panel.propertiesTable();
+        TEST_ASSERT(table != nullptr, "Properties table exists");
+
+        // Verify SER and Event Recorder rows were created
+        bool foundSer = false;
+        bool foundEventRec = false;
+        for (int r = 0; r < table->rowCount(); ++r) {
+            QTableWidgetItem* it = table->item(r, 0);
+            QString label = it ? it->text() : "";
+            if (label.contains("SER Monitored")) foundSer = true;
+            if (label.contains("Event Recorder")) foundEventRec = true;
+        }
+        TEST_ASSERT(foundSer, "Properties table contains SER Monitored row");
+        TEST_ASSERT(foundEventRec, "Properties table contains Event Recorder Levels row");
+
+        // Test mutators
+        boolNode.setSerEnabled(true);
+        TEST_ASSERT(boolNode.isSerEnabled(), "BoolRegisterNode isSerEnabled true");
+        boolNode.setSerTrigger("falling");
+        TEST_ASSERT(boolNode.serTrigger() == "falling", "BoolRegisterNode serTrigger is falling");
+
+        boolNode.setEventRecLevelEnabled(1, true);
+        boolNode.setEventRecLevelEnabled(2, false);
+        boolNode.setEventRecLevelEnabled(3, true);
+        TEST_ASSERT(boolNode.isEventRecEnabledForLevel(1), "BoolRegisterNode Level 1 enabled");
+        TEST_ASSERT(!boolNode.isEventRecEnabledForLevel(2), "BoolRegisterNode Level 2 disabled");
+        TEST_ASSERT(boolNode.isEventRecEnabledForLevel(3), "BoolRegisterNode Level 3 enabled");
+        TEST_ASSERT(boolNode.isEventRecEnabled(), "BoolRegisterNode isEventRecEnabled true");
+
+        // Test Digital Output Node SER binding
+        DigitalOutputNode doutNode;
+        panel.setNode(&doutNode);
+        bool foundDoutSer = false;
+        for (int r = 0; r < table->rowCount(); ++r) {
+            QTableWidgetItem* it = table->item(r, 0);
+            if (it && it->text().contains("SER Monitored")) foundDoutSer = true;
+        }
+        TEST_ASSERT(foundDoutSer, "DigitalOutputNode displays SER Monitored property");
+    }
+
+    // 5. Verify ThemeManager_Presets (src/styles/ThemeManager_Presets.cpp):
+    // Built-in theme preset catalog, color validation, and user theme persistence
+    {
+        ThemeManager* tm = ThemeManager::instance();
+        TEST_ASSERT(tm != nullptr, "ThemeManager instance is valid");
+        TEST_ASSERT(tm->presets().size() >= 5, "ThemeManager provides at least 5 preset themes");
+
+        TEST_ASSERT(tm->hasPreset("vs_dark"), "Preset 'vs_dark' exists");
+        TEST_ASSERT(tm->hasPreset("vs_blue"), "Preset 'vs_blue' exists");
+        TEST_ASSERT(tm->hasPreset("cyberpunk"), "Preset 'cyberpunk' exists");
+        TEST_ASSERT(tm->hasPreset("solarized_dark"), "Preset 'solarized_dark' exists");
+        TEST_ASSERT(tm->hasPreset("studio_light"), "Preset 'studio_light' exists");
+
+        // Verify default theme
+        ThemeColors defTheme = tm->defaultTheme();
+        TEST_ASSERT(defTheme.id == "vs_dark", "Default theme is vs_dark");
+        TEST_ASSERT(defTheme.isDark, "Default theme is dark");
+        TEST_ASSERT(defTheme.windowBg.isValid(), "Default theme windowBg is valid");
+        TEST_ASSERT(defTheme.canvasBg.isValid(), "Default theme canvasBg is valid");
+        TEST_ASSERT(defTheme.pinBool.isValid(), "Default theme pinBool is valid");
+        TEST_ASSERT(defTheme.pinInt.isValid(), "Default theme pinInt is valid");
+        TEST_ASSERT(defTheme.pinFloat.isValid(), "Default theme pinFloat is valid");
+        TEST_ASSERT(defTheme.pinComplex.isValid(), "Default theme pinComplex is valid");
+
+        // Light theme verification
+        ThemeColors lightTheme = tm->preset("studio_light");
+        TEST_ASSERT(!lightTheme.isDark, "studio_light theme is not dark (isDark=false)");
+
+        // Custom theme persistence verification
+        ThemeColors originalCustom = tm->loadCustomTheme();
+        TEST_ASSERT(originalCustom.id == "custom", "loadCustomTheme returns theme with id 'custom'");
+
+        ThemeColors testCustom = originalCustom;
+        testCustom.primaryAccent = QColor("#112233");
+        tm->saveCustomTheme(testCustom);
+
+        ThemeColors loadedCustom = tm->loadCustomTheme();
+        TEST_ASSERT(loadedCustom.primaryAccent == QColor("#112233"), "saveCustomTheme persisted custom primaryAccent");
+
+        // Restore original custom theme
+        tm->saveCustomTheme(originalCustom);
+    }
+}
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -15467,6 +15728,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase8", testArchitecturalDecompositionPhase8);
     runSafe("testArchitecturalDecompositionPhase9", testArchitecturalDecompositionPhase9);
     runSafe("testArchitecturalDecompositionPhase10", testArchitecturalDecompositionPhase10);
+    runSafe("testArchitecturalDecompositionPhase11", testArchitecturalDecompositionPhase11);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")
