@@ -125,6 +125,9 @@
     <ClCompile Include="src\canvas\NodeGraphicsScene_Events.cpp">
       <Filter>Canvas</Filter>
     </ClCompile>
+    <ClCompile Include="src\canvas\NodeGraphicsScene_Grid.cpp">
+      <Filter>Canvas</Filter>
+    </ClCompile>
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp">
       <Filter>Canvas</Filter>
     </ClCompile>
@@ -211,6 +214,9 @@
     <ClCompile Include="src\elements\LogicNodes_Math.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
+    <ClCompile Include="src\elements\LogicNodes_Complex.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
     <ClCompile Include="src\elements\LogicNodes_DspProt.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
@@ -267,6 +273,9 @@
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Bus.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp">
@@ -487,6 +496,9 @@
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\boards\ProjectSettingsDialog_Profiles.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -524,6 +536,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Validation.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Ports.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp">

@@ -61,6 +61,7 @@ public slots:
     void onRemoveVariableClicked();
     void onApplyClicked();
     void onRestoreDefaultsClicked();
+    void onBoardComboChanged(int index);
 
 signals:
     void queryLiveBoardRequested();
@@ -68,7 +69,6 @@ signals:
 private slots:
     void onCategoryTreeItemChanged(QTreeWidgetItem* current, QTreeWidgetItem* previous);
     void onFilterTextChanged(const QString& text);
-    void onBoardComboChanged(int index);
     void onLoadProfileClicked();
     void onSaveProfileClicked();
     void onQueryLiveClicked();

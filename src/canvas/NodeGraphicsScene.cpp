@@ -117,39 +117,9 @@ ModuleDefinition* NodeGraphicsScene::getEditingModule() const
     return m_moduleCoordinator ? m_moduleCoordinator->editingModule() : m_editingModule;
 }
 
-void NodeGraphicsScene::setGridVisible(bool visible)
-{
-    m_gridVisible = visible;
-    m_gridRenderer->setGridVisible(visible);
-    invalidate(sceneRect(), QGraphicsScene::BackgroundLayer);
-    update();
-}
-
-void NodeGraphicsScene::setGridSize(int size)
-{
-    m_gridSize = size;
-    m_gridRenderer->setGridSize(size);
-    invalidate(sceneRect(), QGraphicsScene::BackgroundLayer);
-    update();
-}
-
-void NodeGraphicsScene::setSnapToGrid(bool snap)
-{
-    m_snapToGrid = snap;
-    m_gridRenderer->setSnapToGrid(snap);
-}
-
-void NodeGraphicsScene::setGridStyle(AppSettings::GridStyle style)
-{
-    if (m_gridRenderer) {
-        m_gridRenderer->setGridStyle(style);
-    }
-}
-
-AppSettings::GridStyle NodeGraphicsScene::gridStyle() const
-{
-    return m_gridRenderer ? m_gridRenderer->gridStyle() : AppSettings::GridStyle::Lines;
-}
+// Note: Grid rendering, style configuration, coordinate snapping, and canvas theme painting
+// (setGridVisible, setGridSize, setSnapToGrid, setGridStyle, gridStyle, snapToGrid, drawBackground, applyTheme)
+// have been decomposed into NodeGraphicsScene_Grid.cpp.
 
 void NodeGraphicsScene::setOverlayMode(OverlayMode mode)
 {
@@ -319,11 +289,6 @@ void NodeGraphicsScene::clearSelection()
     m_selectionManager->clearSelection();
 }
 
-QPointF NodeGraphicsScene::snapToGrid(const QPointF& point) const
-{
-    return m_gridRenderer->snapToGrid(point);
-}
-
 QRectF NodeGraphicsScene::getContentBounds() const
 {
     QRectF bounds;
@@ -333,36 +298,6 @@ QRectF NodeGraphicsScene::getContentBounds() const
         }
     }
     return bounds;
-}
-
-void NodeGraphicsScene::drawBackground(QPainter* painter, const QRectF& rect)
-{
-    if (!painter || !painter->isActive() || !painter->paintEngine() || !painter->paintEngine()->isActive()) {
-        return;
-    }
-    if (rect.isEmpty() || !rect.isValid()) {
-        return;
-    }
-
-    // Clear the background completely to prevent ghosting
-    const auto& theme = ThemeManager::instance()->currentTheme();
-    if (m_moduleEditMode) {
-        painter->fillRect(rect, theme.isDark ? theme.canvasBg.darker(120) : QColor(240, 235, 245));
-    } else {
-        painter->fillRect(rect, theme.canvasBg);
-    }
-    
-    // Draw grid using GridRenderer
-    if (m_gridRenderer) {
-        m_gridRenderer->drawGrid(painter, rect);
-    }
-}
-
-void NodeGraphicsScene::applyTheme(const QColor& canvasBg)
-{
-    setBackgroundBrush(canvasBg);
-    invalidate(sceneRect(), QGraphicsScene::BackgroundLayer);
-    update();
 }
 
 void NodeGraphicsScene::updateSelection()

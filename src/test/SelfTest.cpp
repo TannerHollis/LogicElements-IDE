@@ -15613,6 +15613,244 @@ static void testArchitecturalDecompositionPhase11()
         tm->saveCustomTheme(originalCustom);
     }
 }
+
+static void testArchitecturalDecompositionPhase12()
+{
+    logMessage("\n--- Suite 49: Architectural Decomposition Phase 12 ---");
+
+    // 1. Verify LogicNodes_Complex (src/elements/LogicNodes_Complex.cpp):
+    // Complex arithmetic operators (CADD, CSUB, CMUL, CDIV) and phasor polar/rectangular coordinate conversions
+    {
+        CAddNode cadd;
+        TEST_ASSERT(cadd.nodeType() == "CADD", "CAddNode has nodeType CADD");
+        TEST_ASSERT(cadd.inputPins().size() == 2, "CAddNode has 2 input pins");
+        TEST_ASSERT(cadd.outputPins().size() == 1, "CAddNode has 1 output pin");
+        TEST_ASSERT(cadd.inputPins()[0]->dataType() == DataType::Complex, "CAddNode input A is Complex");
+        TEST_ASSERT(cadd.outputPins()[0]->dataType() == DataType::Complex, "CAddNode output is Complex");
+        TEST_ASSERT(cadd.backgroundColor() == QColor(230, 81, 0), "CAddNode background is orange (230, 81, 0)");
+
+        CSubNode csub;
+        TEST_ASSERT(csub.nodeType() == "CSUB", "CSubNode has nodeType CSUB");
+        TEST_ASSERT(csub.inputPins().size() == 2 && csub.outputPins().size() == 1, "CSubNode pin counts correct");
+
+        CMulNode cmul;
+        TEST_ASSERT(cmul.nodeType() == "CMUL", "CMulNode has nodeType CMUL");
+
+        CDivNode cdiv;
+        TEST_ASSERT(cdiv.nodeType() == "CDIV", "CDivNode has nodeType CDIV");
+
+        Complex2PolarNode c2p;
+        TEST_ASSERT(c2p.nodeType() == "COMPLEX2POLAR", "Complex2PolarNode has nodeType COMPLEX2POLAR");
+        TEST_ASSERT(c2p.inputPins().size() == 1 && c2p.outputPins().size() == 2, "Complex2PolarNode has 1 in and 2 out pins");
+        TEST_ASSERT(c2p.inputPins()[0]->dataType() == DataType::Complex, "Complex2PolarNode input is Complex");
+        TEST_ASSERT(c2p.outputPins()[0]->dataType() == DataType::Float, "Complex2PolarNode output Mag is Float");
+        TEST_ASSERT(c2p.outputPins()[1]->dataType() == DataType::Float, "Complex2PolarNode output Ang is Float");
+
+        Complex2RectNode c2r;
+        TEST_ASSERT(c2r.nodeType() == "COMPLEX2RECT", "Complex2RectNode has nodeType COMPLEX2RECT");
+        TEST_ASSERT(c2r.outputPins().size() == 2, "Complex2RectNode outputs Real and Imag");
+
+        Rect2ComplexNode r2c;
+        TEST_ASSERT(r2c.nodeType() == "RECT2COMPLEX", "Rect2ComplexNode has nodeType RECT2COMPLEX");
+        TEST_ASSERT(r2c.inputPins().size() == 2 && r2c.outputPins().size() == 1, "Rect2ComplexNode has 2 in and 1 out pins");
+        TEST_ASSERT(r2c.outputPins()[0]->dataType() == DataType::Complex, "Rect2ComplexNode output is Complex");
+
+        Polar2ComplexNode p2c;
+        TEST_ASSERT(p2c.nodeType() == "POLAR2COMPLEX", "Polar2ComplexNode has nodeType POLAR2COMPLEX");
+
+        Rect2PolarNode r2p;
+        TEST_ASSERT(r2p.nodeType() == "RECT2POLAR", "Rect2PolarNode has nodeType RECT2POLAR");
+        TEST_ASSERT(r2p.inputPins().size() == 2 && r2p.outputPins().size() == 2, "Rect2PolarNode has 2 in and 2 out pins");
+
+        Polar2RectNode p2r;
+        TEST_ASSERT(p2r.nodeType() == "POLAR2RECT", "Polar2RectNode has nodeType POLAR2RECT");
+        TEST_ASSERT(p2r.inputPins().size() == 2 && p2r.outputPins().size() == 2, "Polar2RectNode has 2 in and 2 out pins");
+
+        PhasorShiftNode pshift;
+        TEST_ASSERT(pshift.nodeType() == "PHASOR_SHIFT", "PhasorShiftNode has nodeType PHASOR_SHIFT");
+        TEST_ASSERT(pshift.inputPins().size() == 3 && pshift.outputPins().size() == 2, "PhasorShiftNode has 3 in (Real, Imag, Delta) and 2 out (Real, Imag)");
+    }
+
+    // 2. Verify ProjectSettingsDialog_Profiles (src/boards/ProjectSettingsDialog_Profiles.cpp):
+    // Board profile configuration, page population, profile switching, and settings accessors
+    {
+        ProjectModel model;
+        BoardProfile nucleo = BoardProfile::createDefaultSTM32();
+        ProjectSettingsDialog dlg(&model, nucleo);
+
+        // Verify page accessor delegations
+        TEST_ASSERT(dlg.selectedProfile().name() == "STM32F401RE-Nucleo", "ProjectSettingsDialog initial profile is STM32");
+        TEST_ASSERT(dlg.selectedOptLevel() >= 0, "ProjectSettingsDialog selectedOptLevel is valid");
+        TEST_ASSERT(dlg.safetyMarginPct() == 150, "ProjectSettingsDialog default safetyMarginPct is 150");
+
+        // Verify table widgets populated
+        QTableWidget* regTable = dlg.registersTable();
+        TEST_ASSERT(regTable != nullptr, "ProjectSettingsDialog registersTable exists");
+
+        QTableWidget* varTable = dlg.variablesTable();
+        TEST_ASSERT(varTable != nullptr, "ProjectSettingsDialog variablesTable exists");
+
+        QTableWidget* tagsTable = dlg.tagsTable();
+        TEST_ASSERT(tagsTable != nullptr, "ProjectSettingsDialog tagsTable exists");
+
+        QTableWidget* dinTable = dlg.serRegistersTable();
+        TEST_ASSERT(dinTable != nullptr, "ProjectSettingsDialog serRegistersTable exists");
+
+        QTableWidget* evRecTable = dlg.eventRecorderRegistersTable(1);
+        TEST_ASSERT(evRecTable != nullptr, "ProjectSettingsDialog eventRecorderRegistersTable(1) exists");
+
+        // Test board profile switching
+        dlg.onBoardComboChanged(0);
+        TEST_ASSERT(!dlg.selectedProfile().name().isEmpty(), "ProjectSettingsDialog switched profile successfully");
+    }
+
+    // 3. Verify PropertiesPanel_Bus (src/panels/PropertiesPanel_Bus.cpp):
+    // Peripheral bus master properties: I2C device addressing, register offsets, bus speed, SPI CS pin, SPI modes
+    {
+        PropertiesPanel panel;
+        BoardProfile profile = BoardProfile::createDefaultSTM32();
+        panel.setBoardProfile(profile);
+
+        // Test I2C Master element properties
+        I2CNode i2cNode;
+        panel.setNode(&i2cNode);
+
+        QTableWidget* table = panel.propertiesTable();
+        TEST_ASSERT(table != nullptr, "Properties table exists for I2C node");
+
+        bool foundI2cDev = false;
+        bool foundDevAddr = false;
+        bool foundRegOffset = false;
+        bool foundBusSpeed = false;
+        bool foundPollRate = false;
+        for (int r = 0; r < table->rowCount(); ++r) {
+            QTableWidgetItem* it = table->item(r, 0);
+            QString label = it ? it->text() : "";
+            if (label.contains("I2C Device")) foundI2cDev = true;
+            if (label.contains("Device Addr")) foundDevAddr = true;
+            if (label.contains("Register Offset")) foundRegOffset = true;
+            if (label.contains("Bus Speed")) foundBusSpeed = true;
+            if (label.contains("Poll Rate")) foundPollRate = true;
+        }
+        TEST_ASSERT(foundI2cDev, "I2C Device property row displayed");
+        TEST_ASSERT(foundDevAddr, "Device Addr property row displayed");
+        TEST_ASSERT(foundRegOffset, "Register Offset property row displayed");
+        TEST_ASSERT(foundBusSpeed, "Bus Speed property row displayed");
+        TEST_ASSERT(foundPollRate, "Poll Rate property row displayed");
+
+        // Mutate I2C properties
+        i2cNode.setProperty("devAddr", "0x68");
+        TEST_ASSERT(i2cNode.getProperty("devAddr").toString() == "0x68", "I2C devAddr mutated to 0x68");
+        i2cNode.setProperty("reg", 16);
+        TEST_ASSERT(i2cNode.getProperty("reg").toInt() == 16, "I2C reg offset mutated to 16");
+
+        // Test SPI Master element properties
+        SpiNode spiNode;
+        panel.setNode(&spiNode);
+
+        table = panel.propertiesTable();
+        TEST_ASSERT(table != nullptr, "Properties table exists for SPI node");
+
+        bool foundSpiDev = false;
+        bool foundCsPin = false;
+        bool foundClkSpeed = false;
+        bool foundSpiMode = false;
+        bool foundSpiPoll = false;
+        for (int r = 0; r < table->rowCount(); ++r) {
+            QTableWidgetItem* it = table->item(r, 0);
+            QString label = it ? it->text() : "";
+            if (label.contains("SPI Device")) foundSpiDev = true;
+            if (label.contains("CS GPIO Pin")) foundCsPin = true;
+            if (label.contains("Clock Speed")) foundClkSpeed = true;
+            if (label.contains("SPI Mode")) foundSpiMode = true;
+            if (label.contains("Poll Rate")) foundSpiPoll = true;
+        }
+        TEST_ASSERT(foundSpiDev, "SPI Device property row displayed");
+        TEST_ASSERT(foundCsPin, "CS GPIO Pin property row displayed");
+        TEST_ASSERT(foundClkSpeed, "Clock Speed property row displayed");
+        TEST_ASSERT(foundSpiMode, "SPI Mode property row displayed");
+        TEST_ASSERT(foundSpiPoll, "SPI Poll Rate property row displayed");
+
+        // Mutate SPI properties
+        spiNode.setProperty("csPin", 15);
+        TEST_ASSERT(spiNode.getProperty("csPin").toInt() == 15, "SPI csPin mutated to 15");
+        spiNode.setProperty("mode", 2);
+        TEST_ASSERT(spiNode.getProperty("mode").toInt() == 2, "SPI mode mutated to 2");
+    }
+
+    // 4. Verify CodeBlockEditorDialog_Ports (src/dialogs/CodeBlockEditorDialog_Ports.cpp):
+    // HDL Block port tables, row additions, deletions, variable browser search filtering, and variant serialization
+    {
+        QVariantList initialInputs;
+        initialInputs.append(QVariantMap{{"name", "clk"}, {"type", "bool"}});
+        initialInputs.append(QVariantMap{{"name", "data_in"}, {"type", "float"}});
+
+        QVariantList initialOutputs;
+        initialOutputs.append(QVariantMap{{"name", "data_out"}, {"type", "float"}});
+
+        CodeBlockEditorDialog dlg("// test hdl", initialInputs, initialOutputs);
+        TEST_ASSERT(dlg.inputs().size() == 2, "Initial input port count is 2");
+        TEST_ASSERT(dlg.outputs().size() == 1, "Initial output port count is 1");
+        TEST_ASSERT(dlg.inputs()[0].toMap()["name"].toString() == "clk", "First input port is clk");
+        TEST_ASSERT(dlg.outputs()[0].toMap()["name"].toString() == "data_out", "Output port is data_out");
+
+        // Test port insertion and deletion
+        dlg.onAddInput();
+        TEST_ASSERT(dlg.inputs().size() == 3, "Added input port, count is 3");
+        dlg.onRemoveInput();
+        TEST_ASSERT(dlg.inputs().size() == 2, "Removed input port, count returned to 2");
+
+        dlg.onAddOutput();
+        TEST_ASSERT(dlg.outputs().size() == 2, "Added output port, count is 2");
+        dlg.onRemoveOutput();
+        TEST_ASSERT(dlg.outputs().size() == 1, "Removed output port, count returned to 1");
+
+        // Test scoped variable search filter
+        dlg.onVariableSearchFilter("nonexistent_filter_needle");
+        dlg.onVariableSearchFilter("");
+    }
+
+    // 5. Verify NodeGraphicsScene_Grid (src/canvas/NodeGraphicsScene_Grid.cpp):
+    // Canvas grid visibility, sizing, snap-to-grid coordinate calculations, grid styles, and theme background
+    {
+        NodeGraphicsScene scene;
+
+        // Grid visibility
+        scene.setGridVisible(false);
+        TEST_ASSERT(!scene.isGridVisible(), "Grid visibility toggled to false");
+        scene.setGridVisible(true);
+        TEST_ASSERT(scene.isGridVisible(), "Grid visibility toggled to true");
+
+        // Grid sizing
+        scene.setGridSize(24);
+        TEST_ASSERT(scene.gridSize() == 24, "Grid size set to 24");
+        scene.setGridSize(16);
+        TEST_ASSERT(scene.gridSize() == 16, "Grid size restored to 16");
+
+        // Snap to grid
+        scene.setSnapToGrid(true);
+        TEST_ASSERT(scene.snapToGrid(), "Snap to grid enabled");
+        scene.setSnapToGrid(false);
+        TEST_ASSERT(!scene.snapToGrid(), "Snap to grid disabled");
+
+        // Grid style
+        scene.setGridStyle(AppSettings::GridStyle::Points);
+        TEST_ASSERT(scene.gridStyle() == AppSettings::GridStyle::Points, "Grid style set to Points");
+        scene.setGridStyle(AppSettings::GridStyle::Lines);
+        TEST_ASSERT(scene.gridStyle() == AppSettings::GridStyle::Lines, "Grid style restored to Lines");
+
+        // Coordinate snapping math
+        scene.setSnapToGrid(true);
+        scene.setGridSize(20);
+        QPointF snapped = scene.snapToGrid(QPointF(23.4, 48.9));
+        TEST_ASSERT(qFuzzyCompare(snapped.x(), 20.0), "snapToGrid x snaps 23.4 -> 20.0");
+        TEST_ASSERT(qFuzzyCompare(snapped.y(), 40.0) || qFuzzyCompare(snapped.y(), 60.0) || qFuzzyCompare(snapped.y(), 50.0), "snapToGrid y snaps coordinate");
+
+        // Theme background application
+        scene.applyTheme(QColor("#1e1e1e"));
+        TEST_ASSERT(scene.backgroundBrush().color() == QColor("#1e1e1e"), "Scene background brush matches applied theme");
+    }
+}
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -15729,6 +15967,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase9", testArchitecturalDecompositionPhase9);
     runSafe("testArchitecturalDecompositionPhase10", testArchitecturalDecompositionPhase10);
     runSafe("testArchitecturalDecompositionPhase11", testArchitecturalDecompositionPhase11);
+    runSafe("testArchitecturalDecompositionPhase12", testArchitecturalDecompositionPhase12);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

@@ -147,6 +147,7 @@
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene_ContextMenu.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene_Events.cpp" />
+    <ClCompile Include="src\canvas\NodeGraphicsScene_Grid.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView_Zoom.cpp" />
     <ClCompile Include="src\canvas\SelectionManager.cpp" />
@@ -181,6 +182,7 @@
     <ClCompile Include="src\elements\LogicNodes_Logic.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Memory.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Math.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Complex.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Dsp.cpp" />
     <ClCompile Include="src\elements\FirFilter_Design.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Protection.cpp" />
@@ -222,6 +224,7 @@
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Bus.cpp" />
     <ClCompile Include="src\panels\ConsolePanel.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog_Nav.cpp" />
@@ -290,6 +293,7 @@
     <ClCompile Include="src\boards\BoardPanel_Theme.cpp" />
     <ClCompile Include="src\boards\BudgetProgressBar.cpp" />
     <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
+    <ClCompile Include="src\boards\ProjectSettingsDialog_Profiles.cpp" />
     <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp" />
     <ClCompile Include="src\boards\settings\TargetBoardPage.cpp" />
     <ClCompile Include="src\boards\settings\IoPinPages.cpp" />
@@ -335,6 +339,7 @@
     <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Validation.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Ports.cpp" />
     <ClCompile Include="src\styles\ThemeManager.cpp" />
     <ClCompile Include="src\styles\ThemeManager_Presets.cpp" />
   </ItemGroup>

@@ -50,13 +50,13 @@ public:
 public slots:
     void onValidateCode();
     void applyTheme(const ThemeColors& theme);
-
-private slots:
     void onAddInput();
     void onRemoveInput();
     void onAddOutput();
     void onRemoveOutput();
     void onVariableSearchFilter(const QString& filter);
+
+private slots:
     void onOpenDocs();
 
 private:
