@@ -15851,6 +15851,410 @@ static void testArchitecturalDecompositionPhase12()
         TEST_ASSERT(scene.backgroundBrush().color() == QColor("#1e1e1e"), "Scene background brush matches applied theme");
     }
 }
+
+static void testArchitecturalDecompositionPhase13()
+{
+    logMessage("\n--- Suite 50: Architectural Decomposition Phase 13 ---");
+
+    // 1. Verify MenuActionManager_View (src/controllers/MenuActionManager_View.cpp):
+    // View menu actions, zoom commands, grid controls, overlay mode action groups, dedicated viewers, and docking panels
+    {
+        LogicElementsUI dummyUi;
+        MenuActionManager mam(&dummyUi);
+        mam.setupViewMenuActions();
+
+        // Zoom commands
+        TEST_ASSERT(dummyUi.zoomInAction() != nullptr, "zoomInAction exists");
+        TEST_ASSERT(dummyUi.zoomInAction()->shortcut() == QKeySequence::ZoomIn, "ZoomIn shortcut matches standard");
+
+        // Grid controls
+        TEST_ASSERT(dummyUi.toggleGridAction() != nullptr, "toggleGridAction exists");
+        TEST_ASSERT(dummyUi.toggleGridAction()->isCheckable(), "toggleGridAction is checkable");
+        TEST_ASSERT(dummyUi.toggleSnapAction() != nullptr, "toggleSnapAction exists");
+        TEST_ASSERT(dummyUi.toggleSnapAction()->isCheckable(), "toggleSnapAction is checkable");
+
+        // Grid style actions
+        TEST_ASSERT(dummyUi.gridLinesAction() != nullptr, "gridLinesAction exists");
+        TEST_ASSERT(dummyUi.gridPointsAction() != nullptr, "gridPointsAction exists");
+        TEST_ASSERT(dummyUi.gridBothAction() != nullptr, "gridBothAction exists");
+
+        // View menu & Panels menu
+        TEST_ASSERT(dummyUi.viewMenu() != nullptr, "viewMenu constructed");
+        TEST_ASSERT(dummyUi.panelsMenu() != nullptr, "panelsMenu constructed");
+
+        // Dock panels actions
+        TEST_ASSERT(dummyUi.propertiesDockAction() != nullptr, "propertiesDockAction exists");
+        TEST_ASSERT(dummyUi.propertiesDockAction()->shortcut() == QKeySequence(Qt::Key_F4), "Properties panel shortcut is F4");
+        TEST_ASSERT(dummyUi.nodePaletteDockAction() != nullptr, "nodePaletteDockAction exists");
+        TEST_ASSERT(dummyUi.boardPanelAction() != nullptr, "boardPanelAction exists");
+        TEST_ASSERT(dummyUi.variablePanelAction() != nullptr, "variablePanelAction exists");
+        TEST_ASSERT(dummyUi.consoleDockAction() != nullptr, "consoleDockAction exists");
+        TEST_ASSERT(dummyUi.disasmDockAction() != nullptr, "disasmDockAction exists");
+        TEST_ASSERT(dummyUi.terminalDockAction() != nullptr, "terminalDockAction exists");
+        TEST_ASSERT(dummyUi.resetLayoutAction() != nullptr, "resetLayoutAction exists");
+
+        // View menu actions lookup for overlay & viewer actions
+        bool foundNormal = false;
+        bool foundSer = false;
+        bool foundL1 = false;
+        bool foundL2 = false;
+        bool foundL3 = false;
+        bool foundSerViewer = false;
+        bool foundEventViewer = false;
+        for (QAction* act : dummyUi.findChildren<QAction*>()) {
+            QString txt = act->text();
+            txt.remove('&');
+            if (txt.contains("Normal View")) foundNormal = true;
+            if (txt.contains("SER Overlay")) foundSer = true;
+            if (txt.contains("Level 1")) foundL1 = true;
+            if (txt.contains("Level 2")) foundL2 = true;
+            if (txt.contains("Level 3")) foundL3 = true;
+            if (txt.contains("Sequence of Events")) foundSerViewer = true;
+            if (txt.contains("Event Recorder")) foundEventViewer = true;
+        }
+        TEST_ASSERT(foundNormal, "Normal View layer action created");
+        TEST_ASSERT(foundSer, "SER Overlay action created");
+        TEST_ASSERT(foundL1, "Event Recorder Level 1 action created");
+        TEST_ASSERT(foundL2, "Event Recorder Level 2 action created");
+        TEST_ASSERT(foundL3, "Event Recorder Level 3 action created");
+        TEST_ASSERT(foundSerViewer, "SER Viewer action created in View menu");
+        TEST_ASSERT(foundEventViewer, "Event Viewer action created in View menu");
+    }
+
+    // 2. Verify PropertiesPanel_Phasors (src/panels/PropertiesPanel_Phasors.cpp):
+    // AC phasor analysis, frequency estimation, and phase compensation property inspectors
+    {
+        PropertiesPanel panel;
+        BoardProfile profile = BoardProfile::createDefaultSTM32();
+        panel.setBoardProfile(profile);
+
+        // Phasor1PNode inspection
+        Phasor1PNode ph1;
+        ph1.setSamplesPerCycle(16);
+        ph1.setSelfSync(true);
+        panel.setNode(&ph1);
+        TEST_ASSERT(panel.propertiesTable() != nullptr, "Properties table exists for Phasor1P");
+        bool foundSpc = false;
+        bool foundSync = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Samples Per Cycle")) foundSpc = true;
+            if (it && it->text().contains("Self Sync")) foundSync = true;
+        }
+        TEST_ASSERT(foundSpc, "Phasor1P Samples Per Cycle row displayed");
+        TEST_ASSERT(foundSync, "Phasor1P Self Sync row displayed");
+
+        // Phasor3PNode inspection
+        Phasor3PNode ph3;
+        ph3.setSamplesPerCycle(32);
+        ph3.setSelfSync(false);
+        panel.setNode(&ph3);
+        foundSpc = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Samples Per Cycle")) foundSpc = true;
+        }
+        TEST_ASSERT(foundSpc, "Phasor3P Samples Per Cycle row displayed");
+
+        // FreqEstNode inspection
+        FreqEstNode fe;
+        fe.setProperty("nominal_freq_hz", 50.0);
+        fe.setProperty("hysteresis", 0.02);
+        fe.setProperty("min_freq_hz", 40.0);
+        fe.setProperty("max_freq_hz", 70.0);
+        fe.setProperty("filter_alpha", 0.2);
+        panel.setNode(&fe);
+        bool foundNom = false;
+        bool foundHyst = false;
+        bool foundMinF = false;
+        bool foundMaxF = false;
+        bool foundAlpha = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Nominal Freq")) foundNom = true;
+            if (it && it->text().contains("Hysteresis")) foundHyst = true;
+            if (it && it->text().contains("Min Freq")) foundMinF = true;
+            if (it && it->text().contains("Max Freq")) foundMaxF = true;
+            if (it && it->text().contains("Filter Alpha")) foundAlpha = true;
+        }
+        TEST_ASSERT(foundNom, "FreqEst Nominal Freq row displayed");
+        TEST_ASSERT(foundHyst, "FreqEst Hysteresis row displayed");
+        TEST_ASSERT(foundMinF, "FreqEst Min Freq row displayed");
+        TEST_ASSERT(foundMaxF, "FreqEst Max Freq row displayed");
+        TEST_ASSERT(foundAlpha, "FreqEst Filter Alpha row displayed");
+
+        // PhaseCompNode inspection
+        PhaseCompNode pc;
+        pc.setProperty("compensation", 5);
+        panel.setNode(&pc);
+        bool foundComp = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Compensation")) foundComp = true;
+        }
+        TEST_ASSERT(foundComp, "PhaseComp Compensation row displayed");
+    }
+
+    // 3. Verify PropertiesPanel_Conditioning (src/panels/PropertiesPanel_Conditioning.cpp):
+    // Signal conditioning elements: RateLimiter, Deadband, Washout, PeakDetector, RMS, Median, Derivative, ZeroCrossing, LUT1D, Totalizer, MinMaxHold
+    {
+        PropertiesPanel panel;
+        BoardProfile profile = BoardProfile::createDefaultSTM32();
+        panel.setBoardProfile(profile);
+
+        // RateLimiter
+        RateLimiterNode rate;
+        rate.setRisingRate(5.0);
+        rate.setFallingRate(2.5);
+        panel.setNode(&rate);
+        bool foundRise = false, foundFall = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Max Rise Rate")) foundRise = true;
+            if (it && it->text().contains("Max Fall Rate")) foundFall = true;
+        }
+        TEST_ASSERT(foundRise, "RateLimiter Max Rise Rate row displayed");
+        TEST_ASSERT(foundFall, "RateLimiter Max Fall Rate row displayed");
+
+        // Deadband
+        DeadbandNode dead;
+        dead.setThreshold(0.25);
+        dead.setCenter(10.0);
+        panel.setNode(&dead);
+        bool foundThresh = false, foundCenter = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Threshold")) foundThresh = true;
+            if (it && it->text().contains("Center Baseline")) foundCenter = true;
+        }
+        TEST_ASSERT(foundThresh, "Deadband Threshold row displayed");
+        TEST_ASSERT(foundCenter, "Deadband Center Baseline row displayed");
+
+        // Washout
+        WashoutNode wash;
+        wash.setAlpha(0.15);
+        panel.setNode(&wash);
+        bool foundWashAlpha = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Washout Alpha")) foundWashAlpha = true;
+        }
+        TEST_ASSERT(foundWashAlpha, "Washout Alpha row displayed");
+
+        // PeakDetector
+        PeakDetectorNode peak;
+        peak.setDecayRate(0.05);
+        panel.setNode(&peak);
+        bool foundDecay = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Decay Factor")) foundDecay = true;
+        }
+        TEST_ASSERT(foundDecay, "PeakDetector Decay Factor row displayed");
+
+        // RMS
+        RmsNode rms;
+        rms.setWindowSize(32);
+        panel.setNode(&rms);
+        bool foundRmsWin = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("RMS Window Samples")) foundRmsWin = true;
+        }
+        TEST_ASSERT(foundRmsWin, "RMS Window Samples row displayed");
+
+        // MedianFilter
+        MedianFilterNode med;
+        med.setWindowSize(7);
+        panel.setNode(&med);
+        bool foundMedWin = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Window Length")) foundMedWin = true;
+        }
+        TEST_ASSERT(foundMedWin, "MedianFilter Window Length row displayed");
+
+        // Derivative
+        DerivativeNode deriv;
+        deriv.setAlpha(0.2);
+        deriv.setGain(10.0);
+        panel.setNode(&deriv);
+        bool foundDerivAlpha = false, foundDerivGain = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Filter Alpha")) foundDerivAlpha = true;
+            if (it && it->text().contains("Derivative Gain")) foundDerivGain = true;
+        }
+        TEST_ASSERT(foundDerivAlpha, "Derivative Filter Alpha row displayed");
+        TEST_ASSERT(foundDerivGain, "Derivative Gain row displayed");
+
+        // ZeroCrossing
+        ZeroCrossingNode zc;
+        zc.setHysteresis(0.05);
+        panel.setNode(&zc);
+        bool foundZcHyst = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Hysteresis")) foundZcHyst = true;
+        }
+        TEST_ASSERT(foundZcHyst, "ZeroCrossing Hysteresis row displayed");
+
+        // Lut1D
+        Lut1DNode lut;
+        lut.setPoints("0:0, 50:100, 100:250");
+        panel.setNode(&lut);
+        bool foundPoints = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Points")) foundPoints = true;
+        }
+        TEST_ASSERT(foundPoints, "Lut1D Points row displayed");
+
+        // Totalizer
+        TotalizerNode tot;
+        tot.setTimeBase(60.0);
+        tot.setScale(2.0);
+        tot.setMaxLimit(1000.0);
+        panel.setNode(&tot);
+        bool foundTimeBase = false, foundScale = false, foundMaxLim = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Time Base")) foundTimeBase = true;
+            if (it && it->text().contains("Scale Multiplier")) foundScale = true;
+            if (it && it->text().contains("Max Limit")) foundMaxLim = true;
+        }
+        TEST_ASSERT(foundTimeBase, "Totalizer Time Base row displayed");
+        TEST_ASSERT(foundScale, "Totalizer Scale Multiplier row displayed");
+        TEST_ASSERT(foundMaxLim, "Totalizer Max Limit row displayed");
+
+        // MinMaxHold
+        MinMaxHoldNode mm;
+        mm.setMode(1);
+        panel.setNode(&mm);
+        bool foundMode = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Tracking Mode")) foundMode = true;
+        }
+        TEST_ASSERT(foundMode, "MinMaxHold Tracking Mode row displayed");
+    }
+
+    // 4. Verify RegisterComplexNodes (src/nodes/RegisterComplexNodes.cpp):
+    // Complex math and phasor node registrations in NodeFactory
+    {
+        NodeFactory* nf = NodeFactory::instance();
+        TEST_ASSERT(nf != nullptr, "NodeFactory instance exists");
+
+        const QStringList complexTypes = {
+            "CADD", "CSUB", "CMUL", "CDIV",
+            "COMPLEX2POLAR", "COMPLEX2RECT", "RECT2COMPLEX", "POLAR2COMPLEX",
+            "RECT2POLAR", "POLAR2RECT", "PHASOR_SHIFT"
+        };
+
+        for (const QString& typeId : complexTypes) {
+            TEST_ASSERT(nf->isValidNodeType(typeId), QString("NodeType '%1' is registered").arg(typeId).toUtf8().constData());
+            TEST_ASSERT(nf->canCreateNode(typeId), QString("Can create node for '%1'").arg(typeId).toUtf8().constData());
+
+            NodeMetadata meta = nf->getNodeMetadata(typeId);
+            TEST_ASSERT(meta.category == "Complex Math & Phasors", QString("Category for '%1' is Complex Math & Phasors").arg(typeId).toUtf8().constData());
+
+            NodeBase* created = nf->createNode(typeId);
+            TEST_ASSERT(created != nullptr, QString("Factory successfully created instance of '%1'").arg(typeId).toUtf8().constData());
+            if (created) {
+                delete created;
+            }
+        }
+
+        // Pin definitions and conversions check
+        NodeBase* c2p = nf->createNode("COMPLEX2POLAR");
+        TEST_ASSERT(c2p != nullptr, "COMPLEX2POLAR node created");
+        if (c2p) {
+            TEST_ASSERT(c2p->inputPins().size() == 1, "COMPLEX2POLAR has 1 input");
+            TEST_ASSERT(c2p->inputPins()[0]->dataType() == DataType::Complex, "COMPLEX2POLAR input is Complex");
+            TEST_ASSERT(c2p->outputPins().size() == 2, "COMPLEX2POLAR has 2 outputs");
+            TEST_ASSERT(c2p->outputPins()[0]->dataType() == DataType::Float, "COMPLEX2POLAR output 0 is Float Mag");
+            TEST_ASSERT(c2p->outputPins()[1]->dataType() == DataType::Float, "COMPLEX2POLAR output 1 is Float Ang");
+            delete c2p;
+        }
+
+        NodeBase* p2c = nf->createNode("POLAR2COMPLEX");
+        TEST_ASSERT(p2c != nullptr, "POLAR2COMPLEX node created");
+        if (p2c) {
+            TEST_ASSERT(p2c->inputPins().size() == 2, "POLAR2COMPLEX has 2 inputs");
+            TEST_ASSERT(p2c->inputPins()[0]->dataType() == DataType::Float, "POLAR2COMPLEX input 0 is Float Mag");
+            TEST_ASSERT(p2c->inputPins()[1]->dataType() == DataType::Float, "POLAR2COMPLEX input 1 is Float Ang");
+            TEST_ASSERT(p2c->outputPins().size() == 1, "POLAR2COMPLEX has 1 output");
+            TEST_ASSERT(p2c->outputPins()[0]->dataType() == DataType::Complex, "POLAR2COMPLEX output is Complex");
+            delete p2c;
+        }
+    }
+
+    // 5. Verify VariablePanel_Table (src/panels/VariablePanel_Table.cpp):
+    // Variable spreadsheet table population, hierarchical scope sorting, topological DAG evaluation, and updateRowResults
+    {
+        VariablePanel vp;
+        TEST_ASSERT(vp.tableWidget() != nullptr, "VariablePanel tableWidget exists");
+
+        VariableManager* vm = VariableManager::instance();
+        TEST_ASSERT(vm != nullptr, "VariableManager instance exists");
+
+        // Clear existing variables for clean test isolation
+        vm->clearVariables();
+
+        VariableDefinition v1("v1_id", "BaseGain");
+        v1.setDefaultValue(10.0);
+        v1.setDataType(DataType::Float);
+        v1.setScope(VariableScope::Project);
+        vm->registerVariable(&v1);
+
+        VariableDefinition v2("v2_id", "Multiplier");
+        v2.setDefaultValue(4.0);
+        v2.setDataType(DataType::Float);
+        v2.setScope(VariableScope::Project);
+        vm->registerVariable(&v2);
+
+        VariableDefinition v3("v3_id", "TotalGain");
+        v3.setDefaultValue("BaseGain * Multiplier");
+        v3.setDataType(DataType::Float);
+        v3.setScope(VariableScope::Project);
+        vm->registerVariable(&v3);
+
+        vp.refreshVariables();
+        QTableWidget* tw = vp.tableWidget();
+        TEST_ASSERT(tw->rowCount() == 3, "Table contains 3 variable rows");
+
+        // Verify topological sorting placed dependencies correctly
+        int rTotal = -1;
+        for (int r = 0; r < tw->rowCount(); ++r) {
+            if (tw->item(r, 0) && tw->item(r, 0)->text() == "TotalGain") {
+                rTotal = r;
+            }
+        }
+        TEST_ASSERT(rTotal >= 0, "TotalGain row found in table");
+        if (rTotal >= 0 && tw->item(rTotal, 3)) {
+            QString res = tw->item(rTotal, 3)->text();
+            TEST_ASSERT(res == "40" || res == "40.0" || res.toDouble() == 40.0, "TotalGain evaluates to 40 via DAG topological resolution");
+        }
+
+        // Test updateRowResults in-place update
+        v1.setDefaultValue(20.0);
+        vp.refreshVariables();
+        for (int r = 0; r < tw->rowCount(); ++r) {
+            if (tw->item(r, 0) && tw->item(r, 0)->text() == "TotalGain") {
+                rTotal = r;
+            }
+        }
+        if (rTotal >= 0 && tw->item(rTotal, 3)) {
+            QString res = tw->item(rTotal, 3)->text();
+            TEST_ASSERT(res == "80" || res == "80.0" || res.toDouble() == 80.0, "TotalGain updated to 80 after BaseGain modified");
+        }
+
+        // Clean up registered test variables
+        vm->unregisterVariable(v1.variableId());
+        vm->unregisterVariable(v2.variableId());
+        vm->unregisterVariable(v3.variableId());
+    }
+}
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -15968,6 +16372,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase10", testArchitecturalDecompositionPhase10);
     runSafe("testArchitecturalDecompositionPhase11", testArchitecturalDecompositionPhase11);
     runSafe("testArchitecturalDecompositionPhase12", testArchitecturalDecompositionPhase12);
+    runSafe("testArchitecturalDecompositionPhase13", testArchitecturalDecompositionPhase13);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

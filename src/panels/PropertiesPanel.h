@@ -133,6 +133,7 @@ private:
     void populateI2CProperties(NodeBase* node);
     void populateSpiProperties(NodeBase* node);
     void populateDspProperties(NodeBase* node);
+    void populateConditioningProperties(NodeBase* node);
     void populateCustomNodeProperties(CustomNode* node);
     void populateVariableProperties(NodeBase* node);
     void populateModuleProperties(class ModuleNode* node);

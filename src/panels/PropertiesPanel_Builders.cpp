@@ -108,11 +108,16 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("SPI_MASTER", [this](NodeBase* n) { populateSpiProperties(n); });
     reg("SPI", [this](NodeBase* n) { populateSpiProperties(n); });
 
-    // DSP
-    for (const QString& t : {"LPF", "BIQUAD", "FIR_FILTER", "MOVING_AVG", "RATE_LIMITER",
-                             "DEADBAND", "WASHOUT", "PEAK_DETECTOR", "RMS", "MEDIAN_FILTER",
-                             "MEDIAN", "DERIVATIVE", "ZERO_CROSSING", "LUT_1D", "TOTALIZER", "MIN_MAX_HOLD"}) {
+    // DSP & Filtering
+    for (const QString& t : {"LPF", "BIQUAD", "FIR_FILTER", "MOVING_AVG"}) {
         reg(t, [this](NodeBase* n) { populateDspProperties(n); });
+    }
+
+    // Signal Conditioning & Dynamic Elements
+    for (const QString& t : {"RATE_LIMITER", "DEADBAND", "WASHOUT", "PEAK_DETECTOR", "RMS",
+                             "MEDIAN_FILTER", "MEDIAN", "DERIVATIVE", "ZERO_CROSSING", "LUT_1D",
+                             "TOTALIZER", "MIN_MAX_HOLD"}) {
+        reg(t, [this](NodeBase* n) { populateConditioningProperties(n); });
     }
 
     // Predicate builders

@@ -174,6 +174,9 @@
     <ClCompile Include="src\nodes\RegisterMathNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
+    <ClCompile Include="src\nodes\RegisterComplexNodes.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
     <ClCompile Include="src\nodes\RegisterDspNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -284,6 +287,18 @@
     <ClCompile Include="src\panels\PropertiesPanel_DspProt.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Conditioning.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Phasors.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
     <ClCompile Include="src\panels\ConsolePanel.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
@@ -377,6 +392,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\VariablePanel_Actions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\VariablePanel_Table.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\clipboard\ClipboardManager.cpp">
@@ -850,6 +868,9 @@
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\MenuActionManager_Microcontroller.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\MenuActionManager_View.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\ToolBarManager.cpp">

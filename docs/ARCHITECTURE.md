@@ -1373,3 +1373,91 @@ src/canvas/
 | :--- | :--- | :--- |
 | **NodeGraphicsScene.cpp** | Scene graph root container: node registration and dereferencing, connection routing and destruction, selection bounds, module editing transitions, and state modification notifications. | NodeGraphicsScene, ~NodeGraphicsScene, addNode, removeNode, addConnection, removeConnection, clearSelection, getContentBounds, updateSelection, enterModuleEditMode, exitModuleEditMode, setModuleEditMode, loadModuleContent, saveModuleContent, handleModuleBoundaryNode, handleModuleBoundaryNodeRemoval |
 | **NodeGraphicsScene_Grid.cpp** | Canvas visual workspace: grid visibility toggling, grid pitch scaling (8-64 px), snap-to-grid coordinate quantization math, grid visual styles (Lines, Points), full viewport background clearing with subcircuit module tinting, and theme background brush updates. | setGridVisible, setGridSize, setSnapToGrid, setGridStyle, gridStyle, snapToGrid, drawBackground, applyTheme |
+
+---
+
+### View Menu, Navigation & Dock Panel Actions Architecture (MenuActionManager_View)
+
+MenuActionManager_View decouples View menu setup, zoom commands, grid configurations, overlay mode actions, viewer tool actions, and dock panel visibility toggles out of MenuActionManager:
+
+```
+src/controllers/
+├── MenuActionManager.h / .cpp           (Controller lifecycle, File and Edit menu setup, action caching, and event wiring)
+├── MenuActionManager_Microcontroller.cpp (Microcontroller target actions, compilation, upload to flash, desktop SIL, PLC start/stop/reset, and Help menu)
+└── MenuActionManager_View.cpp            (View menu actions, zoom commands, grid styles, overlay modes, viewer shortcuts, and dock panel visibility)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **MenuActionManager.cpp** | Controller construction, File menu creation (New, Open, Save, Save As, Project Settings, Custom Nodes, Binary / Header exports), and Edit menu creation (Undo, Redo, Module Exit, Alignments, Distribution). | MenuActionManager, setupFileMenuActions, setupEditMenuActions |
+| **MenuActionManager_View.cpp** | View menu assembly: canvas zoom controls (`zoomIn`, `zoomOut`, `zoomFit`), grid visibility & snap toggles (`toggleGrid`, `toggleSnapToGrid`), radio action groups for grid rendering styles (Lines, Points, Lines & Points), exclusive layer overlay modes (Normal View, SER Overlay, Event Recorder Levels 1-3), standalone viewer dialog triggers (`openSerViewer`, `openEventViewer`), and docking panel visibility actions (`propertiesDockAction`, `nodePaletteDockAction`, `boardPanelAction`, `variablePanelAction`, `consoleDockAction`, `disasmDockAction`, `terminalDockAction`, `resetLayoutAction`). | setupViewMenuActions |
+
+---
+
+### AC Phasor Analysis & Frequency Estimation Property Inspection Architecture (PropertiesPanel_Phasors)
+
+PropertiesPanel_Phasors decouples AC phasor analysis, frequency estimation, and phase compensation property forms out of PropertiesPanel_Protection:
+
+```
+src/panels/
+├── PropertiesPanel_Protection.cpp  (Protective relaying: ANSI 51 Overcurrent, ANSI 87 Differential, ANSI 21 Distance, Symmetrical Components, and PID control)
+└── PropertiesPanel_Phasors.cpp     (AC phasor analysis [Phasor1P, Phasor3P], frequency estimation [FreqEst], and phase compensation [PhaseComp])
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **PropertiesPanel_Protection.cpp** | Protective relay forms: ANSI 51 inverse-time curves, ANSI 87 dual-slope restraint boundaries, ANSI 21 mho circle reach, sequence component transforms, and PID closed-loop control. | populatePidProperties, populateOvercurrentProperties, populateDiff87Properties, populateDist21Properties |
+| **PropertiesPanel_Phasors.cpp** | AC power system instrument forms: single-phase and three-phase phasor extraction parameters (nominal frequency, samples per cycle, self-sync tracking, filter windowing), dynamic frequency estimation configuration (tracking rate, deadband, hysteresis, nominal carrier rate), and transformer phase compensation parameters (vector group connection, zero-sequence elimination, ratio matching). | populatePhasorProperties, populateFreqEstProperties, populatePhaseCompProperties |
+
+---
+
+### Signal Conditioning & Non-Linear Property Inspection Architecture (PropertiesPanel_Conditioning)
+
+PropertiesPanel_Conditioning decouples non-linear and time-domain signal conditioning property forms out of PropertiesPanel_Dsp:
+
+```
+src/panels/
+├── PropertiesPanel_Dsp.cpp           (Frequency-domain digital filters: LPF, Biquad, FIR windowed designer, and moving averages)
+└── PropertiesPanel_Conditioning.cpp  (Non-linear & time-domain signal conditioning: Rate Limiter, Deadband, Washout, Peak Detector, RMS, Median, Derivative, Zero-Crossing, 1D LUT, Totalizer, Min/Max Hold)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **PropertiesPanel_Dsp.cpp** | Frequency-domain filter forms: Low-Pass Filter cutoff frequencies, Biquad filter types and Q factor, interactive FIR filter designer modal launch, and moving average sample buffer size. | populateDspProperties |
+| **PropertiesPanel_Conditioning.cpp** | Non-linear and time-domain signal conditioning element forms: rate limiter rising/falling slew rates, deadband width thresholds, washout filter time constants, peak detector decay modes, true RMS calculation windows, median filter window lengths, derivative time steps, zero-crossing threshold/hysteresis, 1D look-up table interpolation breakpoints, totalizer accumulation scale/reset, and min/max hold tracking modes. | populateConditioningProperties |
+
+---
+
+### Complex Math & Phasor Node Registration Architecture (RegisterComplexNodes)
+
+RegisterComplexNodes decouples complex arithmetic and phasor coordinate transformation element registration out of RegisterMathNodes:
+
+```
+src/nodes/
+├── RegisterMathNodes.cpp     (Real scalar arithmetic, powers, transcendentals, trigonometry, and comparison elements)
+└── RegisterComplexNodes.cpp  (Complex algebra [CADD, CSUB, CMUL, CDIV] and phasor polar/rectangular coordinate conversions [COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, POLAR2RECT, PHASOR_SHIFT])
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **RegisterMathNodes.cpp** | Registration of real arithmetic (ADD, SUB, MUL, DIV, NEG, ABS, MIN, MAX, CLAMP, SCALE), transcendentals (SQRT, POW, EXP, LOG), trigonometric functions (SIN, COS, TAN, ASIN, ACOS, ATAN), and relational comparators (GT, LT, GE, LE, EQ, NE). | registerMathNodes |
+| **RegisterComplexNodes.cpp** | Registration of complex arithmetic nodes (`CADD`, `CSUB`, `CMUL`, `CDIV`) and coordinate transformation nodes (`COMPLEX2POLAR`, `COMPLEX2RECT`, `RECT2COMPLEX`, `POLAR2COMPLEX`, `RECT2POLAR`, `POLAR2RECT`, `PHASOR_SHIFT`) with typed pins, category tagging ("Complex Math & Phasors"), and factory instantiation lambdas. | registerComplexNodes |
+
+---
+
+### Project Variable Table & Topological DAG Evaluation Architecture (VariablePanel_Table)
+
+VariablePanel_Table decouples spreadsheet table population, hierarchical scope sorting, topological DAG evaluation, and live cell updates out of VariablePanel:
+
+```
+src/panels/
+├── VariablePanel.h / .cpp           (Panel container lifecycle, toolbar controls, search bar, responsive layout modes, and scope context tracking)
+├── VariablePanel_Actions.cpp        (Row action dispatch, add/remove variable buttons, cell edit committing, type selection, and parameter change notifications)
+├── VariablePanel_ImportExport.cpp   (Batch TSV/CSV/.variables.json file importing, exporting, and validation)
+└── VariablePanel_Table.cpp          (Spreadsheet table population, hierarchical scope sorting, topological DAG evaluation, and live row results)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **VariablePanel.cpp** | Variable panel widget container: toolbar layout, search filtering input, responsive display modes, active scope combo tracking, and panel size constraints. | VariablePanel, ~VariablePanel, setupUI, applyTheme, updateViewMode, searchFilter |
+| **VariablePanel_Table.cpp** | Spreadsheet data presentation: table row population (`populateTable`), hierarchical scope sorting (Globals first, then Module scopes, then alphabetical ID), live expression evaluation via topological DAG resolution (`updateRowResults`), cyclic dependency detection, and cell visual styling (datatype badges, formatted values, and unit strings). | populateTable, updateRowResults |

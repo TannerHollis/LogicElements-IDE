@@ -169,6 +169,7 @@
     <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterLogicNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterMathNodes.cpp" />
+    <ClCompile Include="src\nodes\RegisterComplexNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterDspNodes.cpp" />
     <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp" />
     <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
@@ -209,6 +210,7 @@
     <ClCompile Include="src\controllers\DockLayoutManager.cpp" />
     <ClCompile Include="src\controllers\MenuActionManager.cpp" />
     <ClCompile Include="src\controllers\MenuActionManager_Microcontroller.cpp" />
+    <ClCompile Include="src\controllers\MenuActionManager_View.cpp" />
     <ClCompile Include="src\controllers\ToolBarManager.cpp" />
     <!-- UI Panels -->
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
@@ -219,7 +221,9 @@
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Custom.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Conditioning.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Phasors.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp" />
@@ -232,6 +236,7 @@
     <ClCompile Include="src\panels\VariablePanel.cpp" />
     <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp" />
     <ClCompile Include="src\panels\VariablePanel_Actions.cpp" />
+    <ClCompile Include="src\panels\VariablePanel_Table.cpp" />
     <ClCompile Include="src\panels\BoundPropertyEditor.cpp" />
     <ClCompile Include="src\panels\VariableTableWidget.cpp" />
     <!-- Data Models -->
