@@ -1461,3 +1461,90 @@ src/panels/
 | :--- | :--- | :--- |
 | **VariablePanel.cpp** | Variable panel widget container: toolbar layout, search filtering input, responsive display modes, active scope combo tracking, and panel size constraints. | VariablePanel, ~VariablePanel, setupUI, applyTheme, updateViewMode, searchFilter |
 | **VariablePanel_Table.cpp** | Spreadsheet data presentation: table row population (`populateTable`), hierarchical scope sorting (Globals first, then Module scopes, then alphabetical ID), live expression evaluation via topological DAG resolution (`updateRowResults`), cyclic dependency detection, and cell visual styling (datatype badges, formatted values, and unit strings). | populateTable, updateRowResults |
+
+---
+
+### Protection & Control Node Registration Architecture (RegisterProtectionNodes)
+
+RegisterProtectionNodes decouples ANSI protection and control relay element registration out of RegisterDspNodes:
+
+```
+src/nodes/
+├── RegisterDspNodes.cpp         (Digital filters [LPF, BIQUAD, FIR], rate limiters, RMS, deadband, washout, peak detector, median filter, LUT 1D, totalizers)
+└── RegisterProtectionNodes.cpp  (ANSI Protective Relays: OVERCURRENT_51, PHASOR_1P, PHASOR_3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **RegisterDspNodes.cpp** | Registration of DSP signal processing blocks: LPF, BIQUAD, FIR_FILTER, MOVING_AVG, RATE_LIMITER, RMS, DEADBAND, WASHOUT, DERIVATIVE, PEAK_DETECTOR, MEDIAN_FILTER, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD. | registerDspNodes |
+| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas. | registerProtectionNodes |
+
+---
+
+### Decoupled Element Documentation Catalogs Architecture (HelpCatalog_Protection & HelpCatalog_Dsp)
+
+Replaced the monolithic `HelpCatalog_DspProt.cpp` by cleanly partitioning documentation definitions between power system protection relays and digital signal processing:
+
+```
+src/utils/
+├── HelpCatalog_Protection.cpp  (Documentation for ANSI Protective Relaying, AC instruments, Fortescue sequences, and PID controllers)
+└── HelpCatalog_Dsp.cpp         (Documentation for digital filters, signal conditioning, moving averages, RMS, and non-linear mathematical transforms)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **HelpCatalog_Protection.cpp** | Element documentation for protective relaying and AC power systems: ANSI 51 (Inverse Overcurrent), ANSI 87 (Transformer Differential), ANSI 21 (Mho Distance Zone), Grid / 81 (Frequency Estimator), Symmetrical Components (Fortescue decomposition), Phase Compensation (87T transformer matrices), Single-Phase and Three-Phase Phasor extractors, and industrial PID controllers. | initializeCatalogProtection |
+| **HelpCatalog_Dsp.cpp** | Element documentation for digital signal processing: Low-Pass Filter, Biquad, FIR filter, Moving Average, Rate Limiter, true RMS, Deadband, Phasor Shift, Washout, Derivative, Peak Detector, Median Filter, Zero Crossing, 1D Look-Up Table, Totalizer, and Min/Max Hold. Includes backwards-compatible `initializeCatalogDspProt()` forwarder. | initializeCatalogDsp, initializeCatalogDspProt |
+
+---
+
+### Schematic Tag & Module Boundary Port Property Inspection Architecture (PropertiesPanel_Tags)
+
+PropertiesPanel_Tags decouples schematic tag publishers/subscribers and hierarchical module boundary port property forms out of PropertiesPanel_Hardware:
+
+```
+src/panels/
+├── PropertiesPanel_Hardware.cpp  (Bare-metal microcontroller I/O pins: DigitalInputNode, DigitalOutputNode, AnalogInputNode, AnalogOutputNode)
+└── PropertiesPanel_Tags.cpp      (Schematic wire tags and hierarchical module boundary ports: TagNode, PortInputNode, PortOutputNode)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **PropertiesPanel_Hardware.cpp** | Physical MCU peripheral pin configuration: GPIO pin number/address, pull-up/pull-down resistor modes, debounce filtering, analog input scaling (Raw, Normalized 0-1, Engineering Units with min/max), and analog output drive parameters. | populateDigitalInputProperties, populateDigitalOutputProperties, populateAnalogInputProperties, populateAnalogOutputProperties |
+| **PropertiesPanel_Tags.cpp** | Schematic tag and subcircuit port configuration: TagNode tag name, publisher/subscriber direction toggle, tag data type selection, port name, and module boundary data type binding. | populateTagProperties, populatePortInputProperties, populatePortOutputProperties |
+
+---
+
+### Edit Menu Actions, Undo/Redo & Layout Organization Architecture (MenuActionManager_Edit)
+
+MenuActionManager_Edit decouples Edit menu actions, dynamic undo/redo text tracking, and canvas layout organization tools out of MenuActionManager:
+
+```
+src/controllers/
+├── MenuActionManager.h / .cpp       (Controller lifecycle, File menu setup, action caching, and action coordinator)
+├── MenuActionManager_Edit.cpp       (Edit menu actions, dynamic QUndoStack hooks, module edit exit, alignment suite, and grid distribution)
+├── MenuActionManager_Microcontroller.cpp (Microcontroller target actions, compilation, upload to flash, desktop SIL, PLC start/stop/reset, and Help menu)
+└── MenuActionManager_View.cpp       (View menu actions, zoom commands, grid styles, overlay modes, viewer shortcuts, and dock panel visibility)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **MenuActionManager.cpp** | Coordinator construction and File menu creation (New, Open, Save, Save As, Board Profile load, Project Settings). | MenuActionManager, setupFileMenuActions, createActions |
+| **MenuActionManager_Edit.cpp** | Edit menu action construction: dynamic Undo/Redo actions with `QUndoStack::undoTextChanged` and `redoTextChanged` hook updates, module edit exit action, alignment tools (Align Left, Right, Top, Bottom, Center Horizontally, Center Vertically), distribution tools (Distribute Horizontally, Distribute Vertically), and Snap to Grid action (`Ctrl+Shift+G`). | setupEditMenuActions |
+
+---
+
+### Central Reactive Signal-Slot Interconnect Architecture (LogicElementsUI_Connections)
+
+LogicElementsUI_Connections decouples the central reactive signal-slot wiring of the main window out of LogicElementsUI_Setup.cpp into a dedicated source unit:
+
+```
+src/
+├── LogicElementsUI_Setup.cpp        (Main window geometry, status bar, docks, toolbar initialization, menu bar assembly)
+└── LogicElementsUI_Connections.cpp  (Central reactive wiring across tabs, views, scenes, comms telemetry, compiler, variables, and modules)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **LogicElementsUI_Setup.cpp** | UI widget layout, QDockWidget instantiation, menu bar and status bar construction, and toolbar population. | setupStatusBar, setupDockWidgets, setupPanelsMenu, createActions, setupToolBar, setupHardwareToolBar |
+| **LogicElementsUI_Connections.cpp** | Central signal-slot reactive interconnect: multi-sheet tab switching (`currentChanged`), scene selection synchronization, view coordinate tracking to status bar, compile error reporting to console panel, board comms telemetry / live timing reports, variable value synchronization, project modification tracking, and module change reload triggers. | setupConnections |

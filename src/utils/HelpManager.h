@@ -97,6 +97,8 @@ private:
     HelpManager();
     void initializeCatalog();
     void initializeCatalogDspProt();
+    void initializeCatalogProtection();
+    void initializeCatalogDsp();
     void initializeCatalogLogic();
     void initializeCatalogMemory();
     void initializeCatalogMath();

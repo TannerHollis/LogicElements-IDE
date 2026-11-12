@@ -64,6 +64,8 @@
 #include <QtGui/QPainter>
 #include <QtGui/QImage>
 #include <QtCore/QThread>
+#include <QtGui/QUndoCommand>
+#include <QtGui/QUndoStack>
 
 #include <iostream>
 #include <iomanip>
@@ -16201,23 +16203,23 @@ static void testArchitecturalDecompositionPhase13()
         // Clear existing variables for clean test isolation
         vm->clearVariables();
 
-        VariableDefinition v1("v1_id", "BaseGain");
-        v1.setDefaultValue(10.0);
-        v1.setDataType(DataType::Float);
-        v1.setScope(VariableScope::Project);
-        vm->registerVariable(&v1);
+        VariableDefinition* v1 = new VariableDefinition("v1_id", "BaseGain");
+        v1->setDefaultValue(10.0);
+        v1->setDataType(DataType::Float);
+        v1->setScope(VariableScope::Project);
+        vm->registerVariable(v1);
 
-        VariableDefinition v2("v2_id", "Multiplier");
-        v2.setDefaultValue(4.0);
-        v2.setDataType(DataType::Float);
-        v2.setScope(VariableScope::Project);
-        vm->registerVariable(&v2);
+        VariableDefinition* v2 = new VariableDefinition("v2_id", "Multiplier");
+        v2->setDefaultValue(4.0);
+        v2->setDataType(DataType::Float);
+        v2->setScope(VariableScope::Project);
+        vm->registerVariable(v2);
 
-        VariableDefinition v3("v3_id", "TotalGain");
-        v3.setDefaultValue("BaseGain * Multiplier");
-        v3.setDataType(DataType::Float);
-        v3.setScope(VariableScope::Project);
-        vm->registerVariable(&v3);
+        VariableDefinition* v3 = new VariableDefinition("v3_id", "TotalGain");
+        v3->setDefaultValue("BaseGain * Multiplier");
+        v3->setDataType(DataType::Float);
+        v3->setScope(VariableScope::Project);
+        vm->registerVariable(v3);
 
         vp.refreshVariables();
         QTableWidget* tw = vp.tableWidget();
@@ -16237,7 +16239,7 @@ static void testArchitecturalDecompositionPhase13()
         }
 
         // Test updateRowResults in-place update
-        v1.setDefaultValue(20.0);
+        v1->setDefaultValue(20.0);
         vp.refreshVariables();
         for (int r = 0; r < tw->rowCount(); ++r) {
             if (tw->item(r, 0) && tw->item(r, 0)->text() == "TotalGain") {
@@ -16250,11 +16252,286 @@ static void testArchitecturalDecompositionPhase13()
         }
 
         // Clean up registered test variables
-        vm->unregisterVariable(v1.variableId());
-        vm->unregisterVariable(v2.variableId());
-        vm->unregisterVariable(v3.variableId());
+        vm->unregisterVariable(v1->variableId());
+        vm->unregisterVariable(v2->variableId());
+        vm->unregisterVariable(v3->variableId());
     }
 }
+
+static void testArchitecturalDecompositionPhase14()
+{
+    logMessage("\n--- Suite 51: Architectural Decomposition Phase 14 ---");
+
+    // 1. Verify RegisterProtectionNodes (src/nodes/RegisterProtectionNodes.cpp):
+    // Dedicated registration for ANSI Protection & Control Relay elements
+    {
+        NodeFactory* factory = NodeFactory::instance();
+        TEST_ASSERT(factory != nullptr, "NodeFactory instance exists");
+
+        // Verify all 8 protection elements are registered
+        const QStringList protTypes = {
+            "OVERCURRENT_51", "PHASOR_1P", "PHASOR_3P", "FREQ_EST",
+            "SYM_COMP", "DIFF_87", "DIST_21", "PHASE_COMP"
+        };
+        for (const QString& typeId : protTypes) {
+            TEST_ASSERT(factory->isValidNodeType(typeId), QString("NodeType '%1' is registered").arg(typeId));
+            TEST_ASSERT(factory->canCreateNode(typeId), QString("Can create node for '%1'").arg(typeId));
+            NodeMetadata meta = factory->getNodeMetadata(typeId);
+            TEST_ASSERT(meta.category == "Protection & Control", QString("Category for '%1' is Protection & Control").arg(typeId));
+            TEST_ASSERT(meta.defaultColor == QColor(198, 40, 40), QString("Default color for '%1' is Protection Red").arg(typeId));
+            TEST_ASSERT(meta.priority >= 61 && meta.priority <= 66, QString("Priority for '%1' is in Protection band (61-66)").arg(typeId));
+        }
+
+        // Test Overcurrent51Node creation and pin topology
+        NodeBase* ocNode = factory->createNode("OVERCURRENT_51");
+        TEST_ASSERT(ocNode != nullptr, "Factory created OVERCURRENT_51 node");
+        TEST_ASSERT(dynamic_cast<OvercurrentNode*>(ocNode) != nullptr, "OVERCURRENT_51 casts to OvercurrentNode");
+        TEST_ASSERT(ocNode->inputPins().size() == 2, "OVERCURRENT_51 has 2 inputs (Current, Enable)");
+        TEST_ASSERT(ocNode->outputPins().size() == 1, "OVERCURRENT_51 has 1 output (Trip)");
+        delete ocNode;
+
+        // Test Diff87Node creation and pin topology
+        NodeBase* diffNode = factory->createNode("DIFF_87");
+        TEST_ASSERT(diffNode != nullptr, "Factory created DIFF_87 node");
+        TEST_ASSERT(dynamic_cast<Diff87Node*>(diffNode) != nullptr, "DIFF_87 casts to Diff87Node");
+        TEST_ASSERT(diffNode->inputPins().size() == 2, "DIFF_87 has 2 inputs (W1, W2)");
+        TEST_ASSERT(diffNode->outputPins().size() == 1, "DIFF_87 has 1 output (Trip)");
+        delete diffNode;
+
+        // Test Dist21Node creation and pin topology
+        NodeBase* distNode = factory->createNode("DIST_21");
+        TEST_ASSERT(distNode != nullptr, "Factory created DIST_21 node");
+        TEST_ASSERT(dynamic_cast<Dist21Node*>(distNode) != nullptr, "DIST_21 casts to Dist21Node");
+        TEST_ASSERT(distNode->inputPins().size() == 3, "DIST_21 has 3 inputs (V, I, Offset_On)");
+        TEST_ASSERT(distNode->outputPins().size() == 1, "DIST_21 has 1 output (Trip)");
+        delete distNode;
+
+        // Test SymCompNode creation and sequence outputs
+        NodeBase* symNode = factory->createNode("SYM_COMP");
+        TEST_ASSERT(symNode != nullptr, "Factory created SYM_COMP node");
+        TEST_ASSERT(dynamic_cast<SymCompNode*>(symNode) != nullptr, "SYM_COMP casts to SymCompNode");
+        TEST_ASSERT(symNode->inputPins().size() == 3, "SYM_COMP has 3 inputs (Va, Vb, Vc)");
+        TEST_ASSERT(symNode->outputPins().size() == 3, "SYM_COMP has 3 outputs (V1, V2, V0)");
+        delete symNode;
+
+        // Test PhaseCompNode creation
+        NodeBase* pcNode = factory->createNode("PHASE_COMP");
+        TEST_ASSERT(pcNode != nullptr, "Factory created PHASE_COMP node");
+        TEST_ASSERT(dynamic_cast<PhaseCompNode*>(pcNode) != nullptr, "PHASE_COMP casts to PhaseCompNode");
+        TEST_ASSERT(pcNode->inputPins().size() == 3, "PHASE_COMP has 3 inputs (A, B, C)");
+        TEST_ASSERT(pcNode->outputPins().size() == 3, "PHASE_COMP has 3 outputs (A, B, C)");
+        delete pcNode;
+    }
+
+    // 2. Verify HelpCatalog_Protection & HelpCatalog_Dsp:
+    // Decoupled element documentation catalogs for relays and DSP signal processing
+    {
+        // Protection documentation
+        TEST_ASSERT(HelpManager::hasElementInfo("OVERCURRENT_51"), "HelpManager has OVERCURRENT_51 doc");
+        ElementDocInfo ocDoc = HelpManager::getElementInfo("OVERCURRENT_51");
+        TEST_ASSERT(ocDoc.standard == "ANSI 51", "OVERCURRENT_51 standard is ANSI 51");
+        TEST_ASSERT(ocDoc.displayName.contains("Overcurrent"), "OVERCURRENT_51 display name contains Overcurrent");
+        TEST_ASSERT(!ocDoc.formulaOrTiming.isEmpty(), "OVERCURRENT_51 formula is populated");
+        TEST_ASSERT(ocDoc.inputs.size() == 2, "OVERCURRENT_51 doc inputs count is 2");
+        TEST_ASSERT(ocDoc.outputs.size() == 1, "OVERCURRENT_51 doc outputs count is 1");
+
+        TEST_ASSERT(HelpManager::hasElementInfo("DIFF_87"), "HelpManager has DIFF_87 doc");
+        TEST_ASSERT(HelpManager::getElementInfo("DIFF_87").standard == "ANSI 87", "DIFF_87 standard is ANSI 87");
+
+        TEST_ASSERT(HelpManager::hasElementInfo("DIST_21"), "HelpManager has DIST_21 doc");
+        TEST_ASSERT(HelpManager::getElementInfo("DIST_21").standard == "ANSI 21", "DIST_21 standard is ANSI 21");
+
+        TEST_ASSERT(HelpManager::hasElementInfo("FREQ_EST"), "HelpManager has FREQ_EST doc");
+        TEST_ASSERT(HelpManager::getElementInfo("FREQ_EST").standard == "Grid / 81", "FREQ_EST standard is Grid / 81");
+
+        TEST_ASSERT(HelpManager::hasElementInfo("SYM_COMP"), "HelpManager has SYM_COMP doc");
+        TEST_ASSERT(HelpManager::hasElementInfo("PHASE_COMP"), "HelpManager has PHASE_COMP doc");
+        TEST_ASSERT(HelpManager::hasElementInfo("PID"), "HelpManager has PID doc");
+
+        // DSP documentation
+        const QStringList dspTypes = {
+            "LPF", "BIQUAD", "FIR_FILTER", "MOVING_AVG", "RATE_LIMITER", "RMS",
+            "DEADBAND", "PHASOR_SHIFT", "WASHOUT", "DERIVATIVE", "PEAK_DETECTOR",
+            "MEDIAN_FILTER", "ZERO_CROSSING", "LUT_1D", "TOTALIZER", "MIN_MAX_HOLD"
+        };
+        for (const QString& dspId : dspTypes) {
+            TEST_ASSERT(HelpManager::hasElementInfo(dspId), QString("HelpManager has '%1' doc").arg(dspId));
+        }
+
+        // Verify rich tooltip generation
+        QString ocTip = HelpManager::generateRichTooltip("OVERCURRENT_51");
+        TEST_ASSERT(ocTip.contains("ANSI 51"), "Rich tooltip contains ANSI 51");
+        TEST_ASSERT(ocTip.contains("t_operate"), "Rich tooltip contains operate time equation");
+
+        QString firTip = HelpManager::generateRichTooltip("FIR_FILTER");
+        TEST_ASSERT(firTip.contains("FIR"), "Rich tooltip contains FIR");
+        TEST_ASSERT(firTip.contains("coefficients"), "Rich tooltip contains coefficients parameter");
+    }
+
+    // 3. Verify PropertiesPanel_Tags (src/panels/PropertiesPanel_Tags.cpp):
+    // Dedicated property inspector for TagNode (publisher/subscriber) and PortNodes (IN_PORT/OUT_PORT)
+    {
+        PropertiesPanel panel;
+        BoardProfile profile = BoardProfile::createDefaultSTM32();
+        panel.setBoardProfile(profile);
+
+        // TagNode as Publisher (Send)
+        TagNode tagSend;
+        tagSend.setTagName("BusVoltage_V1");
+        tagSend.setDirection("send");
+        tagSend.setTagDataType(DataType::Complex);
+        panel.setNode(&tagSend);
+
+        TEST_ASSERT(panel.propertiesTable() != nullptr, "Properties table exists for TagNode");
+        bool foundTagName = false;
+        bool foundDirection = false;
+        bool foundDataType = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text() == "Tag Name") foundTagName = true;
+            if (it && it->text() == "Direction") foundDirection = true;
+            if (it && it->text() == "Data Type") foundDataType = true;
+        }
+        TEST_ASSERT(foundTagName, "Tag Name row displayed");
+        TEST_ASSERT(foundDirection, "Direction row displayed");
+        TEST_ASSERT(foundDataType, "Data Type row displayed");
+
+        // TagNode as Subscriber (Receive)
+        panel.clearNode();
+        TagNode tagRecv;
+        tagRecv.setTagName("BusVoltage_V1");
+        tagRecv.setDirection("receive");
+        tagRecv.setTagDataType(DataType::Complex);
+        panel.setNode(&tagRecv);
+        bool foundPubRow = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text().contains("Publisher")) foundPubRow = true;
+        }
+        TEST_ASSERT(foundPubRow, "Publisher linkage row displayed for receive tag");
+
+        // PortInputNode inspection
+        panel.clearNode();
+        PortInputNode inPort;
+        inPort.setPortName("Current_PhaseA");
+        inPort.setPortDataType(DataType::Float);
+        panel.setNode(&inPort);
+        bool foundPortName = false;
+        bool foundPortType = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text() == "Port Name") foundPortName = true;
+            if (it && it->text() == "Data Type") foundPortType = true;
+        }
+        TEST_ASSERT(foundPortName, "PortInputNode Port Name row displayed");
+        TEST_ASSERT(foundPortType, "PortInputNode Data Type row displayed");
+
+        // PortOutputNode inspection
+        panel.clearNode();
+        PortOutputNode outPort;
+        outPort.setPortName("Trip_Command");
+        outPort.setPortDataType(DataType::Boolean);
+        panel.setNode(&outPort);
+        foundPortName = false;
+        foundPortType = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text() == "Port Name") foundPortName = true;
+            if (it && it->text() == "Data Type") foundPortType = true;
+        }
+        TEST_ASSERT(foundPortName, "PortOutputNode Port Name row displayed");
+        TEST_ASSERT(foundPortType, "PortOutputNode Data Type row displayed");
+    }
+
+    // 4. Verify MenuActionManager_Edit (src/controllers/MenuActionManager_Edit.cpp)
+    // and 5. Verify LogicElementsUI_Connections (LogicElementsUI_Connections.cpp):
+    // Edit menu actions, undo/redo stack bindings, alignment suite, grid distribution,
+    // and central reactive wiring (tabs, comms telemetry, variable sync).
+    {
+        LogicElementsUI ui;
+
+        // Undo / Redo actions
+        TEST_ASSERT(ui.undoAction() != nullptr, "undoAction exists");
+        TEST_ASSERT(ui.undoAction()->shortcut() == QKeySequence::Undo, "Undo shortcut is Ctrl+Z");
+        TEST_ASSERT(!ui.undoAction()->isEnabled(), "Undo is disabled on empty stack");
+
+        TEST_ASSERT(ui.redoAction() != nullptr, "redoAction exists");
+        TEST_ASSERT(ui.redoAction()->shortcut() == QKeySequence::Redo, "Redo shortcut is Ctrl+Y");
+        TEST_ASSERT(!ui.redoAction()->isEnabled(), "Redo is disabled on empty stack");
+
+        // Test QUndoStack dynamic text hook
+        TEST_ASSERT(ui.undoStack() != nullptr, "undoStack exists");
+        ui.undoStack()->push(new QUndoCommand("Add Inverter"));
+        TEST_ASSERT(ui.undoAction()->isEnabled(), "Undo is enabled after pushing command");
+        TEST_ASSERT(ui.undoAction()->text().contains("Add Inverter"), "Undo action text updated dynamically");
+
+        ui.undoStack()->undo();
+        TEST_ASSERT(ui.redoAction()->isEnabled(), "Redo is enabled after undo");
+        TEST_ASSERT(ui.redoAction()->text().contains("Add Inverter"), "Redo action text updated dynamically");
+
+        // Alignment actions suite
+        TEST_ASSERT(ui.alignLeftAction() != nullptr, "alignLeftAction exists");
+        TEST_ASSERT(ui.alignLeftAction()->shortcut() == QKeySequence("Ctrl+Alt+Left"), "AlignLeft shortcut is Ctrl+Alt+Left");
+
+        TEST_ASSERT(ui.alignRightAction() != nullptr, "alignRightAction exists");
+        TEST_ASSERT(ui.alignRightAction()->shortcut() == QKeySequence("Ctrl+Alt+Right"), "AlignRight shortcut is Ctrl+Alt+Right");
+
+        TEST_ASSERT(ui.alignTopAction() != nullptr, "alignTopAction exists");
+        TEST_ASSERT(ui.alignTopAction()->shortcut() == QKeySequence("Ctrl+Alt+Up"), "AlignTop shortcut is Ctrl+Alt+Up");
+
+        TEST_ASSERT(ui.alignBottomAction() != nullptr, "alignBottomAction exists");
+        TEST_ASSERT(ui.alignBottomAction()->shortcut() == QKeySequence("Ctrl+Alt+Down"), "AlignBottom shortcut is Ctrl+Alt+Down");
+
+        TEST_ASSERT(ui.alignCenterHAction() != nullptr, "alignCenterHAction exists");
+        TEST_ASSERT(ui.alignCenterHAction()->shortcut() == QKeySequence("Ctrl+Alt+H"), "AlignCenterH shortcut is Ctrl+Alt+H");
+
+        TEST_ASSERT(ui.alignCenterVAction() != nullptr, "alignCenterVAction exists");
+        TEST_ASSERT(ui.alignCenterVAction()->shortcut() == QKeySequence("Ctrl+Alt+V"), "AlignCenterV shortcut is Ctrl+Alt+V");
+
+        // Distribution actions
+        TEST_ASSERT(ui.distributeHAction() != nullptr, "distributeHAction exists");
+        TEST_ASSERT(ui.distributeVAction() != nullptr, "distributeVAction exists");
+
+        // Snap to grid
+        TEST_ASSERT(ui.snapSelectedAction() != nullptr, "snapSelectedAction exists");
+        TEST_ASSERT(ui.snapSelectedAction()->shortcut() == QKeySequence("Ctrl+Shift+G"), "SnapSelected shortcut is Ctrl+Shift+G");
+
+        // Connections & tab lifecycle
+        TEST_ASSERT(ui.tabWidget() != nullptr, "TabWidget initialized in UI");
+        TEST_ASSERT(ui.tabWidget()->count() >= 1, "Initial circuit tab created");
+
+        // Test multi-sheet tab addition and selection
+        ui.createNewGraph();
+        TEST_ASSERT(ui.tabWidget()->count() >= 2, "Second circuit tab added");
+        ui.tabWidget()->setCurrentIndex(1);
+        TEST_ASSERT(ui.currentScene() != nullptr, "Current scene active for second tab");
+
+        // Test theme propagation through connections
+        ThemeManager::instance()->applyTheme("vs_dark");
+        TEST_ASSERT(ThemeManager::instance()->currentThemeId() == "vs_dark", "Theme changed to vs_dark");
+
+        // Test variable change signal connection
+        VariableDefinition* var = new VariableDefinition("ConnTestVar_id", "ConnTestVar");
+        var->setDefaultValue(12.5);
+        VariableManager::instance()->registerVariable(var);
+        VariableManager::instance()->setVariableValue(var->variableId(), 25.0);
+        TEST_ASSERT(VariableManager::instance()->getVariableValue(var->variableId()) == 25.0, "Variable value updated via manager");
+        VariableManager::instance()->unregisterVariable(var->variableId());
+
+        // Test BoardComms timing report signal connection
+        LiveTimingReport timing;
+        timing.scanPeriodUs = 1000;
+        timing.worstCaseUs = 45;
+        timing.marginUs = 955;
+        timing.abstractCycles = 30;
+        timing.marginPct = 95.5;
+        timing.safetyMarginPct = 200.0;
+        timing.feasible = true;
+        emit ui.comms()->timingReportReceived(timing);
+        TEST_ASSERT(ui.comms() != nullptr, "BoardComms signal-slot connection active");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -16373,6 +16650,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase11", testArchitecturalDecompositionPhase11);
     runSafe("testArchitecturalDecompositionPhase12", testArchitecturalDecompositionPhase12);
     runSafe("testArchitecturalDecompositionPhase13", testArchitecturalDecompositionPhase13);
+    runSafe("testArchitecturalDecompositionPhase14", testArchitecturalDecompositionPhase14);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

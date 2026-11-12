@@ -138,6 +138,7 @@ public:
     void showConsolePanel();
     void showDisasmPanel();
     void openModuleEditor(ModuleDefinition* module, ModuleNode* originInstance = nullptr);
+    void createNewGraph();
     void showTerminalPanel();
     void resetDockLayout();
     void updateDockActionStates();
@@ -175,6 +176,14 @@ public:
     QAction* toggleGridAction() const { return m_toggleGridAction; }
     QAction* toggleSnapAction() const { return m_toggleSnapAction; }
     QAction* alignLeftAction() const { return m_alignLeftAction; }
+    QAction* alignRightAction() const { return m_alignRightAction; }
+    QAction* alignTopAction() const { return m_alignTopAction; }
+    QAction* alignBottomAction() const { return m_alignBottomAction; }
+    QAction* alignCenterHAction() const { return m_alignCenterHAction; }
+    QAction* alignCenterVAction() const { return m_alignCenterVAction; }
+    QAction* distributeHAction() const { return m_distributeHAction; }
+    QAction* distributeVAction() const { return m_distributeVAction; }
+    QAction* snapSelectedAction() const { return m_snapSelectedAction; }
     QAction* gridLinesAction() const { return m_gridLinesAction; }
     QAction* gridPointsAction() const { return m_gridPointsAction; }
     QAction* gridBothAction() const { return m_gridBothAction; }
@@ -298,7 +307,6 @@ private:
     bool maybeSave();
     void syncCustomNodesFromProfile(const BoardProfile& profile);
     void synchronizeAllNodeAliases(const BoardProfile& prof);
-    void createNewGraph();
     void openGraph(const QString& graphName);
     void createNodeAtPosition(const QString& nodeType, const QPointF& position);
     void createModuleInstance(ModuleDefinition* module, const QPointF& position);

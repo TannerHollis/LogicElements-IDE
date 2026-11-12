@@ -71,6 +71,9 @@
     <ClCompile Include="LogicElementsUI_Setup.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="LogicElementsUI_Connections.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="LogicElementsUI_Hardware.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -177,6 +180,9 @@
     <ClCompile Include="src\nodes\RegisterComplexNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
+    <ClCompile Include="src\nodes\RegisterProtectionNodes.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
     <ClCompile Include="src\nodes\RegisterDspNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -261,6 +267,9 @@
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Tags.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp">
@@ -487,7 +496,10 @@
     <ClCompile Include="src\utils\MarkdownRenderer_Doc.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\utils\HelpCatalog_DspProt.cpp">
+    <ClCompile Include="src\utils\HelpCatalog_Protection.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\HelpCatalog_Dsp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\HelpCatalog_Logic.cpp">
@@ -871,6 +883,9 @@
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\MenuActionManager_View.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\MenuActionManager_Edit.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\ToolBarManager.cpp">

@@ -127,6 +127,7 @@ public:
     void registerLogicNodes();
     void registerMathNodes();
     void registerComplexNodes();
+    void registerProtectionNodes();
     void registerDspNodes();
     void clearAllNodes();
     

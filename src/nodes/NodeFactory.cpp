@@ -325,6 +325,7 @@ void NodeFactory::initializeDefaultNodes()
     registerLogicNodes();
     registerMathNodes();
     registerComplexNodes();
+    registerProtectionNodes();
     registerDspNodes();
 
     LOG_DEBUG_F(LogCategory::Nodes, "Initialized %d LogicElements node types", m_nodeMetadata.size());

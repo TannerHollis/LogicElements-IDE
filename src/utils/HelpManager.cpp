@@ -226,7 +226,8 @@ QString HelpManager::markdownToRichHtml(const QString& markdown, const ThemeColo
 
 void HelpManager::initializeCatalog()
 {
-    initializeCatalogDspProt();
+    initializeCatalogProtection();
+    initializeCatalogDsp();
     initializeCatalogLogic();
     initializeCatalogMemory();
     initializeCatalogMath();
