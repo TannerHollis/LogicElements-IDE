@@ -231,5 +231,6 @@ void HelpManager::initializeCatalog()
     initializeCatalogLogic();
     initializeCatalogMemory();
     initializeCatalogMath();
+    initializeCatalogComplex();
     initializeCatalogIo();
 }

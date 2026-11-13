@@ -132,6 +132,7 @@
     <ClCompile Include="LogicElementsUI_Nodes.cpp" />
     <ClCompile Include="LogicElementsUI_Views.cpp" />
     <ClCompile Include="LogicElementsUI_Config.cpp" />
+    <ClCompile Include="LogicElementsUI_Help.cpp" />
     <ClCompile Include="main.cpp" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="src\Common.h" />
@@ -170,6 +171,7 @@
     <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterLogicNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterMathNodes.cpp" />
+    <ClCompile Include="src\nodes\RegisterComparatorNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterComplexNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterProtectionNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterDspNodes.cpp" />
@@ -214,6 +216,7 @@
     <ClCompile Include="src\controllers\MenuActionManager_Microcontroller.cpp" />
     <ClCompile Include="src\controllers\MenuActionManager_View.cpp" />
     <ClCompile Include="src\controllers\MenuActionManager_Edit.cpp" />
+    <ClCompile Include="src\controllers\MenuActionManager_Help.cpp" />
     <ClCompile Include="src\controllers\ToolBarManager.cpp" />
     <!-- UI Panels -->
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
@@ -223,6 +226,7 @@
     <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Tags.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Logic.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Custom.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Conditioning.cpp" />
@@ -259,6 +263,7 @@
     <ClCompile Include="src\utils\HelpCatalog_Logic.cpp" />
     <ClCompile Include="src\utils\HelpCatalog_Memory.cpp" />
     <ClCompile Include="src\utils\HelpCatalog_Math.cpp" />
+    <ClCompile Include="src\utils\HelpCatalog_Complex.cpp" />
     <ClCompile Include="src\utils\HelpCatalog_Io.cpp" />
     <ClInclude Include="src\utils\HelpManager.h" />
     <ClCompile Include="src\utils\MarkdownRenderer.cpp" />

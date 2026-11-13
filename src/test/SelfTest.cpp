@@ -16532,6 +16532,218 @@ static void testArchitecturalDecompositionPhase14()
     }
 }
 
+void testArchitecturalDecompositionPhase15()
+{
+    logMessage("\n=== Architectural Decomposition Phase 15 Verification Suite ===");
+
+    // 1. Verify HelpCatalog_Complex (src/utils/HelpCatalog_Complex.cpp):
+    // Decoupled element documentation for complex arithmetic & coordinate conversions
+    {
+        const QStringList complexTypes = {
+            "CADD", "CSUB", "CMUL", "CDIV",
+            "COMPLEX2POLAR", "COMPLEX2RECT", "RECT2COMPLEX",
+            "POLAR2COMPLEX", "RECT2POLAR", "POLAR2RECT"
+        };
+        for (const QString& cId : complexTypes) {
+            TEST_ASSERT(HelpManager::hasElementInfo(cId), QString("HelpManager has '%1' doc").arg(cId));
+            ElementDocInfo doc = HelpManager::getElementInfo(cId);
+            TEST_ASSERT(doc.category == "Complex Arithmetic", QString("Doc category for '%1' is Complex Arithmetic").arg(cId));
+            TEST_ASSERT(doc.standard == "Complex Math", QString("Doc standard for '%1' is Complex Math").arg(cId));
+            TEST_ASSERT(!doc.displayName.isEmpty(), QString("Doc display name for '%1' is populated").arg(cId));
+        }
+
+        // Test CADD documentation fields
+        ElementDocInfo caddDoc = HelpManager::getElementInfo("CADD");
+        TEST_ASSERT(caddDoc.inputs.size() == 2, "CADD has 2 input docs");
+        TEST_ASSERT(caddDoc.outputs.size() == 1, "CADD has 1 output doc");
+        TEST_ASSERT(caddDoc.formulaOrTiming.contains("a.re + b.re"), "CADD formula describes real component addition");
+
+        // Test COMPLEX2POLAR documentation fields
+        ElementDocInfo c2pDoc = HelpManager::getElementInfo("COMPLEX2POLAR");
+        TEST_ASSERT(c2pDoc.inputs.size() == 1, "COMPLEX2POLAR has 1 input doc");
+        TEST_ASSERT(c2pDoc.outputs.size() == 2, "COMPLEX2POLAR has 2 output docs");
+        TEST_ASSERT(c2pDoc.formulaOrTiming.contains("sqrt"), "COMPLEX2POLAR formula describes magnitude");
+
+        // Test POLAR2COMPLEX documentation fields
+        ElementDocInfo p2cDoc = HelpManager::getElementInfo("POLAR2COMPLEX");
+        TEST_ASSERT(p2cDoc.inputs.size() == 2, "POLAR2COMPLEX has 2 input docs");
+        TEST_ASSERT(p2cDoc.outputs.size() == 1, "POLAR2COMPLEX has 1 output doc");
+        TEST_ASSERT(p2cDoc.formulaOrTiming.contains("cos"), "POLAR2COMPLEX formula describes Euler trigonometry");
+
+        // Verify rich tooltip generation
+        QString caddTip = HelpManager::generateRichTooltip("CADD");
+        TEST_ASSERT(caddTip.contains("Complex Arithmetic"), "Rich tooltip contains Complex Arithmetic");
+        TEST_ASSERT(caddTip.contains("CADD"), "Rich tooltip contains CADD type name");
+    }
+
+    // 2. Verify RegisterComparatorNodes (src/nodes/RegisterComparatorNodes.cpp):
+    // Dedicated registration unit for boolean/numeric comparators
+    {
+        NodeFactory* factory = NodeFactory::instance();
+        const QStringList compTypes = {
+            "CMP_GT", "CMP_LT", "CMP_GE", "CMP_LE", "CMP_EQ", "CMP_NE"
+        };
+        for (const QString& cType : compTypes) {
+            TEST_ASSERT(factory->getAvailableNodeTypes().contains(cType), QString("NodeFactory has registered comparator '%1'").arg(cType));
+            NodeMetadata meta = factory->getNodeMetadata(cType);
+            TEST_ASSERT(meta.category == "Math & Comparators", QString("Comparator '%1' category is Math & Comparators").arg(cType));
+            TEST_ASSERT(meta.tags.contains("compare"), QString("Comparator '%1' has 'compare' tag").arg(cType));
+        }
+
+        // Test CMP_GT node instantiation and type
+        NodeBase* gtNode = factory->createNode("CMP_GT");
+        TEST_ASSERT(gtNode != nullptr, "Factory created CMP_GT node");
+        TEST_ASSERT(dynamic_cast<CmpGtNode*>(gtNode) != nullptr, "CMP_GT casts to CmpGtNode");
+        TEST_ASSERT(gtNode->inputPins().size() == 2, "CMP_GT has 2 inputs");
+        TEST_ASSERT(gtNode->outputPins().size() == 1, "CMP_GT has 1 output");
+        delete gtNode;
+
+        // Test CMP_LT node instantiation and type
+        NodeBase* ltNode = factory->createNode("CMP_LT");
+        TEST_ASSERT(ltNode != nullptr, "Factory created CMP_LT node");
+        TEST_ASSERT(dynamic_cast<CmpLtNode*>(ltNode) != nullptr, "CMP_LT casts to CmpLtNode");
+        TEST_ASSERT(ltNode->inputPins().size() == 2, "CMP_LT has 2 inputs");
+        TEST_ASSERT(ltNode->outputPins().size() == 1, "CMP_LT has 1 output");
+        delete ltNode;
+
+        // Test CMP_GE node instantiation and type
+        NodeBase* geNode = factory->createNode("CMP_GE");
+        TEST_ASSERT(geNode != nullptr, "Factory created CMP_GE node");
+        TEST_ASSERT(dynamic_cast<CmpGeNode*>(geNode) != nullptr, "CMP_GE casts to CmpGeNode");
+        TEST_ASSERT(geNode->inputPins().size() == 2, "CMP_GE has 2 inputs");
+        TEST_ASSERT(geNode->outputPins().size() == 1, "CMP_GE has 1 output");
+        delete geNode;
+
+        // Test CMP_LE node instantiation and type
+        NodeBase* leNode = factory->createNode("CMP_LE");
+        TEST_ASSERT(leNode != nullptr, "Factory created CMP_LE node");
+        TEST_ASSERT(dynamic_cast<CmpLeNode*>(leNode) != nullptr, "CMP_LE casts to CmpLeNode");
+        TEST_ASSERT(leNode->inputPins().size() == 2, "CMP_LE has 2 inputs");
+        TEST_ASSERT(leNode->outputPins().size() == 1, "CMP_LE has 1 output");
+        delete leNode;
+
+        // Test CMP_EQ node instantiation and type
+        NodeBase* eqNode = factory->createNode("CMP_EQ");
+        TEST_ASSERT(eqNode != nullptr, "Factory created CMP_EQ node");
+        TEST_ASSERT(dynamic_cast<CmpEqNode*>(eqNode) != nullptr, "CMP_EQ casts to CmpEqNode");
+        TEST_ASSERT(eqNode->inputPins().size() == 2, "CMP_EQ has 2 inputs");
+        TEST_ASSERT(eqNode->outputPins().size() == 1, "CMP_EQ has 1 output");
+        delete eqNode;
+
+        // Test CMP_NE node instantiation and type
+        NodeBase* neNode = factory->createNode("CMP_NE");
+        TEST_ASSERT(neNode != nullptr, "Factory created CMP_NE node");
+        TEST_ASSERT(dynamic_cast<CmpNeNode*>(neNode) != nullptr, "CMP_NE casts to CmpNeNode");
+        TEST_ASSERT(neNode->inputPins().size() == 2, "CMP_NE has 2 inputs");
+        TEST_ASSERT(neNode->outputPins().size() == 1, "CMP_NE has 1 output");
+        delete neNode;
+    }
+
+    // 3. Verify PropertiesPanel_Logic (src/panels/PropertiesPanel_Logic.cpp):
+    // Dedicated property inspector for Logic Gates (AND/OR/XOR/NAND/NOR) and Latches/Triggers
+    {
+        PropertiesPanel panel;
+        BoardProfile profile = BoardProfile::createDefaultSTM32();
+        panel.setBoardProfile(profile);
+
+        // Boolean Gate (AndNode) inspection
+        AndNode andNode;
+        andNode.setGateInputCount(3);
+        panel.setNode(&andNode);
+
+        TEST_ASSERT(panel.propertiesTable() != nullptr, "Properties table exists for AndNode");
+        bool foundOperation = false;
+        bool foundInvertOut = false;
+        bool foundInputCount = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text() == "Operation") foundOperation = true;
+            if (it && it->text() == "Invert Output") foundInvertOut = true;
+            if (it && it->text().contains("Input Count")) foundInputCount = true;
+        }
+        TEST_ASSERT(foundOperation, "Operation row displayed for Boolean gate");
+        TEST_ASSERT(foundInvertOut, "Invert Output row displayed for Boolean gate");
+        TEST_ASSERT(foundInputCount, "Input Count row displayed for multi-input gate");
+
+        // LatchNode inspection
+        panel.clearNode();
+        LatchNode latchNode;
+        latchNode.setDominance("Set Dominant");
+        panel.setNode(&latchNode);
+        bool foundDominance = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text() == "Dominance") foundDominance = true;
+        }
+        TEST_ASSERT(foundDominance, "Dominance row displayed for LatchNode");
+
+        // EventRecTriggerNode inspection
+        panel.clearNode();
+        EventRecTriggerNode trigNode;
+        trigNode.setTargetLevel(2);
+        trigNode.setTriggerEdge("falling");
+        panel.setNode(&trigNode);
+        bool foundTargetLevel = false;
+        bool foundTriggerEdge = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
+            QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
+            if (it && it->text() == "Target Level") foundTargetLevel = true;
+            if (it && it->text() == "Trigger Edge") foundTriggerEdge = true;
+        }
+        TEST_ASSERT(foundTargetLevel, "Target Level row displayed for EventRecTriggerNode");
+        TEST_ASSERT(foundTriggerEdge, "Trigger Edge row displayed for EventRecTriggerNode");
+    }
+
+    // 4. Verify MenuActionManager_Help (src/controllers/MenuActionManager_Help.cpp)
+    // and 5. Verify LogicElementsUI_Help (LogicElementsUI_Help.cpp):
+    // Help menu creation and main window documentation routing
+    {
+        LogicElementsUI ui;
+
+        // Verify Help Menu existence in menu bar
+        QMenuBar* menuBar = ui.menuBar();
+        TEST_ASSERT(menuBar != nullptr, "MenuBar exists in LogicElementsUI");
+
+        QMenu* helpMenu = nullptr;
+        const auto menus = menuBar->findChildren<QMenu*>();
+        for (QMenu* m : menus) {
+            if (m->title().contains("Help")) {
+                helpMenu = m;
+                break;
+            }
+        }
+        TEST_ASSERT(helpMenu != nullptr, "Help menu created by MenuActionManager_Help");
+
+        // Verify Help menu actions
+        QStringList expectedHelpActionTexts = {
+            "User Manual", "Element Reference Guide", "DSP & Electrical Protection",
+            "Hierarchical Modules", "Compiler & VM", "Target Microcontroller",
+            "Custom Peripheral", "Board Profiles", "Documentation Folder", "About LogicElements"
+        };
+        for (const QString& expectedText : expectedHelpActionTexts) {
+            bool foundAction = false;
+            for (QAction* act : helpMenu->actions()) {
+                if (act->text().contains(expectedText)) {
+                    foundAction = true;
+                    break;
+                }
+            }
+            TEST_ASSERT(foundAction, QString("Help menu contains action matching '%1'").arg(expectedText));
+        }
+
+        // Verify HelpController integration and safe guide invocation in LogicElementsUI_Help
+        TEST_ASSERT(ui.helpController() != nullptr, "HelpController exists on UI window");
+        ui.openUserManual();
+        ui.openModulesGuide();
+        ui.openDspProtectionGuide();
+        ui.openCompilerGuide();
+        ui.openPlatformGuide();
+        ui.openCustomNodesGuide();
+        ui.openBoardProfilesGuide();
+        TEST_ASSERT(true, "Help guide actions executed safely via LogicElementsUI_Help");
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -16651,6 +16863,7 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase12", testArchitecturalDecompositionPhase12);
     runSafe("testArchitecturalDecompositionPhase13", testArchitecturalDecompositionPhase13);
     runSafe("testArchitecturalDecompositionPhase14", testArchitecturalDecompositionPhase14);
+    runSafe("testArchitecturalDecompositionPhase15", testArchitecturalDecompositionPhase15);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

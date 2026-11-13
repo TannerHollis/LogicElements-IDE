@@ -107,4 +107,5 @@ void MenuActionManager::setupFileMenuActions()
 
 // Note: setupEditMenuActions() is implemented in MenuActionManager_Edit.cpp.
 // Note: setupViewMenuActions() is implemented in MenuActionManager_View.cpp.
-// Note: setupMicrocontrollerMenuActions() and setupHelpMenuActions() are implemented in MenuActionManager_Microcontroller.cpp.
+// Note: setupMicrocontrollerMenuActions() is implemented in MenuActionManager_Microcontroller.cpp.
+// Note: setupHelpMenuActions() is implemented in MenuActionManager_Help.cpp.

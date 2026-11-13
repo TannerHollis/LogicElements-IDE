@@ -258,6 +258,7 @@ private slots:
     void onCliOutputReceived(const QString& text);
 
     // Help & Documentation slots
+public slots:
     void openUserManual();
     void openDocumentation();
     void openModulesGuide();
@@ -269,6 +270,7 @@ private slots:
     void openDocsFolder();
     void openAboutDialog();
 
+private slots:
     // Alignment and Organization
     void alignLeft();
     void alignRight();

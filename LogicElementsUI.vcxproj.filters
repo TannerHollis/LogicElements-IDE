@@ -89,6 +89,7 @@
     <ClCompile Include="LogicElementsUI_Config.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="LogicElementsUI_Help.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClInclude Include="stdafx.h">
@@ -175,6 +176,9 @@
       <Filter>Nodes</Filter>
     </ClCompile>
     <ClCompile Include="src\nodes\RegisterMathNodes.cpp">
+      <Filter>Nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\nodes\RegisterComparatorNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
     <ClCompile Include="src\nodes\RegisterComplexNodes.cpp">
@@ -273,6 +277,9 @@
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp">
+      <Filter>Panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Logic.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Custom.cpp">
@@ -509,6 +516,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\HelpCatalog_Math.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\utils\HelpCatalog_Complex.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\HelpCatalog_Io.cpp">
@@ -886,6 +896,9 @@
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\MenuActionManager_Edit.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\MenuActionManager_Help.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\ToolBarManager.cpp">

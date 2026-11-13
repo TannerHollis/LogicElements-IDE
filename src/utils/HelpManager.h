@@ -102,6 +102,7 @@ private:
     void initializeCatalogLogic();
     void initializeCatalogMemory();
     void initializeCatalogMath();
+    void initializeCatalogComplex();
     void initializeCatalogIo();
     void registerDoc(const ElementDocInfo& doc);
 

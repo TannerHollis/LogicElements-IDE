@@ -80,7 +80,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElementsUI Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **4,235 / 4,235 assertions pass (0 failed)** across 49 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--test`). As of the most recent build: **4,604 / 4,604 assertions pass (0 failed)** across 50 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |

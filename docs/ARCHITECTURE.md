@@ -1548,3 +1548,88 @@ src/
 | :--- | :--- | :--- |
 | **LogicElementsUI_Setup.cpp** | UI widget layout, QDockWidget instantiation, menu bar and status bar construction, and toolbar population. | setupStatusBar, setupDockWidgets, setupPanelsMenu, createActions, setupToolBar, setupHardwareToolBar |
 | **LogicElementsUI_Connections.cpp** | Central signal-slot reactive interconnect: multi-sheet tab switching (`currentChanged`), scene selection synchronization, view coordinate tracking to status bar, compile error reporting to console panel, board comms telemetry / live timing reports, variable value synchronization, project modification tracking, and module change reload triggers. | setupConnections |
+
+---
+
+### Complex Arithmetic & Coordinate Conversions Documentation Architecture (HelpCatalog_Complex)
+
+HelpCatalog_Complex decouples complex phasor arithmetic and polar/rectangular coordinate conversion documentation out of HelpCatalog_Math:
+
+```
+src/utils/
+├── HelpCatalog_Math.cpp     (Real scalar arithmetic, clamping, scaling, absolute value, and transcendental functions)
+└── HelpCatalog_Complex.cpp  (Complex phasor arithmetic [CADD, CSUB, CMUL, CDIV] and coordinate conversions [COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, POLAR2RECT])
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **HelpCatalog_Math.cpp** | Documentation for real scalar operations: Addition, Subtraction, Multiplication, Division, Linear Scaler, Clamp, Negate, Absolute Value, Min, Max, Square Root, Power, Exponential, Logarithms (natural & base-10), Trigonometric functions (sin, cos, tan, asin, acos, atan, atan2), and Fused Multiply-Add / Subtract (FMA, FMS). | initializeCatalogMath |
+| **HelpCatalog_Complex.cpp** | Documentation for complex arithmetic & phasor representations: CADD, CSUB, CMUL, CDIV, COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, and POLAR2RECT with formula definitions and pin documentation. | initializeCatalogComplex |
+
+---
+
+### Numeric & Boolean Comparator Node Registration Architecture (RegisterComparatorNodes)
+
+RegisterComparatorNodes decouples boolean comparator element registration out of RegisterMathNodes into a dedicated node registration unit:
+
+```
+src/nodes/
+├── RegisterMathNodes.cpp        (Scalar arithmetic and transcendental math: ADD, SUB, MUL, DIV, NEG, ABS, MIN, MAX, CLAMP, SCALE, SQRT, POW, EXP, LOG, TRIG, FMA, FMS)
+└── RegisterComparatorNodes.cpp  (Numeric and boolean comparators: CMP_GT, CMP_LT, CMP_GE, CMP_LE, CMP_EQ, CMP_NE)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **RegisterMathNodes.cpp** | Registration of floating-point arithmetic and trigonometric node types: ADD, SUB, MUL, DIV, NEG, ABS, MIN, MAX, CLAMP, SCALE, SQRT, POW, EXP, LOG, LOG10, SIN, COS, TAN, ASIN, ACOS, ATAN, ATAN2, FMA, FMS. | registerMathNodes |
+| **RegisterComparatorNodes.cpp** | Registration of numeric relational comparators (`CMP_GT`, `CMP_LT`, `CMP_GE`, `CMP_LE`, `CMP_EQ`, `CMP_NE`) with typed inputs, boolean outputs, category tagging, and node creator lambdas. | registerComparatorNodes |
+
+---
+
+### Help Menu Actions & Documentation Architecture (MenuActionManager_Help)
+
+MenuActionManager_Help decouples Help menu construction and documentation actions out of MenuActionManager_Microcontroller:
+
+```
+src/controllers/
+├── MenuActionManager_Microcontroller.cpp  (Microcontroller target actions, compilation, upload to flash, desktop SIL, PLC start/stop/reset)
+└── MenuActionManager_Help.cpp             (Help menu assembly, Getting Started Guide, Element Reference Guide, platform guides, docs folder, and About dialog)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **MenuActionManager_Microcontroller.cpp** | Microcontroller hardware commands: circuit compilation, flashing firmware, SIL simulation, board profile loading, binary program import, PLC run/stop/reset, and SER/event viewer dialog triggers. | setupMicrocontrollerMenuActions |
+| **MenuActionManager_Help.cpp** | Help menu creation: User Manual (F1), Element Reference, DSP & Protection Guide, Modules Guide, Compiler Guide, Platform Guide, Custom Nodes Guide, Board Profiles Guide, docs folder explorer, and About LogicElements dialog. | setupHelpMenuActions |
+
+---
+
+### Logic Gate & Latch/Trigger Property Inspection Architecture (PropertiesPanel_Logic)
+
+PropertiesPanel_Logic decouples boolean logic gate operations (AND/OR/XOR/NAND/NOR, arity, invert result) and latch/trigger configuration (SR/RS dominance, EventRecTrigger level/edge) out of PropertiesPanel_Control:
+
+```
+src/panels/
+├── PropertiesPanel_Control.cpp  (IEC 61131-3 timers, counters, linear scaling, clamping, arithmetic data type, and variable property forms)
+└── PropertiesPanel_Logic.cpp    (Boolean logic gates [operation switch, invert output, arity] and latch/trigger elements [dominance, edge, target level])
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **PropertiesPanel_Control.cpp** | Property editors for timers (TON, TOF, TP), counters (CTU, CTD, CTUD), numeric scaling / clamping, arithmetic data type selection, and global / scoped variable binding. | populateTimerProperties, populateCounterProperties, populateScaleProperties, populateClampProperties, populateComparatorProperties, populateArithmeticProperties, populateVariableProperties |
+| **PropertiesPanel_Logic.cpp** | Property editors for boolean logic gates (AND, OR, XOR, NAND, NOR with dynamic operation switching, invert output toggle, dynamic pin count 2..16) and latches/triggers (SR/RS dominance, EventRecTrigger target level and trigger edge). | populateLogicGateProperties, populateLatchTriggerProperties |
+
+---
+
+### Help Subsystem & Documentation Launcher Architecture (LogicElementsUI_Help)
+
+LogicElementsUI_Help decouples documentation launchers, contextual element help routing, and the About dialog out of LogicElementsUI:
+
+```
+src/
+├── LogicElementsUI.cpp       (Application coordinator lifecycle, event filter, window state management, and tab bar layout)
+└── LogicElementsUI_Help.cpp  (User manual launcher, contextual element help, topic-specific architecture guides, docs directory opener, and About dialog)
+```
+
+| Compilation Unit | Primary Responsibilities | Key Methods |
+| :--- | :--- | :--- |
+| **LogicElementsUI.cpp** | Main window core: auto-load project state, window resize/key events, close confirmation, add-tab button positioning, and undo/redo dispatch. | closeEvent, resizeEvent, keyPressEvent, eventFilter, updateAddTabButtonPosition, createNewGraph, openGraph |
+| **LogicElementsUI_Help.cpp** | Documentation routing and dialog management: User Manual, contextual help (F1), Modules Guide, DSP & Protection Guide, Compiler Guide, Platform Guide, Custom Nodes Guide, Board Profiles Guide, local docs folder shell opening, and About dialog presentation. | openUserManual, openDocumentation, openModulesGuide, openDspProtectionGuide, openCompilerGuide, openPlatformGuide, openCustomNodesGuide, openBoardProfilesGuide, openDocsFolder, openAboutDialog |
