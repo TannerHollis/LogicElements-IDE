@@ -590,6 +590,9 @@
     <ClCompile Include="src\test\DocScreenshots.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\test\GuideScreenshots.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\dialogs\HdlLanguage_Format.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -626,6 +629,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\test\DocScreenshots.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\test\GuideScreenshots.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <QtMoc Include="src\dialogs\LowFpsPromptDialog.h">

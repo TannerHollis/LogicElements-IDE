@@ -354,6 +354,7 @@
     <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp" />
     <ClCompile Include="src\dialogs\HdlLanguage.cpp" />
     <ClCompile Include="src\test\DocScreenshots.cpp" />
+    <ClCompile Include="src\test\GuideScreenshots.cpp" />
     <ClCompile Include="src\dialogs\HdlLanguage_Format.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockAssist.cpp" />
     <ClCompile Include="src\dialogs\CodeBlockFindBar.cpp" />
@@ -374,6 +375,7 @@
     <QtMoc Include="src\widgets\TitleBar.h" />
     <ClInclude Include="src\dialogs\HdlLanguage.h" />
     <ClInclude Include="src\test\DocScreenshots.h" />
+    <ClInclude Include="src\test\GuideScreenshots.h" />
     <QtMoc Include="src\dialogs\CodeBlockEditorDialog.h" />
     <QtMoc Include="src\dialogs\LowFpsPromptDialog.h" />
     <QtMoc Include="src\styles\ThemeManager.h" />

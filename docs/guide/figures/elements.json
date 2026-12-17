@@ -1,0 +1,626 @@
+[
+    {
+        "category": "Math & Comparators",
+        "name": "Absolute Value (|x|)",
+        "type": "ABS",
+        "what": "Magnitude of value: Out = fabsf(In)"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Arccosine (ACOS)",
+        "type": "ACOS",
+        "what": "Computes inverse trigonometric cosine: Out = acos(In) in radians [0, π]"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Add (+)",
+        "type": "ADD",
+        "what": "Floating point addition: Out = A + B"
+    },
+    {
+        "category": "Combinational Logic",
+        "name": "AND Gate",
+        "type": "AND",
+        "what": "Logical AND: Out = A && B"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Arcsine (ASIN)",
+        "type": "ASIN",
+        "what": "Computes inverse trigonometric sine: Out = asin(In) in radians [-π/2, π/2]"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Arctangent (ATAN)",
+        "type": "ATAN",
+        "what": "Computes inverse trigonometric tangent: Out = atan(In) in radians [-π/2, π/2]"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Four-Quadrant Arctangent (ATAN2)",
+        "type": "ATAN2",
+        "what": "Computes four-quadrant arctangent of Y and X coordinates: Out = atan2(Y, X)"
+    },
+    {
+        "category": "Board I/O",
+        "name": "Analog Input",
+        "type": "AnalogInput",
+        "what": "Microcontroller ADC input with raw integer or scaled floating point output"
+    },
+    {
+        "category": "Board I/O",
+        "name": "Analog Output",
+        "type": "AnalogOutput",
+        "what": "Microcontroller DAC output taking floating-point engineering or voltage value"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Biquad IIR Filter",
+        "type": "BIQUAD",
+        "what": "2nd-order Direct Form II Biquad IIR filter (Butterworth, Notch, Bandpass)"
+    },
+    {
+        "category": "Registers & Memory",
+        "name": "Bool Register",
+        "type": "BoolRegister",
+        "what": "Internal boolean register (%M) for intermediate logic state and flags"
+    },
+    {
+        "category": "Tags & Off-Page Links",
+        "name": "Bool Tag",
+        "type": "BoolTag",
+        "what": "Boolean cross-page signal link (send/receive tag)"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Complex Add (CADD)",
+        "type": "CADD",
+        "what": "Complex addition: Out = A + B"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Complex Divide (CDIV)",
+        "type": "CDIV",
+        "what": "Complex division: Out = A / B"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Clamp (Min..Max)",
+        "type": "CLAMP",
+        "what": "Restricts input value within Min and Max boundaries"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Equal (==)",
+        "type": "CMP_EQ",
+        "what": "Comparison: Out = A == B"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Greater Equal (>=)",
+        "type": "CMP_GE",
+        "what": "Comparison: Out = A >= B"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Greater Than (>)",
+        "type": "CMP_GT",
+        "what": "Comparison: Out = A > B"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Less Equal (<=)",
+        "type": "CMP_LE",
+        "what": "Comparison: Out = A <= B"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Less Than (<)",
+        "type": "CMP_LT",
+        "what": "Comparison: Out = A < B"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Not Equal (!=)",
+        "type": "CMP_NE",
+        "what": "Comparison: Out = A != B"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Complex Multiply (CMUL)",
+        "type": "CMUL",
+        "what": "Complex multiplication: Out = A * B"
+    },
+    {
+        "category": "Embedded Code",
+        "name": "Code Block (HDL)",
+        "type": "CODE_BLOCK",
+        "what": "Legacy alias for HDL Block, synthesizing deterministically to hardware logic and registers"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Complex to Polar",
+        "type": "COMPLEX2POLAR",
+        "what": "Converts complex phasor to magnitude and angle floats"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Complex to Rect",
+        "type": "COMPLEX2RECT",
+        "what": "Converts complex phasor to real and imaginary floats"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Cosine (COS)",
+        "type": "COS",
+        "what": "Computes trigonometric cosine of angle in radians: Out = cos(In)"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Complex Subtract (CSUB)",
+        "type": "CSUB",
+        "what": "Complex subtraction: Out = A - B"
+    },
+    {
+        "category": "Timers & Counters",
+        "name": "Count Down (CTD)",
+        "type": "CTD",
+        "what": "Decrements accumulator on rising edge of CD down from PV"
+    },
+    {
+        "category": "Timers & Counters",
+        "name": "Count Up (CTU)",
+        "type": "CTU",
+        "what": "Increments accumulator on rising edge of CU up to PV"
+    },
+    {
+        "category": "Timers & Counters",
+        "name": "Count Up/Down (CTUD)",
+        "type": "CTUD",
+        "what": "Bidirectional up/down counter with both CU and CD inputs"
+    },
+    {
+        "category": "Registers & Memory",
+        "name": "Complex Register",
+        "type": "ComplexRegister",
+        "what": "Complex phasor (%C) storage register for protection and calculations"
+    },
+    {
+        "category": "Tags & Off-Page Links",
+        "name": "Complex Tag",
+        "type": "ComplexTag",
+        "what": "Complex phasor cross-page signal link (send/receive tag)"
+    },
+    {
+        "category": "Registers & Memory",
+        "name": "Constant Value",
+        "type": "Constant",
+        "what": "Static literal constant (True, False, or Numeric)"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Deadband Filter",
+        "type": "DEADBAND",
+        "what": "Suppresses sensor noise and jitter within a configurable threshold band"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Filtered Derivative",
+        "type": "DERIVATIVE",
+        "what": "Computes smoothed numerical rate of change (dx/dt) with low-pass roll-off"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "Percentage Differential (87)",
+        "type": "DIFF_87",
+        "what": "SEL-style dual-slope percentage restrained differential element"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "Distance Relay (21)",
+        "type": "DIST_21",
+        "what": "Mho transmission line impedance zone protection with directional security"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Divide (/)",
+        "type": "DIV",
+        "what": "Floating point division: Out = A / B"
+    },
+    {
+        "category": "Board I/O",
+        "name": "Digital Input",
+        "type": "DigitalInput",
+        "what": "Physical digital input pin from target microcontroller"
+    },
+    {
+        "category": "Board I/O",
+        "name": "Digital Output",
+        "type": "DigitalOutput",
+        "what": "Physical digital output pin flushing to microcontroller GPIO"
+    },
+    {
+        "category": "Latches & Triggers",
+        "name": "Event Recorder Trigger",
+        "type": "EVENT_REC_TRIG",
+        "what": "Trigger block activating Multi-Level Event Recorder capture on configured edge condition"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Exponential (eˣ)",
+        "type": "EXP",
+        "what": "Computes the natural exponential function: Out = exp(In)"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "FIR Filter",
+        "type": "FIR_FILTER",
+        "what": "Variable-length Finite Impulse Response filter with windowed-sinc synthesis"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Fused Multiply-Add (FMA)",
+        "type": "FMA",
+        "what": "Computes fused multiply-accumulate with single rounding: Out = (A * B) + C"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Fused Multiply-Subtract (FMS)",
+        "type": "FMS",
+        "what": "Computes fused multiply-subtract with single rounding: Out = C - (A * B)"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "Frequency Estimator (81)",
+        "type": "FREQ_EST",
+        "what": "ANSI 81 fundamental frequency tracker with hysteresis and zero-crossing interpolation"
+    },
+    {
+        "category": "Latches & Triggers",
+        "name": "Falling Edge (FTRIG)",
+        "type": "FTRIG",
+        "what": "Generates single-cycle pulse on 1 -> 0 high-to-low transition"
+    },
+    {
+        "category": "Registers & Memory",
+        "name": "Float Register",
+        "type": "FloatRegister",
+        "what": "32-bit floating point storage register (%R) for sensor data and calculations"
+    },
+    {
+        "category": "Tags & Off-Page Links",
+        "name": "Float Tag",
+        "type": "FloatTag",
+        "what": "Float cross-page signal link (send/receive tag)"
+    },
+    {
+        "category": "Embedded Code",
+        "name": "HDL Block",
+        "type": "HDL_BLOCK",
+        "what": "Hardware description language block synthesizing deterministically to logic gates, arithmetic, MUX, and state registers (wire/reg)"
+    },
+    {
+        "category": "Serial Bus Master",
+        "name": "I2C Master Block",
+        "type": "I2C",
+        "what": "Interface directly with digital sensors and ADCs over I2C"
+    },
+    {
+        "category": "Registers & Memory",
+        "name": "Int Register",
+        "type": "IntRegister",
+        "what": "Integer storage register (%I) for whole numbers, counters, and states"
+    },
+    {
+        "category": "Tags & Off-Page Links",
+        "name": "Int Tag",
+        "type": "IntTag",
+        "what": "Integer cross-page signal link (send/receive tag)"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Natural Logarithm (ln)",
+        "type": "LOG",
+        "what": "Computes the natural (base-e) logarithm: Out = ln(In)"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Common Logarithm (log₁₀)",
+        "type": "LOG10",
+        "what": "Computes the common (base-10) logarithm: Out = log10(In)"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Low-Pass Filter (LPF)",
+        "type": "LPF",
+        "what": "Single-pole exponential moving average (EWMA) digital low-pass filter"
+    },
+    {
+        "category": "Data Processing",
+        "name": "1D Lookup Table",
+        "type": "LUT_1D",
+        "what": "Piecewise linear interpolation table for non-linear sensor curves and calibration"
+    },
+    {
+        "category": "Latches & Triggers",
+        "name": "Latch (SR / RS)",
+        "type": "Latch",
+        "what": "Set-Reset bistable multivibrator with configurable Reset or Set dominance"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Maximum",
+        "type": "MAX",
+        "what": "Select maximum value: Out = fmaxf(A, B)"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Median Filter",
+        "type": "MEDIAN_FILTER",
+        "what": "Non-linear rank-order filter for spike, glitch, and impulse noise rejection"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Minimum",
+        "type": "MIN",
+        "what": "Select minimum value: Out = fminf(A, B)"
+    },
+    {
+        "category": "Data Processing",
+        "name": "Min / Max Peak Hold",
+        "type": "MIN_MAX_HOLD",
+        "what": "Captures and holds running minimum, maximum, or span across scan cycles with reset"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Moving Average",
+        "type": "MOVING_AVG",
+        "what": "N-tap sliding window finite impulse boxcar averaging filter"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Multiply (*)",
+        "type": "MUL",
+        "what": "Floating point multiplication: Out = A * B"
+    },
+    {
+        "category": "Combinational Logic",
+        "name": "Multiplexer (MUX)",
+        "type": "MUX",
+        "what": "Digital 2-to-1 Multiplexer: Out = Sel ? B : A"
+    },
+    {
+        "category": "Project Modules",
+        "name": "Module",
+        "type": "Module",
+        "what": "Custom reusable project module instance"
+    },
+    {
+        "category": "Combinational Logic",
+        "name": "NAND Gate",
+        "type": "NAND",
+        "what": "Logical NAND: Out = !(A && B)"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Negate (-x)",
+        "type": "NEG",
+        "what": "Invert numeric sign: Out = -In"
+    },
+    {
+        "category": "Combinational Logic",
+        "name": "NOR Gate",
+        "type": "NOR",
+        "what": "Logical NOR: Out = !(A || B)"
+    },
+    {
+        "category": "Combinational Logic",
+        "name": "NOT Gate",
+        "type": "NOT",
+        "what": "Logical NOT inverter: Out = !In"
+    },
+    {
+        "category": "Combinational Logic",
+        "name": "OR Gate",
+        "type": "OR",
+        "what": "Logical OR: Out = A || B"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "Inverse Overcurrent (51)",
+        "type": "OVERCURRENT_51",
+        "what": "ANSI/IEEE 51 inverse-time complex phasor overcurrent trip element"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Peak Detector (Envelope)",
+        "type": "PEAK_DETECTOR",
+        "what": "Tracks signal peak envelope with instantaneous attack and exponential decay"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "Phase Compensation (87T)",
+        "type": "PHASE_COMP",
+        "what": "ANSI 87T 3-phase transformer phase-shift compensation matrix M(k)"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "1P Phasor Extraction",
+        "type": "PHASOR_1P",
+        "what": "DFT sliding window phasor magnitude and angle extraction"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "3P Phasor Extraction",
+        "type": "PHASOR_3P",
+        "what": "Three-phase DFT sliding window dynamic phasor extractor"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Phasor Shift",
+        "type": "PHASOR_SHIFT",
+        "what": "Phase angle rotation of rectangular coordinate phasor by Delta radians"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "PID Controller",
+        "type": "PID",
+        "what": "Proportional-Integral-Derivative closed loop feedback controller"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Polar to Complex",
+        "type": "POLAR2COMPLEX",
+        "what": "Constructs complex phasor from magnitude and angle floats"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Polar to Rect",
+        "type": "POLAR2RECT",
+        "what": "Converts polar coordinates (Mag, Ang) to rectangular (Real, Imag)"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Power (xʸ)",
+        "type": "POW",
+        "what": "Calculates base raised to power exponent: Out = pow(Base, Exp)"
+    },
+    {
+        "category": "Module Ports",
+        "name": "Port Input",
+        "type": "PortInput",
+        "what": "Boundary input port receiving signals into the module"
+    },
+    {
+        "category": "Module Ports",
+        "name": "Port Output",
+        "type": "PortOutput",
+        "what": "Boundary output port emitting signals from the module"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Rate Limiter (Slew)",
+        "type": "RATE_LIMITER",
+        "what": "Limits maximum rising and falling rate-of-change per scan cycle"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Rect to Complex",
+        "type": "RECT2COMPLEX",
+        "what": "Constructs complex phasor from real and imaginary floats"
+    },
+    {
+        "category": "Complex Math & Phasors",
+        "name": "Rect to Polar",
+        "type": "RECT2POLAR",
+        "what": "Converts rectangular coordinates (Real, Imag) to polar (Mag, Ang)"
+    },
+    {
+        "category": "Organization & Annotations",
+        "name": "Circuit Region",
+        "type": "REGION",
+        "what": "Visual region box with top-left subtitle for grouping and organizing circuit sections"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "True RMS Meter",
+        "type": "RMS",
+        "what": "Computes true root-mean-square magnitude over a sliding sample window"
+    },
+    {
+        "category": "Latches & Triggers",
+        "name": "Rising Edge (RTRIG)",
+        "type": "RTRIG",
+        "what": "Generates single-cycle pulse on 0 -> 1 low-to-high transition"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Linear Scale",
+        "type": "SCALE",
+        "what": "Maps input from [InMin..InMax] to [OutMin..OutMax]"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Sine (SIN)",
+        "type": "SIN",
+        "what": "Computes trigonometric sine of angle in radians: Out = sin(In)"
+    },
+    {
+        "category": "Serial Bus Master",
+        "name": "SPI Master Block",
+        "type": "SPI",
+        "what": "Full-duplex SPI peripheral transfer with dedicated Chip Select"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Square Root (√x)",
+        "type": "SQRT",
+        "what": "Computes the principal square root of an input value: Out = sqrt(In)"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Subtract (-)",
+        "type": "SUB",
+        "what": "Floating point subtraction: Out = A - B"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "Symmetrical Components",
+        "type": "SYM_COMP",
+        "what": "Fortescue transformation yielding Positive, Negative, and Zero sequence"
+    },
+    {
+        "category": "Math & Comparators",
+        "name": "Tangent (TAN)",
+        "type": "TAN",
+        "what": "Computes trigonometric tangent of angle in radians: Out = tan(In)"
+    },
+    {
+        "category": "Timers & Counters",
+        "name": "Off-Delay Timer (TOF)",
+        "type": "TOF",
+        "what": "Holds output high for preset duration PT after input deactivates"
+    },
+    {
+        "category": "Timers & Counters",
+        "name": "On-Delay Timer (TON)",
+        "type": "TON",
+        "what": "Delays turning on output for preset duration PT after input activates"
+    },
+    {
+        "category": "Data Processing",
+        "name": "Rate Totalizer",
+        "type": "TOTALIZER",
+        "what": "High-precision trapezoidal numerical integrator for volume, flow, and energy accumulation"
+    },
+    {
+        "category": "Timers & Counters",
+        "name": "Pulse Timer (TP)",
+        "type": "TP",
+        "what": "Generates fixed duration pulse PT when triggered"
+    },
+    {
+        "category": "Tags & Off-Page Links",
+        "name": "Tag",
+        "type": "Tag",
+        "what": "Generic cross-page signal link (send/receive tag)"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Washout Filter",
+        "type": "WASHOUT",
+        "what": "High-pass derivative filter blocking DC while transmitting fast transients"
+    },
+    {
+        "category": "Combinational Logic",
+        "name": "XOR Gate",
+        "type": "XOR",
+        "what": "Logical Exclusive-OR: Out = A ^ B"
+    },
+    {
+        "category": "DSP & Filtering",
+        "name": "Zero Crossing Detector",
+        "type": "ZERO_CROSSING",
+        "what": "Frequency and period counter detecting bipolar waveform transitions with hysteresis"
+    }
+]

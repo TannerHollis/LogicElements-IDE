@@ -263,6 +263,7 @@ void WaveformCanvas::paintEvent(QPaintEvent* event)
 
             // Outline stroke
             painter.setPen(QPen(traceColor, 2, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+            painter.setBrush(Qt::NoBrush);
             painter.drawPath(path);
 
             // Digital Level Indicators
@@ -302,6 +303,7 @@ void WaveformCanvas::paintEvent(QPaintEvent* event)
             }
 
             painter.setPen(QPen(traceColor, 2));
+            painter.setBrush(Qt::NoBrush);
             painter.drawPath(path);
 
             // Min and Max scale readouts

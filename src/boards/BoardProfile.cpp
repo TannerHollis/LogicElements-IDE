@@ -204,7 +204,7 @@ bool BoardProfile::validateCircuit(int dinUsed, int doutUsed, int boolRegsUsed, 
         double periodUs = 1000000.0 / (double)scanRateHz;
         if (estUs > periodUs) {
             double maxHz = m_limits.maxAchievableRateHz(abstractCycles, safetyMarginPct);
-            errors.append(QString("Declared scan rate %1 Hz (period %2 Âµs) exceeds estimated execution time %3 Âµs on %4. Lower scan_rate_hz to at most %5 Hz.")
+            errors.append(QString("Declared scan rate %1 Hz is too fast for %4: the period is %2 µs, and the estimated execution time is %3 µs. Lower scan_rate_hz to at most %5 Hz.")
                           .arg(scanRateHz).arg(periodUs, 0, 'f', 1).arg(estUs, 0, 'f', 1).arg(m_name).arg(static_cast<int>(maxHz)));
         }
     }

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsUI.h"
 #include "src/test/DocScreenshots.h"
+#include "src/test/GuideScreenshots.h"
 #include "src/test/SelfTest.h"
 #include "src/widgets/TitleBar.h"
 #include <QtWidgets/QApplication>
@@ -90,6 +91,13 @@ int main(int argc, char *argv[])
             QApplication app(argc, argv);
             app.setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
             return LogicElements::captureDocScreenshots(QString::fromLocal8Bit(argv[i + 1]));
+        }
+        if (QString(argv[i]) == "--capture-guide" && i + 1 < argc) {
+            s_isTestMode = true;
+            qputenv("QT_SCALE_FACTOR", "2"); // sharp enough to print
+            QApplication app(argc, argv);
+            app.setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
+            return LogicElements::captureGuideFigures(QString::fromLocal8Bit(argv[i + 1]));
         }
     }
 

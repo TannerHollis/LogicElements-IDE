@@ -1,0 +1,589 @@
+#include "stdafx.h"
+#include "GuideScreenshots.h"
+#include "../../LogicElementsUI.h"
+#include "../boards/CustomNodeEditorDialog.h"
+#include "../boards/ProjectSettingsDialog.h"
+#include "../canvas/ConnectionManager.h"
+#include "../canvas/NodeGraphicsScene.h"
+#include "../canvas/NodeGraphicsView.h"
+#include "../dialogs/ApplicationOptionsDialog.h"
+#include "../dialogs/CodeBlockAssist.h"
+#include "../dialogs/CodeBlockEditorDialog.h"
+#include "../models/NodeGraph.h"
+#include "../modules/ModuleDefinition.h"
+#include "../modules/ModuleDefinitionDialog.h"
+#include "../modules/ModuleNode.h"
+#include "../modules/SubcircuitExtractor.h"
+#include "../elements/LogicNodes.h"
+#include "../nodes/NodeConnection.h"
+#include "../nodes/NodeFactory.h"
+#include "../nodes/NodePin.h"
+#include "../panels/DspFilterDesignerDialog.h"
+#include "../panels/ElementDocDialog.h"
+#include "../styles/ThemeManager.h"
+#include "../variables/VariableManager.h"
+#include "../viewers/EventTabWidget.h"
+#include "../viewers/EventViewerDialog.h"
+#include "../viewers/SerViewerDialog.h"
+#include "../viewers/WaveformPlotWidget.h"
+#include "../widgets/TitleBar.h"
+#include <iostream>
+
+namespace LogicElements {
+
+namespace {
+
+const char* const kPickupCode =
+    "// Trip when the current stays above pickup for five scans.\n"
+    "reg int over;\n"
+    "\n"
+    "over = abs(current) > pickup ? min(over + 1, 5) : 0;\n"
+    "trip = over >= 5;\n";
+
+void settle(int ms = 250)
+{
+    QElapsedTimer clock;
+    clock.start();
+    while (clock.elapsed() < ms) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
+}
+
+void showHidden(QWidget& window)
+{
+    window.ensurePolished();
+    window.setAttribute(Qt::WA_DontShowOnScreen);
+    window.show();
+    settle();
+}
+
+QVariantMap port(const char* name, const char* type) { return {{"name", name}, {"type", type}}; }
+
+class Camera
+{
+public:
+    explicit Camera(const QString& folder) : m_folder(folder) {}
+
+    void shoot(QWidget* widget, const char* name, QRect part = {})
+    {
+        if (!widget) { fail(name); return; }
+        settle(120);
+        QPixmap picture = part.isNull() ? widget->grab() : widget->grab(part);
+        QPainter p(&picture);
+        const QPoint origin = widget->mapToGlobal(QPoint(0, 0));
+        for (QWidget* popup : widget->findChildren<QWidget*>()) {
+            if (popup->isWindow() && popup->isVisible() && popup->windowType() == Qt::ToolTip) {
+                p.drawPixmap(popup->mapToGlobal(QPoint(0, 0)) - origin, popup->grab());
+            }
+        }
+        p.end();
+        // The colors of the interface fit in a palette, and that makes the file a third of the size.
+        const QString path = QDir(m_folder).filePath(QString(name) + ".png");
+        if (!picture.toImage().convertToFormat(QImage::Format_RGB888).save(path)) fail(name);
+        else std::cout << "saved " << name << std::endl;
+    }
+
+    void fail(const char* name)
+    {
+        std::cout << "FAILED " << name << std::endl;
+        m_ok = false;
+    }
+
+    bool ok() const { return m_ok; }
+
+private:
+    QString m_folder;
+    bool m_ok = true;
+};
+
+/// A sheet of the window, drawn by code.
+class Sheet
+{
+public:
+    explicit Sheet(LogicElementsUI& window) : m_window(window), m_scene(window.currentScene()) {}
+
+    NodeBase* add(const char* type, QPointF at, const QVariantMap& values = {})
+    {
+        NodeBase* node = NodeFactory::instance()->createNodeWithDefaults(type, m_window.boardPanel()->currentProfile(), m_window.projectModel());
+        if (!node) {
+            std::cout << "FAILED to create " << type << std::endl;
+            return nullptr;
+        }
+        node->setPos(at);
+        m_scene->addNode(node);
+        m_window.projectModel()->currentGraph()->addNode(node);
+        for (auto it = values.begin(); it != values.end(); ++it) node->setProperty(it.key(), it.value());
+        if (auto* in = qobject_cast<DigitalInputNode*>(node)) { in->setAddress(values["address"].toString()); in->setAlias(values["alias"].toString()); }
+        if (auto* out = qobject_cast<DigitalOutputNode*>(node)) { out->setAddress(values["address"].toString()); out->setAlias(values["alias"].toString()); }
+        if (auto* tag = qobject_cast<TagNode*>(node)) { tag->setDirection(values["direction"].toString()); tag->setTagName(values["tagName"].toString()); }
+        node->syncConfiguration();
+        return node;
+    }
+
+    void wire(NodeBase* from, int out, NodeBase* to, int in)
+    {
+        if (!from || !to || out >= from->outputPins().size() || in >= to->inputPins().size()
+            || !from->outputPins()[out]->canConnectTo(to->inputPins()[in])) {
+            std::cout << "FAILED to connect " << (from ? from->nodeType().toStdString() : "?") << " to "
+                      << (to ? to->nodeType().toStdString() : "?") << std::endl;
+            return;
+        }
+        m_scene->connectionManager()->addConnection(new NodeConnection(from->outputPins()[out], to->inputPins()[in]));
+    }
+
+    /// Shows this part of the sheet at a fixed zoom and takes a picture of exactly that part.
+    void shoot(Camera& camera, const char* name, double margin = 30, double zoom = 1.0)
+    {
+        settle(150);
+        QRectF area;
+        for (NodeBase* n : m_scene->selectedNodes()) n->setSelected(false);
+        area = m_scene->itemsBoundingRect().adjusted(-margin, -margin, margin, margin);
+        shootArea(camera, name, area, zoom);
+    }
+
+    void shootArea(Camera& camera, const char* name, QRectF area, double zoom = 1.0)
+    {
+        auto* view = m_scene->views().value(0);
+        if (!view) { camera.fail(name); return; }
+        const QSize size = (area.size() * zoom).toSize();
+        QImage picture(size * 2, QImage::Format_RGB888);
+        picture.setDevicePixelRatio(2);
+        picture.fill(ThemeManager::instance()->currentTheme().canvasBg);
+        QPainter p(&picture);
+        p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing | QPainter::SmoothPixmapTransform);
+        m_scene->render(&p, QRectF(QPointF(0, 0), QSizeF(size)), area);
+        p.end();
+        m_scene->update();
+        save(camera, name, picture);
+    }
+
+    void save(Camera& camera, const char* name, const QImage& picture);
+
+    NodeGraphicsScene* scene() const { return m_scene; }
+
+private:
+    LogicElementsUI& m_window;
+    NodeGraphicsScene* m_scene;
+};
+
+QString g_folder;
+
+void Sheet::save(Camera& camera, const char* name, const QImage& picture)
+{
+    if (!picture.save(QDir(g_folder).filePath(QString(name) + ".png"))) camera.fail(name);
+    else std::cout << "saved " << name << std::endl;
+}
+
+void freshSheet(LogicElementsUI& window, const char* name)
+{
+    window.createNewGraph();
+    window.tabWidget()->setTabText(window.tabWidget()->currentIndex(), name);
+    if (auto* graph = window.projectModel()->currentGraph()) graph->setName(name);
+    settle(80);
+}
+
+struct StartStop {
+    NodeBase *start, *stop, *latch, *delay, *motor, *horn;
+};
+
+/// The first circuit of the guide: a button starts a conveyor, and another one stops it.
+StartStop drawStartStop(Sheet& sheet)
+{
+    StartStop s{};
+    s.start = sheet.add("DigitalInput", {0, 0}, {{"address", "%I4"}, {"alias", "START"}});
+    s.stop = sheet.add("DigitalInput", {0, 120}, {{"address", "%I5"}, {"alias", "STOP"}});
+    s.latch = sheet.add("Latch", {240, 40});
+    s.delay = sheet.add("TON", {460, 40}, {{"preset_ms", 2000}});
+    s.motor = sheet.add("DigitalOutput", {700, 40}, {{"address", "%Q4"}, {"alias", "CONVEYOR"}});
+    if (auto* ton = qobject_cast<TonNode*>(s.delay)) ton->setPresetMs(2000);
+    sheet.wire(s.start, 0, s.latch, 0);
+    sheet.wire(s.stop, 0, s.latch, 1);
+    sheet.wire(s.latch, 0, s.delay, 0);
+    sheet.wire(s.delay, 0, s.motor, 0);
+    return s;
+}
+
+void writeElementList(const QString& folder)
+{
+    QJsonArray all;
+    for (const QString& type : NodeFactory::instance()->getAvailableNodeTypes()) {
+        const auto info = NodeFactory::instance()->getNodeInfo(type);
+        all.append(QJsonObject{{"type", type}, {"name", info.name}, {"category", info.category}, {"what", info.description}});
+    }
+    QFile file(QDir(folder).filePath("elements.json"));
+    if (file.open(QIODevice::WriteOnly)) file.write(QJsonDocument(all).toJson());
+}
+
+} // namespace
+
+int captureGuideFigures(const QString& folder)
+{
+    if (!QDir().mkpath(folder)) return 1;
+    g_folder = folder;
+    Camera camera(folder);
+    AppSettings::setHardwareAccelerationEnabled(false);
+    LogicElementsUI::setAutoLoadLastProject(false);
+    TitleBar::installForDialogs();
+    ThemeManager::instance()->applyTheme("studio_light");
+    writeElementList(folder);
+
+    { // The example project
+        LogicElementsUI window;
+        window.resize(1360, 800);
+        showHidden(window);
+        if (!window.openProjectFile(QFileInfo("examples/Line_Terminal_Protection.lep").absoluteFilePath())) camera.fail("example");
+        window.setMaximized(false);
+        window.resize(1360, 800);
+        settle();
+        auto* scene = window.currentScene();
+        auto fit = [&] {
+            scene->clearSelection();
+            scene->views().first()->fitInView(scene->itemsBoundingRect().adjusted(-40, -40, 40, 40), Qt::KeepAspectRatio);
+        };
+        fit();
+        NodeBase* relay = nullptr;
+        for (NodeBase* node : window.projectModel()->graphs().value(0)->nodes()) {
+            if (!relay && node->nodeType() == "DIST_21") relay = node;
+        }
+        if (relay) relay->setSelected(true);
+        window.consolePanel()->clear(); // it names a folder of this computer
+        window.consolePanel()->logInfo("Project opened: Line_Terminal_Protection.lep");
+        window.consoleDock()->setMinimumHeight(150);
+        window.resizeDocks({window.consoleDock()}, {150}, Qt::Vertical);
+        settle(400);
+        fit();
+        if (relay) relay->setSelected(true);
+        settle(200);
+        camera.shoot(&window, "window");
+        window.consoleDock()->hide();
+        window.disasmDock()->hide();
+        window.terminalDock()->hide();
+
+        window.propertiesDock()->setMinimumWidth(430);
+        settle(300);
+        camera.shoot(window.rightTabWidget(), "inspector");
+        window.consolePanel()->clear();
+        window.compileCircuit();
+        settle(300);
+        window.consoleDock()->show();
+        window.consoleDock()->raise();
+        window.consoleDock()->setMinimumHeight(190);
+        settle(300);
+        camera.shoot(window.consolePanel(), "compile-log");
+        window.disasmDock()->show();
+        window.disasmDock()->raise();
+        window.disasmDock()->setMinimumHeight(440);
+        settle(300);
+        camera.shoot(window.disasmDock()->widget(), "disassembly");
+        window.consoleDock()->hide();
+        window.disasmDock()->hide();
+        window.terminalDock()->hide();
+        window.showBoardPanel();
+        settle(400);
+        camera.shoot(window.rightTabWidget(), "target-board");
+        {
+            ProjectSettingsDialog settings(window.projectModel(), window.projectModel()->boardProfile(), &window);
+            settings.resize(980, 640);
+            showHidden(settings);
+            QTreeWidgetItemIterator it(settings.categoryTree());
+            for (; *it; ++it) {
+                const QString name = (*it)->text(0);
+                const char* file = name == "Project Metadata"       ? "settings-metadata"
+                                   : name == "Target Hardware"      ? "settings-target"
+                                   : name == "Digital Inputs"       ? "settings-inputs"
+                                   : name == "Event Recorder & SER" ? "settings-recorder"
+                                                                    : nullptr;
+                if (!file) continue;
+                settings.categoryTree()->setCurrentItem(*it);
+                settle(200);
+                camera.shoot(&settings, file);
+            }
+        }
+        {
+            ElementDocDialog docs(&window);
+            docs.showElement("TON");
+            showHidden(docs);
+            camera.shoot(&docs, "element-reference");
+        }
+        {
+            ApplicationOptionsDialog options(&window);
+            showHidden(options);
+            options.tabWidget()->setCurrentIndex(3);
+            camera.shoot(&options, "options-theme");
+        }
+        window.projectModel()->setModified(false);
+        window.hide();
+    }
+
+    { // Sheets drawn here
+        LogicElementsUI window;
+        window.resize(1360, 800);
+        showHidden(window);
+        window.setMaximized(false);
+        window.resize(1360, 800);
+        window.consoleDock()->hide();
+        window.disasmDock()->hide();
+        window.terminalDock()->hide();
+        settle();
+
+        if (auto* search = window.nodePaletteDock()->findChild<QLineEdit*>()) {
+            window.nodePaletteDock()->setMinimumWidth(300);
+            search->setText("timer");
+            settle(200);
+            camera.shoot(window.nodePaletteDock()->widget(), "catalog");
+            search->clear();
+        } else camera.fail("catalog");
+
+        {
+            freshSheet(window, "Conveyor");
+            Sheet sheet(window);
+            const StartStop s = drawStartStop(sheet);
+            sheet.shoot(camera, "first-circuit");
+            for (NodeBase* n : {s.start, s.latch}) for (NodePin* pin : n->outputPins()) pin->setSignalActive(true);
+            sheet.shoot(camera, "telemetry");
+            for (NodeBase* n : {s.start, s.latch}) for (NodePin* pin : n->outputPins()) pin->setSignalActive(false);
+            window.consolePanel()->clear();
+            window.compileCircuit();
+            settle();
+            window.consoleDock()->show();
+            window.consoleDock()->setMinimumHeight(190);
+            window.consoleDock()->raise();
+            settle(300);
+            camera.shoot(window.consolePanel(), "first-log");
+            window.consoleDock()->hide();
+            window.disasmDock()->hide();
+            window.terminalDock()->hide();
+
+            s.start->setSerEnabled(true);
+            s.start->setSerTrigger("rising");
+            s.motor->setSerEnabled(true);
+            s.motor->setSerTrigger("both");
+            window.setOverlayMode(OverlayMode::SER);
+            sheet.shoot(camera, "overlay-ser");
+            window.setOverlayMode(OverlayMode::Normal);
+        }
+        {
+            freshSheet(window, "Types");
+            Sheet sheet(window);
+            auto* b = sheet.add("BoolRegister", {0, 0});
+            auto* bn = sheet.add("NOT", {220, 0});
+            sheet.wire(b, 0, bn, 0);
+            auto* i = sheet.add("IntRegister", {0, 110});
+            auto* i2 = sheet.add("IntRegister", {220, 110});
+            sheet.wire(i, 0, i2, 0);
+            auto* f = sheet.add("FloatRegister", {0, 220});
+            auto* fa = sheet.add("ABS", {220, 220});
+            sheet.wire(f, 0, fa, 0);
+            auto* c = sheet.add("ComplexRegister", {0, 330});
+            auto* c2 = sheet.add("ComplexRegister", {220, 330});
+            sheet.wire(c, 0, c2, 0);
+            sheet.shoot(camera, "wire-types");
+        }
+        {
+            freshSheet(window, "Align");
+            Sheet sheet(window);
+            QList<NodeBase*> gates = {sheet.add("AND", {0, 0}), sheet.add("OR", {35, 95}), sheet.add("XOR", {-20, 230})};
+            const QRectF area(-60, -30, 250, 400);
+            sheet.shootArea(camera, "align-before", area);
+            for (NodeBase* n : gates) n->setSelected(true);
+            sheet.scene()->alignSelectedNodes(NodeGraphicsScene::AlignType::Left);
+            sheet.scene()->distributeSelectedNodes(NodeGraphicsScene::DistributeType::Vertical);
+            sheet.scene()->clearSelection();
+            sheet.shootArea(camera, "align-after", area);
+        }
+        {
+            freshSheet(window, "Region");
+            Sheet sheet(window);
+            auto* a = sheet.add("DigitalInput", {0, 0}, {{"address", "%I6"}, {"alias", "GUARD_OK"}});
+            auto* b = sheet.add("DigitalInput", {0, 110}, {{"address", "%I7"}, {"alias", "ESTOP_OK"}});
+            auto* g = sheet.add("AND", {240, 40});
+            sheet.wire(a, 0, g, 0);
+            sheet.wire(b, 0, g, 1);
+            for (NodeBase* n : {a, b, g}) n->setSelected(true);
+            window.createRegionFromSelection({}, "Safety chain");
+            sheet.shoot(camera, "region");
+        }
+        {
+            freshSheet(window, "Interlocks");
+            Sheet sheet(window);
+            auto* in = sheet.add("DigitalInput", {0, 0}, {{"address", "%I8"}, {"alias", "LEVEL_HIGH"}});
+            auto* t = sheet.add("BoolTag", {240, 0}, {{"direction", "send"}, {"tagName", "TANK_FULL"}});
+            sheet.wire(in, 0, t, 0);
+            sheet.shoot(camera, "tag-send");
+        }
+        {
+            freshSheet(window, "Pump");
+            Sheet sheet(window);
+            auto* t = sheet.add("BoolTag", {0, 0}, {{"direction", "receive"}, {"tagName", "TANK_FULL"}});
+            auto* n = sheet.add("NOT", {240, 0});
+            auto* q = sheet.add("DigitalOutput", {440, 0}, {{"address", "%Q5"}, {"alias", "PUMP"}});
+            sheet.wire(t, 0, n, 0);
+            sheet.wire(n, 0, q, 0);
+            sheet.shoot(camera, "tag-receive");
+        }
+        {
+            auto* vm = VariableManager::instance();
+            vm->clearVariables();
+            struct { const char *id, *name, *value, *note; DataType type; } rows[] = {
+                {"v1", "LINE_HZ", "60", "Line frequency", DataType::Float},
+                {"v2", "SAMPLES", "16", "Samples per cycle", DataType::Integer},
+                {"v3", "SCAN_HZ", "LINE_HZ * SAMPLES", "Scan rate that fits both", DataType::Float},
+                {"v4", "CT_RATIO", "600 / 5", "Current transformer", DataType::Float},
+                {"v5", "PICKUP_A", "480 / CT_RATIO", "Relay pickup, secondary amps", DataType::Float},
+                {"v6", "RESTART_MS", "SCAN_HZ > 500 ? 2000 : 4000", "Delay before a restart", DataType::Integer},
+            };
+            for (const auto& r : rows) {
+                auto* v = new VariableDefinition(r.id, r.name);
+                v->setDataType(r.type);
+                v->setDefaultValue(QString(r.value));
+                v->setDescription(r.note);
+                vm->registerVariable(v);
+            }
+            window.propertiesDock()->setMinimumWidth(620);
+            window.showVariablePanel();
+            window.variablePanel()->refreshVariables();
+            if (auto* table = window.variablePanel()->findChild<QTableWidget*>()) {
+                const int widths[] = {105, 82, 220, 60};
+                for (int i = 0; i < 4; ++i) table->setColumnWidth(i, widths[i]);
+            }
+            settle(400);
+            camera.shoot(window.variablePanel(), "variables");
+            window.propertiesDock()->setMinimumWidth(420);
+            window.resizeDocks({window.propertiesDock()}, {420}, Qt::Horizontal);
+
+            freshSheet(window, "Relay");
+            Sheet sheet(window);
+            auto* relay = sheet.add("OVERCURRENT_51", {0, 0}, {{"pickup", "@PICKUP_A"}});
+            if (relay) relay->setSelected(true);
+            window.showPropertiesPanel();
+            window.propertiesPanel()->setNode(relay);
+            settle(400);
+            camera.shoot(window.rightTabWidget(), "bound-property");
+        }
+        {
+            freshSheet(window, "Line 1");
+            Sheet sheet(window);
+            const StartStop s = drawStartStop(sheet);
+            sheet.shoot(camera, "module-before");
+            s.latch->setSelected(true);
+            s.delay->setSelected(true);
+            const auto made = SubcircuitExtractor::extract({s.latch, s.delay}, "DelayedStart", sheet.scene(), window.projectModel(),
+                                                           [](ModuleNode*) {});
+            if (!made.success || !made.moduleNode) {
+                std::cout << made.errorMessage.toStdString() << std::endl;
+                camera.fail("module");
+            } else {
+                sheet.shoot(camera, "module-after");
+                if (auto* delay = s.delay) delay->setPropertyVariable("preset_ms", "DELAY_MS");
+                made.moduleDefinition->addParameter("DELAY_MS", DataType::Integer, 2000, "Time from start to output");
+                {
+                    ModuleDefinitionDialog dialog(made.moduleDefinition, &window);
+                    dialog.resize(760, 460);
+                    showHidden(dialog);
+                    dialog.setCurrentTab(1);
+                    camera.shoot(&dialog, "module-parameters");
+                }
+                made.moduleNode->setSelected(true);
+                window.propertiesPanel()->setNode(made.moduleNode);
+                settle(300);
+                camera.shoot(window.rightTabWidget(), "module-instance");
+                window.openModuleEditor(made.moduleDefinition, made.moduleNode);
+                settle(400);
+                camera.shoot(&window, "module-editor");
+                window.tabWidget()->setCurrentIndex(0);
+            }
+        }
+        {
+            CodeBlockEditorDialog editor(kPickupCode, {port("current", "float"), port("pickup", "float")}, {port("trip", "bool")},
+                                         &window, "", "", "Held overcurrent");
+            editor.resize(1000, 600);
+            showHidden(editor);
+            editor.onValidateCode();
+            camera.shoot(&editor, "hdl-editor");
+            auto* edit = editor.editor();
+            QTextCursor c = edit->textCursor();
+            c.setPosition(static_cast<int>(edit->toPlainText().indexOf("min(over")) + 1);
+            c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+            c.removeSelectedText();
+            edit->setTextCursor(c);
+            settle(50);
+            editor.assist()->complete(true);
+            settle();
+            camera.shoot(&editor, "hdl-completion");
+            editor.assist()->hide();
+            edit->setPlainText(QString(kPickupCode).replace("trip = over >= 5;", "trip = over >= 5 && !blocked;"));
+            editor.onValidateCode();
+            settle();
+            camera.shoot(&editor, "hdl-problems");
+        }
+        if (NodeBase* filter = NodeFactory::instance()->createNode("BIQUAD")) {
+            DspFilterDesignerDialog designer(filter, 1000.0, &window);
+            showHidden(designer);
+            settle(400);
+            camera.shoot(&designer, "filter-designer");
+            delete filter;
+        }
+        {
+            CustomNodeDefinition node;
+            node.typeId = "StepperDriver";
+            node.displayName = "Stepper driver";
+            node.category = "Motion";
+            node.description = "Moves a stepper motor to a position.";
+            node.functionId = 12;
+            node.cFunction = "bsp_stepper_step";
+            node.cHeader = "<bsp_stepper.h>";
+            node.addInput("Enable", DataType::Boolean);
+            node.addInput("Target", DataType::Integer);
+            CustomNodeEditorDialog dialog(node, &window);
+            showHidden(dialog);
+            camera.shoot(&dialog, "custom-node");
+        }
+        {
+            SerViewerDialog viewer(&window, nullptr, window.projectModel());
+            viewer.resize(980, 460);
+            showHidden(viewer);
+            struct { const char *address, *alias; int value; int afterMs; } rows[] = {
+                {"%I4", "START", 1, 0},      {"%M0", "RUN_LATCH", 1, 500}, {"%I4", "START", 0, 500},
+                {"%Q4", "CONVEYOR", 1, 1500}, {"%I5", "STOP", 1, 42000},   {"%Q4", "CONVEYOR", 0, 500},
+                {"%M0", "RUN_LATCH", 0, 0},  {"%I5", "STOP", 0, 500},
+            };
+            QDateTime at(QDate(2026, 3, 9), QTime(8, 14, 2, 310));
+            quint32 n = 1;
+            for (const auto& r : rows) {
+                at = at.addMSecs(r.afterMs);
+                SerEventItem e;
+                e.sequenceId = n++;
+                e.dateTime = at;
+                e.timestampUs = at.toMSecsSinceEpoch() * 1000;
+                e.address = r.address;
+                e.alias = r.alias;
+                e.value = r.value;
+                e.direction = r.value ? "Rising" : "Falling";
+                e.deltaMs = r.afterMs;
+                viewer.addEvent(e);
+            }
+            camera.shoot(&viewer, "ser-viewer");
+        }
+        {
+            EventViewerDialog viewer(&window, nullptr, window.projectModel());
+            viewer.resize(1100, 620);
+            showHidden(viewer);
+            viewer.triggerSimulatedEvent();
+            settle(300);
+            if (auto* tab = qobject_cast<EventTabWidget*>(viewer.eventTabWidget()->currentWidget())) {
+                auto* digital = tab->activePlot();
+                auto* analog = tab->addGraphPlot();
+                for (const char* a : {"%I0", "%Q0"}) digital->addSignal(a);
+                analog->addSignal("%AIN0");
+            } else camera.fail("event-viewer tab");
+            settle(300);
+            camera.shoot(&viewer, "event-viewer");
+        }
+        window.projectModel()->setModified(false);
+        window.hide();
+    }
+    return camera.ok() ? 0 : 1;
+}
+
+} // namespace LogicElements

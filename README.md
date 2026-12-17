@@ -8,7 +8,7 @@
 
 A visual editor for control logic on microcontrollers, from motor interlocks to protective relays.
 
-[Guided tour](docs/GUIDED_TOUR.md) &nbsp;·&nbsp; [Get started](#get-started) &nbsp;·&nbsp; [Guide](docs/README.md) &nbsp;·&nbsp; [Element reference](docs/ELEMENTS.md)
+[Guided tour](docs/GUIDED_TOUR.md) &nbsp;·&nbsp; [Get started](#get-started) &nbsp;·&nbsp; [Guide (PDF)](docs/guide/LogicElements-Studio-Guide.pdf) &nbsp;·&nbsp; [All documentation](docs/README.md) &nbsp;·&nbsp; [Element reference](docs/ELEMENTS.md)
 
 <br>
 
@@ -76,7 +76,7 @@ The editor completes names, shows the arguments of a function, and compiles as y
 
 - **Check the budget.** Each board has a profile with its pins, memory, and features. The compiler stops if the circuit needs more.
 - **Read the result.** The disassembly lists each instruction, with the names of your pins.
-- **Watch it run.** When you're connected, wires and registers show their live values.
+- **Watch it run.** When you're connected, the inputs, outputs, and Boolean registers that are on light up.
 
 ## Get started
 
@@ -97,6 +97,7 @@ If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_
 
 | If you want to | Read |
 | --- | --- |
+| Learn the whole program, one subject per page | [LogicElements Studio guide (PDF)](docs/guide/LogicElements-Studio-Guide.pdf) |
 | Find your way around in ten minutes | [Guided tour](docs/GUIDED_TOUR.md) |
 | Build five circuits, step by step | [User manual](docs/USER_MANUAL.md) |
 | Write code in a block | [The HDL editor](docs/HDL_EDITOR.md) and [the language](docs/HDL_BLOCK_GUIDE.md) |

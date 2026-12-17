@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "VariableManager.h"
 #include "VariableDefinition.h"
+#include "../Common.h"
 #include <QtCore/QFile>
 #include <QtCore/QDir>
 #include <QtCore/QJsonDocument>
@@ -192,7 +193,8 @@ bool VariableManager::importVariables(const QString& filePath)
 QString VariableManager::getVariablesDirectory() const
 {
     if (m_cachedVariablesDir.isEmpty()) {
-        QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        // defaultUserDataDirectory() lets LOGICELEMENTS_USER_DIR keep tests away from the file of the user
+        QString appDataPath = AppSettings::defaultUserDataDirectory();
         m_cachedVariablesDir = QDir(appDataPath).absoluteFilePath("variables");
     }
     return m_cachedVariablesDir;

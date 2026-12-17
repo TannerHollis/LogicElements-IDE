@@ -108,6 +108,10 @@ SubcircuitExtractor::ExtractionResult SubcircuitExtractor::extract(
     }
 
     // Map input boundary wires to PortInput nodes
+    // Ports of the same element go below each other
+    constexpr qreal kPortSpacing = 100;
+    QHash<NodeBase*, int> portsBeside;
+    QHash<NodeBase*, int> portsBehind;
     QMap<NodePin*, PortInputNode*> createdInPorts;
     QSet<QString> usedInNames;
     int inPortIdx = 1;
@@ -127,7 +131,8 @@ SubcircuitExtractor::ExtractionResult SubcircuitExtractor::extract(
 
             inPort->setPortName(portName);
             inPort->setPortDataType(wire.inPin->dataType());
-            inPort->setPos(wire.inPin->parentNode()->pos() - QPointF(160, 0));
+            NodeBase* target = wire.inPin->parentNode();
+            inPort->setPos(target->pos() + QPointF(-160, kPortSpacing * portsBeside[target]++));
             modGraph->addNode(inPort);
             createdInPorts.insert(wire.inPin, inPort);
 
@@ -156,7 +161,8 @@ SubcircuitExtractor::ExtractionResult SubcircuitExtractor::extract(
 
             outPort->setPortName(portName);
             outPort->setPortDataType(wire.outPin->dataType());
-            outPort->setPos(wire.outPin->parentNode()->pos() + QPointF(200, 0));
+            NodeBase* source = wire.outPin->parentNode();
+            outPort->setPos(source->pos() + QPointF(200, kPortSpacing * portsBehind[source]++));
             modGraph->addNode(outPort);
             createdOutPorts.insert(wire.outPin, outPort);
 

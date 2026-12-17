@@ -1,0 +1,85 @@
+/* One wire runs through every page of a part. The title and the page number are attached to it. */
+
+@page { size: 11in 8.5in; margin: 0; }
+
+* { box-sizing: border-box; }
+
+body { margin: 0; color: #1f2328; font: 11.2pt/1.42 "Gill Sans MT", "Gill Sans", Calibri, sans-serif; font-kerning: none; -webkit-print-color-adjust: exact; }
+
+section { position: relative; width: 11in; min-height: 8.48in; padding: .5in .55in .45in 1.15in; break-after: page; }
+section:last-child { break-after: auto; }
+
+h1, h2, .number, .cover text, .branch b { font-family: Rockwell, "Rockwell Nova", "Roboto Slab", serif; }
+h1 { margin: 0 0 .24in; font-size: 23pt; line-height: 1.1; font-weight: 400; }
+h2 { margin: .2in 0 .05in; font-size: 12.5pt; line-height: 1.2; font-weight: 400; }
+p, ul, ol { margin: 0 0 .11in; }
+ol, ul { padding-left: .22in; }
+li { margin-bottom: .045in; }
+li::marker { color: var(--wire); font-weight: 700; }
+a { color: #0969da; text-decoration: none; }
+
+.run { position: absolute; left: .55in; top: 0; width: 3px; height: 8.48in; background: var(--wire); }
+.stub { position: absolute; left: .55in; top: .68in; width: .43in; height: 3px; background: var(--wire); }
+.stub::after { content: ""; position: absolute; right: -5px; top: -5px; width: 13px; height: 13px; border: 3px solid var(--wire); border-radius: 50%; background: #fff; }
+.number { position: absolute; left: .3in; width: .53in; top: 7.8in; padding: .04in 0; background: #fff; text-align: center; font-size: 13pt; line-height: 1; font-weight: 400; color: var(--wire); }
+.part { position: absolute; left: 1.15in; top: 7.83in; font-size: 8.5pt; color: #59636e; }
+
+.two { display: grid; grid-template-columns: 4.2in 4.7in; gap: .4in; }
+.figure { grid-template-columns: 3.4in 5.55in; gap: .35in; }
+.two > div > :first-child, .wide > div > :first-child { margin-top: 0; }
+.wide > div + div { margin-top: .14in; columns: 2; column-gap: .4in; }
+.wide li, .wide p { break-inside: avoid; }
+
+code, pre, kbd { font-family: "Cascadia Mono", Consolas, monospace; }
+code { font-size: .84em; white-space: nowrap; }
+pre { margin: 0 0 .12in; padding: .02in 0 .02in .14in; border-left: 1px solid #8c959f; font-size: 8.2pt; line-height: 1.5; white-space: pre-wrap; }
+kbd { padding: 0 .05in; border: 1px solid #8c959f; border-radius: 3px; font-size: .78em; }
+.keys { white-space: nowrap; }
+.keys kbd + kbd { margin-left: 2px; }
+.keys + .keys { margin-left: .06in; }
+
+table { width: 100%; margin: 0 0 .13in; border-collapse: collapse; font-size: 10pt; line-height: 1.34; }
+th { padding: 0 .12in .03in 0; text-align: left; font-weight: 700; border-bottom: 1.5px solid #1f2328; }
+th:empty { padding: 0; }
+td { padding: .035in .12in .035in 0; vertical-align: top; border-bottom: 1px solid #d1d9e0; }
+
+.ref { display: inline-block; min-width: 1.5em; padding: 0 .25em; border: 1.5px solid var(--wire); color: var(--wire); font: 400 .8em/1.35 Rockwell, serif; text-align: center; }
+.swatch { display: inline-block; width: .28in; height: 3px; margin-right: .04in; vertical-align: middle; }
+.note { padding: .07in 0; border-top: 1.5px solid #1f2328; border-bottom: 1.5px solid #1f2328; }
+
+figure { margin: 0 0 .15in; break-inside: avoid; }
+figure img { display: block; max-width: 100%; border: 1px solid #d1d9e0; }
+figcaption, .caption { margin-top: .04in; font-size: 9pt; line-height: 1.3; color: #424a53; }
+.pair { display: flex; gap: .2in; align-items: flex-start; }
+.pair figure { flex: 1; }
+
+.drawing { display: block; width: 100%; margin-bottom: .18in; font: 11px "Gill Sans MT", Calibri, sans-serif; }
+.drawing text { fill: #424a53; }
+.drawing .t { font-weight: 700; fill: #1f2328; }
+
+.marked { position: relative; width: 7.5in; }
+.marked img { display: block; width: 100%; border: 1px solid #d1d9e0; }
+.marked b { position: absolute; width: .29in; height: .29in; margin: -.145in; border: 3px solid var(--wire); border-radius: 50%; background: #fff; color: var(--wire); font: 400 11pt/.22in Rockwell, serif; text-align: center; }
+
+.group { break-inside: avoid; margin-bottom: .16in; }
+.group h2 { margin-top: 0; }
+.keygroups { columns: 3; column-gap: .35in; }
+.keygroups table { font-size: 8.8pt; }
+.elements { columns: 4; column-gap: .3in; font-size: 8.8pt; line-height: 1.4; }
+.elements h2 { font-size: 10.5pt; color: var(--wire); }
+
+.cover { padding: 0; height: 8.48in; overflow: hidden; }
+.cover svg { display: block; width: 11in; height: 8.48in; }
+.cover .head { font-size: 25px; }
+.cover .pin { font-size: 21px; }
+.cover .title { font-size: 56px; }
+.cover .sub { font: 25px "Gill Sans MT", Calibri, sans-serif; fill: #424a53; }
+
+.contents { padding-left: .55in; }
+.branches { display: grid; grid-template-columns: repeat(3, 1fr); gap: .28in .4in; }
+.branch { position: relative; padding-left: .5in; }
+.branch::before { content: ""; position: absolute; left: .06in; top: .05in; bottom: .1in; width: 3px; background: var(--wire); }
+.branch h2 { margin: 0 0 .07in -.28in; font-size: 14pt; }
+.branch a { position: relative; display: block; padding: .022in 0 .022in .3in; color: inherit; }
+.branch a::before { content: ""; position: absolute; left: -.43in; top: .115in; width: .33in; height: 1.5px; background: var(--wire); }
+.branch b { position: absolute; left: -.05in; width: .27in; text-align: right; font-weight: 400; color: var(--wire); }
