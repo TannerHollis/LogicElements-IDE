@@ -9,12 +9,12 @@
 #include <QtCore/QString>
 #include <iostream>
 
+static bool s_isTestMode = false;
+
 #ifdef _WIN32
 #include <windows.h>
 #include <dbghelp.h>
 #pragma comment(lib, "dbghelp.lib")
-
-static bool s_isTestMode = false;
 
 static LONG WINAPI unhandledCrashFilter(EXCEPTION_POINTERS* ep)
 {

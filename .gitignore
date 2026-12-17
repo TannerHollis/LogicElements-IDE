@@ -3,6 +3,7 @@
 x64/
 Debug/
 Release/
+build/
 LogicElementsIDE/
 LogicElementsStudio/
 LogicElementsUI/

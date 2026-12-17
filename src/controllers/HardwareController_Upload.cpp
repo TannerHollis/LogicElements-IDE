@@ -92,7 +92,7 @@ void HardwareController::runSilSimulation()
 
     QString cliPath = BoardComms::findCliExecutable();
     if (cliPath.isEmpty() || !QFile::exists(cliPath)) {
-        if (m_consolePanel) m_consolePanel->logError("SIL Simulation aborted: canonical LogicElements CLI 'le.exe' not found.");
+        if (m_consolePanel) m_consolePanel->logError(QString("SIL Simulation aborted: canonical LogicElements CLI '%1' not found.").arg(BoardComms::cliName()));
         return;
     }
 

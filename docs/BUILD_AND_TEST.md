@@ -32,6 +32,20 @@ The program is in `x64\Release`. You can also open `LogicElementsIDE.sln` in Vis
 | `le_compiler.h` isn't found | Check that `LogicElements` is next to this folder |
 | `le_compiler_static.lib` isn't found | Build LogicElements in the same configuration |
 
+## Build on Linux
+
+This works in WSL too. You need a C++17 compiler, CMake 3.21, Ninja, and Qt 6.9 with the Serial Port module. Put LogicElements next to this repository here as well. CMake builds it together with the program.
+
+```bash
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=~/Qt/6.9.0/gcc_64
+cmake --build build
+./build/LogicElements-IDE
+```
+
+If the window doesn't open in WSL, set `QT_QPA_PLATFORM=wayland`. Run the tests the same way, with `--test`. They need a display. On Linux, the system draws the frame of the window, so the title bar looks different from the pictures here.
+
+The Linux version hasn't been tried with a board yet. In WSL, a board on USB also needs [usbipd-win](https://learn.microsoft.com/windows/wsl/connect-usb).
+
 ## Run the tests
 
 ```powershell

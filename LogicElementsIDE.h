@@ -340,75 +340,75 @@ private:
     
     // Central widget
     PerformanceBannerWidget* m_performanceBanner = nullptr;
-    QTabWidget* m_tabWidget;
-    NodeGraphicsView* m_currentView;
-    NodeGraphicsScene* m_currentScene;
+    QTabWidget* m_tabWidget = nullptr;
+    NodeGraphicsView* m_currentView = nullptr;
+    NodeGraphicsScene* m_currentScene = nullptr;
     
     // Dock widgets
-    QDockWidget* m_projectTreeDock;
-    QDockWidget* m_nodePaletteDock;
-    QDockWidget* m_propertiesDock;
-    QDockWidget* m_consoleDock;
-    QDockWidget* m_moduleDock;
-    QDockWidget* m_boardDock;
-    QDockWidget* m_disasmDock;
-    QDockWidget* m_terminalDock;
+    QDockWidget* m_projectTreeDock = nullptr;
+    QDockWidget* m_nodePaletteDock = nullptr;
+    QDockWidget* m_propertiesDock = nullptr;
+    QDockWidget* m_consoleDock = nullptr;
+    QDockWidget* m_moduleDock = nullptr;
+    QDockWidget* m_boardDock = nullptr;
+    QDockWidget* m_disasmDock = nullptr;
+    QDockWidget* m_terminalDock = nullptr;
     
     // Panels
-    ProjectTreePanel* m_projectTreePanel;
-    NodePalettePanel* m_nodePalettePanel;
-    PropertiesPanel* m_propertiesPanel;
-    ConsolePanel* m_consolePanel;
-    ModulePanel* m_modulePanel;
-    BoardPanel* m_boardPanel;
-    VariablePanel* m_variablePanel;
-    QTabWidget* m_rightTabWidget;
-    QToolButton* m_addTabButton;
-    InteractiveDisassemblyViewer* m_disasmText;
-    QTextEdit* m_terminalOutput;
-    QLineEdit* m_terminalInput;
+    ProjectTreePanel* m_projectTreePanel = nullptr;
+    NodePalettePanel* m_nodePalettePanel = nullptr;
+    PropertiesPanel* m_propertiesPanel = nullptr;
+    ConsolePanel* m_consolePanel = nullptr;
+    ModulePanel* m_modulePanel = nullptr;
+    BoardPanel* m_boardPanel = nullptr;
+    VariablePanel* m_variablePanel = nullptr;
+    QTabWidget* m_rightTabWidget = nullptr;
+    QToolButton* m_addTabButton = nullptr;
+    InteractiveDisassemblyViewer* m_disasmText = nullptr;
+    QTextEdit* m_terminalOutput = nullptr;
+    QLineEdit* m_terminalInput = nullptr;
     
     // Hardware & Comms Toolbar
-    QToolBar* m_hardwareToolBar;
-    QComboBox* m_portCombo;
-    QPushButton* m_refreshPortsBtn;
-    QPushButton* m_connectBtn;
-    QPushButton* m_queryBoardBtn;
-    QPushButton* m_compileBtn;
-    QComboBox* m_slotCombo;
-    QPushButton* m_uploadBtn;
-    QPushButton* m_runBtn;
-    QPushButton* m_stopBtn;
-    QPushButton* m_resetBtn;
-    QAction* m_monitorAction;
-    QProgressBar* m_uploadProgressBar;
+    QToolBar* m_hardwareToolBar = nullptr;
+    QComboBox* m_portCombo = nullptr;
+    QPushButton* m_refreshPortsBtn = nullptr;
+    QPushButton* m_connectBtn = nullptr;
+    QPushButton* m_queryBoardBtn = nullptr;
+    QPushButton* m_compileBtn = nullptr;
+    QComboBox* m_slotCombo = nullptr;
+    QPushButton* m_uploadBtn = nullptr;
+    QPushButton* m_runBtn = nullptr;
+    QPushButton* m_stopBtn = nullptr;
+    QPushButton* m_resetBtn = nullptr;
+    QAction* m_monitorAction = nullptr;
+    QProgressBar* m_uploadProgressBar = nullptr;
 
     // Actions
-    QAction* m_newAction;
-    QAction* m_openAction;
-    QAction* m_saveAction;
-    QAction* m_saveAsAction;
-    QAction* m_loadBoardConfigAction;
-    QAction* m_projectSettingsAction;
-    QAction* m_importCustomNodesAction;
-    QAction* m_exportCustomNodesAction;
-    QAction* m_exportAction;
-    QAction* m_exportHeaderAction;
-    QAction* m_exportDisasmAction;
-    QAction* m_importBinaryAction;
+    QAction* m_newAction = nullptr;
+    QAction* m_openAction = nullptr;
+    QAction* m_saveAction = nullptr;
+    QAction* m_saveAsAction = nullptr;
+    QAction* m_loadBoardConfigAction = nullptr;
+    QAction* m_projectSettingsAction = nullptr;
+    QAction* m_importCustomNodesAction = nullptr;
+    QAction* m_exportCustomNodesAction = nullptr;
+    QAction* m_exportAction = nullptr;
+    QAction* m_exportHeaderAction = nullptr;
+    QAction* m_exportDisasmAction = nullptr;
+    QAction* m_importBinaryAction = nullptr;
     QAction* m_optionsAction = nullptr;
     QTimer* m_autosaveTimer = nullptr;
     QUndoStack* m_undoStack = nullptr;
     QJsonObject m_pendingUndoPreState;
     bool m_isRestoringUndo = false;
-    QAction* m_undoAction;
-    QAction* m_redoAction;
-    QAction* m_zoomInAction;
-    QAction* m_zoomOutAction;
-    QAction* m_zoomFitAction;
-    QAction* m_toggleGridAction;
-    QAction* m_toggleSnapAction;
-    QAction* m_exitModuleEditAction;
+    QAction* m_undoAction = nullptr;
+    QAction* m_redoAction = nullptr;
+    QAction* m_zoomInAction = nullptr;
+    QAction* m_zoomOutAction = nullptr;
+    QAction* m_zoomFitAction = nullptr;
+    QAction* m_toggleGridAction = nullptr;
+    QAction* m_toggleSnapAction = nullptr;
+    QAction* m_exitModuleEditAction = nullptr;
     QAction* m_alignLeftAction = nullptr;
     QAction* m_alignRightAction = nullptr;
     QAction* m_alignTopAction = nullptr;
@@ -438,25 +438,25 @@ private:
     // Layer Overlay Controls
     OverlayMode m_currentOverlayMode;
     int m_currentEventRecLevel = 1;
-    QComboBox* m_layerModeCombo;
-    QComboBox* m_eventRecLevelCombo;
-    QActionGroup* m_layerActionGroup;
-    QAction* m_layerNormalAction;
-    QAction* m_layerSerAction;
-    QAction* m_layerEventRec1Action;
-    QAction* m_layerEventRec2Action;
-    QAction* m_layerEventRec3Action;
+    QComboBox* m_layerModeCombo = nullptr;
+    QComboBox* m_eventRecLevelCombo = nullptr;
+    QActionGroup* m_layerActionGroup = nullptr;
+    QAction* m_layerNormalAction = nullptr;
+    QAction* m_layerSerAction = nullptr;
+    QAction* m_layerEventRec1Action = nullptr;
+    QAction* m_layerEventRec2Action = nullptr;
+    QAction* m_layerEventRec3Action = nullptr;
     
     // Status bar labels
-    QLabel* m_statusLabel;
-    QLabel* m_coordinateLabel;
-    QLabel* m_boardStatusLabel;
+    QLabel* m_statusLabel = nullptr;
+    QLabel* m_coordinateLabel = nullptr;
+    QLabel* m_boardStatusLabel = nullptr;
     
     // Subsystem instances
-    ProjectModel* m_projectModel;
-    JsonSerializer* m_serializer;
-    BoardComms* m_comms;
-    CircuitCompiler* m_compiler;
+    ProjectModel* m_projectModel = nullptr;
+    JsonSerializer* m_serializer = nullptr;
+    BoardComms* m_comms = nullptr;
+    CircuitCompiler* m_compiler = nullptr;
     CompilationController* m_compilationController = nullptr;
     HardwareController* m_hardwareController = nullptr;
     ProjectManager* m_projectManager = nullptr;

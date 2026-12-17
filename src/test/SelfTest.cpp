@@ -168,7 +168,7 @@ static void testBoardProfiles()
     caps.protocol_version = 1;
     caps.firmware_major = 2;
     caps.firmware_minor = 0;
-    strncpy_s(caps.platform_name, "RP2040-Custom", sizeof(caps.platform_name) - 1);
+    qstrncpy(caps.platform_name, "RP2040-Custom", sizeof(caps.platform_name));
     caps.max_digital_in = 24;
     caps.max_digital_out = 24;
     caps.max_analog_in = 8;
@@ -3504,7 +3504,7 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
         caps.protocol_version = 1;
         caps.firmware_major = 2;
         caps.firmware_minor = 0;
-        strncpy_s(caps.platform_name, "STM32F4-Custom", sizeof(caps.platform_name));
+        qstrncpy(caps.platform_name, "STM32F4-Custom", sizeof(caps.platform_name));
         caps.max_digital_in = 10;
         caps.max_digital_out = 10;
         caps.max_analog_in = 4;
@@ -5442,7 +5442,7 @@ static void testHostCommsMigrationAndCliDecoupling()
     logMessage(QString("  BoardComms::availablePorts() returned %1 ports: %2").arg(ports.size()).arg(ports.join(", ")));
 
     QString cliPath = BoardComms::findCliExecutable();
-    TEST_ASSERT(!cliPath.isEmpty(), "BoardComms::findCliExecutable located 'le.exe'");
+    TEST_ASSERT(!cliPath.isEmpty(), "BoardComms::findCliExecutable located " + BoardComms::cliName());
     TEST_ASSERT(QFile::exists(cliPath), QString("CLI executable exists on disk at %1").arg(cliPath));
 
     // 2. Direct CRC16 delegation to canonical le_host_crc16
@@ -11165,8 +11165,9 @@ static void testHardwareAccelerationAndLowFpsPrompt()
     GpuInfo bestGpu = GpuUtils::bestDedicatedGpu();
     TEST_ASSERT(!bestGpu.name.isEmpty(), "GpuUtils::bestDedicatedGpu returns a valid candidate GPU");
 
-    // 2. Windows DirectX GPU Preference Registry Configuration
     QString appPath = QCoreApplication::applicationFilePath();
+#ifdef Q_OS_WIN
+    // 2. Windows DirectX GPU Preference Registry Configuration
     bool setRes = GpuUtils::setWindowsGpuPreference(appPath, 2);
     TEST_ASSERT(setRes, "GpuUtils::setWindowsGpuPreference(2) succeeded");
     int prefVal = GpuUtils::getWindowsGpuPreference(appPath);
@@ -11177,6 +11178,7 @@ static void testHardwareAccelerationAndLowFpsPrompt()
 
     GpuUtils::setWindowsGpuPreference(appPath, 0);
     TEST_ASSERT(GpuUtils::getWindowsGpuPreference(appPath) == 0, "GpuUtils::getWindowsGpuPreference returned 0 for Default");
+#endif
 
     // Restore to best GPU preference if dedicated exists
     if (bestGpu.isDedicated) {
@@ -16022,13 +16024,13 @@ static void testArchitecturalDecompositionPhase9()
         pm.addRecentProject("C:/Test/ProjectB.lep");
         QStringList recents = pm.recentProjects();
         TEST_ASSERT(recents.size() == 2, "addRecentProject added 2 entries");
-        TEST_ASSERT(recents.first() == QDir::cleanPath("C:/Test/ProjectB.lep"), "Recent projects list maintains MRU order (B first)");
+        TEST_ASSERT(recents.first() == QFileInfo("C:/Test/ProjectB.lep").absoluteFilePath(), "Recent projects list maintains MRU order (B first)");
 
         // Adding A again brings it to the top
         pm.addRecentProject("C:/Test/ProjectA.lep");
         recents = pm.recentProjects();
         TEST_ASSERT(recents.size() == 2, "Duplicate path does not duplicate entry");
-        TEST_ASSERT(recents.first() == QDir::cleanPath("C:/Test/ProjectA.lep"), "Re-adding A moves it to MRU top");
+        TEST_ASSERT(recents.first() == QFileInfo("C:/Test/ProjectA.lep").absoluteFilePath(), "Re-adding A moves it to MRU top");
 
         // Clean up
         pm.clearRecentProjects();
@@ -17956,12 +17958,17 @@ static void testTitleBars()
     window.setCentralWidget(new QWidget);
     window.setWindowTitle("Example");
     window.resize(800, 500);
+#ifdef Q_OS_WIN
     TEST_ASSERT(window.titleBar()->menus() == window.menuBar(), "The menus are in the title bar");
     TEST_ASSERT(window.titleBar()->isAncestorOf(window.menuBar()), "and stay there");
+#else
+    TEST_ASSERT(!window.titleBar() && window.menuBar()->actions().size() == 1, "Elsewhere, the system draws the title bar, and the menus are below it");
+#endif
     window.ensurePolished();
     window.setAttribute(Qt::WA_DontShowOnScreen);
     window.show();
     QCoreApplication::processEvents();
+#ifdef Q_OS_WIN
     const int middle = TitleBar::Height / 2;
     const int right = window.titleBar()->width();
     TEST_ASSERT(window.titleBar()->height() == TitleBar::Height, "The title bar has its height");
@@ -17969,6 +17976,7 @@ static void testTitleBars()
     TEST_ASSERT(window.titleBar()->partAt({right / 2, middle}) == TitleBar::Part::Empty, "The window can be moved by the middle");
     TEST_ASSERT(window.titleBar()->partAt({right - 10, middle}) == TitleBar::Part::Control, "The buttons are at the right");
     TEST_ASSERT(window.titleBar()->maximizeButton() != nullptr, "A window can be maximized");
+#endif
     const QByteArray place = window.savePlace();
     IdeWindow other;
     TEST_ASSERT(other.restorePlace(place) && other.size() == window.size(), "The place of a window can be saved");
