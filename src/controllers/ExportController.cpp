@@ -177,7 +177,7 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
 
         m_boardPanel->updateUsage(dinCount, doutCount, boolCount, floatCount, timerCount, counterCount,
                                   bytecodeBytes, false, false, ainCount, intCount, cmplxCount,
-                                  totalWorkspace, false, 0, (cmplxCount > 0), 0);
+                                  totalWorkspace, false, 0, (cmplxCount > 0), 0, hdr.analog_out_count);
     }
 
     QString infoMsg = QString("Imported binary program '%1' (%2, %3 instructions, CRC32: 0x%4)")

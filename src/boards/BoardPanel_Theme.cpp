@@ -83,7 +83,7 @@ void BoardPanel::applyTheme(const ThemeColors& theme)
 
     // Force all progress bars to repaint with updated theme colors
     BudgetProgressBar* bars[] = {
-        m_slotBar, m_workspaceBar, m_nvramBar, m_dinBar, m_doutBar, m_ainBar,
+        m_slotBar, m_workspaceBar, m_nvramBar, m_dinBar, m_doutBar, m_ainBar, m_aoutBar,
         m_boolRegsBar, m_intRegsBar, m_floatsBar, m_complexRegsBar
     };
     for (auto* bar : bars) {

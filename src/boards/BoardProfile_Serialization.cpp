@@ -9,6 +9,18 @@
 #include <QtCore/QDebug>
 #include <algorithm>
 
+/// How many pins a board has if its config only describes them
+static int countPins(const QMap<QString, PinInfo>& pins)
+{
+    int count = static_cast<int>(pins.size());
+    for (auto it = pins.begin(); it != pins.end(); ++it) {
+        PinKind kind;
+        int index = 0;
+        if (BoardProfile::parsePinAddress(it.key(), &kind, &index)) count = std::max(count, index + 1);
+    }
+    return count;
+}
+
 bool BoardProfile::loadFromFile(const QString& filePath)
 {
     QFile file(filePath);
@@ -69,11 +81,11 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
         QJsonObject p = it.value().toObject();
         PinInfo info;
         info.address = idePinAddress(it.key());
-        info.alias = p["alias"].toString();
-        info.pin = p["pin"].toString();
+        info.alias = info.boardAlias = p["alias"].toString();
+        info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
         info.desc = p["desc"].toString();
         info.mode = p["mode"].toString("Pull-Up");
-        info.debounceMs = p["debounce_ms"].toInt(20);
+        info.debounceMs = info.boardDebounceMs = p["debounce_ms"].toInt(20);
         m_inputPins[info.address] = info;
     }
 
@@ -81,8 +93,8 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
         QJsonObject p = it.value().toObject();
         PinInfo info;
         info.address = idePinAddress(it.key());
-        info.alias = p["alias"].toString();
-        info.pin = p["pin"].toString();
+        info.alias = info.boardAlias = p["alias"].toString();
+        info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
         info.desc = p["desc"].toString();
         info.mode = p["mode"].toString("Push-Pull");
         m_outputPins[info.address] = info;
@@ -112,9 +124,9 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = ainObj.begin(); it != ainObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = it.key();
-        info.alias = p["alias"].toString();
-        info.pin = p["pin"].toString();
+        info.address = normalizeAddressKey(it.key()); // configs write %AIN0
+        info.alias = info.boardAlias = p["alias"].toString();
+        info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
         info.desc = p["desc"].toString();
         if (info.address.startsWith("AOUT", Qt::CaseInsensitive)) {
             m_analogOutputPins[info.address] = info;
@@ -126,56 +138,35 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = aoutObj.begin(); it != aoutObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = it.key();
-        info.alias = p["alias"].toString();
-        info.pin = p["pin"].toString();
+        info.address = normalizeAddressKey(it.key()); // configs write %AIN0
+        info.alias = info.boardAlias = p["alias"].toString();
+        info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
         info.desc = p["desc"].toString();
         m_analogOutputPins[info.address] = info;
     }
 
-    auto calcMaxIdx = [](const QMap<QString, PinInfo>& pins) -> int {
-        int maxIdx = -1;
-        for (auto it = pins.begin(); it != pins.end(); ++it) {
-            QString addr = it.key();
-            int num = 0;
-            int factor = 1;
-            int i = addr.length() - 1;
-            bool foundDigit = false;
-            while (i >= 0 && addr[i].isDigit()) {
-                num += (addr[i].toLatin1() - '0') * factor;
-                factor *= 10;
-                --i;
-                foundDigit = true;
-            }
-            if (foundDigit && num > maxIdx) {
-                maxIdx = num;
-            }
-        }
-        return std::max(static_cast<int>(pins.size()), maxIdx + 1);
-    };
-
     if (lim.contains("digital_inputs")) {
-        m_limits.digitalInputs = lim["digital_inputs"].toInt(calcMaxIdx(m_inputPins));
+        m_limits.digitalInputs = lim["digital_inputs"].toInt(countPins(m_inputPins));
     } else {
-        m_limits.digitalInputs = calcMaxIdx(m_inputPins);
+        m_limits.digitalInputs = countPins(m_inputPins);
     }
 
     if (lim.contains("digital_outputs")) {
-        m_limits.digitalOutputs = lim["digital_outputs"].toInt(calcMaxIdx(m_outputPins));
+        m_limits.digitalOutputs = lim["digital_outputs"].toInt(countPins(m_outputPins));
     } else {
-        m_limits.digitalOutputs = calcMaxIdx(m_outputPins);
+        m_limits.digitalOutputs = countPins(m_outputPins);
     }
 
     if (lim.contains("analog_inputs")) {
-        m_limits.analogInputs = lim["analog_inputs"].toInt(calcMaxIdx(m_analogPins));
+        m_limits.analogInputs = lim["analog_inputs"].toInt(countPins(m_analogPins));
     } else {
-        m_limits.analogInputs = calcMaxIdx(m_analogPins);
+        m_limits.analogInputs = countPins(m_analogPins);
     }
 
     if (lim.contains("analog_outputs")) {
-        m_limits.analogOutputs = lim["analog_outputs"].toInt(calcMaxIdx(m_analogOutputPins));
+        m_limits.analogOutputs = lim["analog_outputs"].toInt(countPins(m_analogOutputPins));
     } else {
-        m_limits.analogOutputs = calcMaxIdx(m_analogOutputPins);
+        m_limits.analogOutputs = countPins(m_analogOutputPins);
     }
 
     // Dynamic internal registers default to architectural limits unless explicitly specified
@@ -254,6 +245,14 @@ QJsonObject BoardProfile::toJson() const
     // Limits block contains unified RAM workspace and configuration slots
     // (Physical I/O capacities are derived directly from pin_map)
     QJsonObject lim;
+    // unless the config doesn't describe every pin
+    const auto writeCount = [&](const char* key, int count, const QMap<QString, PinInfo>& pins) {
+        if (count != countPins(pins)) lim[QLatin1String(key)] = count;
+    };
+    writeCount("digital_inputs", m_limits.digitalInputs, m_inputPins);
+    writeCount("digital_outputs", m_limits.digitalOutputs, m_outputPins);
+    writeCount("analog_inputs", m_limits.analogInputs, m_analogPins);
+    writeCount("analog_outputs", m_limits.analogOutputs, m_analogOutputPins);
     lim["workspace_bytes"] = m_limits.workspaceBytes;
     lim["config_slots"] = m_limits.configSlots;
     lim["slot_size_bytes"] = m_limits.slotSizeBytes;

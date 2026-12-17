@@ -15,7 +15,7 @@
 | *CLI executable 'le' not found*, or *'le.exe'* | The command line tool is missing | Copy it next to the program |
 | *No serial ports* | The computer doesn't see the board | Check the cable, since some only carry power. On Windows, the board may need a driver. Then refresh the list |
 | The port doesn't open | Another program may have it, or you may not use it | Close other terminals. On Linux, add your user to the group `dialout` |
-| An input reacts late | Its debounce time | Shorten it. {p:addresses} |
+| An input says *not on this board* | The board has fewer pins | Pick another, or change the board. {p:addresses} |
 
 # Options {#options}
 

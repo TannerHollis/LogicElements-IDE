@@ -12,7 +12,7 @@ void HelpManager::initializeCatalogIo()
         d.displayName = "Digital Input";
         d.category = "Board I/O";
         d.standard = "Microcontroller GPIO";
-        d.summary = "Physical digital input pin reading from MCU GPIO (%I0, %I1, ...)";
+        d.summary = "Reads a digital input of the board";
         d.detailedDescription = "Defines a physical digital input channel mapped to hardware microcontroller GPIO. Evaluated every PLC scan before logic execution.";
         d.outputs = { {"out", "Bool", "Live hardware GPIO state"} };
         d.parameters = {
@@ -29,7 +29,7 @@ void HelpManager::initializeCatalogIo()
         d.displayName = "Digital Output";
         d.category = "Board I/O";
         d.standard = "Microcontroller GPIO";
-        d.summary = "Physical digital output pin driving MCU GPIO relay or transistor (%Q0, %Q1, ...)";
+        d.summary = "Switches a digital output of the board";
         d.detailedDescription = "Writes calculated boolean logic state to physical microcontroller GPIO pin at the end of each scan. When the program stops, the pin takes its safe state.";
         d.inputs = { {"in", "Bool", "Boolean value to flush to physical hardware pin"} };
         d.parameters = {

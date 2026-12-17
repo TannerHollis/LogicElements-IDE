@@ -124,7 +124,7 @@ CompileResult CompilationController::compileCircuit()
                                   res.timerCount, res.counterCount, res.binaryData.size(),
                                   usesProt, usesBus, res.ainCount,
                                   res.intCount, res.complexCount, res.totalRamWorkspaceBytes,
-                                  usesDsp, dspCount, usesComplex, nvramBytes);
+                                  usesDsp, dspCount, usesComplex, nvramBytes, res.aoutCount);
     }
 
     QMap<QString, QString> allAliases;
@@ -271,7 +271,7 @@ CompileResult CompilationController::compileCircuit()
                     res.timerCount, res.counterCount, res.binaryData.size(),
                     usesProt, usesBus, budgetErrors, res.ainCount, usesDsp, dspCount,
                     res.complexCount, res.intCount, res.totalRamWorkspaceBytes, usesComplex,
-                    res.abstractCycles, res.scanRateHz, res.safetyMarginPct)) {
+                    res.scanRateHz, res.abstractCycles, res.safetyMarginPct, res.aoutCount)) {
                 for (const QString& bErr : budgetErrors) {
                     m_consolePanel->logError(QString("  [Hardware Budget Exceeded] %1").arg(bErr));
                 }

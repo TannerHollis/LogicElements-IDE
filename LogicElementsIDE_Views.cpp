@@ -23,7 +23,7 @@ void LogicElementsIDE::syncCircuitUsage()
     if (!m_boardPanel) return;
 
     int dinCount = 0, doutCount = 0, boolRegs = 0, floats = 0, timers = 0, counters = 0;
-    int ainCount = 0, intRegs = 0, complexRegs = 0, dspCount = 0;
+    int ainCount = 0, aoutCount = 0, intRegs = 0, complexRegs = 0, dspCount = 0;
     bool usesProt = false, usesBus = false, usesDsp = false, usesComplex = false;
 
     for (int i = 0; i < m_tabWidget->count(); ++i) {
@@ -37,7 +37,7 @@ void LogicElementsIDE::syncCircuitUsage()
             if (t == "INPUT" || t == "DIGITALINPUT") dinCount++;
             else if (t == "OUTPUT" || t == "DIGITALOUTPUT") doutCount++;
             else if (t == "AIN" || t == "ANALOGINPUT") ainCount++;
-            else if (t == "AOUT" || t == "ANALOGOUTPUT") { /* Analog Output */ }
+            else if (t == "AOUT" || t == "ANALOGOUTPUT") aoutCount++;
             else if (t == "BOOLREGISTER" || t == "BOOL_REGISTER") boolRegs++;
             else if (t == "FLOATREGISTER" || t == "FLOAT_REGISTER") floats++;
             else if (t == "INTREGISTER" || t == "INTEGERREGISTER" || t == "INT_REGISTER") intRegs++;
@@ -75,7 +75,7 @@ void LogicElementsIDE::syncCircuitUsage()
     m_boardPanel->updateUsage(dinCount, doutCount, boolRegs, floats, timers, counters, estBytes,
                               usesProt, usesBus, ainCount,
                               intRegs, complexRegs, estWorkspace,
-                              usesDsp, dspCount, usesComplex, nvramBytes);
+                              usesDsp, dspCount, usesComplex, nvramBytes, aoutCount);
     updateAllModuleEditorOverlays();
 }
 

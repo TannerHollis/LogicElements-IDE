@@ -25,7 +25,7 @@ The project keeps a copy of the profile, so whoever opens it gets the right boar
 |---|---|
 | Project Metadata | Name, optimization, scan rate, signing |
 | Target Hardware | The board. {p:board} |
-| Digital Inputs, Digital Outputs, Analog I/O | Names of pins, and debounce. {p:addresses} |
+| Digital Inputs, Digital Outputs, Analog Inputs, Analog Outputs | Names for the pins of the board. {p:addresses} |
 | Dynamic Registers | The registers of the project |
 | Global Variables | The variables of the project. {p:variables} |
 | Aliases & Tags | Names and tags. {p:pages} |

@@ -30,113 +30,47 @@ void NodeDefaultConfigurator::configureNode(NodeBase* node,
 {
     if (!node) return;
 
-    if (auto* din = qobject_cast<DigitalInputNode*>(node)) {
-        QSet<int> usedChannels;
+    // The first pin that the project doesn't use yet. After the last one of the board, this is a pin that the board doesn't have,
+    // which the inspector and the compiler report. Taking one twice would go unnoticed.
+    const auto freePin = [&](PinKind kind) {
+        QSet<int> used;
         if (projectModel) {
-            for (NodeGraph* g : projectModel->graphs()) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (auto* otherDin = qobject_cast<DigitalInputNode*>(n)) {
-                        QString a = otherDin->address();
-                        if (a.startsWith("%I", Qt::CaseInsensitive)) {
-                            bool ok = false;
-                            int ch = a.mid(2).toInt(&ok);
-                            if (ok) usedChannels.insert(ch);
-                        }
+            for (NodeGraph* graph : projectModel->graphs()) {
+                if (!graph) continue;
+                for (NodeBase* other : graph->nodes()) {
+                    PinKind otherKind;
+                    int index = 0;
+                    if (other && BoardProfile::parsePinAddress(other->getProperty("address").toString(), &otherKind, &index) && otherKind == kind) {
+                        used.insert(index);
                     }
                 }
             }
         }
-        int maxDin = profile.limits().digitalInputs > 0 ? profile.limits().digitalInputs : 32;
-        int chosenCh = 0;
-        for (int i = 0; i < maxDin; ++i) {
-            if (!usedChannels.contains(i)) {
-                chosenCh = i;
-                break;
-            }
-        }
-        QString addr = QString("%I%1").arg(chosenCh);
-        PinInfo p = profile.getPinInfo(addr);
+        int index = 0;
+        while (used.contains(index)) ++index;
+        return index;
+    };
+
+    if (auto* din = qobject_cast<DigitalInputNode*>(node)) {
+        const QString addr = BoardProfile::pinAddress(PinKind::DigitalInput, freePin(PinKind::DigitalInput));
+        const PinInfo p = profile.getPinInfo(addr);
         din->setAlias(getEffectiveAlias(addr, profile, projectModel));
         din->setProperty("debounceMs", p.debounceMs);
         din->setProperty("mode", p.mode);
         din->setAddress(addr);
     } else if (auto* dout = qobject_cast<DigitalOutputNode*>(node)) {
-        QSet<int> usedChannels;
-        if (projectModel) {
-            for (NodeGraph* g : projectModel->graphs()) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (auto* otherDout = qobject_cast<DigitalOutputNode*>(n)) {
-                        QString a = otherDout->address();
-                        if (a.startsWith("%Q", Qt::CaseInsensitive)) {
-                            bool ok = false;
-                            int ch = a.mid(2).toInt(&ok);
-                            if (ok) usedChannels.insert(ch);
-                        }
-                    }
-                }
-            }
-        }
-        int maxDout = profile.limits().digitalOutputs > 0 ? profile.limits().digitalOutputs : 32;
-        int chosenCh = 0;
-        for (int i = 0; i < maxDout; ++i) {
-            if (!usedChannels.contains(i)) {
-                chosenCh = i;
-                break;
-            }
-        }
-        QString addr = QString("%Q%1").arg(chosenCh);
-        PinInfo p = profile.getPinInfo(addr);
+        const QString addr = BoardProfile::pinAddress(PinKind::DigitalOutput, freePin(PinKind::DigitalOutput));
         dout->setAlias(getEffectiveAlias(addr, profile, projectModel));
-        dout->setProperty("outputType", p.mode);
+        dout->setProperty("outputType", profile.getPinInfo(addr).mode);
         dout->setAddress(addr);
     } else if (auto* ain = qobject_cast<AnalogInputNode*>(node)) {
-        QSet<int> usedChannels;
-        if (projectModel) {
-            for (NodeGraph* g : projectModel->graphs()) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (auto* otherAin = qobject_cast<AnalogInputNode*>(n)) {
-                        usedChannels.insert(otherAin->channel());
-                    }
-                }
-            }
-        }
-        int maxAin = profile.limits().analogInputs > 0 ? profile.limits().analogInputs : 16;
-        int chosenCh = 0;
-        for (int i = 0; i < maxAin; ++i) {
-            if (!usedChannels.contains(i)) {
-                chosenCh = i;
-                break;
-            }
-        }
-        QString addr = QString("AIN%1").arg(chosenCh);
-        ain->setAlias(getEffectiveAlias(addr, profile, projectModel));
-        ain->setChannel(chosenCh);
+        const int channel = freePin(PinKind::AnalogInput);
+        ain->setAlias(getEffectiveAlias(BoardProfile::pinAddress(PinKind::AnalogInput, channel), profile, projectModel));
+        ain->setChannel(channel);
     } else if (auto* aout = qobject_cast<AnalogOutputNode*>(node)) {
-        QSet<int> usedChannels;
-        if (projectModel) {
-            for (NodeGraph* g : projectModel->graphs()) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (auto* otherAout = qobject_cast<AnalogOutputNode*>(n)) {
-                        usedChannels.insert(otherAout->channel());
-                    }
-                }
-            }
-        }
-        int maxAout = profile.limits().analogOutputs > 0 ? profile.limits().analogOutputs : 16;
-        int chosenCh = 0;
-        for (int i = 0; i < maxAout; ++i) {
-            if (!usedChannels.contains(i)) {
-                chosenCh = i;
-                break;
-            }
-        }
-        QString addr = QString("AOUT%1").arg(chosenCh);
-        aout->setAlias(getEffectiveAlias(addr, profile, projectModel));
-        aout->setChannel(chosenCh);
+        const int channel = freePin(PinKind::AnalogOutput);
+        aout->setAlias(getEffectiveAlias(BoardProfile::pinAddress(PinKind::AnalogOutput, channel), profile, projectModel));
+        aout->setChannel(channel);
     } else if (auto* breg = qobject_cast<BoolRegisterNode*>(node)) {
         QSet<int> usedIndices;
         QSet<QString> existingAliases;

@@ -79,6 +79,9 @@
 #include <cstddef>
 #include <QtCore/QTemporaryDir>
 #include <QtCore/QFile>
+#include "../nodes/NodeDefaultConfigurator.h"
+#include "../boards/settings/IoPinPages.h"
+#include "../boards/settings/TargetBoardPage.h"
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
@@ -3405,7 +3408,7 @@ static void testPulseProtocolPacketFraming()
         TEST_ASSERT(pulseBtn != nullptr, "PropertiesPanel created Pulse button for DigitalOutputNode");
         if (pulseBtn) {
             pulseBtn->click();
-            TEST_ASSERT(receivedTarget == "PUMP_A", QString("Emitted pulse target matches alias 'PUMP_A' (got '%1')").arg(receivedTarget));
+            TEST_ASSERT(receivedTarget == "%Q2", QString("The pulse goes to the output itself, whose name the board may not know (got '%1')").arg(receivedTarget));
             TEST_ASSERT(std::abs(receivedSecs - 1.0f) < 0.01f, "Emitted pulse duration is 1.0s");
         }
 
@@ -6532,7 +6535,7 @@ static void testAnalogOutputsAndProjectSettingsTabs()
         TEST_ASSERT(dlg.categoryTree() != nullptr, "ProjectSettingsDialog categoryTree exists");
         TEST_ASSERT(dlg.categoryTree()->topLevelItemCount() == 5, "ProjectSettingsDialog category tree has 5 top-level categories");
         TEST_ASSERT(dlg.stackedWidget() != nullptr, "ProjectSettingsDialog stackedWidget exists");
-        TEST_ASSERT(dlg.stackedWidget()->count() == 10, "ProjectSettingsDialog stacked widget has 10 pages");
+        TEST_ASSERT(dlg.stackedWidget()->count() == 11, "ProjectSettingsDialog stacked widget has 11 pages");
         TEST_ASSERT(dlg.filterEdit() != nullptr, "ProjectSettingsDialog filterEdit exists");
 
         // Test filter text functionality
@@ -6541,11 +6544,11 @@ static void testAnalogOutputsAndProjectSettingsTabs()
         TEST_ASSERT(boardIoItem != nullptr && !boardIoItem->isHidden(), "Board I/O category visible when filtering 'Analog'");
         dlg.filterEdit()->clear();
 
-        TEST_ASSERT(dlg.analogOutputsTable() != nullptr, "ProjectSettingsDialog analogOutputsTable exists");
-        TEST_ASSERT(dlg.analogOutputsTable()->rowCount() == 8, "Analog Outputs table row count matches board limits (8)");
+        QTableWidget* analogOutputs = dlg.pinTable(PinKind::AnalogOutput);
+        TEST_ASSERT(analogOutputs->rowCount() == 8, "Analog Outputs table row count matches board limits (8)");
 
         // Check pre-populated alias
-        QTableWidgetItem* aliasItem = dlg.analogOutputsTable()->item(0, 1);
+        QTableWidgetItem* aliasItem = analogOutputs->item(0, PinPage::YourNameColumn);
         TEST_ASSERT(aliasItem != nullptr && aliasItem->text() == "SERVO_A", "Analog Outputs table pre-populated alias SERVO_A");
 
         // Modify alias in table
@@ -18004,6 +18007,170 @@ static void testTitleBars()
     window.close();
 }
 
+// The names of the pins come from the board. The project can give them others.
+static void testBoardPinNames()
+{
+    std::cout << "\n=== Suite: Board Pin Names ===" << std::endl;
+    const QJsonObject config = QJsonDocument::fromJson(R"({"device": {"name": "Relay Card"},
+        "limits": {"digital_inputs": 8, "digital_outputs": 4, "analog_inputs": 2, "analog_outputs": 1},
+        "pin_map": {"digital": {"inputs": {"%IN0": {"alias": "IN_A", "pin": 2}, "%IN1": {"alias": "IN_B"}}, "outputs": {"%OUT0": {"alias": "TRIP"}}},
+                    "analog": {"inputs": {"%AIN0": {"alias": "CT_A"}, "%AIN1": {"alias": "CT_B"}}, "outputs": {"%AOUT0": {"alias": "METER"}}}}})").object();
+    const BoardProfile card = BoardProfile::fromJson(config);
+    TEST_ASSERT(card.getPinAlias("%I0") == "IN_A" && card.getPinAlias("%Q0") == "TRIP", "A board names its digital pins");
+    TEST_ASSERT(card.getPinAlias("AIN1") == "CT_B" && card.getPinAlias("AOUT0") == "METER", "and its analog ones");
+    TEST_ASSERT(card.getPinInfo("%I0").pin == "2", "A pin can be a number");
+    const BoardLimits again = BoardProfile::fromJson(card.toJson()).limits();
+    TEST_ASSERT(again.digitalInputs == 8 && again.digitalOutputs == 4 && again.analogInputs == 2 && again.analogOutputs == 1,
+                QString("The board keeps its number of pins when it is saved (%1, %2, %3, %4)")
+                    .arg(again.digitalInputs).arg(again.digitalOutputs).arg(again.analogInputs).arg(again.analogOutputs));
+
+    // Names of the project
+    BoardProfile named = card;
+    named.applyOverrides({{"%I1", "START"}, {"AIN0", "LOAD"}, {"AIN5", "GONE"}}, {{"%I1", 50}});
+    TEST_ASSERT(named.pinName(PinKind::DigitalInput, 1) == "START" && named.pinName(PinKind::AnalogInput, 0) == "LOAD", "The project can give other names");
+    TEST_ASSERT(named.pinName(PinKind::DigitalInput, 0) == "IN_A" && named.pinName(PinKind::DigitalInput, 5) == "Input 5",
+                "The others keep the name from the board, or their number");
+    TEST_ASSERT((named.nameOverrides() == QMap<QString, QString>({{"%I1", "START"}, {"AIN0", "LOAD"}})), "Only those belong to the project");
+    TEST_ASSERT(named.limits().analogInputs == 2 && BoardProfile::fromJson(named.toJson()).limits().analogInputs == 2, "A name doesn't add a pin to the board");
+    named.setPinAlias("%I1", "");
+    TEST_ASSERT(named.pinName(PinKind::DigitalInput, 1) == "IN_B", "Without its own name, a pin has the one from the board again");
+
+    const auto names = [](const ProjectSettingsDialog& dialog, PinKind kind, int row) {
+        const QTableWidget* table = dialog.pinTable(kind);
+        return table->item(row, PinPage::BoardNameColumn)->text() + "|" + table->item(row, PinPage::YourNameColumn)->text();
+    };
+    {
+        ProjectModel project;
+        project.setPinAliases({{"%I1", "START"}, {"%I7", "FAR"}});
+        ProjectSettingsDialog dialog(&project, card);
+        TEST_ASSERT(names(dialog, PinKind::DigitalInput, 0) == "IN_A|" && names(dialog, PinKind::DigitalInput, 1) == "IN_B|START", "The settings show both names");
+        TEST_ASSERT(names(dialog, PinKind::AnalogInput, 1) == "CT_B|" && names(dialog, PinKind::AnalogOutput, 0) == "METER|", "for analog pins too");
+        TEST_ASSERT(dialog.pinTable(PinKind::DigitalInput)->rowCount() == 8 && dialog.pinTable(PinKind::AnalogOutput)->rowCount() == 1, "for as many pins as the board has");
+        dialog.pinTable(PinKind::AnalogInput)->item(0, PinPage::YourNameColumn)->setText("LOAD");
+
+        // Another board, before anything is applied
+        auto* boards = dialog.findChild<TargetBoardPage*>()->boardCombo();
+        boards->setCurrentIndex(boards->findData("builtin:Arduino Uno ATmega328P") >= 0 ? boards->findData("builtin:Arduino Uno ATmega328P") : boards->findData("builtin:STM32F401RE-Nucleo"));
+        TEST_ASSERT(dialog.selectedProfile().name() != "Relay Card", "Another board was chosen: " + dialog.selectedProfile().name());
+        TEST_ASSERT(dialog.selectedProfile().getPinAlias("%I1") == "START" && dialog.selectedProfile().getPinAlias("AIN0") == "LOAD", "The names of the project stay");
+        TEST_ASSERT(!names(dialog, PinKind::DigitalInput, 0).startsWith("IN_A") && names(dialog, PinKind::DigitalInput, 0).endsWith("|"), "Those of the former board don't");
+        dialog.accept();
+        TEST_ASSERT((dialog.nameOverrides() == QMap<QString, QString>({{"%I1", "START"}, {"%I7", "FAR"}, {"AIN0", "LOAD"}})), "Nothing from a board became a name of the project");
+    }
+    {
+        BoardProfile small = card;
+        BoardLimits limits = small.limits();
+        limits.digitalInputs = 1;
+        limits.analogOutputs = 0;
+        small.setLimits(limits);
+        ProjectModel project;
+        project.setPinAliases({{"%I1", "START"}});
+        ProjectSettingsDialog dialog(&project, small);
+        TEST_ASSERT(dialog.pinTable(PinKind::AnalogOutput)->rowCount() == 0, "A board without analog outputs shows none");
+        TEST_ASSERT(dialog.nameOverrides().value("%I1") == "START", "The name of a pin that this board lacks isn't lost");
+    }
+
+    // The inspector lists the names
+    {
+        BoardProfile board = card;
+        board.applyOverrides({{"%I1", "START"}}, {});
+        PropertiesPanel panel;
+        panel.setBoardProfile(board);
+        const auto list = [&panel](NodeBase* node) {
+            panel.setNode(node);
+            for (int row = 0; row < panel.propertiesTable()->rowCount(); ++row) {
+                const auto* combo = qobject_cast<QComboBox*>(panel.propertiesTable()->cellWidget(row, 1));
+                if (!combo) continue;
+                QStringList texts;
+                for (int i = 0; i < combo->count(); ++i) texts << combo->itemText(i);
+                if (texts.contains("START") || texts.contains("TRIP") || texts.contains("CT_A") || texts.contains("METER")) return texts.join(",") + ">" + combo->currentText();
+            }
+            return QString();
+        };
+        DigitalInputNode input;
+        input.setAddress("%I1");
+        TEST_ASSERT(list(&input) == "IN_A,START,Input 2,Input 3,Input 4,Input 5,Input 6,Input 7>START", "The inspector lists inputs by name: " + list(&input));
+        DigitalOutputNode output;
+        output.setAddress("%Q9");
+        TEST_ASSERT(list(&output) == "Output 9 (not on this board),TRIP,Output 1,Output 2,Output 3>Output 9 (not on this board)", "It says if the board lacks a pin: " + list(&output));
+        AnalogInputNode analog;
+        analog.setChannel(1);
+        TEST_ASSERT(list(&analog) == "CT_A,CT_B>CT_B", "Analog inputs have names too: " + list(&analog));
+        AnalogOutputNode meter;
+        TEST_ASSERT(list(&meter) == "METER>METER", "and analog outputs: " + list(&meter));
+        panel.clearNode();
+    }
+
+    // Files
+    {
+        ProjectModel project;
+        BoardProfile board = card;
+        board.applyOverrides({{"%I1", "START"}}, {});
+        project.setBoardProfile(board);
+        project.setPinAliases({{"%I1", "START"}});
+        JsonSerializer serializer;
+        QJsonObject file = serializer.serializeProject(&project).object();
+        TEST_ASSERT(file["pin_aliases"].toObject().size() == 1, "A file has only the names of the project");
+        TEST_ASSERT(BoardProfile::fromJson(file["board_profile"].toObject()).getPinAlias("%I1") == "IN_B", "Its board has the names from the board");
+        ProjectModel loaded;
+        serializer.deserializeProject(&loaded, QJsonDocument(file));
+        TEST_ASSERT(loaded.boardProfile().getPinAlias("%I1") == "START" && loaded.boardProfile().getPinInfo("%I1").boardAlias == "IN_B", "Both come back");
+
+        // Files used to have all names
+        const BoardProfile nucleo = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
+        BoardProfile known;
+        BoardProfile::findByName(nucleo.name(), known);
+        file["board_profile"] = nucleo.toJson();
+        file.remove("pin_overrides_only");
+        file["pin_aliases"] = QJsonObject{{"%I0", known.getPinAlias("%I0")}, {"%I1", "START"}};
+        ProjectModel old;
+        serializer.deserializeProject(&old, QJsonDocument(file));
+        TEST_ASSERT((old.pinAliases() == QMap<QString, QString>({{"%I1", "START"}})), "In an older file, names from the board are recognized");
+        TEST_ASSERT(old.boardProfile().getPinInfo("%I1").boardAlias == known.getPinAlias("%I1"), "The name that the board had is found again");
+    }
+
+    // The same input at two places of the circuit
+    {
+        NodeGraph graph("Twice");
+        auto* one = new DigitalInputNode;
+        auto* two = new DigitalInputNode;
+        auto* both = NodeFactory::instance()->createNode("AND");
+        auto* out = new DigitalOutputNode;
+        for (DigitalInputNode* in : {one, two}) {
+            in->setAddress("%I0");
+            in->setAlias("IN_A");
+        }
+        for (NodeBase* node : QList<NodeBase*>{one, two, both, out}) graph.addNode(node);
+        graph.addConnection(new NodeConnection(one->outputPins().first(), both->inputPins().at(0)));
+        graph.addConnection(new NodeConnection(two->outputPins().first(), both->inputPins().at(1)));
+        graph.addConnection(new NodeConnection(both->outputPins().first(), out->inputPins().first()));
+        const CompileResult result = CircuitCompiler().compile(&graph, card);
+        TEST_ASSERT(result.success, "An input can be used twice, although both then have its name: " + result.errorMessage);
+
+        // A pin that the board lacks
+        two->setAddress("%I9");
+        two->setAlias("");
+        const CompileResult beyond = CircuitCompiler().compile(&graph, card);
+        QStringList errors;
+        card.validateCircuit(beyond.dinCount, beyond.doutCount, 0, 0, 0, 0, 0, false, false, errors);
+        TEST_ASSERT(!beyond.success || !errors.isEmpty(), QString("An input that the board lacks is reported (%1 inputs)").arg(beyond.dinCount));
+    }
+    {
+        // More elements than pins
+        ProjectModel project;
+        NodeGraph* graph = new NodeGraph("Full");
+        project.addGraph(graph);
+        QStringList taken;
+        for (int i = 0; i < 3; ++i) {
+            auto* node = new AnalogInputNode;
+            NodeDefaultConfigurator::configureNode(node, card, &project);
+            graph->addNode(node);
+            taken << node->address() + "=" + node->alias();
+        }
+        TEST_ASSERT(taken.join(" ").remove('%') == "AIN0=CT_A AIN1=CT_B AIN2=", "No pin is taken twice without a word: " + taken.join(" "));
+    }
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -18139,6 +18306,7 @@ int runSelfTests()
     runSafe("testHdlFormatter", testHdlFormatter);
     runSafe("testHdlEditorWidgets", testHdlEditorWidgets);
     runSafe("testTitleBars", testTitleBars);
+    runSafe("testBoardPinNames", testBoardPinNames);
     runSafe("testExampleProject", testExampleProject);
 
     logMessage("\n------------------------------------------------------------");

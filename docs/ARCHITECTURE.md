@@ -1047,10 +1047,12 @@ src/boards/
 â””â”€â”€ BoardProfile_Pins.cpp       (Pin mappings, address key normalization, alias resolution, debounce, hardware pin modes)
 ```
 
+Every pin has two names: `PinInfo::boardAlias` comes from the config, and `PinInfo::alias` is the one in use. The project stores only the names that differ (`ProjectModel::pinAliases()`), and `LogicElementsIDE::useBoard()` applies them to every board that becomes the board of the project. Saved projects mark this with `pin_overrides_only`. Files without it have all names there, and loading tells them apart with the config of the board.
+
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **BoardProfile.cpp** | Target profile container, hardware resource budgets, capability guard checking, deterministic execution cycle timing budget model, and user config file directory scanning. | validateCircuit, fromCapsPayload, defaultConfigsDirectory, userConfigsDirectory, loadUserConfigs, saveUserConfig |
-| **BoardProfile_Pins.cpp** | Address key normalization (`%I0`, `DIN0`, `Input 0`, `%Q0`, `DOUT0`, `Output 0`, `AIN0`, `Analog In 0`, `AOUT0`), logical alias resolution, physical pin lookup, input debounce configuration, and electrical pin mode settings (Pull-Up, Push-Pull, Floating). | setPinMapping, normalizeAddressKey, setPinAlias, setPinDebounce, getPinDebounce, setPinMode, getPinMode, setAnalogPinMapping, getPinInfo, resolvePinAlias, getPinAlias |
+| **BoardProfile_Pins.cpp** | Address key normalization (`%I0`, `DIN0`, `Input 0`, `%Q0`, `DOUT0`, `Output 0`, `AIN0`, `Analog In 0`, `AOUT0`), logical alias resolution, physical pin lookup, input debounce configuration, and electrical pin mode settings (Pull-Up, Push-Pull, Floating). | setPinMapping, normalizeAddressKey, setPinAlias, setPinDebounce, getPinDebounce, setPinMode, getPinMode, setAnalogPinMapping, getPinInfo, resolvePinAlias, getPinAlias, applyOverrides, nameOverrides, withoutOverrides, pinName |
 
 ---
 

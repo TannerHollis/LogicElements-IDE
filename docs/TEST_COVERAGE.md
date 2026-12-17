@@ -82,7 +82,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`). As of the most recent build: **5,061 / 5,061 assertions pass (0 failed)** across 50 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`). As of the most recent build: **5,090 / 5,090 assertions pass (0 failed)** across 50 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
@@ -140,6 +140,7 @@ Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`
 | 52 | Records From the Board | **54** | Sheet to compiler to a simulated board (real runtime and serial protocol) to the viewer: every sample, names, arming, lost replies, other project on the board, firmware without a recorder, settings after reopening |
 | 53 | Every Element Compiles | **100** | Each element of the palette with all pins wired, against the names that the compiler accepts, variables with formulas, and the example projects |
 | 54 | Elements That the IDE Expands | **21** | On the real runtime: clamp limits, Scale with and without clamp and with wired ranges, FIR filters with 2 to 128 taps, counters with a wired PV against the built-in ones, CTUD Reset and Load. In the inspector: no safe state, safe value, or reset time, and I2C and SPI marked as unsupported. |
+| 55 | Board Pin Names | **29** | Names from a board config for all four kinds of pins, names of the project in the settings, the inspector, and the file, changing the board, older files, one input used twice, pins that a board lacks |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types â€” every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.

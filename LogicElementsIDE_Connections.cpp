@@ -145,22 +145,8 @@ void LogicElementsIDE::setupConnections()
     // Board Panel
     connect(m_boardPanel, &BoardPanel::openProjectSettingsRequested, this, &LogicElementsIDE::openProjectSettings);
     connect(m_boardPanel, &BoardPanel::profileChanged, this, [this](const BoardProfile& prof) {
-        if (m_projectModel) {
-            m_projectModel->setBoardProfile(prof);
-            m_projectModel->setTargetDevice(prof.name());
-        }
-        if (m_boardStatusLabel) {
-            m_boardStatusLabel->setText(QString("Board: %1 | %2").arg(prof.name(), (m_comms && m_comms->isConnected()) ? "Connected" : "Disconnected"));
-        }
-        if (m_propertiesPanel) {
-            m_propertiesPanel->setBoardProfile(prof);
-        }
-        if (m_nodePalettePanel) {
-            m_nodePalettePanel->setBoardProfile(prof);
-        }
-        syncCustomNodesFromProfile(prof);
-        synchronizeAllNodeAliases(prof);
-        syncCircuitUsage();
+        useBoard(prof);
+        if (m_projectModel) m_projectModel->setModified(true);
         updateWindowTitle();
         if (m_consolePanel) {
             m_consolePanel->logInfo(QString("Target microcontroller profile set to: %1 (%2)").arg(prof.name(), prof.targetArch()));

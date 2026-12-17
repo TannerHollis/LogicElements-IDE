@@ -41,12 +41,14 @@ QJsonDocument JsonSerializer::serializeProject(const ProjectModel* project)
 
     // Serialize embedded board profile if configured
     if (!project->boardProfile().name().isEmpty()) {
-        rootObject["board_profile"] = project->boardProfile().toJson();
+        rootObject["board_profile"] = project->boardProfile().withoutOverrides().toJson();
     }
 
     // Serialize circuit designer pin aliases and debounce overrides
+    rootObject["pin_overrides_only"] = true; // older files have the names from the board here too
     QJsonObject pinAliasesObj;
-    const auto& aliases = project->pinAliases();
+    QMap<QString, QString> aliases = project->boardProfile().nameOverrides();
+    aliases.insert(project->pinAliases());
     for (auto it = aliases.begin(); it != aliases.end(); ++it) {
         if (!it.value().isEmpty()) {
             pinAliasesObj[BoardProfile::normalizeAddressKey(it.key())] = it.value();
@@ -55,7 +57,8 @@ QJsonDocument JsonSerializer::serializeProject(const ProjectModel* project)
     rootObject["pin_aliases"] = pinAliasesObj;
 
     QJsonObject pinDebouncesObj;
-    const auto& debounces = project->pinDebounceOverrides();
+    QMap<QString, int> debounces = project->boardProfile().debounceOverrides();
+    debounces.insert(project->pinDebounceOverrides());
     for (auto it = debounces.begin(); it != debounces.end(); ++it) {
         pinDebouncesObj[BoardProfile::normalizeAddressKey(it.key())] = it.value();
     }
@@ -154,7 +157,7 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
     }
 
     // Deserialize embedded board profile if present, with fallback/merge from canonical profile
-    BoardProfile bp;
+    BoardProfile bp{QString()};
     if (rootObject.contains("board_profile") && rootObject["board_profile"].isObject()) {
         bp = BoardProfile::fromJson(rootObject["board_profile"].toObject());
     }
@@ -165,40 +168,7 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
     }
 
     BoardProfile canonicalProf;
-    bool foundCanonical = false;
-    if (!boardName.isEmpty()) {
-        auto userConfigs = BoardProfile::loadUserConfigs();
-        if (userConfigs.contains(boardName)) {
-            canonicalProf = userConfigs[boardName];
-            foundCanonical = true;
-        } else {
-            for (auto it = userConfigs.begin(); it != userConfigs.end(); ++it) {
-                if (it.key().compare(boardName, Qt::CaseInsensitive) == 0 ||
-                    it.value().name().compare(boardName, Qt::CaseInsensitive) == 0) {
-                    canonicalProf = it.value();
-                    foundCanonical = true;
-                    break;
-                }
-            }
-        }
-
-        if (!foundCanonical) {
-            auto builtins = BoardProfile::builtinProfiles();
-            if (builtins.contains(boardName)) {
-                canonicalProf = builtins[boardName];
-                foundCanonical = true;
-            } else {
-                for (auto it = builtins.begin(); it != builtins.end(); ++it) {
-                    if (it.key().compare(boardName, Qt::CaseInsensitive) == 0 ||
-                        it.value().name().compare(boardName, Qt::CaseInsensitive) == 0) {
-                        canonicalProf = it.value();
-                        foundCanonical = true;
-                        break;
-                    }
-                }
-            }
-        }
-    }
+    const bool foundCanonical = BoardProfile::findByName(boardName, canonicalProf);
 
     if (bp.name().trimmed().isEmpty() && foundCanonical) {
         bp = canonicalProf;
@@ -211,7 +181,6 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
         }
     }
 
-    project->setBoardProfile(bp);
     NodeFactory* factory = NodeFactory::instance();
     if (factory) {
         for (const auto& def : bp.customNodes()) {
@@ -225,13 +194,29 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
     for (auto it = pinAliasesObj.begin(); it != pinAliasesObj.end(); ++it) {
         aliases[BoardProfile::normalizeAddressKey(it.key())] = it.value().toString();
     }
-    project->setPinAliases(aliases);
 
     QJsonObject pinDebouncesObj = rootObject["pin_debounces"].toObject();
     QMap<QString, int> debounces;
     for (auto it = pinDebouncesObj.begin(); it != pinDebouncesObj.end(); ++it) {
         debounces[BoardProfile::normalizeAddressKey(it.key())] = it.value().toInt();
     }
+    if (!rootObject["pin_overrides_only"].toBool()) {
+        // These are all names and times, not just those of the project. The config of the board tells which are which.
+        for (const QString& address : aliases.keys()) {
+            if (!bp.hasPin(address)) continue;
+            const QString fromBoard = foundCanonical ? canonicalProf.getPinAlias(address) : QString();
+            bp.setBoardAlias(address, fromBoard);
+            if (aliases[address] == fromBoard) aliases.remove(address);
+        }
+        for (const QString& address : debounces.keys()) {
+            const int fromBoard = foundCanonical ? canonicalProf.getPinDebounce(address) : 20;
+            bp.setBoardDebounce(address, fromBoard);
+            if (debounces[address] == fromBoard) debounces.remove(address);
+        }
+    }
+    bp.applyOverrides(aliases, debounces);
+    project->setBoardProfile(bp);
+    project->setPinAliases(aliases);
     project->setPinDebounceOverrides(debounces);
     
     // Deserialize project variables if present
