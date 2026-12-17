@@ -21,6 +21,8 @@ public:
     QString projectName() const;
     QString projectVersion() const;
     QString projectDescription() const;
+    QLineEdit* authorEdit() const { return m_authorEdit; }
+    QLineEdit* siteEdit() const { return m_siteEdit; }
     int selectedOptLevel() const;
     int scanRateHz() const;
     int safetyMarginPct() const;
@@ -47,6 +49,8 @@ private:
     QLineEdit* m_nameEdit;
     QLineEdit* m_versionEdit;
     QLineEdit* m_descEdit;
+    QLineEdit* m_authorEdit = nullptr;
+    QLineEdit* m_siteEdit = nullptr;
     QComboBox* m_optCombo;
     QSpinBox* m_scanRateSpin;
     QSpinBox* m_safetyMarginSpin;

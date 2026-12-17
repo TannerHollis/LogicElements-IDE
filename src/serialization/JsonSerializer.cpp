@@ -365,6 +365,8 @@ QJsonObject JsonSerializer::serializeProjectInfo(const ProjectModel* project) co
     projectInfo["name"] = info.name;
     projectInfo["version"] = info.version;
     projectInfo["description"] = info.description;
+    if (!info.author.isEmpty()) projectInfo["author"] = info.author;
+    if (!info.site.isEmpty()) projectInfo["site"] = info.site;
     projectInfo["targetDevice"] = info.targetDevice;
     projectInfo["optLevel"] = info.optLevel;
     projectInfo["scan_rate_hz"] = info.scanRateHz;
@@ -385,6 +387,8 @@ bool JsonSerializer::deserializeProjectInfo(ProjectModel* project, const QJsonOb
     info.name = object["name"].toString();
     info.version = object["version"].toString();
     info.description = object["description"].toString();
+    info.author = object["author"].toString();
+    info.site = object["site"].toString();
     info.targetDevice = object["targetDevice"].toString();
     if (object.contains("optLevel")) {
         info.optLevel = object["optLevel"].toInt(2);

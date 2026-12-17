@@ -2,7 +2,7 @@
 
 A *board profile* tells the IDE what the hardware has: its pins, memory, speed, and the features built into its firmware. Choose one before you get far, because the pins that you can pick depend on it.
 
-Open **File > Project Settings > Target Hardware**. Profiles for two boards are built in.
+A new project asks for the board first. {p:new} To change it later, open **File > Project Settings > Target Hardware**. Profiles for several boards are built in.
 
 For another board, load its `.leconfig` file. If the board is connected, you can skip this and ask it instead. {p:connect}
 

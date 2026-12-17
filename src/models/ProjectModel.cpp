@@ -261,7 +261,10 @@ void ProjectModel::newProject()
     
     m_projectInfo.name = "Untitled Project";
     m_projectInfo.version = "1.0.0";
-    m_projectInfo.description = "Logic Elements Project";
+    m_projectInfo.description.clear();
+    m_projectInfo.author.clear();
+    m_projectInfo.site.clear();
+    m_projectInfo.scanRateHz = 0;
     m_projectInfo.targetDevice = "Generic Microcontroller";
     m_projectInfo.createdDate = QDateTime::currentDateTime();
     m_projectInfo.modifiedDate = QDateTime::currentDateTime();

@@ -43,6 +43,9 @@
 #include "../viewers/EventViewerDialog.h"
 #include "SimulatedBoard.h"
 #include "../boards/BoardMatch.h"
+#include "../dialogs/NewProjectWizard.h"
+#include "../controllers/ProjectManager.h"
+#include "../controllers/CompilationController.h"
 #include "../compiler/ElementExpansion.h"
 #include "../compiler/CompilerNames.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
@@ -57,6 +60,7 @@
 #include "../elements/CodeBlockNode.h"
 #include "../controllers/HardwareController.h"
 #include "../controllers/ProjectManager.h"
+#include "../controllers/CompilationController.h"
 #include "../controllers/MenuActionManager.h"
 #include "../boards/settings/EventRecorderPage.h"
 #include "../canvas/PerformanceBannerWidget.h"
@@ -18354,6 +18358,118 @@ static void testConnectingKeepsTheProject()
     TEST_ASSERT(!window.slotCombo()->isEnabled(), "Disconnected");
 }
 
+static void testNewProjectWizard()
+{
+    logMessage("\n=== New project wizard ===");
+    QTemporaryDir dir;
+    NewProjectWizard wizard(dir.path());
+
+    // 1. Board
+    TEST_ASSERT(wizard.page() == NewProjectWizard::BoardPage, "It starts with the board");
+    TEST_ASSERT(wizard.boardList()->count() >= 7, QString("It lists the boards (%1)").arg(wizard.boardList()->count()));
+    wizard.boardSearch()->setText("zero");
+    int shown = 0;
+    for (int row = 0; row < wizard.boardList()->count(); ++row) shown += wizard.boardList()->item(row)->isHidden() ? 0 : 1;
+    TEST_ASSERT(shown >= 1 && shown < wizard.boardList()->count(), "Search narrows the list");
+    TEST_ASSERT(wizard.spec().board.name() == "RPi_Zero_W_BareMetal", "And picks what it finds");
+    TEST_ASSERT(wizard.boardDetails()->text().contains("8 inputs, 8 outputs"), "The details say what the board has");
+    wizard.boardSearch()->setText("no board is called this");
+    TEST_ASSERT(!wizard.nextButton()->isEnabled(), "Without a board there is no next step");
+    wizard.boardSearch()->clear();
+
+    BoardProfile own = BoardProfile::createDefaultSTM32F746();
+    own.setName("Pump Controller Rev B");
+    TEST_ASSERT(own.saveToFile(dir.filePath("pump.leconfig")), "A board config from a manufacturer");
+    TEST_ASSERT(wizard.addBoardFile(dir.filePath("pump.leconfig")), "Load .leconfig reads it");
+    TEST_ASSERT(wizard.spec().board.name() == "Pump Controller Rev B" && wizard.spec().keepBoard, "It is chosen, and kept in the configs");
+    TEST_ASSERT(!wizard.addBoardFile(dir.filePath("nothing.leconfig")), "A file that isn't there is refused");
+    TEST_ASSERT(wizard.selectBoard("RPi_Zero_W_BareMetal"), "A board can be chosen by name");
+    TEST_ASSERT(wizard.nextButton()->isEnabled(), "Next");
+    wizard.next();
+
+    // 2. Project
+    TEST_ASSERT(wizard.page() == NewProjectWizard::ProjectPage, "Then the project");
+    wizard.nameEdit()->clear();
+    TEST_ASSERT(!wizard.nextButton()->isEnabled(), "It needs a name");
+    wizard.nameEdit()->setText("Station: 3/West");
+    TEST_ASSERT(wizard.spec().filePath().endsWith("Station_ 3_West.lep"), "The name becomes a file name that Windows accepts: " + wizard.spec().filePath());
+    TEST_ASSERT(wizard.pathLabel()->text().contains("Saved as"), "It says where it goes");
+    QFile taken(dir.filePath("Taken.lep"));
+    TEST_ASSERT(taken.open(QIODevice::WriteOnly), "A project that is already there");
+    taken.close();
+    wizard.nameEdit()->setText("Taken");
+    TEST_ASSERT(!wizard.nextButton()->isEnabled() && wizard.pathLabel()->text().contains("already there"), "It isn't overwritten");
+    wizard.nameEdit()->setText("Pump Station 3");
+    wizard.descriptionEdit()->setPlainText("Controls the two pumps of the west basin");
+    wizard.authorEdit()->setText("Test Author");
+    wizard.siteEdit()->setText("West Basin");
+    wizard.next();
+
+    // 3. Timing
+    TEST_ASSERT(wizard.page() == NewProjectWizard::TimingPage, "Then the timing");
+    TEST_ASSERT(wizard.spec().scanRateHz == 0, "As often as it can, unless asked");
+    wizard.mainsRateButton()->setChecked(true);
+    wizard.mainsCombo()->setCurrentIndex(wizard.mainsCombo()->findData(60));
+    wizard.samplesSpin()->setValue(16);
+    TEST_ASSERT(wizard.spec().scanRateHz == 960, "60 Hz with 16 samples is 960 scans a second");
+    TEST_ASSERT(wizard.rateLabel()->text().contains("960") && wizard.rateLabel()->text().contains("1041.7"), "Which it shows: " + wizard.rateLabel()->text());
+    wizard.next();
+
+    // 4. Start
+    TEST_ASSERT(wizard.page() == NewProjectWizard::StartPage, "Then what it starts with");
+    TEST_ASSERT(wizard.spec().start == NewProjectSpec::Start::Blank, "An empty sheet, unless asked");
+    TEST_ASSERT(wizard.exampleButton()->isEnabled() && wizard.exampleCombo()->count() > 0, "The examples are there");
+    wizard.next();
+    TEST_ASSERT(wizard.page() == NewProjectWizard::SummaryPage && wizard.nextButton()->text() == "Create", "Last, what it will make");
+    const QString summary = wizard.summaryLabel()->text();
+    TEST_ASSERT(summary.contains("Pump Station 3") && summary.contains("RPi_Zero_W_BareMetal") && summary.contains("West Basin"), "The summary has it all");
+    wizard.back();
+    TEST_ASSERT(wizard.page() == NewProjectWizard::StartPage, "Back goes back");
+
+    // 5. Making it
+    LogicElementsIDE window;
+    auto* in = new DigitalInputNode;
+    in->setAddress("%I0");
+    window.currentScene()->addNode(in);
+    auto* out = new DigitalOutputNode;
+    out->setAddress("%Q0");
+    window.currentScene()->addNode(out);
+    window.compileCircuit();
+    TEST_ASSERT(!window.compilationController()->latestBinary().isEmpty(), "The old project has a compiled program");
+    window.projectModel()->setModified(false);
+
+    const NewProjectSpec spec = wizard.spec();
+    TEST_ASSERT(window.projectManager()->createProject(spec), "The project is made and saved");
+    TEST_ASSERT(QFileInfo::exists(spec.filePath()), "In its folder");
+    TEST_ASSERT(window.compilationController()->latestBinary().isEmpty(), "The program of the old project is gone");
+    TEST_ASSERT(window.boardPanel()->currentProfile().name() == "RPi_Zero_W_BareMetal", "The board is the one chosen");
+    TEST_ASSERT(window.projectModel()->scanRateHz() == 960, "So is the rate");
+    TEST_ASSERT(window.windowTitle().contains("Pump Station 3"), "The window says which project it is");
+    TEST_ASSERT(!window.projectModel()->isModified() && !window.projectModel()->isNewProject(), "Saved, so Save doesn't ask where");
+
+    window.projectManager()->newProject();
+    TEST_ASSERT(window.openProjectFile(spec.filePath()), "It opens again");
+    const ProjectInfo info = window.projectModel()->projectInfo();
+    TEST_ASSERT(info.author == "Test Author" && info.site == "West Basin" && info.description.contains("west basin"), "With its author, site, and description");
+    TEST_ASSERT(window.boardPanel()->currentProfile().name() == "RPi_Zero_W_BareMetal", "And its board");
+
+    // 6. From an example
+    NewProjectSpec fromExample = spec;
+    fromExample.name = "From Example";
+    fromExample.start = NewProjectSpec::Start::Example;
+    fromExample.templatePath = NewProjectWizard::exampleProjects().value(0);
+    fromExample.board = BoardProfile::createDefaultSTM32();
+    const QStringList recent = window.projectManager()->recentProjects();
+    TEST_ASSERT(window.projectManager()->createProject(fromExample), "A project from an example");
+    int nodes = 0;
+    for (NodeGraph* graph : window.projectModel()->graphs()) nodes += graph->nodes().size();
+    TEST_ASSERT(nodes > 5, QString("It has the example's circuit (%1 elements)").arg(nodes));
+    TEST_ASSERT(window.projectModel()->projectName() == "From Example" && window.projectModel()->projectFilePath() == fromExample.filePath(), "But its own name and file");
+    TEST_ASSERT(!window.projectManager()->recentProjects().contains(QDir::cleanPath(fromExample.templatePath)), "The example isn't a recent project");
+    TEST_ASSERT(window.projectManager()->recentProjects().value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is");
+    Q_UNUSED(recent);
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -18493,6 +18609,7 @@ int runSelfTests()
     runSafe("testConnectAndUpload", testConnectAndUpload);
     runSafe("testBoardMatch", testBoardMatch);
     runSafe("testConnectingKeepsTheProject", testConnectingKeepsTheProject);
+    runSafe("testNewProjectWizard", testNewProjectWizard);
     runSafe("testExampleProject", testExampleProject);
 
     logMessage("\n------------------------------------------------------------");

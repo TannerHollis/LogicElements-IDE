@@ -34,6 +34,8 @@ public:
     /** The connected board said something new, such as its custom elements. */
     void updateLiveBoard(const BoardProfile& liveProfile);
     void clearLiveBoard();
+    /** Forget what the last compile and the last measurement said. */
+    void clearResults();
     void hideDiscoveredBanner();
     void refreshBoardSelector();
 

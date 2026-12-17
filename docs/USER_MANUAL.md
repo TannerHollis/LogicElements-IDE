@@ -149,6 +149,18 @@ The LogicElements IDE interface is arranged to maximize visual productivity and 
 - **Inspector**, on the right: the settings of the selection, the board, and the variables.
 - **System Log, Disassembly, and Microcontroller CLI**, at the bottom.
 
+### A New Project
+
+**File > New Project** (Ctrl+N) opens a wizard. The IDE also opens it when it starts without a project to load.
+
+1. **Board**: the board that the project runs on, from the built-in and saved configs, or a `.leconfig` file. A file that you load can be kept in your configs. The pane on the right shows its inputs and outputs, slots, memory, and firmware features.
+2. **Project**: name, description, author, customer or site, version, and folder. The name becomes the file name, and an existing file is never overwritten.
+3. **Timing**: free-running, in step with the mains (50 or 60 Hz times the samples per cycle), or a fixed rate.
+4. **Start**: an empty sheet, an example, or a copy of another project. A copy keeps its sheets, modules, and variables, and takes the board, name, and timing from the wizard.
+5. **Summary**: **Create** saves the project.
+
+A new project starts clean: the compiled program and the timing of the last project are gone. Author and customer can be changed later in **Project Settings > Project Metadata**.
+
 ### Visual Canvas & Navigation
 
 - **Pan Canvas**: Click and hold the **Middle Mouse Button** (or hold **Spacebar + Left Click**) and drag across the canvas.

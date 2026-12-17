@@ -34,11 +34,29 @@ If LogicElements IDE is new to you, start with pages {p:window} to {p:files}. Af
 5. **Layer.** Switches the sheet to a view for choosing what to record. {p:overlay}
 6. **Target.** The serial port. The other board controls are to its right. If you can't see them, widen the window. {p:connect}
 
+# A new project {#new figure}
+
+**File > New Project** ([[Ctrl+N]]) asks five questions. The IDE also asks them when it starts without a project to open.
+
+1. **Board.** The one the project will run on. It decides the pins, the memory, and the elements. Pick it from the list, or load the `.leconfig` file that came with the board. {p:board}
+2. **Project.** A name, what it is for, who made it, and for whom. The name becomes the file name.
+3. **Timing.** As often as the board can, in step with the mains (50 or 60 Hz times the samples per cycle), or at a fixed rate. {p:fit}
+4. **Start.** An empty sheet, an example, or a copy of another project.
+5. **Summary.** **Create** saves the project in its folder.
+
+A new project starts clean: no program, no timing, nothing measured on the old board. Cancel keeps an empty project with the last board.
+
+===
+
+![Step 1: the details are those of the board that you select.](new-project-board.png){h=3.9}
+
+![Step 3: 50 Hz with 16 samples is a scan every 1.25 ms.](new-project-timing.png){crop=58 h=2.1}
+
 # Your first circuit {#first figure}
 
 One button starts a conveyor two seconds later. Another button stops it.
 
-1. Choose **File > New Project**.
+1. Choose **File > New Project**. {p:new}
 2. In the catalog, search for **Digital Input** and drag it onto the sheet. Do it twice.
 3. Add a **Latch**, an **On-Delay Timer (TON)**, and a **Digital Output**.
 4. Select the first input. In the inspector, set **Input** to input 4 and name it `START`. Make the other one input 5, `STOP`. Set the output to output 4, `CONVEYOR`.
@@ -69,7 +87,7 @@ Save with [[Ctrl+S]]. Pages {p:module} and {p:live} use this circuit again.
 
 A project is one `.lep` file. It holds all pages, modules, and variables, the board profile, and the settings. It is JSON text, so it works in version control, and you can send it to somebody who doesn't have your modules or profiles.
 
-The IDE opens your last project when it starts. To start empty, clear **Automatically reload last active project on startup** in **File > Options > General & Storage**.
+The IDE opens your last project when it starts. To be asked for a new one instead, clear **Automatically reload last active project on startup** in **File > Options > General & Storage**.
 
 ## Backups
 

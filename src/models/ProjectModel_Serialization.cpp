@@ -62,6 +62,8 @@ QVariantMap ProjectModel::toVariantMap() const
     projectData["name"] = m_projectInfo.name;
     projectData["version"] = m_projectInfo.version;
     projectData["description"] = m_projectInfo.description;
+    projectData["author"] = m_projectInfo.author;
+    projectData["site"] = m_projectInfo.site;
     projectData["targetDevice"] = m_projectInfo.targetDevice;
     projectData["optLevel"] = m_projectInfo.optLevel;
     projectData["scanRateHz"] = m_projectInfo.scanRateHz;
@@ -134,6 +136,8 @@ bool ProjectModel::fromVariantMap(const QVariantMap& data)
     m_projectInfo.name = projectData.value("name", "Untitled Project").toString();
     m_projectInfo.version = projectData.value("version", "1.0.0").toString();
     m_projectInfo.description = projectData.value("description", "").toString();
+    m_projectInfo.author = projectData.value("author").toString();
+    m_projectInfo.site = projectData.value("site").toString();
     m_projectInfo.targetDevice = projectData.value("targetDevice", "Generic Microcontroller").toString();
     m_projectInfo.optLevel = data.contains("optLevel") ? data.value("optLevel").toInt() : projectData.value("optLevel", 2).toInt();
     m_projectInfo.scanRateHz = projectData.value("scanRateHz", 0).toInt();

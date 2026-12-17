@@ -243,3 +243,12 @@ void BoardPanel::updateNvramWearTelemetry(int eraseCycles, int healthPct)
     m_nvramHealthLabel->setToolTip(QString("Flash wear-leveling endurance: %1% remaining life estimated across %2 erase cycles.")
         .arg(healthPct).arg(eraseCycles));
 }
+
+void BoardPanel::clearResults()
+{
+    setProfile(m_profile); // empty meters
+    if (m_timingPeriodLabel) m_timingPeriodLabel->setText("Continuous (unconfigured)");
+    if (m_timingWorstLabel) m_timingWorstLabel->setText("--");
+    if (m_timingMarginLabel) m_timingMarginLabel->setText("--");
+    if (m_timingFeasibleBadge) m_timingFeasibleBadge->setText("UNCONFIGURED");
+}

@@ -61,6 +61,12 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     m_descEdit->setPlaceholderText("Optional project description...");
     projLayout->addRow("Description:", m_descEdit);
 
+    m_authorEdit = new QLineEdit(pinfo.author, projectGroup);
+    projLayout->addRow("Author:", m_authorEdit);
+    m_siteEdit = new QLineEdit(pinfo.site, projectGroup);
+    m_siteEdit->setPlaceholderText("Customer or site");
+    projLayout->addRow("For:", m_siteEdit);
+
     m_optCombo = new QComboBox(projectGroup);
     m_optCombo->addItem("None (-O0) — 1:1 Debug Mapping", 0);
     m_optCombo->addItem("Basic (-O1) — Safe Direct Destination & DCE", 1);
@@ -270,6 +276,8 @@ void GeneralSettingsPage::saveToProject(ProjectModel* model)
 
     ProjectInfo info = model->projectInfo();
     info.description = projectDescription();
+    if (m_authorEdit) info.author = m_authorEdit->text().trimmed();
+    if (m_siteEdit) info.site = m_siteEdit->text().trimmed();
     info.optLevel = selectedOptLevel();
     info.scanRateHz = scanRateHz();
     info.safetyMarginPct = safetyMarginPct();

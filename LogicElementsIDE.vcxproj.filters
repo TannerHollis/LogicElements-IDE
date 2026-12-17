@@ -735,6 +735,12 @@
     <ClCompile Include="src\boards\DefaultBoardProfiles.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
+    <ClCompile Include="src\dialogs\NewProjectWizard.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <QtMoc Include="src\dialogs\NewProjectWizard.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
     <ClCompile Include="src\boards\BoardMatch.cpp">
       <Filter>Boards</Filter>
     </ClCompile>

@@ -18,6 +18,8 @@
 #include "src/models/NodeGraph.h"
 #include "src/modules/ModuleDefinition.h"
 #include "src/serialization/JsonSerializer.h"
+#include "src/controllers/CompilationController.h"
+#include "src/dialogs/NewProjectWizard.h"
 #include "src/Common.h"
 
 #include <QtCore/QSettings>
@@ -100,6 +102,7 @@ void ProjectManager::newProject()
         m_ui->m_consolePanel->clear();
     }
     m_ui->m_projectModel->newProject();
+    forgetResults();
     if (m_ui->m_boardPanel) {
         m_ui->useBoard(m_ui->m_boardPanel->currentProfile().withoutOverrides()); // the old project may have named its pins
     }
@@ -114,6 +117,70 @@ void ProjectManager::newProject()
         m_ui->m_nodePalettePanel->populateNodeTree();
     }
     m_ui->m_consolePanel->logInfo("New project created.");
+}
+
+void ProjectManager::forgetResults()
+{
+    // Nothing of the last project may be uploaded or shown as this one's
+    m_ui->m_latestBinary.clear();
+    m_ui->m_latestCHeader.clear();
+    if (m_ui->m_compilationController) {
+        m_ui->m_compilationController->clearLatestBinary();
+        m_ui->m_compilationController->clearLatestCHeader();
+    }
+    if (m_ui->m_boardPanel) m_ui->m_boardPanel->clearResults();
+}
+
+bool ProjectManager::createProject(const NewProjectSpec& spec)
+{
+    if (!m_ui || spec.filePath().isEmpty()) return false;
+    bool blank = spec.start == NewProjectSpec::Start::Blank;
+    if (!blank) {
+        const QStringList recent = recentProjects(); // a template is not something that the user worked on
+        if (openProjectFile(spec.templatePath)) {
+            QSettings("LogicElements", "LogicElementsIDE").setValue("recentProjects", recent);
+            forgetResults();
+            const QString madeFor = m_projectModel->boardProfile().name();
+            if (!madeFor.isEmpty() && madeFor != spec.board.name() && m_consolePanel) {
+                m_consolePanel->logWarning(QString("%1 was made for %2. Check its pins and elements on %3.")
+                                           .arg(QFileInfo(spec.templatePath).fileName(), madeFor, spec.board.name()));
+            }
+        } else {
+            blank = true;
+        }
+    }
+    if (blank) {
+        m_projectModel->setModified(false); // the caller has asked about the old one
+        newProject();
+    }
+
+    ProjectInfo info = m_projectModel->projectInfo();
+    info.name = spec.name;
+    info.description = spec.description;
+    info.author = spec.author;
+    info.site = spec.site;
+    info.version = spec.version;
+    info.scanRateHz = spec.scanRateHz;
+    info.createdDate = info.modifiedDate = QDateTime::currentDateTime();
+    m_projectModel->setProjectInfo(info);
+    m_ui->useBoard(blank ? spec.board.withoutOverrides() : spec.board);
+
+    if (spec.keepBoard && !BoardProfile::saveUserConfig(spec.board.withoutOverrides()) && m_consolePanel) {
+        m_consolePanel->logWarning(QString("Couldn't keep %1 in your configs.").arg(spec.board.name()));
+    }
+
+    QDir().mkpath(spec.folder);
+    m_projectModel->setProjectFilePath(spec.filePath());
+    m_projectModel->setNewProject(false);
+    const bool saved = saveProject();
+    if (!saved) {
+        m_projectModel->setNewProject(true); // Save asks where, then
+        if (m_consolePanel) m_consolePanel->logError(QString("Couldn't save the new project as %1.").arg(spec.filePath()));
+    }
+    if (m_ui->m_projectUndoController) m_ui->m_projectUndoController->reset();
+    m_ui->updateWindowTitle();
+    if (m_consolePanel) m_consolePanel->logInfo(QString("New project %1 for %2.").arg(spec.name, spec.board.name()));
+    return saved;
 }
 
 void ProjectManager::openProject()

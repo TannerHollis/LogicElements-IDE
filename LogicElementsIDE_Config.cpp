@@ -15,6 +15,7 @@
 #include "src/controllers/ExportController.h"
 #include "src/controllers/ProjectUndoController.h"
 #include "src/comms/BoardComms.h"
+#include "src/dialogs/NewProjectWizard.h"
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtCore/QTimer>
@@ -60,9 +61,9 @@ void LogicElementsIDE::importBinaryProgram(const QString& filePath)
 
 void LogicElementsIDE::newProject()
 {
-    if (m_projectManager) {
-        m_projectManager->newProject();
-    }
+    if (!m_projectManager || !m_projectManager->maybeSave()) return;
+    NewProjectWizard wizard(m_projectManager->lastSaveLocation(), this);
+    if (wizard.exec() == QDialog::Accepted) m_projectManager->createProject(wizard.spec());
 }
 
 void LogicElementsIDE::openProject()
