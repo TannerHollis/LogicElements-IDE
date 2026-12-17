@@ -14,6 +14,7 @@
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QDateTime>
+#include <QtCore/QUuid>
 #include <cmath>
 
 namespace LogicElements {
@@ -22,7 +23,8 @@ void EventViewerDialog::triggerSimulatedEvent()
 {
     qint64 nowUs = QDateTime::currentMSecsSinceEpoch() * 1000;
     RecordedEventData ev;
-    ev.id = QString("EVT_%1").arg(m_eventCounter++);
+    ev.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    ev.simulated = true;
     ev.timestamp = QDateTime::currentDateTime();
     ev.triggerTimeUs = nowUs;
     ev.levelId = 1;
@@ -34,15 +36,17 @@ void EventViewerDialog::triggerSimulatedEvent()
     QString trigEdge = "rising";
 
     if (m_projectModel) {
-        const auto& cfg = m_projectModel->eventRecorderConfig();
-        if (!cfg.trigger.isEmpty()) trigAddr = cfg.trigger;
-        if (!cfg.triggerEdge.isEmpty()) trigEdge = cfg.triggerEdge;
+        const QList<Trigger> all = triggers();
+        if (!all.isEmpty()) {
+            if (!all.first().address.isEmpty()) trigAddr = all.first().address;
+            if (!all.first().edge.isEmpty()) trigEdge = all.first().edge;
+        }
     }
 
     ev.triggerAddress = trigAddr;
     ev.triggerEdge = trigEdge;
-    ev.triggerAlias = m_projectModel ? m_projectModel->pinAliases().value(trigAddr, "ESTOP") : "ESTOP";
-    ev.title = QString("Event #%1: %2 (%3)").arg(m_eventCounter - 1).arg(ev.triggerAlias, trigAddr);
+    ev.triggerAlias = aliasOf(trigAddr);
+    ev.title = QString("Simulated #%1: %2").arg(m_eventCounter++).arg(ev.triggerAlias);
 
     int totalSamples = ev.preTriggerSamples + ev.postTriggerSamples;
 

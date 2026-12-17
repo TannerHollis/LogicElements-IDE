@@ -4,6 +4,11 @@
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
 #include "../nodes/NodeBase.h"
+#include "../nodes/NodePin.h"
+#include "../nodes/NodeConnection.h"
+#include "../elements/LogicNodes.h"
+#include <QtCore/QRegularExpression>
+#include <QtCore/QUuid>
 
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
@@ -65,6 +70,63 @@ void EventViewerDialog::setBoardComms(BoardComms* comms)
     updateStatusBar();
 }
 
+void EventViewerDialog::setProjectModel(ProjectModel* model)
+{
+    m_projectModel = model;
+    updateStatusBar();
+}
+
+QString EventViewerDialog::aliasOf(const QString& address) const
+{
+    const QString alias = m_projectModel ? m_projectModel->pinAliases().value(address) : QString();
+    return alias.isEmpty() ? address : alias;
+}
+
+QList<EventViewerDialog::Trigger> EventViewerDialog::triggers() const
+{
+    QList<Trigger> found;
+    if (!m_projectModel) return found;
+
+    for (NodeGraph* graph : m_projectModel->graphs()) {
+        if (!graph) continue;
+        for (NodeBase* node : graph->nodes()) {
+            auto* block = qobject_cast<EventRecTriggerNode*>(node);
+            if (!block) continue;
+            for (NodeConnection* wire : graph->connections()) {
+                if (!wire || !wire->startPin() || !wire->endPin()) continue;
+                NodePin* in = wire->startPin()->pinType() == PinType::Input ? wire->startPin() : wire->endPin();
+                NodePin* out = in == wire->startPin() ? wire->endPin() : wire->startPin();
+                auto* source = dynamic_cast<NodeBase*>(out->parentItem());
+                if (in->parentItem() != block || !source) continue;
+
+                const QString address = source->getProperty("address").toString().trimmed();
+                static const QRegularExpression readable("^%[IQM]\\d+$");
+                found.append({readable.match(address).hasMatch() ? address : QString(), block->triggerEdge()});
+            }
+        }
+    }
+    // Projects without a trigger block can still carry a trigger in their settings
+    const auto& config = m_projectModel->eventRecorderConfig();
+    if (found.isEmpty() && config.enabled) found.append({config.trigger, config.triggerEdge});
+    return found;
+}
+
+void EventViewerDialog::addSeenTrigger(const Trigger& trigger)
+{
+    RecordedEventData ev;
+    ev.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    ev.timestamp = QDateTime::currentDateTime();
+    ev.triggerTimeUs = ev.timestamp.toMSecsSinceEpoch() * 1000;
+    ev.triggerAddress = trigger.address;
+    ev.triggerAlias = aliasOf(trigger.address);
+    ev.triggerEdge = trigger.edge;
+    ev.sampleRateHz = 0;
+    ev.preTriggerSamples = 0;
+    ev.postTriggerSamples = 0;
+    ev.title = QString("Trigger #%1: %2").arg(m_eventCounter++).arg(ev.triggerAlias);
+    addEvent(ev);
+}
+
 void EventViewerDialog::setupUi()
 {
     auto* mainLayout = new QVBoxLayout(this);
@@ -101,12 +163,12 @@ void EventViewerDialog::setupUi()
     topBar->addWidget(m_pauseBtn);
 
     m_pollNowBtn = new QPushButton("Poll Now", this);
-    m_pollNowBtn->setToolTip("Trigger a single manual query for completed event captures");
+    m_pollNowBtn->setToolTip("Ask the board for its state once");
     connect(m_pollNowBtn, &QPushButton::clicked, this, &EventViewerDialog::pollDevice);
     topBar->addWidget(m_pollNowBtn);
 
     m_armBtn = new QPushButton("Arm Capture", this);
-    m_armBtn->setToolTip("Re-arm the event recorder for another trigger capture");
+    m_armBtn->setToolTip("Watch for the next trigger");
     connect(m_armBtn, &QPushButton::clicked, this, [this]() {
         m_isArmed = true;
         updateStatusBar();
@@ -114,7 +176,7 @@ void EventViewerDialog::setupUi()
     topBar->addWidget(m_armBtn);
 
     m_simEventBtn = new QPushButton("Simulate Trigger", this);
-    m_simEventBtn->setToolTip("Simulate an event trigger and capture waveforms using current project channels");
+    m_simEventBtn->setToolTip("Add a record with made-up values, to try out the graphs");
     connect(m_simEventBtn, &QPushButton::clicked, this, &EventViewerDialog::triggerSimulatedEvent);
     topBar->addWidget(m_simEventBtn);
 
@@ -280,6 +342,7 @@ void EventViewerDialog::onTogglePauseClicked()
 void EventViewerDialog::pollDevice()
 {
     if (m_isOffline) return;
+    updateStatusBar();
 
     if (m_comms && m_comms->isConnected()) {
         m_comms->requestProcessImage();
@@ -329,54 +392,27 @@ void EventViewerDialog::onLiveProcessImageReceived(const QByteArray& din, const 
         curBool = splitBool;
     }
 
-    // Check if armed and if trigger condition fired
-    if (m_isArmed && m_projectModel) {
-        const auto& cfg = m_projectModel->eventRecorderConfig();
-        if (cfg.enabled) {
-            QString trigAddr = cfg.trigger;
-            bool hasOld = false, oldVal = false;
-            bool hasNew = false, newVal = false;
+    if (m_isArmed) {
+        auto bitOf = [](const QByteArray& bytes, int bit) { return (bytes.at(bit / 8) & (1 << (bit % 8))) != 0; };
+        for (const Trigger& trigger : triggers()) {
+            const QByteArray* before = nullptr;
+            const QByteArray* now = nullptr;
+            if (trigger.address.startsWith("%I")) { before = &m_prevDin; now = &curDin; }
+            else if (trigger.address.startsWith("%Q")) { before = &m_prevDout; now = &curDout; }
+            else if (trigger.address.startsWith("%M")) { before = &m_prevBoolRegs; now = &curBool; }
+            else continue;
 
-            if (trigAddr.startsWith("%I") && !m_prevDin.isEmpty()) {
-                int bitIdx = trigAddr.mid(2).toInt();
-                int byteIdx = bitIdx / 8;
-                int bitOffset = bitIdx % 8;
-                if (byteIdx < curDin.size() && byteIdx < m_prevDin.size()) {
-                    oldVal = (m_prevDin.at(byteIdx) & (1 << bitOffset)) != 0;
-                    newVal = (curDin.at(byteIdx) & (1 << bitOffset)) != 0;
-                    hasOld = hasNew = true;
-                }
-            } else if (trigAddr.startsWith("%Q") && !m_prevDout.isEmpty()) {
-                int bitIdx = trigAddr.mid(2).toInt();
-                int byteIdx = bitIdx / 8;
-                int bitOffset = bitIdx % 8;
-                if (byteIdx < curDout.size() && byteIdx < m_prevDout.size()) {
-                    oldVal = (m_prevDout.at(byteIdx) & (1 << bitOffset)) != 0;
-                    newVal = (curDout.at(byteIdx) & (1 << bitOffset)) != 0;
-                    hasOld = hasNew = true;
-                }
-            } else if (trigAddr.startsWith("%M") && !m_prevBoolRegs.isEmpty()) {
-                int bitIdx = trigAddr.mid(2).toInt();
-                int byteIdx = bitIdx / 8;
-                int bitOffset = bitIdx % 8;
-                if (byteIdx < curBool.size() && byteIdx < m_prevBoolRegs.size()) {
-                    oldVal = (m_prevBoolRegs.at(byteIdx) & (1 << bitOffset)) != 0;
-                    newVal = (curBool.at(byteIdx) & (1 << bitOffset)) != 0;
-                    hasOld = hasNew = true;
-                }
-            }
+            bool isNumber = false;
+            const int bit = trigger.address.mid(2).toInt(&isNumber);
+            if (!isNumber || bit < 0 || bit / 8 >= before->size() || bit / 8 >= now->size()) continue;
 
-            if (hasOld && hasNew) {
-                bool fired = false;
-                if (cfg.triggerEdge == "rising" && !oldVal && newVal) fired = true;
-                else if (cfg.triggerEdge == "falling" && oldVal && !newVal) fired = true;
-                else if (cfg.triggerEdge == "both" && (oldVal != newVal)) fired = true;
+            const bool was = bitOf(*before, bit);
+            const bool is = bitOf(*now, bit);
+            if (was == is || (trigger.edge == "rising" && !is) || (trigger.edge == "falling" && is)) continue;
 
-                if (fired) {
-                    m_isArmed = false;
-                    triggerSimulatedEvent(); // Record event capture
-                }
-            }
+            m_isArmed = false;
+            addSeenTrigger(trigger);
+            break;
         }
     }
 
@@ -414,7 +450,9 @@ void EventViewerDialog::updateEventsListUI()
     m_eventsList->clear();
     for (const auto& ev : m_events) {
         auto* item = new QListWidgetItem(m_eventsList);
-        item->setText(QString("%1\n%2 (%3 samples)").arg(ev.title).arg(ev.timestamp.toString("HH:mm:ss.zzz")).arg(ev.preTriggerSamples + ev.postTriggerSamples));
+        const QString content = !ev.hasWaveform() ? QString("no waveform")
+            : QString(ev.simulated ? "simulated, %1 samples" : "%1 samples").arg(ev.preTriggerSamples + ev.postTriggerSamples);
+        item->setText(QString("%1\n%2 (%3)").arg(ev.title, ev.timestamp.toString("HH:mm:ss.zzz"), content));
         item->setData(Qt::UserRole, ev.id);
     }
 }
@@ -531,8 +569,20 @@ void EventViewerDialog::updateStatusBar()
 
     if (m_statsLabel) {
         QString pollState = m_isOffline ? "Offline" : (m_isPaused ? "Paused" : QString("%1 ms").arg(pollingIntervalMs()));
-        m_statsLabel->setText(QString("Events: %1 captured | State: %2 | Polling: %3")
-                              .arg(m_events.size()).arg(m_isArmed ? "Armed" : "Triggered / Idle").arg(pollState));
+        QString watching;
+        const QList<Trigger> all = triggers();
+        if (all.isEmpty()) {
+            watching = "No trigger in the project";
+        } else if (!m_isArmed) {
+            watching = "Triggered, click Arm Capture to watch again";
+        } else {
+            QStringList names;
+            for (const Trigger& t : all) {
+                names << (t.address.isEmpty() ? QString("a signal that can't be polled") : QString("%1 (%2)").arg(aliasOf(t.address), t.edge));
+            }
+            watching = "Watching " + names.join(", ");
+        }
+        m_statsLabel->setText(QString("Events: %1 | %2 | Polling: %3").arg(m_events.size()).arg(watching, pollState));
     }
 }
 

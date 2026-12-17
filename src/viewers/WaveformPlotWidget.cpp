@@ -72,7 +72,7 @@ WaveformPlotWidget::WaveformPlotWidget(int plotIndex, QWidget* parent)
     headerLayout->setContentsMargins(4, 2, 4, 2);
 
     m_titleLabel = new QLabel(QString("Graph Plot %1").arg(m_plotIndex), this);
-    m_titleLabel->setStyleSheet("font-weight: bold; color: #E0E0E0; font-size: 11px;");
+    m_titleLabel->setProperty("role", "heading");
     headerLayout->addWidget(m_titleLabel);
 
     headerLayout->addStretch();

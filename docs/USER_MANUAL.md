@@ -566,13 +566,16 @@ During hardware monitoring:
 
 ### SER Trip Logging
 
-Up to 128 digital channels can be marked as **SER Channels**. When a trip or state change occurs, the microcontroller timestamps the event with microsecond resolution and buffers it into non-volatile event storage.
+Open the list via **Microcontroller → Sequence of Events**. While a board is connected, it adds a line when a digital input, a digital output, or a Boolean register changes. The times are those of your computer, and the board is asked every 500 ms at best, so shorter pulses can be missed.
+
+You can mark signals as **SER Channels** in the project. The board doesn't record by these marks yet.
 
 ### Waveform Analysis with EventViewer
 
 Open via **Microcontroller → Event Recorder (Oscillography) Viewer**:
-- View pre-fault and post-fault analog and digital waveforms.
-- Measure fault clearing times using dual interactive cursors ($\Delta t, \Delta V, \Delta I$).
+- While a board is connected, the viewer lists when the signal wired to your **Event Recorder Trigger** changed.
+- Studio can't read waveforms from a board yet, so these entries have none.
+- **Simulate Trigger** adds a record with made-up values, marked as simulated, to try out the graphs.
 
 ---
 

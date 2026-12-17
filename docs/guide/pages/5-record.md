@@ -1,6 +1,6 @@
 # Choosing what to record {#overlay figure}
 
-The firmware can keep two records. The *sequence of events* (SER) is a list of signals that switched. The *event recorder* keeps a short stretch of values around a trigger. For both, you mark the signals on the sheet.
+Studio has settings for two records. The *sequence of events* (SER) is a list of signals that switched. The *event recorder* keeps a short stretch of values around a trigger. For both, you mark the signals on the sheet.
 
 1. Set **Layer** in the toolbar to **SER Overlay** or to one of the **Event Recorder** levels.
 2. Click the elements to record. Those that can't be recorded are dimmed.
@@ -35,6 +35,8 @@ A record needs something to start it. Place an **Event Recorder Trigger** and wi
 
 **NVRAM Budget** shows whether all of it fits the memory of the board.
 
+> These settings are saved in the project, but the board doesn't record by them yet. The compiler leaves out the signals and the trigger, and the supplied board ports don't run the recorder.
+
 ===
 
 ![The settings of the recorder. This circuit has no trigger yet, and the page says so.](settings-recorder.png)
@@ -49,7 +51,7 @@ The window asks the board for its state every 500 ms, or less often if you choos
 
 That is good enough to see what an operator did. It isn't good enough to find out which of two relays tripped first.
 
-> The window lists every signal that changes, not only those that you marked on the sheet. It doesn't read the list that the firmware keeps.
+> The window lists every signal that changes, not only those that you marked on the sheet. It doesn't read a list from the board.
 
 ===
 
@@ -57,12 +59,16 @@ That is good enough to see what an operator did. It isn't good enough to find ou
 
 # The waveform viewer {#waveforms figure}
 
-[[Ctrl+Shift+E]] opens it. Records are listed at the top left, and the signals of the chosen one below. Drag a signal onto a graph. **+ Add Graph Display** gives you another graph, so that digital signals don't share a scale with a current.
+[[Ctrl+Shift+E]] opens it. While a board is connected, it watches the signal that is wired to your **Event Recorder Trigger**, and lists the time when it changed. The line at the bottom says what it watches.
 
-> **The curves are made up, not measured.** This version of the viewer can't read waveforms from a board. When a trigger fires, and when you click **Simulate Trigger**, it fills the record with invented values. Don't use it to judge a real fault.
+It can watch digital inputs, digital outputs, and Boolean registers that have an address. It notes one trigger, then waits until you click **Arm Capture**.
 
-Until that changes, you can use the viewer to try out a layout, and to open sessions that were saved with **Export Session**.
+> Studio can't read waveforms from a board yet. A trigger is listed with its time, by the clock of your computer, and *no waveform*.
+
+**Simulate Trigger** adds a record with made-up values, so that you can try out the graphs. It is marked as simulated in the list, in its tab, and in the files you save. Drag a signal onto a graph, or click **+ Add Graph Display** for another one.
+
+**Export Session** saves the list with its graphs.
 
 ===
 
-![A simulated trigger. The red line is the moment of the trigger.](event-viewer.png)
+![A simulated record. The red line is the moment of the trigger.](event-viewer.png)

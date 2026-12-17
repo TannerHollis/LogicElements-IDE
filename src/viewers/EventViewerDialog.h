@@ -45,7 +45,7 @@ public:
     bool exportSession(const QString& filePath);
     bool importSession(const QString& filePath);
 
-    void setProjectModel(ProjectModel* model) { m_projectModel = model; }
+    void setProjectModel(ProjectModel* model);
     void setBoardComms(BoardComms* comms);
 
     // Helpers for open tabs
@@ -57,8 +57,15 @@ public:
     QComboBox* rateCombo() const { return m_rateCombo; }
     QPushButton* pauseButton() const { return m_pauseBtn; }
 
-    // Creates a simulated event capture based on current project model
+    // Adds a record with made-up values for the channels of the project, marked as simulated
     void triggerSimulatedEvent();
+
+    struct Trigger {
+        QString address; // empty if the signal has no address that polling can read
+        QString edge;    // "rising", "falling", "both"
+    };
+    // The signals wired to the Event Recorder Trigger blocks of the project
+    QList<Trigger> triggers() const;
 
 signals:
     void sessionExported(const QString& filePath);
@@ -80,6 +87,8 @@ protected:
 private:
     void setupUi();
     void updateStatusBar();
+    void addSeenTrigger(const Trigger& trigger);
+    QString aliasOf(const QString& address) const;
     void updateEventsListUI();
     void updateSignalsListUI(const RecordedEventData& ev);
     EventTabWidget* tabWidgetForEventId(const QString& eventId) const;

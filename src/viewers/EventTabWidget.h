@@ -26,7 +26,10 @@ struct RecordedEventData {
     int sampleRateHz = 1000;
     int preTriggerSamples = 8;
     int postTriggerSamples = 24;
-    QList<EventSignalData> signalList;
+    QList<EventSignalData> signalList; // empty for a trigger that was only seen while polling
+    bool simulated = false;            // the values were made up by Simulate Trigger
+
+    bool hasWaveform() const { return !signalList.isEmpty(); }
 
     QJsonObject toJson() const;
     static RecordedEventData fromJson(const QJsonObject& obj);

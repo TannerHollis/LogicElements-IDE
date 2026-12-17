@@ -23,6 +23,7 @@ QJsonObject RecordedEventData::toJson() const
     obj["sample_rate_hz"] = sampleRateHz;
     obj["pre_trigger"] = preTriggerSamples;
     obj["post_trigger"] = postTriggerSamples;
+    obj["simulated"] = simulated;
 
     QJsonArray sigArr;
     for (const auto& sig : signalList) {
@@ -49,6 +50,8 @@ RecordedEventData RecordedEventData::fromJson(const QJsonObject& obj)
     ev.sampleRateHz = obj.value("sample_rate_hz").toInt(1000);
     ev.preTriggerSamples = obj.value("pre_trigger").toInt(8);
     ev.postTriggerSamples = obj.value("post_trigger").toInt(24);
+    // Sessions saved before this key existed hold nothing but simulated waveforms
+    ev.simulated = obj.value("simulated").toBool(true);
 
     QJsonArray sigArr = obj.value("signals").toArray();
     for (const auto& v : sigArr) {
@@ -82,12 +85,11 @@ void EventTabWidget::setupUi()
     auto* topBar = new QHBoxLayout();
     topBar->setContentsMargins(4, 2, 4, 4);
 
-    QString trigDesc = m_eventData.triggerAlias.isEmpty() ? m_eventData.triggerAddress : QString("%1 (%2)").arg(m_eventData.triggerAlias, m_eventData.triggerAddress);
-    QString summaryText = QString("Trigger: %1 | Edge: %2 | Rate: %3 Hz | Total Signals: %4")
-                          .arg(trigDesc)
-                          .arg(m_eventData.triggerEdge.toUpper())
-                          .arg(m_eventData.sampleRateHz)
-                          .arg(m_eventData.signalList.size());
+    QString trigDesc = (m_eventData.triggerAlias.isEmpty() || m_eventData.triggerAlias == m_eventData.triggerAddress) ? m_eventData.triggerAddress : QString("%1 (%2)").arg(m_eventData.triggerAlias, m_eventData.triggerAddress);
+    QString summaryText = QString("Trigger: %1 | Edge: %2").arg(trigDesc, m_eventData.triggerEdge.toUpper());
+    if (m_eventData.hasWaveform()) {
+        summaryText += QString(" | Rate: %1 Hz | Total Signals: %2").arg(m_eventData.sampleRateHz).arg(m_eventData.signalList.size());
+    }
 
     auto* summaryLabel = new QLabel(summaryText, this);
     summaryLabel->setProperty("role", "heading");
@@ -98,9 +100,21 @@ void EventTabWidget::setupUi()
     auto* addPlotBtn = new QPushButton("+ Add Graph Display", this);
     addPlotBtn->setToolTip("Add another modular waveform graph display to this event view");
     connect(addPlotBtn, &QPushButton::clicked, this, &EventTabWidget::onAddPlotClicked);
+    addPlotBtn->setVisible(m_eventData.hasWaveform());
     topBar->addWidget(addPlotBtn);
 
     mainLayout->addLayout(topBar);
+
+    if (m_eventData.simulated || !m_eventData.hasWaveform()) {
+        auto* notice = new QLabel(m_eventData.simulated
+            ? tr("<b>Simulated.</b> These values are made up. They don't come from a board.")
+            : tr("<b>No waveform.</b> The trigger was seen while polling, at the time of this computer. "
+                 "Studio can't read waveforms from a board yet."), this);
+        notice->setObjectName("eventNotice");
+        notice->setWordWrap(true);
+        notice->setStyleSheet("background-color: #FFF3CD; color: #664D03; padding: 6px 10px;");
+        mainLayout->addWidget(notice);
+    }
 
     // Scroll Area holding stacked modular plots
     auto* scrollArea = new QScrollArea(this);
@@ -113,7 +127,9 @@ void EventTabWidget::setupUi()
     m_plotsLayout->addStretch();
 
     scrollArea->setWidget(m_plotsContainer);
+    scrollArea->setVisible(m_eventData.hasWaveform());
     mainLayout->addWidget(scrollArea, 1);
+    if (!m_eventData.hasWaveform()) mainLayout->addStretch();
 }
 
 void EventTabWidget::onAddPlotClicked()

@@ -6845,6 +6845,42 @@ static void testEventViewerAndModularGraphs()
     dlg.openEventInTab(dlg.events().at(1).id);
     TEST_ASSERT(dlg.eventTabWidget()->count() == 2, "Both events open simultaneously as tabs");
 
+    TEST_ASSERT(dlg.events().at(0).simulated && dlg.events().at(1).simulated, "Simulated events are marked as simulated");
+    TEST_ASSERT(tab->findChild<QLabel*>("eventNotice") != nullptr, "Tab of a simulated event says so");
+    TEST_ASSERT(dlg.events().at(0).title.startsWith("Simulated"), "Title of a simulated event says so");
+
+    // A live trigger: the block is wired to %M3, and %I0 must not fire it
+    {
+        ProjectModel live;
+        auto* graph = new NodeGraph("Live", &live);
+        live.addGraph(graph);
+        auto* output = new BoolRegisterNode();
+        output->setProperty("address", "%M3");
+        auto* block = new EventRecTriggerNode();
+        graph->addNode(output);
+        graph->addNode(block);
+        EventViewerDialog viewer(nullptr, nullptr, &live);
+        TEST_ASSERT(viewer.triggers().isEmpty(), "A trigger block without a wire watches nothing");
+        graph->addConnection(new NodeConnection(output->outputPins().first(), block->inputPins().first()));
+        TEST_ASSERT(viewer.triggers().size() == 1 && viewer.triggers().first().address == "%M3", "Viewer watches the signal wired to the block");
+
+        QByteArray in(2, 0), out(2, 0), bits(16, 0);
+        viewer.onLiveProcessImageReceived(in, out, bits);
+        in[0] = 0x01;
+        viewer.onLiveProcessImageReceived(in, out, bits);
+        TEST_ASSERT(viewer.eventCount() == 0, "Another signal doesn't count as the trigger");
+        bits[0] = 0x08;
+        viewer.onLiveProcessImageReceived(in, out, bits);
+        TEST_ASSERT(viewer.eventCount() == 1, "Live trigger is listed");
+        const RecordedEventData seen = viewer.events().first();
+        TEST_ASSERT(!seen.simulated && seen.signalList.isEmpty(), "Live trigger has no invented waveform");
+        TEST_ASSERT(viewer.eventsListWidget()->item(0)->text().contains("no waveform"), "List says that there is no waveform");
+        TEST_ASSERT(!RecordedEventData::fromJson(seen.toJson()).simulated, "A seen trigger stays one after saving");
+        QJsonObject old = seen.toJson();
+        old.remove("simulated");
+        TEST_ASSERT(RecordedEventData::fromJson(old).simulated, "Sessions from before the mark are taken as simulated");
+    }
+
     // 8. Test exact session export & import (on-screen view + all unseen signals)
     QString tempExport = QDir::temp().filePath("test_event_session.leevr");
     QFile::remove(tempExport);
@@ -6863,6 +6899,7 @@ static void testEventViewerAndModularGraphs()
     TEST_ASSERT(importOk, "Event session imported successfully");
     TEST_ASSERT(dlg.isOffline() == true, "Imported event session enters offline mode (decoupled from device)");
     TEST_ASSERT(dlg.eventCount() == 2, "Imported session restored all 2 recorded events");
+    TEST_ASSERT(dlg.events().at(0).simulated, "Imported event is still marked as simulated");
     TEST_ASSERT(dlg.eventTabWidget()->count() == 2, "Imported session restored both open tabs");
 
     // Verify restored tab 0 has exact modular graph layout:
