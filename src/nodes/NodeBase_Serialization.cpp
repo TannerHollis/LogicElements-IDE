@@ -14,7 +14,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
                                int& autoDinIdx, int& autoDoutIdx) const
 {
     // The compiler rejects names that it doesn't know, so only those that it has may go out.
-    // Exceptions are Scale, the FIR filter, counters, and Clamp: expandElements() rewrites those.
+    // Exceptions are the elements and properties that expandElements() rewrites.
     QString type = m_nodeType.toUpper();
     QString name = !nodeId().isEmpty() ? nodeId() : title();
 
@@ -56,6 +56,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         if (explicitAddr.isEmpty()) {
             explicitAddr = QString("%Q%1").arg(autoDoutIdx++);
         }
+        el["safe_state"] = getProperty("safe_state", 0).toInt() != 0 ? 1 : 0;
         el["address"] = explicitAddr;
         nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
     } else if (type == "BOOLREGISTER") {
@@ -131,6 +132,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         if (explicitAddr.isEmpty()) {
             explicitAddr = QString("AOUT%1").arg(ch);
         }
+        el["safe_value"] = getProperty("safe_value", 0.0).toDouble();
         el["address"] = explicitAddr;
         nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
     } else if (type == "CONSTANT") {
@@ -372,15 +374,11 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         el["mode"] = vm.isValid() ? vm.toInt() : 0;
     } else if (type == "PHASOR_1P" || type == "LE_PHASOR_1P") {
         el["type"] = "PHASOR_1P";
-        QVariant v = getProperty("samples_per_cycle");
-        el["samples_per_cycle"] = v.isValid() ? v.toInt() : 16;
         if (getProperty("self_sync").isValid()) {
             el["self_sync"] = getProperty("self_sync").toBool();
         }
     } else if (type == "PHASOR_3P" || type == "LE_PHASOR_3P") {
         el["type"] = "PHASOR_3P";
-        QVariant v = getProperty("samples_per_cycle");
-        el["samples_per_cycle"] = v.isValid() ? v.toInt() : 16;
         if (getProperty("self_sync").isValid()) {
             el["self_sync"] = getProperty("self_sync").toBool();
         }
@@ -444,13 +442,16 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         el["type"] = "OVERCURRENT_51";
         QVariant vp = getProperty("pickup");
         QVariant vtd = getProperty("time_dial");
-        QVariant vct = getProperty("curve_type");
+        const QString curve = getProperty("curve_type", "IEC Very Inverse").toString();
         el["pickup"] = vp.isValid() ? vp.toDouble() : 1.0;
         el["time_dial"] = vtd.isValid() ? vtd.toDouble() : 1.0;
-        el["curve_type"] = vct.isValid() ? vct.toInt() : 0;
-        if (getProperty("param_a").isValid()) el["curve_a"] = getProperty("param_a").toDouble();
-        if (getProperty("param_b").isValid()) el["curve_b"] = getProperty("param_b").toDouble();
-        if (getProperty("param_p").isValid()) el["curve_p"] = getProperty("param_p").toDouble();
+        if (curve.compare("Custom", Qt::CaseInsensitive) == 0) { // coefficients win over the name of a curve
+            el["curve_a"] = getProperty("param_a", 13.5).toDouble();
+            el["curve_b"] = getProperty("param_b", 0.0).toDouble();
+            el["curve_p"] = getProperty("param_p", 1.0).toDouble();
+        } else {
+            el["curve_type"] = curve.compare("IEC Standard Inverse", Qt::CaseInsensitive) == 0 ? "IEC Normal Inverse" : curve;
+        }
     } else if (type == "CLAMP" || type == "LE_CLAMP") {
         el["type"] = "CLAMP";
         el["min"] = getProperty("min_val", 0.0).toDouble();
@@ -467,6 +468,10 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
                type == "SQRT" || type == "POW" || type == "EXP" ||
                type == "LOG" || type == "LOG10" || type == "FMA" || type == "FMS") {
         el["type"] = type;
+    } else if (type.startsWith("CMP_")) {
+        el["type"] = type;
+        const double hysteresis = getProperty("hysteresis", 0.0).toDouble();
+        if (hysteresis > 0.0) el["hysteresis"] = hysteresis;
     } else {
         el["type"] = type;
     }

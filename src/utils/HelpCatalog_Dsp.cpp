@@ -15,12 +15,11 @@ void HelpManager::initializeCatalogDsp()
         d.summary = "First-order discrete low-pass exponential filter (EWMA)";
         d.formulaOrTiming = "y[n] = y[n-1] + alpha * (x[n] - y[n-1])   (0.0 <= alpha <= 1.0)";
         d.inputs = {
-            {"in", "Float", "Raw input signal (x)"},
-            {"alpha", "Float", "Optional dynamic smoothing factor override (0.0 to 1.0)"}
+            {"in", "Float", "Raw input signal (x)"}
         };
         d.outputs = { {"out", "Float", "Smoothed low-pass filtered output"} };
         d.parameters = {
-            {"alpha", "Float", "0.1", "Smoothing factor alpha (lower = heavier filtering, higher = faster response)"}
+            {"alpha", "Float", "0.2", "Smoothing factor alpha (lower = heavier filtering, higher = faster response)"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);

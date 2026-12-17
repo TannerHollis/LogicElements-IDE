@@ -116,6 +116,7 @@ void HelpManager::initializeCatalogMath()
         d.summary = "Evaluates whether operand a is strictly greater than operand b (a > b)";
         d.inputs = { {"a", "Float/Int", "First value"}, {"b", "Float/Int", "Second value"} };
         d.outputs = { {"out", "Bool", "TRUE if a > b"} };
+        d.parameters = { {"hysteresis", "Float", "0.0", "How far the values have to move back before the result changes back. 0 turns it off."} };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
     }
@@ -129,6 +130,7 @@ void HelpManager::initializeCatalogMath()
         d.summary = "Evaluates whether operand a is strictly less than operand b (a < b)";
         d.inputs = { {"a", "Float/Int", "First value"}, {"b", "Float/Int", "Second value"} };
         d.outputs = { {"out", "Bool", "TRUE if a < b"} };
+        d.parameters = { {"hysteresis", "Float", "0.0", "How far the values have to move back before the result changes back. 0 turns it off."} };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
     }
@@ -142,6 +144,7 @@ void HelpManager::initializeCatalogMath()
         d.summary = "Evaluates equality between two operands (a == b)";
         d.inputs = { {"a", "Float/Int", "First value"}, {"b", "Float/Int", "Second value"} };
         d.outputs = { {"out", "Bool", "TRUE if a == b"} };
+        d.parameters = { {"hysteresis", "Float", "0.0", "How far the values have to move back before the result changes back. 0 turns it off."} };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
     }
@@ -217,6 +220,7 @@ void HelpManager::initializeCatalogMath()
         d.summary = "Evaluates whether operand a is greater than or equal to operand b (a >= b)";
         d.inputs = { {"a", "Float/Int", "First value"}, {"b", "Float/Int", "Second value"} };
         d.outputs = { {"out", "Bool", "TRUE if a >= b"} };
+        d.parameters = { {"hysteresis", "Float", "0.0", "How far the values have to move back before the result changes back. 0 turns it off."} };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
     }
@@ -230,6 +234,7 @@ void HelpManager::initializeCatalogMath()
         d.summary = "Evaluates whether operand a is less than or equal to operand b (a <= b)";
         d.inputs = { {"a", "Float/Int", "First value"}, {"b", "Float/Int", "Second value"} };
         d.outputs = { {"out", "Bool", "TRUE if a <= b"} };
+        d.parameters = { {"hysteresis", "Float", "0.0", "How far the values have to move back before the result changes back. 0 turns it off."} };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
     }
@@ -243,6 +248,7 @@ void HelpManager::initializeCatalogMath()
         d.summary = "Evaluates inequality between two operands (a != b)";
         d.inputs = { {"a", "Float/Int", "First value"}, {"b", "Float/Int", "Second value"} };
         d.outputs = { {"out", "Bool", "TRUE if a != b"} };
+        d.parameters = { {"hysteresis", "Float", "0.0", "How far the values have to move back before the result changes back. 0 turns it off."} };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
     }

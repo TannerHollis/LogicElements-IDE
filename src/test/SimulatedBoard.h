@@ -55,6 +55,10 @@ public:
     }
     void setInput(int channel, bool on) { le_process_image_set_bool(&m_vm->image, static_cast<uint16_t>(LE_ADDR_MAKE_DIN(channel)), on); }
     void setAnalog(int channel, float value) { le_process_image_set_float(&m_vm->image, static_cast<uint16_t>(LE_ADDR_MAKE_AIN(channel)), value); }
+    void stop() { le_vm_stop(m_vm.get()); }
+    void start() { le_vm_start(m_vm.get()); }
+    bool output(int channel) const { return le_process_image_get_bool(&m_vm->image, static_cast<uint16_t>(LE_ADDR_MAKE_DOUT(channel))); }
+    double analogOutput(int channel) const { return le_pi_get_aout(&m_vm->image, static_cast<uint16_t>(channel)); }
     /** Finds a register by its alias, since the compiler numbers the registers itself. */
     double value(const CompileResult& program, const QString& alias) const
     {

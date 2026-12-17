@@ -30,10 +30,11 @@ void HelpManager::initializeCatalogIo()
         d.category = "Board I/O";
         d.standard = "Microcontroller GPIO";
         d.summary = "Physical digital output pin driving MCU GPIO relay or transistor (%Q0, %Q1, ...)";
-        d.detailedDescription = "Writes calculated boolean logic state to physical microcontroller GPIO pin at the end of each scan. When the program stops, the pin keeps its last value.";
+        d.detailedDescription = "Writes calculated boolean logic state to physical microcontroller GPIO pin at the end of each scan. When the program stops, the pin takes its safe state.";
         d.inputs = { {"in", "Bool", "Boolean value to flush to physical hardware pin"} };
         d.parameters = {
-            {"address", "String", "%Q0", "Microcontroller hardware output address"}
+            {"address", "String", "%Q0", "Microcontroller hardware output address"},
+            {"safe_state", "Integer", "0", "Value after the program stops or a scan fails: 0 for off, 1 for on"}
         };
         d.markdownFile = "ELEMENTS.md";
         d.exampleDisasm = "[0000]  MOVE           DIN[0]       -            -> DOUT[0]";
@@ -67,10 +68,11 @@ void HelpManager::initializeCatalogIo()
         d.category = "Board I/O";
         d.standard = "Microcontroller DAC";
         d.summary = "Physical analog output channel driving MCU DAC or filtered PWM (AOUT0, AOUT1, ...)";
-        d.detailedDescription = "Drives analog voltage output from microcontroller digital-to-analog converter (DAC). Accepts floating-point values from math and filter blocks. When the program stops, the channel keeps its last value.";
+        d.detailedDescription = "Drives analog voltage output from microcontroller digital-to-analog converter (DAC). Accepts floating-point values from math and filter blocks. When the program stops, the channel takes its safe value.";
         d.inputs = { {"in", "Float", "Analog signal value to write to DAC"} };
         d.parameters = {
-            {"channel", "String", "AOUT0", "Hardware DAC channel index"}
+            {"channel", "String", "AOUT0", "Hardware DAC channel index"},
+            {"safe_value", "Float", "0.0", "Value after the program stops or a scan fails"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);

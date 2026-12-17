@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "BoardProfile.h"
+#include "../compiler/CompilerNames.h"
 #include "../Common.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
@@ -30,8 +31,8 @@ bool BoardProfile::saveToFile(const QString& filePath) const
         qWarning() << "Failed to save board profile file:" << filePath;
         return false;
     }
-    QJsonDocument doc(toJson());
-    file.write(doc.toJson(QJsonDocument::Indented));
+    // le.exe reads these files too, and knows only the names of the compiler
+    file.write(QJsonDocument::fromJson(withCompilerNames(QJsonDocument(toJson()).toJson())).toJson(QJsonDocument::Indented));
     file.close();
     return true;
 }
@@ -67,7 +68,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = inObj.begin(); it != inObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = it.key();
+        info.address = studioPinAddress(it.key());
         info.alias = p["alias"].toString();
         info.pin = p["pin"].toString();
         info.desc = p["desc"].toString();
@@ -79,7 +80,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = outObj.begin(); it != outObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = it.key();
+        info.address = studioPinAddress(it.key());
         info.alias = p["alias"].toString();
         info.pin = p["pin"].toString();
         info.desc = p["desc"].toString();
@@ -229,6 +230,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     m_features.analog = feat["analog"].toBool(true);
     m_features.fpu = feat.contains("fpu") ? feat["fpu"].toBool(true) : true;
     m_features.eventRecorder = feat["event_recorder"].toBool(true);
+    m_features.safeOutputs = feat["safe_outputs"].toBool(true);
     m_features.i2cDevices = feat["i2c_devices"].toInt(4);
     m_features.spiDevices = feat["spi_devices"].toInt(4);
 
@@ -269,6 +271,7 @@ QJsonObject BoardProfile::toJson() const
     feat["analog"] = m_features.analog;
     feat["fpu"] = m_features.fpu;
     feat["event_recorder"] = m_features.eventRecorder;
+    feat["safe_outputs"] = m_features.safeOutputs;
     feat["i2c_devices"] = m_features.i2cDevices;
     feat["spi_devices"] = m_features.spiDevices;
     root["features"] = feat;

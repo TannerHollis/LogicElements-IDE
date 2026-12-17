@@ -19,7 +19,7 @@ void PropertiesPanel::populateI2CProperties(NodeBase* node)
     }
     QComboBox* busCombo = new QComboBox();
     busCombo->addItems(i2cItems);
-    int currentBus = node->property("bus").toInt();
+    int currentBus = node->getProperty("bus").toInt();
     busCombo->setCurrentIndex(currentBus >= 0 && currentBus < i2cItems.size() ? currentBus : 0);
     connect(busCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node](int i) { if (!m_updating) { node->setProperty("bus", i); notifyNodeChanged("bus", i); } });
     addTableRow("I2C Device", busCombo);
@@ -60,7 +60,7 @@ void PropertiesPanel::populateSpiProperties(NodeBase* node)
     }
     QComboBox* busCombo = new QComboBox();
     busCombo->addItems(spiItems);
-    int currentBus = node->property("bus").toInt();
+    int currentBus = node->getProperty("bus").toInt();
     busCombo->setCurrentIndex(currentBus >= 0 && currentBus < spiItems.size() ? currentBus : 0);
     connect(busCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node](int i) { if (!m_updating) { node->setProperty("bus", i); notifyNodeChanged("bus", i); } });
     addTableRow("SPI Device", busCombo);

@@ -329,6 +329,7 @@
     <ClInclude Include="src\compiler\CircuitCompiler.h" />
     <ClInclude Include="src\compiler\RecordedLevel.h" />
     <ClInclude Include="src\compiler\ElementExpansion.h" />
+    <ClInclude Include="src\compiler\CompilerNames.h" />
     <ClInclude Include="src\test\SimulatedBoard.h" />
     <!-- Communications -->
     <ClCompile Include="src\comms\BoardComms.cpp" />
@@ -337,6 +338,7 @@
     <ClCompile Include="src\comms\EventRecordReader.cpp" />
     <ClCompile Include="src\compiler\RecordedLevel.cpp" />
     <ClCompile Include="src\compiler\ElementExpansion.cpp" />
+    <ClCompile Include="src\compiler\CompilerNames.cpp" />
     <ClCompile Include="src\viewers\EventViewerDialog_Board.cpp" />
     <!-- Self Test -->
     <ClCompile Include="src\test\SelfTest.cpp" />

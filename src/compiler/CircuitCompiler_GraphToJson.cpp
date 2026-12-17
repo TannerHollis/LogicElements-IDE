@@ -50,12 +50,28 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
 
         node->serializeToJson(el, board, nodeAddresses, autoDinIdx, autoDoutIdx);
 
-        if (node->isBooleanGate() && node->getProperty("invertOut").toBool()) {
+        if ((node->isBooleanGate() || type == "NOT") && node->getProperty("invertOut").toBool()) {
             QString curType = el["type"].toString();
             if (curType == "AND") el["type"] = "NAND";
             else if (curType == "NAND") el["type"] = "AND";
             else if (curType == "OR") el["type"] = "NOR";
             else if (curType == "NOR") el["type"] = "OR";
+            else el["invert_out"] = true;
+        }
+
+        // A frequency that comes from a variable is only known now
+        auto bound = [node](const char* key) { return node->propertyVariableBindings().contains(key) || node->properties().value(key).toString().startsWith('@'); };
+        if (auto* fir = qobject_cast<FirFilterNode*>(node); fir && fir->filterType() != "Custom" && (bound("taps") || bound("cutoff_hz") || bound("cutoff2_hz"))) {
+            FirFilterNode design;
+            design.setFilterType(fir->filterType());
+            design.setWindowType(fir->windowType());
+            design.setTaps(fir->taps());
+            design.setCutoffHz(fir->cutoffHz());
+            design.setCutoff2Hz(fir->cutoff2Hz());
+            design.designFilter(scanRateHz);
+            el["coefficients"] = design.coefficients();
+        } else if (type == "LPF" && bound("cutoff_hz")) {
+            el["alpha"] = qBound(0.001, 1.0 - std::exp(-2.0 * 3.141592653589793 * node->getProperty("cutoff_hz").toDouble() / qMax(1, scanRateHz)), 1.0);
         }
 
         QString nodeAlias = node->getProperty("alias").toString().trimmed();

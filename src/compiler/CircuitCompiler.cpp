@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CircuitCompiler.h"
 #include "ElementExpansion.h"
+#include "CompilerNames.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
 #include "../nodes/NodeBase.h"
@@ -224,8 +225,8 @@ CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QSt
 {
     CompileResult result;
     le_compile_result_t res;
-    QByteArray cBytes = circuitJson.toUtf8();
-    QByteArray bBytes = boardProfileJson.toUtf8();
+    QByteArray cBytes = withCompilerNames(circuitJson.toUtf8());
+    QByteArray bBytes = withCompilerNames(boardProfileJson.toUtf8());
 
     le_compiler_options_t options = le_compiler_options_init(static_cast<le_opt_level_t>(optLevel));
     if (customOptions) {

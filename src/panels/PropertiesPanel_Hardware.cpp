@@ -105,6 +105,21 @@ void PropertiesPanel::populateDigitalOutputProperties(DigitalOutputNode* node)
 
     addTableRow("Output", outCombo);
 
+    QComboBox* safeCombo = new QComboBox();
+    safeCombo->addItem("0 (De-energized / Low)", 0);
+    safeCombo->addItem("1 (Energized / High)", 1);
+    safeCombo->setCurrentIndex(node->safeState() == 1 ? 1 : 0);
+    connect(safeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, safeCombo](int idx) {
+        if (!m_updating && idx >= 0) {
+            int state = safeCombo->itemData(idx).toInt();
+            node->setSafeState(state);
+            notifyNodeChanged("safe_state", state);
+        }
+    });
+    addBoundTableRow("Safe State", "safe_state", safeCombo, [node](const QVariant& v) {
+        node->setSafeState(v.toInt());
+    });
+
     QPushButton* pulseBtn = new QPushButton("Pulse (1s)");
     pulseBtn->setToolTip("Send a 1-second pulse to this output pin on hardware");
     connect(pulseBtn, &QPushButton::clicked, this, [this, node]() {
@@ -265,6 +280,18 @@ void PropertiesPanel::populateAnalogOutputProperties(AnalogOutputNode* node)
     });
     addTableRow("Output", chCombo);
 
+    QDoubleSpinBox* safeSpin = new QDoubleSpinBox();
+    safeSpin->setRange(-1000000.0, 1000000.0);
+    safeSpin->setValue(node->safeValue());
+    connect(safeSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
+        if (!m_updating) {
+            node->setSafeValue(v);
+            notifyNodeChanged("safe_value", v);
+        }
+    });
+    addBoundTableRow("Safe Value", "safe_value", safeSpin, [node](const QVariant& v) {
+        node->setSafeValue(v.toDouble());
+    });
 }
 
 

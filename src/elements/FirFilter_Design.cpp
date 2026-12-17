@@ -117,3 +117,72 @@ void FirFilterNode::designFilter(double sampleRateHz)
 
     setParsedCoefficients(h);
 }
+
+void BiquadNode::designFilter(double sampleRateHz)
+{
+    const QString type = filterType();
+    if (type == "Custom") return;
+    if (sampleRateHz <= 0.0) sampleRateHz = 1000.0;
+    const double fc = getProperty("design_hz", 100.0).toDouble();
+    const double Q = getProperty("design_q", 0.7071).toDouble();
+    const double gainDb = getProperty("design_gain_db", 0.0).toDouble();
+
+    constexpr double PI = 3.14159265358979323846;
+    double w0 = 2.0 * PI * (fc / sampleRateHz);
+    w0 = qBound(0.001, w0, PI - 0.001);
+
+    double alpha = std::sin(w0) / (2.0 * (Q > 0.01 ? Q : 0.01));
+    double cosW0 = std::cos(w0);
+
+    double b0 = 1.0, b1 = 0.0, b2 = 0.0, a0 = 1.0, a1 = 0.0, a2 = 0.0;
+
+    if (type == "Lowpass") {
+        b0 = (1.0 - cosW0) / 2.0;
+        b1 = 1.0 - cosW0;
+        b2 = (1.0 - cosW0) / 2.0;
+        a0 = 1.0 + alpha;
+        a1 = -2.0 * cosW0;
+        a2 = 1.0 - alpha;
+    } else if (type == "Highpass") {
+        b0 = (1.0 + cosW0) / 2.0;
+        b1 = -(1.0 + cosW0);
+        b2 = (1.0 + cosW0) / 2.0;
+        a0 = 1.0 + alpha;
+        a1 = -2.0 * cosW0;
+        a2 = 1.0 - alpha;
+    } else if (type == "Bandpass") {
+        b0 = alpha;
+        b1 = 0.0;
+        b2 = -alpha;
+        a0 = 1.0 + alpha;
+        a1 = -2.0 * cosW0;
+        a2 = 1.0 - alpha;
+    } else if (type == "Notch") {
+        b0 = 1.0;
+        b1 = -2.0 * cosW0;
+        b2 = 1.0;
+        a0 = 1.0 + alpha;
+        a1 = -2.0 * cosW0;
+        a2 = 1.0 - alpha;
+    } else if (type == "Peaking EQ") {
+        double A = std::pow(10.0, gainDb / 40.0);
+        b0 = 1.0 + alpha * A;
+        b1 = -2.0 * cosW0;
+        b2 = 1.0 - alpha * A;
+        a0 = 1.0 + alpha / A;
+        a1 = -2.0 * cosW0;
+        a2 = 1.0 - alpha / A;
+    }
+
+    b0 /= a0;
+    b1 /= a0;
+    b2 /= a0;
+    a1 /= a0;
+    a2 /= a0;
+
+    setB0(b0);
+    setB1(b1);
+    setB2(b2);
+    setA1(a1);
+    setA2(a2);
+}

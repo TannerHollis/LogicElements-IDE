@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CodeBlockEditorDialog.h"
+#include "../compiler/CompilerNames.h"
 #include "../styles/ThemeManager.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
@@ -110,7 +111,7 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
             drv["name"] = drvName;
             if (typeStr.contains("bool")) {
                 drv["type"] = "DIGITALINPUT";
-                drv["address"] = QString("%%I%1").arg(drvIdx);
+                drv["address"] = QString("%IN%1").arg(drvIdx);
             } else if (typeStr.contains("int")) {
                 drv["type"] = "INTREGISTER";
                 drv["value"] = 0;
@@ -154,7 +155,7 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
         doc["variables"] = docVars;
     }
 
-    QByteArray jsonBytes = QJsonDocument(doc).toJson(QJsonDocument::Compact);
+    QByteArray jsonBytes = withCompilerNames(QJsonDocument(doc).toJson(QJsonDocument::Compact));
 
     le_compiler_options_t opts = le_compiler_options_init(LE_OPT_NONE);
     opts.eliminate_dead_code = 0;

@@ -28,10 +28,10 @@ void HelpManager::initializeCatalogProtection()
         d.parameters = {
             {"pickup", "Float", "5.0", "Current pickup threshold in primary Amperes (|i_c| > pickup triggers timing)"},
             {"time_dial", "Float", "1.0", "Time dial multiplier scaling operating and reset curves"},
-            {"curve_type", "String", "IEC Very Inverse", "Standard curve selection: IEC Normal, IEC Very, IEC Extreme, IEEE Moderate, IEEE Very, IEEE Extreme"},
-            {"curve_a", "Float", "13.5", "Custom curve parameter A (used when curve_type is Custom)"},
-            {"curve_b", "Float", "0.0", "Custom curve parameter B (used when curve_type is Custom)"},
-            {"curve_p", "Float", "1.0", "Custom curve exponent parameter p (used when curve_type is Custom)"}
+            {"curve_type", "String", "IEC Very Inverse", "Standard curve selection: IEC Standard, Very, and Extremely Inverse; IEEE Moderately, Very, Extremely, Short-Time, and Long-Time Inverse; Custom"},
+            {"param_a", "Float", "13.5", "Custom curve parameter A (used when curve_type is Custom)"},
+            {"param_b", "Float", "0.0", "Custom curve parameter B (used when curve_type is Custom)"},
+            {"param_p", "Float", "1.0", "Custom curve exponent parameter p (used when curve_type is Custom)"}
         };
         d.markdownFile = "ELEMENTS.md";
         d.markdownAnchor = "overcurrent--overcurrent_51";
@@ -144,7 +144,6 @@ void HelpManager::initializeCatalogProtection()
             {"Phasor", "Complex Phasor", "Extracted fundamental complex phasor"}
         };
         d.parameters = {
-            {"samples_per_cycle", "Integer", "16", "Nominal samples per power cycle (DFT buffer size, default 16)"},
             {"self_sync", "Bool", "false", "When true, output angle is 0-degree self-referenced; when false, referenced to Sync"}
         };
         d.markdownFile = "ELEMENTS.md";
@@ -172,7 +171,6 @@ void HelpManager::initializeCatalogProtection()
             {"Pc", "Complex Phasor", "Phase C fundamental complex phasor"}
         };
         d.parameters = {
-            {"samples_per_cycle", "Integer", "16", "Nominal samples per power cycle (DFT buffer size, default 16)"},
             {"self_sync", "Bool", "false", "When true, output angles are 0-degree self-referenced; when false, referenced to Sync"}
         };
         d.markdownFile = "ELEMENTS.md";

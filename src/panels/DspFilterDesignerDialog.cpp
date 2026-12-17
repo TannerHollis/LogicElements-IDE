@@ -202,7 +202,7 @@ void DspFilterDesignerDialog::setupBiquadUi()
 
     m_biqCutoffSpin = new QDoubleSpinBox();
     m_biqCutoffSpin->setRange(0.1, m_sampleRateHz / 2.0);
-    m_biqCutoffSpin->setValue(100.0);
+    m_biqCutoffSpin->setValue(m_biquadNode->getProperty("design_hz", 100.0).toDouble());
     m_biqCutoffSpin->setSuffix(" Hz");
     connect(m_biqCutoffSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &DspFilterDesignerDialog::onBiquadParamsChanged);
     fLayout->addRow("Cutoff Freq (fc):", m_biqCutoffSpin);
@@ -210,13 +210,14 @@ void DspFilterDesignerDialog::setupBiquadUi()
     m_biqQSpin = new QDoubleSpinBox();
     m_biqQSpin->setRange(0.1, 20.0);
     m_biqQSpin->setSingleStep(0.1);
-    m_biqQSpin->setValue(0.7071);
+    m_biqQSpin->setDecimals(4);
+    m_biqQSpin->setValue(m_biquadNode->getProperty("design_q", 0.7071).toDouble());
     connect(m_biqQSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &DspFilterDesignerDialog::onBiquadParamsChanged);
     fLayout->addRow("Quality Factor (Q):", m_biqQSpin);
 
     m_biqGainSpin = new QDoubleSpinBox();
     m_biqGainSpin->setRange(-24.0, 24.0);
-    m_biqGainSpin->setValue(0.0);
+    m_biqGainSpin->setValue(m_biquadNode->getProperty("design_gain_db", 0.0).toDouble());
     m_biqGainSpin->setSuffix(" dB");
     connect(m_biqGainSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &DspFilterDesignerDialog::onBiquadParamsChanged);
     fLayout->addRow("Peak Gain (dB):", m_biqGainSpin);
@@ -312,58 +313,13 @@ void DspFilterDesignerDialog::onCalculateBiquadClicked()
     double Q = m_biqQSpin->value();
     double gainDb = m_biqGainSpin->value();
 
-    constexpr double PI = 3.14159265358979323846;
-    double w0 = 2.0 * PI * (fc / m_sampleRateHz);
-    w0 = qBound(0.001, w0, PI - 0.001);
-
-    double alpha = std::sin(w0) / (2.0 * (Q > 0.01 ? Q : 0.01));
-    double cosW0 = std::cos(w0);
-
-    double b0 = 1.0, b1 = 0.0, b2 = 0.0, a0 = 1.0, a1 = 0.0, a2 = 0.0;
-
-    if (type == "Lowpass") {
-        b0 = (1.0 - cosW0) / 2.0;
-        b1 = 1.0 - cosW0;
-        b2 = (1.0 - cosW0) / 2.0;
-        a0 = 1.0 + alpha;
-        a1 = -2.0 * cosW0;
-        a2 = 1.0 - alpha;
-    } else if (type == "Highpass") {
-        b0 = (1.0 + cosW0) / 2.0;
-        b1 = -(1.0 + cosW0);
-        b2 = (1.0 + cosW0) / 2.0;
-        a0 = 1.0 + alpha;
-        a1 = -2.0 * cosW0;
-        a2 = 1.0 - alpha;
-    } else if (type == "Bandpass") {
-        b0 = alpha;
-        b1 = 0.0;
-        b2 = -alpha;
-        a0 = 1.0 + alpha;
-        a1 = -2.0 * cosW0;
-        a2 = 1.0 - alpha;
-    } else if (type == "Notch") {
-        b0 = 1.0;
-        b1 = -2.0 * cosW0;
-        b2 = 1.0;
-        a0 = 1.0 + alpha;
-        a1 = -2.0 * cosW0;
-        a2 = 1.0 - alpha;
-    } else if (type == "Peaking EQ") {
-        double A = std::pow(10.0, gainDb / 40.0);
-        b0 = 1.0 + alpha * A;
-        b1 = -2.0 * cosW0;
-        b2 = 1.0 - alpha * A;
-        a0 = 1.0 + alpha / A;
-        a1 = -2.0 * cosW0;
-        a2 = 1.0 - alpha / A;
-    }
-
-    b0 /= a0;
-    b1 /= a0;
-    b2 /= a0;
-    a1 /= a0;
-    a2 /= a0;
+    BiquadNode design;
+    design.setFilterType(type);
+    design.setProperty("design_hz", fc);
+    design.setProperty("design_q", Q);
+    design.setProperty("design_gain_db", gainDb);
+    design.designFilter(m_sampleRateHz);
+    const double b0 = design.b0(), b1 = design.b1(), b2 = design.b2(), a1 = design.a1(), a2 = design.a2();
 
     m_biqB0Spin->blockSignals(true);
     m_biqB1Spin->blockSignals(true);
@@ -438,6 +394,9 @@ void DspFilterDesignerDialog::onApplyClicked()
         m_firNode->setCoefficients(m_firCoeffsEdit->toPlainText().trimmed());
     } else if (m_biquadNode) {
         m_biquadNode->setFilterType(m_biqTypeCombo->currentText());
+        m_biquadNode->setProperty("design_hz", m_biqCutoffSpin->value());
+        m_biquadNode->setProperty("design_q", m_biqQSpin->value());
+        m_biquadNode->setProperty("design_gain_db", m_biqGainSpin->value());
         m_biquadNode->setB0(m_biqB0Spin->value());
         m_biquadNode->setB1(m_biqB1Spin->value());
         m_biquadNode->setB2(m_biqB2Spin->value());

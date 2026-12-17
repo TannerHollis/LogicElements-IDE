@@ -59,6 +59,8 @@ circuit compiles into expected bytecode/state.
 | Comms negatives | test_comms_negative_paths - unknown cmd, oversize, OOB chunk, empty PROG_END |
 | Edge/latch/compare | test_edge_latch_compare_opcodes + test_gates_mux_compare_opcodes |
 | Float edge cases | test_float_edge_cases + test_scale_opcode_with_state |
+| Inspector settings | Studio self-test: changes every setting of 95 elements, and compares what the element does on the real runtime. Trip times of all overcurrent curves |
+| Safe outputs | Studio self-test: stop, start, and recognizing older firmware |
 | Arena access | test_arena_boundary_access + test_arena_unaligned_reject |
 | Storage integrity | test_storage_corrupt_slot - corruption detected, siblings isolated |
 | CLI surface | test_cli_new_surface - force mnemonics, pulse durations, junk input |

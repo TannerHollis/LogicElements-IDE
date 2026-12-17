@@ -12,19 +12,6 @@ using namespace LogicElements;
 void PropertiesPanel::populatePhasorProperties(NodeBase* node)
 {
     if (auto* ph1 = qobject_cast<Phasor1PNode*>(node)) {
-        QSpinBox* spc = new QSpinBox();
-        spc->setRange(4, 256);
-        spc->setValue(ph1->samplesPerCycle());
-        connect(spc, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, ph1](int v) {
-            if (!m_updating) {
-                ph1->setSamplesPerCycle(v);
-                notifyNodeChanged("samples_per_cycle", v);
-            }
-        });
-        addBoundTableRow("Samples Per Cycle", "samples_per_cycle", spc, [ph1](const QVariant& v) {
-            ph1->setSamplesPerCycle(v.toInt());
-        });
-
         QCheckBox* ssCheck = new QCheckBox("Self-Referenced");
         ssCheck->setChecked(ph1->selfSync());
         connect(ssCheck, &QCheckBox::toggled, this, [this, ph1](bool b) {
@@ -37,19 +24,6 @@ void PropertiesPanel::populatePhasorProperties(NodeBase* node)
             ph1->setSelfSync(v.toBool());
         });
     } else if (auto* ph3 = qobject_cast<Phasor3PNode*>(node)) {
-        QSpinBox* spc = new QSpinBox();
-        spc->setRange(4, 256);
-        spc->setValue(ph3->samplesPerCycle());
-        connect(spc, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, ph3](int v) {
-            if (!m_updating) {
-                ph3->setSamplesPerCycle(v);
-                notifyNodeChanged("samples_per_cycle", v);
-            }
-        });
-        addBoundTableRow("Samples Per Cycle", "samples_per_cycle", spc, [ph3](const QVariant& v) {
-            ph3->setSamplesPerCycle(v.toInt());
-        });
-
         QCheckBox* ssCheck = new QCheckBox("Self-Referenced");
         ssCheck->setChecked(ph3->selfSync());
         connect(ssCheck, &QCheckBox::toggled, this, [this, ph3](bool b) {

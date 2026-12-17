@@ -3,6 +3,7 @@
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
+#include "le_loader.h"
 #include <QtCore/QJsonObject>
 #include <QtCore/QMap>
 #include <QtCore/QRegularExpression>
@@ -94,6 +95,24 @@ QJsonObject firFilter(const QJsonObject& el, const QSet<QString>& wired)
     return block.finish(declarations + sums.join(QString()) + QString("out = s%1;\n").arg(weights.size() - 1) + shifts);
 }
 
+/** A comparison that changes back only when the values are further apart than the hysteresis. */
+QJsonObject comparator(const QJsonObject& el, const QSet<QString>& wired)
+{
+    const QString type = el["type"].toString(), h = number(el["hysteresis"].toDouble());
+    Block block(el, wired);
+    const QString a = block.input("a", "float", "0.0"), b = block.input("b", "float", "0.0");
+    block.output("out", "bool");
+    const bool equality = type == "CMP_EQ" || type == "CMP_NE";
+    const QString sign = type == "CMP_GT" ? ">" : type == "CMP_GE" ? ">=" : type == "CMP_LT" ? "<" : "<=";
+    const QString first = equality ? QString("%1 == %2").arg(a, b) : QString("%1 %2 %3").arg(a, sign, b);
+    const QString then = equality ? QString("abs(%1 - %2) <= %3").arg(a, b, h)
+                                  : QString("%1 %2 %3 %4 %5").arg(a, sign, b, sign.startsWith('>') ? "-" : "+", h);
+    return block.finish(QString("reg bool was = false;\n"
+                                "bool now = was ? (%1) : (%2);\n"
+                                "out = %3now;\n"
+                                "was = now;\n").arg(then, first, type == "CMP_NE" ? "!" : ""));
+}
+
 /** Counters follow the rules of the built-in ones: every pin acts when it switches on. */
 QJsonObject counter(const QJsonObject& el, const QSet<QString>& wired)
 {
@@ -148,6 +167,13 @@ void expandElements(QJsonArray& elements, QJsonArray& nets)
         }
     }
 
+    auto addConstant = [&](const QString& element, const QString& port, double value) {
+        const QString constant = element + "_" + port;
+        elements.append(QJsonObject{{"name", constant}, {"type", "CONSTANT"}, {"dataType", "Float"}, {"value", value}});
+        nets.append(QJsonObject{{"output", QJsonObject{{"name", constant}, {"port", "out"}}},
+                                {"inputs", QJsonArray{QJsonObject{{"name", element}, {"port", port}}}}});
+    };
+
     const qsizetype count = elements.size();
     for (qsizetype i = 0; i < count; ++i) {
         QJsonObject el = elements[i].toObject();
@@ -165,16 +191,39 @@ void expandElements(QJsonArray& elements, QJsonArray& nets)
             for (const char* port : {"min", "max"}) {
                 const double limit = el.take(port).toDouble();
                 if (wired.contains(port)) continue;
-                const QString constant = name + "_" + port;
-                elements.append(QJsonObject{{"name", constant}, {"type", "CONSTANT"}, {"dataType", "Float"}, {"value", limit}});
-                nets.append(QJsonObject{{"output", QJsonObject{{"name", constant}, {"port", "out"}}},
-                                        {"inputs", QJsonArray{QJsonObject{{"name", name}, {"port", port}}}}});
+                addConstant(name, port, limit);
             }
+        } else if ((type == "LPF" || type == "DERIVATIVE") && !wired.contains("alpha")) {
+            // Without a wire, the compiler passes 0 here, which wins over the property and stops the filter
+            addConstant(name, "alpha", el["alpha"].toDouble());
+        } else if (type.startsWith("CMP_") && el.contains("hysteresis")) {
+            el = comparator(el, wired);
+        } else if (el.take("invert_out").toBool()) {
+            const QString inverter = name + "_inverted";
+            for (qsizetype n = 0; n < nets.size(); ++n) {
+                QJsonObject net = nets[n].toObject(), output = net["output"].toObject();
+                if (output["name"].toString() != name) continue;
+                output["name"] = inverter;
+                net["output"] = output;
+                nets[n] = net;
+            }
+            QJsonObject gate{{"name", inverter}, {"type", "NOT"}};
+            if (el.contains("alias")) gate["alias"] = el.take("alias");
+            elements.append(gate);
+            nets.append(QJsonObject{{"output", QJsonObject{{"name", name}, {"port", "out"}}},
+                                    {"inputs", QJsonArray{QJsonObject{{"name", inverter}, {"port", "in"}}}}});
         } else {
             continue;
         }
         elements[i] = el;
     }
+}
+
+bool hasSafeOutputs(const QByteArray& program)
+{
+    le_chunked_view_t view;
+    return le_loader_parse_chunks(reinterpret_cast<const uint8_t*>(program.constData()), static_cast<size_t>(program.size()), &view) == LE_OK &&
+           view.safe_len > 0;
 }
 
 QString unsupportedElements(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections)

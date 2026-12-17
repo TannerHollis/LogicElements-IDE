@@ -42,6 +42,8 @@
 #include "../viewers/WaveformCanvas.h"
 #include "../viewers/EventViewerDialog.h"
 #include "SimulatedBoard.h"
+#include "../compiler/ElementExpansion.h"
+#include "../compiler/CompilerNames.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
 #include "../dialogs/ApplicationOptionsDialog.h"
 #include "../dialogs/LowFpsPromptDialog.h"
@@ -2610,7 +2612,7 @@ static void testCustomBoardNodesAndReadout()
         // Verify C Embedded Header generation includes custom BSP header
         QString cHeader = res.cHeaderCode;
         TEST_ASSERT(cHeader.contains("#include \"bsp_pwm.h\""), "Generated C header includes custom node BSP header");
-        TEST_ASSERT(res.jsonCircuit.contains("LE_CUSTOM"), "Generated circuit JSON references custom element");
+        TEST_ASSERT(res.jsonCircuit.contains("CUSTOM"), "Generated circuit JSON references custom element");
 
         // Verify Disassembly listing formats custom block instruction
         QString disasm = compiler.disassemble(res.binaryData);
@@ -4011,7 +4013,7 @@ static void testComplexElementsProtectionAndMath()
                 TEST_ASSERT(el.contains("slp2") && qFuzzyCompare(el["slp2"].toDouble(), 0.60), "DIFF_87 JSON has slp2");
             } else if (t == "PHASOR_1P") {
                 foundPhasor1P = true;
-                TEST_ASSERT(el.contains("samples_per_cycle") && el["samples_per_cycle"].toInt() == 16, "PHASOR_1P JSON has samples_per_cycle");
+                TEST_ASSERT(!el.contains("samples_per_cycle"), "PHASOR_1P JSON leaves out samples_per_cycle, which the runtime works out");
             } else if (t == "CADD") {
                 foundCAdd = true;
             } else if (t == "COMPLEXREGISTER") {
@@ -5904,7 +5906,7 @@ void testElementTooltipsDocsAndOvercurrentDeduplication()
         ElementDocInfo p1Info = HelpManager::getElementInfo("PHASOR_1P");
         TEST_ASSERT(p1Info.inputs.size() == 3,    "PHASOR_1P has 3 documented inputs (Sample, Sync, Freq)");
         TEST_ASSERT(p1Info.outputs.size() == 1,   "PHASOR_1P has 1 documented output (Phasor)");
-        TEST_ASSERT(p1Info.parameters.size() >= 2,"PHASOR_1P has samples_per_cycle and self_sync parameters");
+        TEST_ASSERT(p1Info.parameters.size() == 1, "PHASOR_1P has the self_sync parameter");
     }
 }
 
@@ -6941,7 +6943,7 @@ static void testEveryElementCompiles()
 class ElementBench
 {
 public:
-    ElementBench(NodeBase* node, const QStringList& wired) : m_graph("Main"), m_board(m_comms)
+    ElementBench(NodeBase* node, const QStringList& wired, double fullScale = 1000.0) : m_graph("Main"), m_board(m_comms)
     {
         m_graph.addNode(node);
         int digital = 0, analog = 0;
@@ -6961,13 +6963,24 @@ public:
                 in->setRawMin(0.0);
                 in->setRawMax(1000.0);
                 in->setScaleMin(0.0);
-                in->setScaleMax(1000.0);
+                in->setScaleMax(fullScale);
                 in->setClamp(false);
                 m_inputs[name] = {true, analog++};
                 source = in;
             }
             m_graph.addNode(source);
             NodePin* from = source->outputPins().first();
+            if (pin->dataType() == DataType::Complex) {
+                auto* imaginary = new ConstantNode();
+                imaginary->setProperty("dataType", "Float");
+                imaginary->setProperty("value", 3.0);
+                NodeBase* phasor = NodeFactory::instance()->createNode("RECT2COMPLEX");
+                m_graph.addNode(imaginary);
+                m_graph.addNode(phasor);
+                m_graph.addConnection(new NodeConnection(from, phasor->inputPins()[0]));
+                m_graph.addConnection(new NodeConnection(imaginary->outputPins().first(), phasor->inputPins()[1]));
+                from = phasor->outputPins().first();
+            }
             if (pin->dataType() == DataType::Integer) {
                 auto* whole = new IntRegisterNode();
                 m_graph.addNode(whole);
@@ -6976,15 +6989,25 @@ public:
             }
             m_graph.addConnection(new NodeConnection(from, pin));
         }
+        QList<NodePin*> outputs = node->outputPins();
         for (NodePin* pin : node->outputPins()) {
+            if (pin->dataType() != DataType::Complex) continue;
+            NodeBase* parts = NodeFactory::instance()->createNode("COMPLEX2RECT");
+            m_graph.addNode(parts);
+            m_graph.addConnection(new NodeConnection(pin, parts->inputPins().first()));
+            outputs.removeOne(pin);
+            for (NodePin* part : parts->outputPins()) outputs.append(part);
+        }
+        for (NodePin* pin : outputs) {
             NodeBase* reg = pin->dataType() == DataType::Float ? static_cast<NodeBase*>(new FloatRegisterNode()) :
                             pin->dataType() == DataType::Integer ? static_cast<NodeBase*>(new IntRegisterNode()) : new BoolRegisterNode();
-            reg->setProperty("alias", "O" + pin->name().toUpper());
+            reg->setProperty("alias", QString("OUT%1").arg(m_outputs.size()));
+            m_outputs << pin->name().toUpper();
             m_graph.addNode(reg);
             m_graph.addConnection(new NodeConnection(pin, reg->inputPins().first()));
         }
         CircuitCompiler compiler;
-        m_program = compiler.compile(&m_graph, BoardProfile::createDefaultSimulator());
+        m_program = compiler.compile(&m_graph, BoardProfile::createDefaultSimulator(), 2, 1000); // scan() takes steps of 1 ms
         ok = m_program.success && m_board.load(m_program.binaryData);
         if (!ok) logMessage("  " + m_program.errorMessage);
     }
@@ -6995,7 +7018,30 @@ public:
         else m_board.setInput(input.second, value != 0.0);
     }
     void scan() { m_board.scan(); }
-    double out(const QString& pin) const { return m_board.value(m_program, "O" + pin); }
+    double out(const QString& pin) const
+    {
+        return m_board.value(m_program, QString("OUT%1").arg(m_outputs.indexOf(pin)));
+    }
+    /** Everything the element does with inputs that rise, fall, and oscillate. */
+    QString behavior()
+    {
+        QString trace;
+        for (int i = 0; i < 2400; ++i) {
+            if (m_inputs.isEmpty()) { // the element is an input itself
+                m_board.setInput(0, (i / 37) % 2);
+                m_board.setAnalog(0, i % 1000);
+            }
+            for (const QString& pin : m_inputs.keys()) {
+                const auto input = m_inputs.value(pin);
+                const double level = std::pow(1.6, (i / 150) - 2) * (1.0 + 0.3 * input.second);
+                set(pin, input.first ? level * (0.5 * ((i / 400) % 2) + std::sin(0.37699 * i + input.second)) : (i / (37 + 60 * input.second)) % 2);
+            }
+            scan();
+            if (i % 7) continue;
+            for (int o = 0; o < m_outputs.size(); ++o) trace += QString::number(m_board.value(m_program, QString("OUT%1").arg(o)), 'g', 5) + ' ';
+        }
+        return trace;
+    }
     const CompileResult& program() const { return m_program; }
 
     bool ok = false;
@@ -7006,6 +7052,7 @@ private:
     SimulatedBoard m_board;
     CompileResult m_program;
     QMap<QString, QPair<bool, int>> m_inputs;
+    QStringList m_outputs;
 };
 
 static void testExpandedElementsRun()
@@ -7153,10 +7200,274 @@ static void testExpandedElementsRun()
     OvercurrentNode relay;
     I2CNode i2c;
     SpiNode spi;
-    TEST_ASSERT(!labels(&digital).contains("Safe") && labels(&digital).contains("Output"), "Digital outputs don't promise a safe state");
-    TEST_ASSERT(!labels(&analog).contains("Safe") && labels(&analog).contains("Output"), "Analog outputs don't promise a safe value");
+    TEST_ASSERT(labels(&digital).contains("Safe State") && labels(&analog).contains("Safe Value"), "Outputs offer a safe state and a safe value");
     TEST_ASSERT(!labels(&relay).contains("Reset Time") && labels(&relay).contains("Pickup"), "Overcurrent has no reset time");
     TEST_ASSERT(labels(&i2c).contains("Not supported yet") && labels(&spi).contains("Not supported yet"), "I2C and SPI say that they aren't supported");
+}
+
+/** Editors of a row in the inspector, without the parts of a spin box or a list. */
+static QList<QWidget*> rowEditors(QWidget* cell)
+{
+    QList<QWidget*> editors;
+    if (!cell) return editors;
+    QList<QWidget*> all = cell->findChildren<QWidget*>();
+    all.prepend(cell);
+    for (QWidget* w : all) {
+        if (!w->isEnabled() || qobject_cast<QAbstractSpinBox*>(w->parentWidget()) || qobject_cast<QComboBox*>(w->parentWidget())) continue;
+        if (qobject_cast<QSpinBox*>(w) || qobject_cast<QDoubleSpinBox*>(w) || qobject_cast<QComboBox*>(w) || qobject_cast<QCheckBox*>(w)) editors << w;
+    }
+    return editors;
+}
+
+static void testInspectorSettingsMatter()
+{
+    logMessage("\n=== Every setting in the inspector changes what the element does ===");
+    // These depend on something that this sheet doesn't have, such as a fault, or another value of the constant
+    const QStringList elsewhere{"Constant/Data Type", "DIST_21/Offset Angle", "DIST_21/Prefault V Thresh", "DIST_21/Prefault Duration", "FREQ_EST/Max Freq",
+                                "BoolTag/Data Type", "IntTag/Data Type", "Tag/Data Type", "AnalogInput/Input", "DigitalInput/Input"};
+    int elements = 0, settings = 0;
+    for (const QString& type : NodeFactory::instance()->getAvailableNodeTypes()) {
+        if (NodeFactory::instance()->isCustomNodeType(type)) continue; // the inspector says that their values aren't sent
+        auto run = [&](int change, QString& label, int pins, int size) {
+            NodeBase* node = NodeFactory::instance()->createNode(type);
+            PropertiesPanel panel;
+            panel.setBoardProfile(BoardProfile::createDefaultSimulator());
+            panel.setNode(node);
+            panel.updateProperties();
+            int count = 0;
+            for (int r = 0; r < panel.propertiesTable()->rowCount() && label.isEmpty(); ++r) {
+                for (QWidget* w : rowEditors(panel.propertiesTable()->cellWidget(r, 1))) {
+                    if (count++ != change) continue;
+                    label = panel.propertiesTable()->item(r, 0) ? panel.propertiesTable()->item(r, 0)->text() : "?";
+                    if (auto* s = qobject_cast<QSpinBox*>(w)) s->setValue(size == 0 ? s->value() + 3 : size == 1 ? s->value() * 10 + 50 : s->value() / 50);
+                    else if (auto* d = qobject_cast<QDoubleSpinBox*>(w)) d->setValue(size == 0 ? d->value() * 1.5 + 0.1 : size == 1 ? d->value() * 10 + 50 : d->value() * 0.3 + 0.01);
+                    else if (auto* c = qobject_cast<QComboBox*>(w)) c->setCurrentIndex((c->currentIndex() + 1 + size) % qMax(1, c->count()));
+                    else if (auto* b = qobject_cast<QCheckBox*>(w)) b->toggle();
+                    break;
+                }
+            }
+            panel.clearNode();
+            QStringList wired;
+            for (NodePin* pin : node->inputPins()) wired << pin->name().toUpper();
+            if (pins > 0) wired = wired.mid(0, pins);
+            ElementBench bench(node, wired, 333.3);
+            return bench.ok ? bench.behavior() : "ERR " + bench.program().errorMessage;
+        };
+        QString none = "-";
+        QStringList before;
+        for (int pins = 0; pins < 4; ++pins) before << run(-1, none, pins, 0);
+        if (before[0].isEmpty() || before[0].startsWith("ERR")) continue; // outputs, ports, and elements that don't run alone
+        ++elements;
+        for (int i = 0; i < 40; ++i) {
+            bool differs = false;
+            QString label, error;
+            for (int t = 0; t < 12 && !differs; ++t) {
+                label.clear();
+                const QString after = run(i, label, t % 4, t / 4);
+                if (label.isEmpty()) break;
+                if (after.startsWith("ERR")) error = after;
+                else differs = after != before[t % 4];
+            }
+            if (label.isEmpty()) break;
+            if (label == "SER Monitored" || label == "Event Recorder Levels" || elsewhere.contains(type + "/" + label)) continue;
+            ++settings;
+            TEST_ASSERT(differs, QString("%1: '%2' has an effect %3").arg(type, label, error));
+        }
+    }
+    TEST_ASSERT(elements > 50 && settings > 80, QString("Tried %1 settings of %2 elements").arg(settings).arg(elements));
+}
+
+static void testInspectorSettingsAreRight()
+{
+    logMessage("\n=== Curves, hysteresis, filters, and inverted gates do the right thing, on the real runtime ===");
+    auto near = [](double a, double b, double tolerance = 1e-3) { return std::abs(a - b) <= tolerance * qMax(1.0, std::abs(b)); };
+    struct Curve { const char* name; double a, b, p; };
+    for (const Curve& curve : {Curve{"IEC Standard Inverse", 0.14, 0.0, 0.02}, Curve{"IEC Very Inverse", 13.5, 0.0, 1.0}, Curve{"IEC Extremely Inverse", 80.0, 0.0, 2.0},
+                               Curve{"IEEE Moderately Inverse", 0.0515, 0.1140, 0.02}, Curve{"IEEE Very Inverse", 19.61, 0.491, 2.0},
+                               Curve{"IEEE Extremely Inverse", 28.2, 0.1217, 2.0}, Curve{"IEEE Short-Time Inverse", 0.00342, 0.00262, 0.02},
+                               Curve{"IEEE Long-Time Inverse", 26.13, 0.349, 2.0}, Curve{"Custom", 4.0, 0.5, 1.0}}) {
+        auto* relay = new OvercurrentNode();
+        relay->setCurveType(curve.name);
+        if (QString(curve.name) == "Custom") {
+            relay->setProperty("param_a", curve.a);
+            relay->setProperty("param_b", curve.b);
+            relay->setProperty("param_p", curve.p);
+        }
+        ElementBench bench(relay, {relay->inputPins().first()->name().toUpper()});
+        const QString trip = relay->outputPins().first()->name().toUpper();
+        bench.set(relay->inputPins().first()->name().toUpper(), 5.0);
+        int ms = 0;
+        while (ms < 20000 && bench.out(trip) == 0.0) { bench.scan(); ++ms; }
+        const double expected = 1000.0 * (curve.a / (std::pow(std::hypot(5.0, 3.0), curve.p) - 1.0) + curve.b);
+        TEST_ASSERT(std::abs(ms - expected) <= 3.0 + expected * 0.005, QString("%1 trips after %2 ms at 5.8 times pickup, expected %3 ms").arg(curve.name).arg(ms).arg(expected, 0, 'f', 0));
+    }
+    auto states = [](const char* type, const QList<double>& values) {
+        NodeBase* cmp = NodeFactory::instance()->createNode(type);
+        cmp->setProperty("hysteresis", 5.0);
+        ElementBench bench(cmp, {"A", "B"});
+        bench.set("B", 50.0);
+        QString result;
+        for (double a : values) {
+            bench.set("A", a);
+            bench.scan();
+            result += bench.out("OUT") != 0.0 ? '1' : '0';
+        }
+        return result;
+    };
+    const QList<double> path{40, 50, 51, 47, 45, 44, 50, 53, 57};
+    TEST_ASSERT(states("CMP_GT", path) == "001100011", "> with hysteresis: " + states("CMP_GT", path));
+    TEST_ASSERT(states("CMP_GE", path) == "011110111", ">= with hysteresis: " + states("CMP_GE", path));
+    TEST_ASSERT(states("CMP_LT", path) == "111111110", "< with hysteresis: " + states("CMP_LT", path));
+    TEST_ASSERT(states("CMP_LE", path) == "111111110", "<= with hysteresis: " + states("CMP_LE", path));
+    TEST_ASSERT(states("CMP_EQ", path) == "011110110", "== with hysteresis: " + states("CMP_EQ", path));
+    TEST_ASSERT(states("CMP_NE", path) == "100001001", "!= with hysteresis: " + states("CMP_NE", path));
+    for (const char* type : {"XOR", "NOT"}) {
+        NodeBase* gate = NodeFactory::instance()->createNode(type);
+        gate->setProperty("invertOut", true);
+        ElementBench bench(gate, {gate->inputPins().first()->name().toUpper()});
+        const QString in = gate->inputPins().first()->name().toUpper(), out = gate->outputPins().first()->name().toUpper();
+        bench.scan();
+        const double low = bench.out(out);
+        bench.set(in, 1.0);
+        bench.scan();
+        const bool same = QString(type) == "NOT";
+        TEST_ASSERT(low == (same ? 0.0 : 1.0) && bench.out(out) == (same ? 1.0 : 0.0), QString("An inverted %1 is inverted").arg(type));
+    }
+    {
+        auto* lpf = new LpfNode();
+        lpf->setAlpha(0.25);
+        ElementBench bench(lpf, {"IN"});
+        bench.scan();
+        bench.set("IN", 100.0);
+        bench.scan();
+        bench.scan();
+        TEST_ASSERT(near(bench.out("OUT"), 43.75), QString("Low-pass filter moves by alpha: %1").arg(bench.out("OUT")));
+        auto* slope = new DerivativeNode();
+        slope->setAlpha(0.5);
+        ElementBench rate(slope, {"IN"});
+        rate.scan();
+        rate.set("IN", 2.0);
+        rate.scan();
+        const double first = rate.out("OUT");
+        rate.scan();
+        TEST_ASSERT(first > 0.0 && near(rate.out("OUT"), first / 2.0), QString("Derivative rises, then fades by alpha: %1, %2").arg(first).arg(rate.out("OUT")));
+    }
+    {
+        auto settled = [](const QString& type) {
+            auto* filter = new BiquadNode();
+            filter->setFilterType(type);
+            filter->designFilter(1000.0);
+            ElementBench bench(filter, {"IN"});
+            bench.set("IN", 80.0);
+            for (int i = 0; i < 500; ++i) bench.scan();
+            return bench.out("OUT");
+        };
+        TEST_ASSERT(near(settled("Lowpass"), 80.0, 1e-2) && std::abs(settled("Highpass")) < 0.1, "A low-pass biquad passes a steady signal, and a high-pass one blocks it");
+
+        FirFilterNode fir;
+        PropertiesPanel panel;
+        panel.setNode(&fir);
+        panel.updateProperties();
+        auto combo = [&](const QString& label) {
+            for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r)
+                if (panel.propertiesTable()->item(r, 0) && panel.propertiesTable()->item(r, 0)->text() == label) return qobject_cast<QComboBox*>(panel.propertiesTable()->cellWidget(r, 1));
+            return static_cast<QComboBox*>(nullptr);
+        };
+        auto sum = [&] { double total = 0.0; for (double h : fir.parsedCoefficients()) total += h; return total; };
+        if (auto* type = combo("Filter Type")) type->setCurrentText("Highpass");
+        TEST_ASSERT(std::abs(sum()) < 0.1, QString("Choosing a high-pass FIR filter calculates its coefficients (sum %1)").arg(sum()));
+        if (auto* type = combo("Filter Type")) type->setCurrentText("Custom");
+        const QString own = "0.5, 0.5";
+        fir.setCoefficients(own);
+        if (auto* window = combo("Window Function")) window->setCurrentText("Blackman");
+        TEST_ASSERT(fir.coefficients() == own, "Your own coefficients stay");
+        panel.clearNode();
+    }
+    {
+        CmpGtNode cmp;
+        cmp.setProperty("hysteresis", 5.0);
+        PropertiesPanel panel;
+        panel.setNode(&cmp);
+        panel.updateProperties();
+        bool shown = false;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r)
+            for (QWidget* w : rowEditors(panel.propertiesTable()->cellWidget(r, 1)))
+                if (auto* spin = qobject_cast<QDoubleSpinBox*>(w)) shown |= spin->value() == 5.0;
+        TEST_ASSERT(shown, "The inspector shows the hysteresis of an element that has one");
+        panel.clearNode();
+    }
+}
+
+static void testSafeOutputsRun()
+{
+    logMessage("\n=== Outputs take their safe values, on the real runtime ===");
+    NodeGraph graph("Main");
+    auto* in = new DigitalInputNode();
+    in->setAddress("%I0");
+    auto* level = new AnalogInputNode();
+    level->setMode("float");
+    graph.addNode(in);
+    graph.addNode(level);
+    auto digital = [&](int pin, int safe) {
+        auto* out = new DigitalOutputNode();
+        out->setAddress(QString("%Q%1").arg(pin));
+        if (safe >= 0) out->setSafeState(safe);
+        graph.addNode(out);
+        graph.addConnection(new NodeConnection(in->outputPins().first(), out->inputPins().first()));
+    };
+    digital(0, -1); // as placed: off
+    digital(1, 1);
+    auto* valve = new AnalogOutputNode();
+    valve->setSafeValue(12.5);
+    graph.addNode(valve);
+    graph.addConnection(new NodeConnection(level->outputPins().first(), valve->inputPins().first()));
+
+    CircuitCompiler compiler;
+    const CompileResult program = compiler.compile(&graph, BoardProfile::createDefaultSimulator());
+    TEST_ASSERT(program.success, "Sheet compiles: " + program.errorMessage);
+    TEST_ASSERT(hasSafeOutputs(program.binaryData), "The program carries the safe values");
+    BoardComms comms;
+    SimulatedBoard board(comms);
+    TEST_ASSERT(board.load(program.binaryData), "The board loads it");
+    board.setInput(0, true);
+    board.setAnalog(0, 4095.0f);
+    board.scan();
+    TEST_ASSERT(board.output(0) && board.output(1) && board.analogOutput(0) > 50.0, "The program controls the outputs");
+    board.stop();
+    TEST_ASSERT(!board.output(0) && board.output(1) && board.analogOutput(0) == 12.5, "After a stop, they have their safe values");
+    board.start();
+    board.setInput(0, false);
+    board.scan();
+    TEST_ASSERT(!board.output(0) && !board.output(1), "After a start, the program is back in control");
+    board.stop();
+    TEST_ASSERT(!board.output(0) && board.output(1), "Safe doesn't have to mean off");
+
+    LogicElements::CapsPayload caps{};
+    TEST_ASSERT(!BoardProfile::fromCapsPayload(caps).features().safeOutputs, "Older firmware is recognized");
+    caps.feature_flags = LogicElements::CAP_SAFE_OUTPUTS;
+    TEST_ASSERT(BoardProfile::fromCapsPayload(caps).features().safeOutputs, "So is firmware with safe values");
+}
+
+static void testCompilerNames()
+{
+    logMessage("\n=== Studio's names and those of the compiler ===");
+    const QByteArray json = withCompilerNames(R"({"elements":[{"name":"%I0","type":"CODE_BLOCK","code":"%Q1","address":"%Q1"},)"
+                                              R"({"address":"%M2","other":"%R3 * 2"}],"pin_map":{"%I0":{"alias":"%I9"}},"aliases":{"X":"%R3"}})");
+    const QJsonObject root = QJsonDocument::fromJson(json).object();
+    const QJsonObject block = root["elements"].toArray()[0].toObject(), reg = root["elements"].toArray()[1].toObject();
+    TEST_ASSERT(block["address"] == "%OUT1" && block["type"] == "HDL_BLOCK" && reg["address"] == "%B2", "Addresses and types are renamed");
+    TEST_ASSERT(block["name"] == "%I0" && block["code"] == "%Q1" && reg["other"] == "%R3 * 2", "Names, code, and formulas stay");
+    TEST_ASSERT(root["pin_map"].toObject()["%IN0"].toObject()["alias"] == "%I9" && root["aliases"].toObject()["X"] == "%F3", "So are the pins of the board");
+    TEST_ASSERT(withCompilerNames("{broken") == "{broken", "Broken JSON goes to the compiler as it is");
+
+    const BoardProfile board = BoardProfile::createDefaultSimulator();
+    QTemporaryDir dir;
+    const QString path = dir.filePath("board.leconfig");
+    BoardProfile read;
+    TEST_ASSERT(board.saveToFile(path) && read.loadFromFile(path), "A board profile can be saved and read");
+    QFile file(path);
+    TEST_ASSERT(file.open(QIODevice::ReadOnly) && file.readAll().contains("\"%IN0\""), "The file has the compiler's names, for le.exe");
+    TEST_ASSERT(!read.getPinInfo("%I0").address.isEmpty() && read.getPinInfo("%I0").alias == board.getPinInfo("%I0").alias, "Studio finds its pins again");
 }
 
 static void testVariableFormulasCompile()
@@ -12210,7 +12521,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         QList<DigitalInputNode*> inputs;
         for (int i = 0; i < 8; ++i) {
             auto* din = new DigitalInputNode();
-            din->setAddress(QString("%%I%1").arg(i));
+            din->setAddress(QString("%I%1").arg(i));
             din->setNodeId(QString("IN_%1").arg(i));
             saveGraph.addNode(din);
             inputs.append(din);
@@ -12276,7 +12587,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         QList<DigitalInputNode*> orIns;
         for (int i = 0; i < 8; ++i) {
             auto* din = new DigitalInputNode();
-            din->setAddress(QString("%%I%1").arg(i));
+            din->setAddress(QString("%I%1").arg(i));
             din->setNodeId(QString("DIN%1").arg(i));
             orGraph.addNode(din);
             orIns.append(din);
@@ -12311,7 +12622,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         QList<DigitalInputNode*> nandIns;
         for (int i = 0; i < 4; ++i) {
             auto* din = new DigitalInputNode();
-            din->setAddress(QString("%%I%1").arg(i));
+            din->setAddress(QString("%I%1").arg(i));
             din->setNodeId(QString("NDIN%1").arg(i));
             nandGraph.addNode(din);
             nandIns.append(din);
@@ -16510,7 +16821,7 @@ static void testArchitecturalDecompositionPhase13()
             if (it && it->text().contains("Samples Per Cycle")) foundSpc = true;
             if (it && it->text().contains("Self Sync")) foundSync = true;
         }
-        TEST_ASSERT(foundSpc, "Phasor1P Samples Per Cycle row displayed");
+        TEST_ASSERT(!(foundSpc), "Phasor1P has no row for samples per cycle");
         TEST_ASSERT(foundSync, "Phasor1P Self Sync row displayed");
 
         // Phasor3PNode inspection
@@ -16523,7 +16834,7 @@ static void testArchitecturalDecompositionPhase13()
             QTableWidgetItem* it = panel.propertiesTable()->item(r, 0);
             if (it && it->text().contains("Samples Per Cycle")) foundSpc = true;
         }
-        TEST_ASSERT(foundSpc, "Phasor3P Samples Per Cycle row displayed");
+        TEST_ASSERT(!(foundSpc), "Phasor3P has no row for samples per cycle");
 
         // FreqEstNode inspection
         FreqEstNode fe;
@@ -17677,6 +17988,10 @@ int runSelfTests()
     runSafe("testEventViewerAndModularGraphs", testEventViewerAndModularGraphs);
     runSafe("testEveryElementCompiles", testEveryElementCompiles);
     runSafe("testExpandedElementsRun", testExpandedElementsRun);
+    runSafe("testInspectorSettingsMatter", testInspectorSettingsMatter);
+    runSafe("testInspectorSettingsAreRight", testInspectorSettingsAreRight);
+    runSafe("testSafeOutputsRun", testSafeOutputsRun);
+    runSafe("testCompilerNames", testCompilerNames);
     runSafe("testVariableFormulasCompile", testVariableFormulasCompile);
     runSafe("testExampleProjectsCompile", testExampleProjectsCompile);
     runSafe("testRecordsFromBoard", testRecordsFromBoard);

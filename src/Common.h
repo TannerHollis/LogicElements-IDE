@@ -818,6 +818,7 @@ namespace LogicElements {
     constexpr quint16 CAP_DSP        = (1U << 6);
     constexpr quint16 CAP_FPU        = (1U << 7);
     constexpr quint16 CAP_EVENT_REC  = (1U << 8);
+    constexpr quint16 CAP_SAFE_OUTPUTS = (1U << 9);
 
     // Register arena bytes calculation (matches runtime le_process_image_regs_len)
     inline quint32 calculateRegisterArenaBytes(quint16 din, quint16 dout, quint16 boolc, quint16 floats, quint16 ints, quint16 cmplx, quint16 ain, quint16 aout = 0)

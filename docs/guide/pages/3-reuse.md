@@ -161,6 +161,8 @@ A warning doesn't stop the block from compiling. This one says *inferred latch*:
 
 An FIR filter also has a number of taps. More taps cut off more sharply, take more time, and delay the signal more. You can copy its coefficients, or paste your own as a list.
 
+The inspector has some of these settings too. When you change one, Studio calculates the coefficients again. When you type a coefficient yourself, the kind of filter becomes **Custom**, and Studio leaves your values alone.
+
 > Each tap costs time in every scan. After compiling, check the scan load before you use a long filter.
 
 ===
@@ -175,7 +177,7 @@ Open **File > Project Settings > Custom Nodes** and add one.
 
 - **General & Hardware** has the name, and the function in the firmware that it stands for.
 - **Pins** has the inputs and outputs.
-- **Properties** has the settings to show in the inspector.
+- **Properties** has the settings to show in the inspector. Studio does not send their values to the board yet, so use an input for anything that the function needs to know.
 
 Studio only writes the call. The function itself has to be in the firmware. The LogicElements guide explains that side.
 

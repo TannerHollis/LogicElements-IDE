@@ -845,6 +845,8 @@ public:
     void setA2(double v);
     QString filterType() const;
     void setFilterType(const QString& type);
+    /** Calculates the coefficients from the filter type, design_hz, design_q, and design_gain_db. */
+    void designFilter(double sampleRateHz);
 };
 
 class FirFilterNode : public NodeBase
