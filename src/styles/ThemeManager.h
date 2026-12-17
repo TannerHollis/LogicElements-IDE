@@ -5,6 +5,7 @@
 #include <QtCore/QString>
 #include <QtCore/QList>
 #include <QtGui/QColor>
+#include <QtGui/QIcon>
 #include <QtWidgets/QWidget>
 
 struct ThemeColors
@@ -41,6 +42,18 @@ struct ThemeColors
     QColor pinFloat = QColor("#98C379");
     QColor pinComplex = QColor("#C678DD");
     QColor wireActive = QColor("#E5C07B");
+
+    /// Behind a control under the mouse.
+    QColor hover() const { return isDark ? surfaceVariantBg.lighter(125) : surfaceVariantBg.darker(106); }
+    /// Behind text that can be edited.
+    QColor field() const { return isDark ? windowBg.darker(112) : surfaceBg; }
+    /// Text on top of the accent color.
+    QColor onAccent() const { return primaryAccent.lightnessF() > 0.6 ? QColor("#1F2328") : QColor(Qt::white); }
+    /// Text on top of the selection color.
+    QColor onSelection() const { return selectionBg.lightnessF() > 0.6 ? QColor("#1F2328") : QColor(Qt::white); }
+    QColor error() const { return isDark ? QColor("#F14C4C") : QColor("#C72E2E"); }
+    QColor warning() const { return isDark ? QColor("#CCA700") : QColor("#946B00"); }
+    QColor success() const { return isDark ? QColor("#81C784") : QColor("#2E7D32"); }
 };
 
 class ThemeManager : public QObject
@@ -73,7 +86,18 @@ signals:
 private:
     explicit ThemeManager(QObject* parent = nullptr);
     void initPresets();
+    void styleApplication(const ThemeColors& colors, QWidget* targetWindow);
 
     QList<ThemeColors> m_presets;
     ThemeColors m_currentTheme;
 };
+
+/// An icon from resources/icons, without its extension, drawn in the colors of the current theme.
+QIcon themedIcon(const QString& name);
+
+/// Fill the button that a dialog is mostly there for with the accent color.
+class QPushButton;
+void setPrimary(QPushButton* button);
+
+/// Change the role of a widget that is shown already: "muted", "problem", "warning", or "success".
+void setRole(QWidget* widget, const char* role);

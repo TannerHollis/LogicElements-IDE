@@ -107,19 +107,19 @@ The multi-pass optimizer executes an iterative fixed-point loop. When any pass a
 Evaluates operations whose inputs are statically known at compile time, eliminating runtime CPU cycles.
 
 - **Boolean logic**:
-  - `AND(x, FALSE)` $ightarrow$ `FALSE`
-  - `AND(x, TRUE)` $ightarrow$ `x`
-  - `OR(x, TRUE)` $ightarrow$ `TRUE`
-  - `OR(x, FALSE)` $ightarrow$ `x`
-  - `XOR(x, FALSE)` $ightarrow$ `x`
-  - `XOR(x, TRUE)` $ightarrow$ `NOT(x)`
+  - `AND(x, FALSE)` → `FALSE`
+  - `AND(x, TRUE)` → `x`
+  - `OR(x, TRUE)` → `TRUE`
+  - `OR(x, FALSE)` → `x`
+  - `XOR(x, FALSE)` → `x`
+  - `XOR(x, TRUE)` → `NOT(x)`
 - **Float arithmetic**:
-  - `ADD_F(x, 0.0f)` $ightarrow$ `x`
-  - `SUB_F(x, 0.0f)` $ightarrow$ `x`
-  - `MUL_F(x, 1.0f)` $ightarrow$ `x`
-  - `MUL_F(x, 0.0f)` $ightarrow$ `0.0f`
-  - `DIV_F(x, 1.0f)` $ightarrow$ `x`
-  - Statically evaluates two constant inputs: `ADD_F(2.0, 3.0)` $ightarrow$ `5.0`.
+  - `ADD_F(x, 0.0f)` → `x`
+  - `SUB_F(x, 0.0f)` → `x`
+  - `MUL_F(x, 1.0f)` → `x`
+  - `MUL_F(x, 0.0f)` → `0.0f`
+  - `DIV_F(x, 1.0f)` → `x`
+  - Statically evaluates two constant inputs: `ADD_F(2.0, 3.0)` → `5.0`.
 
 ### 2. Double negation elimination
 
@@ -362,7 +362,7 @@ Target board profiles define physical microcontroller limits and configuration:
 
 ## C API reference
 
-Header: [`include/le_compiler.h`](file:///C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/src/compiler/include/le_compiler.h)
+Header: [`include/le_compiler.h`](https://github.com/TannerHollis/LogicElements/blob/main/src/compiler/include/le_compiler.h)
 
 ### `le_compile_json_ex`
 
@@ -807,5 +807,5 @@ The compiler validates circuit DSP usage against target `.leconfig` board profil
 
 ## Related guides
 
-- [Platform Integration Guide](../PLATFORM_GUIDE.md): Microcontroller porting, flash storage partitions, and UART upload protocols.
+- [Platform Integration Guide](PLATFORM_GUIDE.md): Microcontroller porting, flash storage partitions, and UART upload protocols.
 - [Custom Nodes Guide](CUSTOM_NODES_GUIDE.md): Designing, declaring, and implementing custom hardware nodes (`LE_OP_BLOCK` with a custom function id).

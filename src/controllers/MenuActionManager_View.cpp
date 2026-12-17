@@ -10,31 +10,31 @@
 void MenuActionManager::setupViewMenuActions()
 {
     m_ui->m_zoomInAction = new QAction("Zoom &In", m_ui);
-    m_ui->m_zoomInAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_in.svg"));
+    m_ui->m_zoomInAction->setIcon(themedIcon("zoom_in"));
     m_ui->m_zoomInAction->setShortcut(QKeySequence::ZoomIn);
     m_ui->m_zoomInAction->setToolTip("Zoom In (Ctrl++)");
     connect(m_ui->m_zoomInAction, &QAction::triggered, m_ui, &LogicElementsUI::zoomIn);
     
     m_ui->m_zoomOutAction = new QAction("Zoom &Out", m_ui);
-    m_ui->m_zoomOutAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_out.svg"));
+    m_ui->m_zoomOutAction->setIcon(themedIcon("zoom_out"));
     m_ui->m_zoomOutAction->setShortcut(QKeySequence::ZoomOut);
     m_ui->m_zoomOutAction->setToolTip("Zoom Out (Ctrl+-)");
     connect(m_ui->m_zoomOutAction, &QAction::triggered, m_ui, &LogicElementsUI::zoomOut);
     
     m_ui->m_zoomFitAction = new QAction("Zoom to &Fit", m_ui);
-    m_ui->m_zoomFitAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/zoom_fit.svg"));
+    m_ui->m_zoomFitAction->setIcon(themedIcon("zoom_fit"));
     m_ui->m_zoomFitAction->setToolTip("Fit Circuit in View");
     connect(m_ui->m_zoomFitAction, &QAction::triggered, m_ui, &LogicElementsUI::zoomFit);
     
     m_ui->m_toggleGridAction = new QAction("Show &Grid", m_ui);
-    m_ui->m_toggleGridAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/grid.svg"));
+    m_ui->m_toggleGridAction->setIcon(themedIcon("grid"));
     m_ui->m_toggleGridAction->setCheckable(true);
     m_ui->m_toggleGridAction->setChecked(true);
     m_ui->m_toggleGridAction->setToolTip("Toggle Grid Visibility");
     connect(m_ui->m_toggleGridAction, &QAction::triggered, m_ui, &LogicElementsUI::toggleGrid);
     
     m_ui->m_toggleSnapAction = new QAction("&Snap to Grid", m_ui);
-    m_ui->m_toggleSnapAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/snap.svg"));
+    m_ui->m_toggleSnapAction->setIcon(themedIcon("snap"));
     m_ui->m_toggleSnapAction->setCheckable(true);
     m_ui->m_toggleSnapAction->setChecked(true);
     m_ui->m_toggleSnapAction->setToolTip("Toggle Grid Snapping");

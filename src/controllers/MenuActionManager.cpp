@@ -26,19 +26,19 @@ void MenuActionManager::createActions()
 void MenuActionManager::setupFileMenuActions()
 {
     m_ui->m_newAction = new QAction("&New Project", m_ui);
-    m_ui->m_newAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/new.svg"));
+    m_ui->m_newAction->setIcon(themedIcon("new"));
     m_ui->m_newAction->setShortcut(QKeySequence::New);
     m_ui->m_newAction->setToolTip("New Project (Ctrl+N)");
     connect(m_ui->m_newAction, &QAction::triggered, m_ui, &LogicElementsUI::newProject);
     
     m_ui->m_openAction = new QAction("&Open Project...", m_ui);
-    m_ui->m_openAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/open.svg"));
+    m_ui->m_openAction->setIcon(themedIcon("open"));
     m_ui->m_openAction->setShortcut(QKeySequence::Open);
     m_ui->m_openAction->setToolTip("Open Project (Ctrl+O)");
     connect(m_ui->m_openAction, &QAction::triggered, m_ui, &LogicElementsUI::openProject);
     
     m_ui->m_saveAction = new QAction("&Save", m_ui);
-    m_ui->m_saveAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/save.svg"));
+    m_ui->m_saveAction->setIcon(themedIcon("save"));
     m_ui->m_saveAction->setShortcut(QKeySequence::Save);
     m_ui->m_saveAction->setToolTip("Save Project (Ctrl+S)");
     connect(m_ui->m_saveAction, &QAction::triggered, m_ui, &LogicElementsUI::saveProject);
@@ -53,13 +53,13 @@ void MenuActionManager::setupFileMenuActions()
     connect(m_ui->m_loadBoardConfigAction, &QAction::triggered, m_ui, [this]() { m_ui->loadBoardConfig(); });
 
     m_ui->m_projectSettingsAction = new QAction("&Project Settings...", m_ui);
-    m_ui->m_projectSettingsAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/project.svg"));
+    m_ui->m_projectSettingsAction->setIcon(themedIcon("project"));
     m_ui->m_projectSettingsAction->setShortcut(QKeySequence("Ctrl+Alt+S"));
     m_ui->m_projectSettingsAction->setToolTip("Project Settings & Target Microcontroller (Ctrl+Alt+S)");
     connect(m_ui->m_projectSettingsAction, &QAction::triggered, m_ui, &LogicElementsUI::openProjectSettings);
     
     m_ui->m_exportAction = new QAction("&Export Circuit JSON...", m_ui);
-    m_ui->m_exportAction->setIcon(QIcon(":/LogicElementsUI/resources/icons/export.svg"));
+    m_ui->m_exportAction->setIcon(themedIcon("export"));
     connect(m_ui->m_exportAction, &QAction::triggered, m_ui, &LogicElementsUI::exportConfiguration);
 
     m_ui->m_exportHeaderAction = new QAction("Export C Embedded &Header (.h)...", m_ui);

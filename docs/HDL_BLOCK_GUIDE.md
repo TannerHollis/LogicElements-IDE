@@ -4,6 +4,8 @@ This guide describes the **Hardware Description Language (HDL) Block** frontend 
 
 The compiler lowers HDL blocks at compile time into cycle-bounded primitive hardware elements (multiplexers, arithmetic units, logic gates, and registers) and synthesized nets. An HDL block executes with **zero runtime virtual machine interpreter overhead** and strictly bounded, cycle-accurate timing.
 
+To learn about completion, formatting, and the keys of the editor, see [The HDL editor](HDL_EDITOR.md).
+
 ---
 
 ## Table of Contents
@@ -183,7 +185,7 @@ During container loading (`le_loader_load`), the runtime loader pre-populates th
 | `bool` | 1 bit | `true` (`1`) or `false` (`0`) | `true`, `false` |
 | `int` | 32 bits | $-2,147,483,648 \dots 2,147,483,647$ (Two's complement signed) | `0`, `42`, `-100`, `0x1F` |
 | `float` | 32 bits | IEEE 754 single-precision floating point | `0.0`, `3.14159`, `-1.5f` |
-| `complex` | 64 bits | Cartesian phasor pair (`.real`, `.imag` as 32-bit floats) | `rect2polar(...)`, `.real`, `.imag` |
+| `complex` | 64 bits | Cartesian phasor pair (`.real`, `.imag` as 32-bit floats) | `complex(1.0, 0.5)`, `.real`, `.imag` |
 
 ### Operators
 
@@ -199,8 +201,8 @@ During container loading (`le_loader_load`), the runtime loader pre-populates th
 - `|` (Bitwise OR)
 - `^` (Bitwise XOR)
 - `~` (Bitwise NOT / inversion)
-- `<<` (Arithmetic shift left)
-- `>>` (Arithmetic shift right)
+
+Shift operators (`<<`, `>>`) and the bitwise assignments `&=`, `|=`, and `^=` are not supported.
 
 #### Logical
 - `&&` (Logical AND, lowers to `AND`)
@@ -373,7 +375,7 @@ Statement       ::= VarDecl
 
 VarDecl         ::= [ 'wire' | 'reg' ] [ Type ] Identifier [ '[' Integer ']' ] [ '=' Expression ] ';'
 Assignment      ::= LValue AssignOp Expression ';'
-AssignOp        ::= '=' | '+=' | '-=' | '*=' | '/=' | '&=' | '|=' | '^=' | '<<=' | '>>='
+AssignOp        ::= '=' | '+=' | '-=' | '*=' | '/='
 LValue          ::= Identifier [ '[' Expression ']' ] [ '.' Identifier ]
 
 IfStatement     ::= 'if' '(' Expression ')' Statement [ 'else' Statement ]
@@ -389,8 +391,7 @@ BitwiseOrExpr   ::= BitwiseXorExpr { '|' BitwiseXorExpr }
 BitwiseXorExpr  ::= BitwiseAndExpr { '^' BitwiseAndExpr }
 BitwiseAndExpr  ::= EqualityExpr { '&' EqualityExpr }
 EqualityExpr    ::= RelationalExpr { ( '==' | '!=' ) RelationalExpr }
-RelationalExpr  ::= ShiftExpr { ( '<' | '<=' | '>' | '>=' ) ShiftExpr }
-ShiftExpr       ::= AdditiveExpr { ( '<<' | '>>' ) AdditiveExpr }
+RelationalExpr  ::= AdditiveExpr { ( '<' | '<=' | '>' | '>=' ) AdditiveExpr }
 AdditiveExpr    ::= MultiplicativeExpr { ( '+' | '-' ) MultiplicativeExpr }
 MultiplicativeExpr ::= UnaryExpr { ( '*' | '/' | '%' ) UnaryExpr }
 UnaryExpr       ::= ( '+' | '-' | '!' | '~' ) UnaryExpr | PrimaryExpr

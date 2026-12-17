@@ -40,7 +40,6 @@ void ModuleEditChoiceDialog::setupUI()
         QString("<b>This module has %1 linked instances</b> in your project.<br>"
                 "Choose how you want to apply your changes:").arg(m_instanceCount),
         this);
-    headerLabel->setStyleSheet("font-size: 13px; color: #E0E0E0;");
     headerLabel->setWordWrap(true);
     mainLayout->addWidget(headerLabel);
 
@@ -55,7 +54,7 @@ void ModuleEditChoiceDialog::setupUI()
                 "Modifies the shared definition. All %1 instances across the project will update automatically.").arg(m_instanceCount),
         optionsGroup);
     m_editAllRadio->setChecked(true);
-    m_editAllRadio->setStyleSheet("font-weight: bold; color: #FFFFFF;");
+    m_editAllRadio->setProperty("role", "title");
     optionsLayout->addWidget(m_editAllRadio);
 
     // Option 2: Break Link & Fork
@@ -63,20 +62,18 @@ void ModuleEditChoiceDialog::setupUI()
         "Break Link & Edit This Instance Only\n"
         "Creates an independent copy of this module for this instance only. Other instances remain unchanged.",
         optionsGroup);
-    m_breakLinkRadio->setStyleSheet("font-weight: bold; color: #FFFFFF;");
+    m_breakLinkRadio->setProperty("role", "title");
     optionsLayout->addWidget(m_breakLinkRadio);
 
     // Name field for fork
     QHBoxLayout* nameLayout = new QHBoxLayout();
     m_nameLabel = new QLabel("New Module Name:", optionsGroup);
     m_nameLabel->setEnabled(false);
-    m_nameLabel->setStyleSheet("margin-left: 24px; color: #CCCCCC;");
     nameLayout->addWidget(m_nameLabel);
 
     QString defaultForkName = (m_module ? m_module->moduleName() : "Module") + " (Copy)";
     m_newModuleNameEdit = new QLineEdit(defaultForkName, optionsGroup);
     m_newModuleNameEdit->setEnabled(false);
-    m_newModuleNameEdit->setStyleSheet("QLineEdit:disabled { background-color: #2D2D30; color: #777777; }");
     nameLayout->addWidget(m_newModuleNameEdit);
 
     optionsLayout->addLayout(nameLayout);
@@ -92,7 +89,7 @@ void ModuleEditChoiceDialog::setupUI()
     QPushButton* cancelBtn = new QPushButton("Cancel", this);
     QPushButton* proceedBtn = new QPushButton("Proceed to Editor", this);
     proceedBtn->setDefault(true);
-    proceedBtn->setStyleSheet("background-color: #007ACC; color: #FFFFFF; font-weight: bold; padding: 6px 16px;");
+    proceedBtn->setProperty("primary", true);
 
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     connect(proceedBtn, &QPushButton::clicked, this, &QDialog::accept);

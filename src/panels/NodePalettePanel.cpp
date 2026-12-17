@@ -136,13 +136,15 @@ void NodePalettePanel::setupUI()
             "}"
             "QPushButton:checked {"
             "    background-color: %5;"
-            "    color: #ffffff;"
-            "    border: 1px solid %5;"
+            "    color: %6;"
+            "    border: 1px solid %7;"
             "}"
         ).arg(theme.surfaceVariantBg.name(),
               theme.textSecondary.name(),
               theme.borderColor.name(),
               theme.textPrimary.name(),
+              theme.selectionBg.name(),
+              theme.onSelection().name(),
               theme.primaryAccent.name());
         for (QPushButton* b : {m_btnFilterDsp, m_btnFilterProtection, m_btnFilterAnalog, m_btnFilterComplex}) {
             if (b) b->setStyleSheet(btnStyle);
@@ -353,7 +355,7 @@ void NodePalettePanel::populateNodeTree()
             nodeItem->setText(0, mod->moduleName());
             nodeItem->setData(0, Qt::UserRole, "node");
             nodeItem->setData(0, Qt::UserRole + 1, "MyModule:" + mod->moduleId());
-            nodeItem->setIcon(0, QIcon(":/LogicElementsUI/resources/icons/node.svg"));
+            nodeItem->setIcon(0, themedIcon("node"));
             nodeItem->setFont(0, QFont("Segoe UI", 9));
             nodeItem->setForeground(0, theme.textPrimary);
             nodeItem->setToolTip(0, QString("My Module (Saved on Computer): %1 (%2 input ports, %3 output ports)\nDouble-click or drag onto canvas to insert into project.\nRight-click for options.")

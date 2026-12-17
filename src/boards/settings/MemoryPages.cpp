@@ -32,7 +32,7 @@ void RegistersPage::setupUI()
     regsLayout->setContentsMargins(6, 6, 6, 6);
 
     QLabel* regsNote = new QLabel("View all internal registers placed across project sheets and assign custom names:", this);
-    regsNote->setStyleSheet("color: #aaaaaa; font-style: italic; font-size: 11px;");
+    regsNote->setProperty("role", "muted");
     regsLayout->addWidget(regsNote);
 
     m_registersTable = new QTableWidget(this);
@@ -44,8 +44,6 @@ void RegistersPage::setupUI()
     m_registersTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     m_registersTable->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
     m_registersTable->verticalHeader()->setVisible(false);
-    m_registersTable->setStyleSheet("QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e42; border: 1px solid #3e3e42; }"
-                                   "QHeaderView::section { background-color: #2d2d30; color: #ffffff; padding: 4px; border: 1px solid #3e3e42; }");
     regsLayout->addWidget(m_registersTable, 1);
 }
 
@@ -160,7 +158,7 @@ void VariablesPage::setupUI()
     varsLayout->setContentsMargins(6, 6, 6, 6);
 
     QLabel* varsNote = new QLabel("Global project variables used for logic evaluation and canvas placement:", this);
-    varsNote->setStyleSheet("color: #aaaaaa; font-style: italic; font-size: 11px;");
+    varsNote->setProperty("role", "muted");
     varsLayout->addWidget(varsNote);
 
     m_variablesTable = new QTableWidget(this);
@@ -173,8 +171,6 @@ void VariablesPage::setupUI()
     m_variablesTable->verticalHeader()->setVisible(false);
     m_variablesTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_variablesTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_variablesTable->setStyleSheet("QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e42; border: 1px solid #3e3e42; }"
-                                    "QHeaderView::section { background-color: #2d2d30; color: #ffffff; padding: 4px; border: 1px solid #3e3e42; }");
     varsLayout->addWidget(m_variablesTable, 1);
 
     QHBoxLayout* varBtnRow = new QHBoxLayout();
@@ -218,7 +214,6 @@ void VariablesPage::populateVariablesTable()
         typeCombo->addItem("Complex", static_cast<int>(DataType::Complex));
         int typeIdx = typeCombo->findData(static_cast<int>(v->dataType()));
         if (typeIdx >= 0) typeCombo->setCurrentIndex(typeIdx);
-        typeCombo->setStyleSheet("QComboBox { background-color: #1e1e1e; color: #ffffff; border: 1px solid #3e3e42; padding: 1px 3px; font-size: 11px; }");
         m_variablesTable->setCellWidget(i, 1, typeCombo);
 
         // Col 2: Default Value (editable)
@@ -349,7 +344,7 @@ void TagsPage::setupUI()
     tagsLayout->setContentsMargins(6, 6, 6, 6);
 
     QLabel* tagsNote = new QLabel("Cross-sheet communication tags used across project sheets:", this);
-    tagsNote->setStyleSheet("color: #aaaaaa; font-style: italic; font-size: 11px;");
+    tagsNote->setProperty("role", "muted");
     tagsLayout->addWidget(tagsNote);
 
     m_tagsTable = new QTableWidget(this);
@@ -361,8 +356,6 @@ void TagsPage::setupUI()
     m_tagsTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     m_tagsTable->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
     m_tagsTable->verticalHeader()->setVisible(false);
-    m_tagsTable->setStyleSheet("QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e42; border: 1px solid #3e3e42; }"
-                                "QHeaderView::section { background-color: #2d2d30; color: #ffffff; padding: 4px; border: 1px solid #3e3e42; }");
     tagsLayout->addWidget(m_tagsTable, 1);
 }
 

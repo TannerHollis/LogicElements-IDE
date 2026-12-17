@@ -79,7 +79,7 @@ QWidget* ApplicationOptionsDialog::createThemeTab()
     layout->addWidget(presetGroup);
 
     // Group 2: Customization
-    m_customColorsGroup = new QGroupBox("Customize Palette & Port/Connector Colors", tab);
+    m_customColorsGroup = new QGroupBox("Customize Palette && Port/Connector Colors", tab);
     auto* gridLayout = new QGridLayout(m_customColorsGroup);
     gridLayout->setContentsMargins(12, 14, 12, 12);
     gridLayout->setSpacing(8);

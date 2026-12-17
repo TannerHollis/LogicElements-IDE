@@ -184,7 +184,7 @@ void BoardPanel::setupUI()
     // =========================================================================
     // 2. Hardware Resource Capacities & Budget
     // =========================================================================
-    m_meterGroup = new QGroupBox("Hardware Budget & Capacities", container);
+    m_meterGroup = new QGroupBox("Hardware Budget && Capacities", container);
     QVBoxLayout* meterLayout = new QVBoxLayout(m_meterGroup);
     meterLayout->setContentsMargins(8, 8, 8, 8);
     meterLayout->setSpacing(5);
@@ -237,7 +237,7 @@ void BoardPanel::setupUI()
     // =========================================================================
     // 3. Execution & Cycle Timing Card
     // =========================================================================
-    m_timingGroup = new QGroupBox("Execution & Cycle Timing", container);
+    m_timingGroup = new QGroupBox("Execution && Cycle Timing", container);
     QVBoxLayout* timingLayout = new QVBoxLayout(m_timingGroup);
     timingLayout->setContentsMargins(8, 8, 8, 8);
     timingLayout->setSpacing(5);

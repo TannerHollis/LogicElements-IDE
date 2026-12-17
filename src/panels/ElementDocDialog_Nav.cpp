@@ -47,7 +47,10 @@ void ElementDocDialog::populateNavTree()
 
     // 1. User Manuals & Getting Started
     addGuideGroup("User Manuals and Getting Started", {
+        {"GUIDED_TOUR.md", "Guided Tour"},
         {"USER_MANUAL.md", "User Manual and Getting Started Guide"},
+        {"SHORTCUTS.md", "Keyboard Shortcuts"},
+        {"HDL_EDITOR.md", "The HDL Editor"},
         {"MODULES_AND_VARIABLES_GUIDE.md", "Hierarchical Modules and Variables Guide"},
         {"HDL_BLOCK_GUIDE.md", "LogicElements HDL Block Guide"},
         {"CODE_BLOCK_GUIDE.md", "C-Style Code Block User Guide (Legacy Alias)"}

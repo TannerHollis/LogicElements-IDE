@@ -164,7 +164,10 @@ QString HelpManager::loadMarkdownFile(const QString& guideFileName)
 QStringList HelpManager::getAvailableGuides()
 {
     return QStringList()
+        << "GUIDED_TOUR.md"
         << "USER_MANUAL.md"
+        << "SHORTCUTS.md"
+        << "HDL_EDITOR.md"
         << "HDL_BLOCK_GUIDE.md"
         << "CODE_BLOCK_GUIDE.md"
         << "MODULES_AND_VARIABLES_GUIDE.md"

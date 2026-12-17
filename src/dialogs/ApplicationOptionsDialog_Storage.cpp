@@ -58,7 +58,7 @@ QWidget* ApplicationOptionsDialog::createAutosaveTab()
     });
 
     // Group 2: Storage & Maintenance
-    auto* storageGroup = new QGroupBox("Autosave Location & Storage", tab);
+    auto* storageGroup = new QGroupBox("Autosave Location && Storage", tab);
     auto* storageLayout = new QVBoxLayout(storageGroup);
     storageLayout->setContentsMargins(12, 16, 12, 12);
     storageLayout->setSpacing(10);

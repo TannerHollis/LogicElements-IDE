@@ -38,12 +38,6 @@ void EventRecorderPage::setupUI()
     tabLayout->setContentsMargins(0, 0, 0, 0);
 
     QTabWidget* recSubTabs = new QTabWidget(this);
-    recSubTabs->setStyleSheet(
-        "QTabWidget::pane { border: 1px solid #3e3e42; background-color: #1e1e1e; }"
-        "QTabBar::tab { background: #252526; color: #cccccc; border: 1px solid #3e3e42; border-bottom: none; padding: 6px 16px; font-weight: 500; min-height: 20px; }"
-        "QTabBar::tab:selected { background: #1e1e1e; color: #ffffff; border-top: 2px solid #007acc; font-weight: bold; }"
-        "QTabBar::tab:hover:!selected { background: #2d2d30; color: #ffffff; }"
-    );
 
     // 1. Oscillography Sub-Tab (Disturbance Waveforms)
     QWidget* oscSubTab = new QWidget(recSubTabs);
@@ -52,16 +46,16 @@ void EventRecorderPage::setupUI()
     oscLayout->setContentsMargins(8, 8, 8, 8);
 
     // Trigger Overview Group
-    QGroupBox* triggerGroup = new QGroupBox("Disturbance Waveform Recording & Triggers", oscSubTab);
+    QGroupBox* triggerGroup = new QGroupBox("Disturbance Waveform Recording && Triggers", oscSubTab);
     QVBoxLayout* trigVBox = new QVBoxLayout(triggerGroup);
     trigVBox->setSpacing(6);
 
     m_eventRecEnableCheck = new QCheckBox("Enable Event Recorder (Disturbance Waveform Recording)", triggerGroup);
-    m_eventRecEnableCheck->setStyleSheet("font-weight: bold; color: #64b5f6;");
+    m_eventRecEnableCheck->setProperty("role", "heading");
     trigVBox->addWidget(m_eventRecEnableCheck);
 
     m_eventRecTriggerStatusLabel = new QLabel("Trigger blocks configured in circuit ('EVENT_REC_TRIG'):", triggerGroup);
-    m_eventRecTriggerStatusLabel->setStyleSheet("color: #b0bec5; font-size: 11px;");
+    m_eventRecTriggerStatusLabel->setProperty("role", "muted");
     trigVBox->addWidget(m_eventRecTriggerStatusLabel);
 
     m_eventRecTriggerTable = new QTableWidget(triggerGroup);
@@ -85,7 +79,7 @@ void EventRecorderPage::setupUI()
 
         QHBoxLayout* cfgRow = new QHBoxLayout();
         m_levelEnableCheck[l] = new QCheckBox(QString("Enable Level %1 Recording").arg(l + 1), lvlWidget);
-        m_levelEnableCheck[l]->setStyleSheet("font-weight: bold; color: #81c784;");
+        m_levelEnableCheck[l]->setProperty("role", "muted");
         cfgRow->addWidget(m_levelEnableCheck[l]);
 
         cfgRow->addWidget(new QLabel("Decimation:", lvlWidget));
@@ -112,7 +106,7 @@ void EventRecorderPage::setupUI()
         lvlVBox->addLayout(cfgRow);
 
         QLabel* tableTitle = new QLabel(QString("Monitored Registers Assigned to Level %1 (Registers Only):").arg(l + 1), lvlWidget);
-        tableTitle->setStyleSheet("color: #90caf9; font-weight: bold; font-size: 11px;");
+        tableTitle->setProperty("role", "muted");
         lvlVBox->addWidget(tableTitle);
 
         m_levelRegistersTable[l] = new QTableWidget(lvlWidget);
@@ -125,7 +119,7 @@ void EventRecorderPage::setupUI()
         lvlVBox->addWidget(m_levelRegistersTable[l], 1);
 
         QLabel* hintLabel = new QLabel("Tip: Click registers in canvas Event Recorder Overlay mode to toggle assignment to this level.", lvlWidget);
-        hintLabel->setStyleSheet("color: #757575; font-size: 10px; font-style: italic;");
+        hintLabel->setProperty("role", "muted");
         lvlVBox->addWidget(hintLabel);
 
         connect(m_levelRateDivSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
@@ -151,7 +145,7 @@ void EventRecorderPage::setupUI()
     QHBoxLayout* serRow = new QHBoxLayout();
     m_serEnableCheck = new QCheckBox("Enable SER Event Buffer", serGroup);
     m_serEnableCheck->setChecked(true);
-    m_serEnableCheck->setStyleSheet("font-weight: bold; color: #ffb74d;");
+    m_serEnableCheck->setProperty("role", "heading");
     serRow->addWidget(m_serEnableCheck);
 
     serRow->addWidget(new QLabel("Event Buffer Capacity:", serGroup));
@@ -164,7 +158,7 @@ void EventRecorderPage::setupUI()
     serVBox->addLayout(serRow);
 
     QLabel* serTableTitle = new QLabel("Monitored Boolean Registers Assigned to SER:", serGroup);
-    serTableTitle->setStyleSheet("color: #ffb74d; font-weight: bold; font-size: 11px;");
+    serTableTitle->setProperty("role", "heading");
     serVBox->addWidget(serTableTitle);
 
     m_serRegistersTable = new QTableWidget(serGroup);
@@ -177,7 +171,7 @@ void EventRecorderPage::setupUI()
     serVBox->addWidget(m_serRegistersTable, 1);
 
     QLabel* serHintLabel = new QLabel("Tip: Click boolean registers in canvas SER Overlay mode to cycle: Rising -> Falling -> Both -> Off.", serGroup);
-    serHintLabel->setStyleSheet("color: #757575; font-size: 10px; font-style: italic;");
+    serHintLabel->setProperty("role", "muted");
     serVBox->addWidget(serHintLabel);
 
     connect(m_serEnableCheck, &QCheckBox::toggled, this, &EventRecorderPage::budgetChanged);
@@ -191,7 +185,7 @@ void EventRecorderPage::setupUI()
     budgetLayout->setSpacing(8);
     budgetLayout->setContentsMargins(8, 8, 8, 8);
 
-    QGroupBox* budgetGroup = new QGroupBox("Hardware NVRAM Allocation & Budget Preview", budgetSubTab);
+    QGroupBox* budgetGroup = new QGroupBox("Hardware NVRAM Allocation && Budget Preview", budgetSubTab);
     QVBoxLayout* bLayout = new QVBoxLayout(budgetGroup);
     m_nvramBudgetLabel = new QLabel(budgetGroup);
     m_nvramBudgetLabel->setWordWrap(true);

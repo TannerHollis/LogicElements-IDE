@@ -8,9 +8,13 @@
 #include <QtCore/QVariantList>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QTabWidget>
+#include <QtCore/QTimer>
 
 #include "CodeBlockTextEdit.h"
 #include "../styles/ThemeManager.h"
+
+class CodeBlockAssist;
+class QToolButton;
 
 class CodeBlockEditorDialog : public QDialog
 {
@@ -34,6 +38,10 @@ public:
     QVariantList inputs() const;
     QVariantList outputs() const;
     QString statusMessage() const { return m_statusLabel ? m_statusLabel->text() : QString(); }
+    CodeBlockTextEdit* editor() const { return m_codeEditor; }
+    CodeBlockAssist* assist() const { return m_assist; }
+    /// The ports and variables that the code can use.
+    Hdl::Context codeContext() const;
 
     void setActiveScope(const QString& activeCircuit, const QString& activeModule);
 
@@ -49,6 +57,7 @@ public:
 
 public slots:
     void onValidateCode();
+    void onFormatCode();
     void applyTheme(const ThemeColors& theme);
     void onAddInput();
     void onRemoveInput();
@@ -61,6 +70,13 @@ private slots:
 
 private:
     void setupUI();
+    /// Compile the code, underline what is wrong with it, and say so below it.
+    void checkCode();
+    void checkWhileTyping();
+    void portsChanged();
+    void showStatus(const QString& text, const char* role);
+    QWidget* createPortSection(const QString& title, QTableWidget*& table, void (CodeBlockEditorDialog::*add)(), void (CodeBlockEditorDialog::*remove)());
+    void addPortRow(QTableWidget* table, const QString& name, const QString& type);
     void populateIo(const QVariantList& inputs, const QVariantList& outputs);
     void populateVariables();
 
@@ -73,8 +89,8 @@ private:
     CodeBlockTextEdit* m_codeEditor{nullptr};
     CodeBlockHighlighter* m_highlighter{nullptr};
     QLabel* m_statusLabel{nullptr};
-    QPushButton* m_validateBtn{nullptr};
-    QPushButton* m_docsBtn{nullptr};
+    CodeBlockAssist* m_assist{nullptr};
+    QTimer m_checkTimer;
 
     QLineEdit* m_titleEdit{nullptr};
     QString m_blockTitle;

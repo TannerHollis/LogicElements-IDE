@@ -26,7 +26,6 @@ void ModuleDefinitionDialog::addInputRow(const QString& name, DataType dt, const
     combo->addItem("Complex", static_cast<int>(DataType::Complex));
     int idx = combo->findData(static_cast<int>(dt));
     if (idx >= 0) combo->setCurrentIndex(idx);
-    combo->setStyleSheet("background-color: #2d2d30; color: #ffffff; border: 1px solid #3e3e42; padding: 2px 4px;");
     m_inputsTable->setCellWidget(row, 1, combo);
 }
 
@@ -46,7 +45,6 @@ void ModuleDefinitionDialog::addOutputRow(const QString& name, DataType dt, cons
     combo->addItem("Complex", static_cast<int>(DataType::Complex));
     int idx = combo->findData(static_cast<int>(dt));
     if (idx >= 0) combo->setCurrentIndex(idx);
-    combo->setStyleSheet("background-color: #2d2d30; color: #ffffff; border: 1px solid #3e3e42; padding: 2px 4px;");
     m_outputsTable->setCellWidget(row, 1, combo);
 }
 
@@ -67,7 +65,6 @@ void ModuleDefinitionDialog::addParameterRow(const QString& name, DataType dt, c
     combo->addItem("Complex", static_cast<int>(DataType::Complex));
     int idx = combo->findData(static_cast<int>(dt));
     if (idx >= 0) combo->setCurrentIndex(idx);
-    combo->setStyleSheet("background-color: #2d2d30; color: #ffffff; border: 1px solid #3e3e42; padding: 2px 4px;");
     m_paramsTable->setCellWidget(row, 1, combo);
 
     QTableWidgetItem* valItem = new QTableWidgetItem(defaultValue);

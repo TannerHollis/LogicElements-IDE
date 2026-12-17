@@ -141,44 +141,28 @@ Microcontroller RAM is partitioned into isolated, strictly validated memory spac
 
 The LogicElements Studio interface is arranged to maximize visual productivity and situational awareness:
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ Menu Bar: File  Edit  View  Project  Hardware  Tools  Help                      │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│ Toolbar: [New] [Open] [Save] | [Undo] [Redo] | [Zoom] [Grid] | [Compile] [Flash] │
-├───────────────┬───────────────────────────────────────────────┬─────────────────┤
-│ PALETTE DOCK  │               MAIN CANVAS TABS                │ PROPERTIES DOCK │
-│ ────────────  │ ┌───────────────┬───────────────┬───────────┐ │ ─────────────── │
-│ ► Logic Gates │ │ Sheet 1: Main │ Sheet 2: Temp │ Module:PID│ │ Node: Diff87    │
-│ ► Timers/Cnt  │ ├───────────────┴───────────────┴───────────┤ │ Type: DIFF_87   │
-│ ► DSP & Math  │ │                                           │ │ ─────────────── │
-│ ► Protection  │ │      [IN0] ───┐                           │ │ Slope 1: 0.35   │
-│ ► I/O & Regs  │ │               ├──── [AND1] ───► [OUT0]    │ │ Slope 2: 0.70   │
-│ ► Modules     │ │      [IN1] ───┘                           │ │ Pickup:  0.50   │
-├───────────────┤                                               ├─────────────────┤
-│ PROJECT TREE  │                                               │ TARGET BOARD    │
-│ ────────────  │                                               │ ─────────────── │
-│ ▼ Project     │                                               │ STM32F401RE     │
-│   ├── Sheets  │                                               │ Digital In: 4/8 │
-│   └── Modules │                                               │ Flash: 24% used │
-├───────────────┴───────────────────────────────────────────────┴─────────────────┤
-│ CONSOLE & VT100 SERIAL TERMINAL: Build logs, optimization stats & live packets  │
-└─────────────────────────────────────────────────────────────────────────────────┘
-```
+![The main window](images/window-light.png)
+
+- **Title bar**: the menus File, Edit, View, Microcontroller, and Help, and the name of the project.
+- **Toolbar**: file commands, undo, zoom, alignment, and the connection to the board.
+- **Logic Elements Catalog**, on the left: every element that you can place.
+- **Sheets**, in the middle: one tab for each sheet or module.
+- **Inspector**, on the right: the settings of the selection, the board, and the variables.
+- **System Log, Disassembly, and Microcontroller CLI**, at the bottom.
 
 ### Visual Canvas & Navigation
 
 - **Pan Canvas**: Click and hold the **Middle Mouse Button** (or hold **Spacebar + Left Click**) and drag across the canvas.
 - **Zoom In / Out**: Scroll the **Mouse Wheel** to zoom centered under the cursor. Alternatively, use `Ctrl + +` and `Ctrl + -`.
 - **Select Elements**: Left-click any element, wire, or drag a selection box around multiple nodes.
-- **Align & Distribute**: Select multiple nodes and use the **View $\rightarrow$ Align** commands (`Align Left`, `Align Top`, `Distribute Horizontally`, `Distribute Vertically`) to maintain clean, professional schematics.
+- **Align & Distribute**: Select multiple nodes and use the **Edit → Align** and **Edit → Distribute** commands (`Align Left`, `Align Top`, `Distribute Horizontally`, `Distribute Vertically`) to maintain clean, professional schematics.
 
 ### Grid Styling & Visual Watermarks
 
-Under **View $\rightarrow$ Grid Style** or in **Tools $\rightarrow$ Options $\rightarrow$ Canvas & Grid**, choose your preferred visual appearance:
+Under **View → Grid Style** or in **File → Options → Canvas & Grid**, choose your preferred visual appearance:
 - **Grid Lines**: Continuous subtle orthogonal grid lines for traditional CAD drafting.
 - **Grid Points**: Clean intersection dots at grid corners for a modern, distraction-free visual environment.
-- **Element Watermarks**: When enabled in **Tools $\rightarrow$ Options $\rightarrow$ Canvas $\rightarrow$ Show Element Watermarks**, logic gates render a faint, elegant watermark of their symbolic function (e.g., standard ANSI/IEEE logic shape) inside the element body. This setting is disabled by default to maintain minimalist CAD rendering.
+- **Element Watermarks**: When enabled in **File → Options → Canvas → Show Element Watermarks**, logic gates render a faint, elegant watermark of their symbolic function (e.g., standard ANSI/IEEE logic shape) inside the element body. This setting is disabled by default to maintain minimalist CAD rendering.
 
 - **Lines & Points**: Combined major grid lines with accented intersection dots.
 
@@ -292,7 +276,7 @@ In industrial systems, unintended motion during boot-up or fault conditions must
    - Wire `AND.out` to `TON.in`.
    - Wire `TON.out` to both `MOTOR_CONTACTOR.in` and `MOTOR_RUN_AUX.in`.
 5. **Compile & Test**:
-   - Click **Project $\rightarrow$ Compile Circuit** (`F7`).
+   - Click **Microcontroller → Compile Circuit** (`F7`).
    - The Console will confirm successful compilation with zero errors.
 
 ---
@@ -399,7 +383,7 @@ In industrial systems, unintended motion during boot-up or fault conditions must
    - Place an `AnalogInput` node configured for ADC channel 1 (`%IW1`).
 2. **Design the Biquad Filter**:
    - Drag a `BIQUAD` node onto the canvas.
-   - Double-click the node or open the **DSP Filter Designer** from the Tools menu.
+   - Select the node, and open the **DSP Filter Designer** from the Inspector.
    - Select **Lowpass**, set Sample Rate to `1000 Hz`, Cutoff Frequency to `100 Hz`, and $Q = 0.707$ (Butterworth).
    - Click **Apply Coefficients**: $b_0, b_1, b_2, a_1, a_2$ are automatically populated into the node properties.
 3. **Add Moving Average**:
@@ -407,9 +391,9 @@ In industrial systems, unintended motion during boot-up or fault conditions must
 4. **Add Peak Envelope Follower**:
    - Drag a `PEAK_DETECTOR` node. Set `decay_rate = 0.05` (smooth peak hold).
 5. **Connect & Store**:
-   - Wire `AnalogInput.out` $\rightarrow$ `BIQUAD.in`.
-   - Wire `BIQUAD.out` $\rightarrow$ `MOVING_AVG.in`.
-   - Wire `MOVING_AVG.out` $\rightarrow$ `PEAK_DETECTOR.in`.
+   - Wire `AnalogInput.out` → `BIQUAD.in`.
+   - Wire `BIQUAD.out` → `MOVING_AVG.in`.
+   - Wire `MOVING_AVG.out` → `PEAK_DETECTOR.in`.
    - Place a `FloatRegister` (`%R5`, `PEAK_VIBRATION`) and wire `PEAK_DETECTOR.out` to it.
 
 ---
@@ -480,7 +464,7 @@ LogicElements Studio features a comprehensive real-time DSP calculation engine o
 
 ### Filter Design Dialog (FIR & IIR Biquad)
 
-Access via **Tools $\rightarrow$ DSP Filter Designer**:
+Select a Biquad or FIR element, and open the designer from the **Inspector**:
 - **Biquad IIR Filter**: Generates 2nd-order Direct Form II Transposed sections for Lowpass, Highpass, Bandpass, and Notch responses.
 - **FIR Filter Designer**: Windowed sinc FIR design (Rectangular, Hann, Hamming, Blackman) with up to 64 taps. Computes frequency and phase response curves in real time.
 
@@ -535,6 +519,8 @@ LogicElements natively targets standard commercial microcontrollers:
 
 Target board capabilities are defined in clean JSON `.leconfig` files specifying physical pins, UART baud rates, ADC reference voltages, and hardware timers.
 
+![Project settings](images/project-settings-light.png)
+
 ---
 
 # 10. The Canonical Compiler & Optimization Engine
@@ -543,13 +529,13 @@ LogicElements Studio routes 100% of circuit builds through the canonical C++17 `
 
 ### Optimization Levels
 
-Configure via **Project $\rightarrow$ Project Settings**:
+Configure via **File → Project Settings**:
 - **`-O0` (Schematic Debugging)**: 1:1 mapping from canvas gates to instructions. All intermediate wires exist as inspectable registers. Ideal for step-by-step diagnostics.
 - **`-O1` (Basic Optimization)**: Safe destination register coalescing and basic dead-code elimination.
 - **`-O2` (Full Optimization - Recommended)**: Enables Constant Folding, Common Subexpression Elimination (CSE), Hardware Inversion Folding, and Liveness-based Scratchpad Register Recycling.
 ### Interactive Disassembly Viewer
 
-When you compile a circuit (**Project $\rightarrow$ Compile Circuit** or `Ctrl + B`), the **Disassembly Panel** displays the lowered virtual machine bytecode in an interactive viewer:
+When you compile a circuit (**Microcontroller → Compile Circuit**, or `F7`), the **Disassembly Panel** displays the lowered virtual machine bytecode in an interactive viewer:
 
 - **Register Cross-Highlighting**: Hovering over any register operand (such as `%B[0]`, `%IN[1]`, or `%R[3]`) immediately highlights every other occurrence of that register across the entire disassembly listing. This allows you to visually trace dataflow and signal dependencies through the execution sequence.
 - **Hardware Pin Alias Tooltips**: Pausing the cursor over a register displays a tooltip resolving its physical board alias (e.g., `%IN[0] → START_PB`, `%OUT[0] → MOTOR_RUN`), bridging the gap between low-level bytecode and physical schematic wiring.
@@ -563,8 +549,8 @@ When you compile a circuit (**Project $\rightarrow$ Compile Circuit** or `Ctrl +
 ### USB/UART Virtual COM Port Flashing
 
 1. Connect your target board via USB.
-2. Select your serial port in the **Hardware** menu.
-3. Click **Hardware $\rightarrow$ Flash to Board** (`Ctrl + U`).
+2. Select your serial port next to **Target** in the toolbar, and click **Connect**.
+3. Click **Microcontroller → Upload to Flash** (`F5`).
 4. The IDE transmits the compiled binary payload using framed **Pulse Protocol** packets verified with an IEEE 802.3 CRC32 checksum.
 
 ### Live Signal Wire Highlighting
@@ -584,7 +570,7 @@ Up to 128 digital channels can be marked as **SER Channels**. When a trip or sta
 
 ### Waveform Analysis with EventViewer
 
-Open via **Tools $\rightarrow$ Event Recorder Waveform Viewer**:
+Open via **Microcontroller → Event Recorder (Oscillography) Viewer**:
 - View pre-fault and post-fault analog and digital waveforms.
 - Measure fault clearing times using dual interactive cursors ($\Delta t, \Delta V, \Delta I$).
 
@@ -594,7 +580,7 @@ Open via **Tools $\rightarrow$ Event Recorder Waveform Viewer**:
 
 ### Hardware Accelerated Rendering & GPU Selection
 
-Under **Tools $\rightarrow$ Options $\rightarrow$ Canvas & Grid**:
+Under **File → Options → Canvas & Grid**:
 - **Hardware Acceleration**: Renders the canvas via a hardware-accelerated `QOpenGLWidget` viewport.
 - **Discrete GPU Selection**: On multi-GPU systems (such as laptops with both integrated AMD/Intel GPUs and discrete NVIDIA GeForce RTX), select high-performance GPU execution.
 - **MSAA Antialiasing**: Enable 2x, 4x, or 8x multisample antialiasing for razor-sharp wire routing.
@@ -602,7 +588,9 @@ Under **Tools $\rightarrow$ Options $\rightarrow$ Canvas & Grid**:
 
 ### Color Themes & Visual Presets
 
-Under **Tools $\rightarrow$ Options $\rightarrow$ Theme & Appearance**:
+![The theme page of the options](images/options-light.png)
+
+Under **File → Options → Theme & Appearance**:
 - Choose from 5 tailored presets: **Dark (Default)**, **Light**, **High Contrast**, **Midnight Blue**, and **Industrial Slate**.
 - Fully customize canvas background, grid lines, surface colors, and accent highlights.
 

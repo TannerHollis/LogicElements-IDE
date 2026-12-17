@@ -1,12 +1,13 @@
 #pragma once
 
 #include "../Common.h"
+#include "../widgets/TitleBar.h"
 
 class ModuleDefinition;
 class NodeGraphicsScene;
 class NodeGraphicsView;
 
-class ModuleEditorWindow : public QMainWindow
+class ModuleEditorWindow : public StudioWindow
 {
     Q_OBJECT
 
@@ -32,7 +33,6 @@ private:
     void setupStatusBar();
     void loadModuleContent();
     void saveModuleContent();
-    void applyDarkTheme();
 
     ModuleDefinition* m_moduleDefinition;
     

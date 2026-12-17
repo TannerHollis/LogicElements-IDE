@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "LogicElementsUI.h"
+#include "src/test/DocScreenshots.h"
 #include "src/test/SelfTest.h"
+#include "src/widgets/TitleBar.h"
 #include <QtWidgets/QApplication>
 #include <QtGui/QSurfaceFormat>
 #include <QtCore/QString>
@@ -83,10 +85,17 @@ int main(int argc, char *argv[])
             QApplication app(argc, argv);
             return LogicElements::runSelfTests();
         }
+        if (QString(argv[i]) == "--capture-docs" && i + 1 < argc) {
+            s_isTestMode = true;
+            QApplication app(argc, argv);
+            app.setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
+            return LogicElements::captureDocScreenshots(QString::fromLocal8Bit(argv[i + 1]));
+        }
     }
 
     QApplication app(argc, argv);
     app.setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
+    TitleBar::installForDialogs();
     LogicElementsUI window;
 
     // If a project file was provided as command line argument, open it

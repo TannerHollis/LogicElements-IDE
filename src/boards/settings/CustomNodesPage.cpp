@@ -23,7 +23,7 @@ void CustomNodesPage::setupUI()
     customLayout->setContentsMargins(6, 6, 6, 6);
 
     QLabel* customNote = new QLabel("Hardware-specific custom nodes provided by this board profile:", this);
-    customNote->setStyleSheet("color: #aaaaaa; font-style: italic; font-size: 11px;");
+    customNote->setProperty("role", "muted");
     customLayout->addWidget(customNote);
 
     m_customNodesTable = new QTableWidget(this);
@@ -38,8 +38,6 @@ void CustomNodesPage::setupUI()
     m_customNodesTable->verticalHeader()->setVisible(false);
     m_customNodesTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_customNodesTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_customNodesTable->setStyleSheet("QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e42; border: 1px solid #3e3e42; }"
-                                      "QHeaderView::section { background-color: #2d2d30; color: #ffffff; padding: 4px; border: 1px solid #3e3e42; }");
     customLayout->addWidget(m_customNodesTable, 1);
 
     QHBoxLayout* customBtnRow = new QHBoxLayout();

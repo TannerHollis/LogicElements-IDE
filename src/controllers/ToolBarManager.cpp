@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../styles/ThemeManager.h"
 #include "ToolBarManager.h"
 #include "../../LogicElementsUI.h"
 #include "../comms/BoardComms.h"
@@ -42,7 +43,7 @@ void ToolBarManager::setupToolBar()
     mainToolBar->addSeparator();
 
     QLabel* layerLbl = new QLabel(" Layer: ", m_ui);
-    layerLbl->setStyleSheet("font-weight: bold; color: #888888; font-size: 11px;");
+    layerLbl->setProperty("role", "muted");
     mainToolBar->addWidget(layerLbl);
 
     m_ui->m_layerModeCombo = new QComboBox(m_ui);
@@ -56,7 +57,7 @@ void ToolBarManager::setupToolBar()
     mainToolBar->addWidget(m_ui->m_layerModeCombo);
 
     mainToolBar->addSeparator();
-    QAction* helpAction = mainToolBar->addAction(QIcon(":/LogicElementsUI/resources/icons/docs.svg"), "Docs (F1)");
+    QAction* helpAction = mainToolBar->addAction(themedIcon("docs"), "Docs (F1)");
     helpAction->setToolTip("Open Documentation and Element Reference Guide (F1)");
     QObject::connect(helpAction, &QAction::triggered, m_ui, &LogicElementsUI::openDocumentation);
 
@@ -88,7 +89,7 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_hardwareToolBar->setIconSize(QSize(18, 18));
 
     QLabel* portLbl = new QLabel(" Target: ", m_ui);
-    portLbl->setStyleSheet("color: #888888; font-weight: bold; font-size: 11px;");
+    portLbl->setProperty("role", "muted");
     m_ui->m_hardwareToolBar->addWidget(portLbl);
 
     m_ui->m_portCombo = new QComboBox(m_ui);
@@ -97,7 +98,7 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_portCombo);
 
     m_ui->m_refreshPortsBtn = new QPushButton(m_ui);
-    m_ui->m_refreshPortsBtn->setIcon(QIcon(":/LogicElementsUI/resources/icons/refresh.svg"));
+    m_ui->m_refreshPortsBtn->setIcon(themedIcon("refresh"));
     m_ui->m_refreshPortsBtn->setToolTip("Refresh available serial ports");
     m_ui->m_refreshPortsBtn->setFixedSize(28, 26);
     QObject::connect(m_ui->m_refreshPortsBtn, &QPushButton::clicked, m_ui, &LogicElementsUI::onRefreshPortsClicked);
@@ -116,13 +117,13 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_hardwareToolBar->addSeparator();
 
     m_ui->m_compileBtn = new QPushButton("Compile", m_ui);
-    m_ui->m_compileBtn->setIcon(QIcon(":/LogicElementsUI/resources/icons/compile.svg"));
+    m_ui->m_compileBtn->setIcon(themedIcon("compile"));
     m_ui->m_compileBtn->setToolTip("Compile Circuit to VM Bytecode (F7)");
     QObject::connect(m_ui->m_compileBtn, &QPushButton::clicked, m_ui, &LogicElementsUI::compileCircuit);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_compileBtn);
 
     QLabel* slotLbl = new QLabel(" Slot: ", m_ui);
-    slotLbl->setStyleSheet("color: #888888; font-weight: bold; font-size: 11px;");
+    slotLbl->setProperty("role", "muted");
     slotLbl->setToolTip("Target flash configuration slot for upload");
     m_ui->m_hardwareToolBar->addWidget(slotLbl);
 
@@ -133,7 +134,7 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_slotCombo);
 
     m_ui->m_uploadBtn = new QPushButton("Upload", m_ui);
-    m_ui->m_uploadBtn->setIcon(QIcon(":/LogicElementsUI/resources/icons/upload.svg"));
+    m_ui->m_uploadBtn->setIcon(themedIcon("upload"));
     m_ui->m_uploadBtn->setToolTip("Upload compiled bytecode to target flash slot (F5)");
     QObject::connect(m_ui->m_uploadBtn, &QPushButton::clicked, m_ui, &LogicElementsUI::uploadCircuit);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_uploadBtn);
@@ -149,20 +150,20 @@ void ToolBarManager::setupHardwareToolBar()
 
     // Visual Studio 2026-style sleek execution controls
     m_ui->m_runBtn = new QPushButton("Run", m_ui);
-    m_ui->m_runBtn->setIcon(QIcon(":/LogicElementsUI/resources/icons/run.svg"));
+    m_ui->m_runBtn->setIcon(themedIcon("run"));
     m_ui->m_runBtn->setToolTip("Start program execution on target");
     QObject::connect(m_ui->m_runBtn, &QPushButton::clicked, m_ui, &LogicElementsUI::onRunClicked);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_runBtn);
 
     m_ui->m_stopBtn = new QPushButton(m_ui);
-    m_ui->m_stopBtn->setIcon(QIcon(":/LogicElementsUI/resources/icons/stop.svg"));
+    m_ui->m_stopBtn->setIcon(themedIcon("stop"));
     m_ui->m_stopBtn->setFixedSize(28, 26);
     m_ui->m_stopBtn->setToolTip("Stop program execution on target");
     QObject::connect(m_ui->m_stopBtn, &QPushButton::clicked, m_ui, &LogicElementsUI::onStopClicked);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_stopBtn);
 
     m_ui->m_resetBtn = new QPushButton(m_ui);
-    m_ui->m_resetBtn->setIcon(QIcon(":/LogicElementsUI/resources/icons/reset.svg"));
+    m_ui->m_resetBtn->setIcon(themedIcon("reset"));
     m_ui->m_resetBtn->setFixedSize(28, 26);
     m_ui->m_resetBtn->setToolTip("Reset target microcontroller");
     QObject::connect(m_ui->m_resetBtn, &QPushButton::clicked, m_ui, &LogicElementsUI::onResetClicked);

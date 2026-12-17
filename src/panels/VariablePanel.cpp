@@ -105,7 +105,7 @@ void VariablePanel::setupUI()
     m_searchEdit = new QLineEdit(this);
     m_searchEdit->setPlaceholderText("Search variables or formulas...");
     m_searchEdit->setClearButtonEnabled(true);
-    m_searchEdit->addAction(QIcon(":/LogicElementsUI/resources/icons/search.svg"), QLineEdit::LeadingPosition);
+    m_searchEdit->addAction(themedIcon("search"), QLineEdit::LeadingPosition);
     connect(m_searchEdit, &QLineEdit::textChanged, this, &VariablePanel::onSearchTextChanged);
     row1->addWidget(m_searchEdit, 1);
     m_toolbarLayout->addLayout(row1);
@@ -115,31 +115,31 @@ void VariablePanel::setupUI()
     row2->setContentsMargins(0, 0, 0, 0);
     row2->setSpacing(3);
 
-    m_addButton = new QPushButton(QIcon(":/LogicElementsUI/resources/icons/var_add.svg"), " Add Var", this);
+    m_addButton = new QPushButton(themedIcon("var_add"), " Add Var", this);
     m_addButton->setIconSize(QSize(13, 13));
     m_addButton->setToolTip("Add a new variable row");
     connect(m_addButton, &QPushButton::clicked, this, &VariablePanel::onAddVariable);
     row2->addWidget(m_addButton);
 
-    m_addParamButton = new QPushButton(QIcon(":/LogicElementsUI/resources/icons/param_add.svg"), " Add Param", this);
+    m_addParamButton = new QPushButton(themedIcon("param_add"), " Add Param", this);
     m_addParamButton->setIconSize(QSize(13, 13));
     m_addParamButton->setToolTip("Add a module parameter (configurable per module instance)");
     m_addParamButton->setVisible(false);
     connect(m_addParamButton, &QPushButton::clicked, this, &VariablePanel::onAddParameter);
     row2->addWidget(m_addParamButton);
 
-    m_deleteButton = new QPushButton(QIcon(":/LogicElementsUI/resources/icons/delete.svg"), " Delete", this);
+    m_deleteButton = new QPushButton(themedIcon("delete"), " Delete", this);
     m_deleteButton->setIconSize(QSize(13, 13));
     m_deleteButton->setToolTip("Delete selected variable row");
     connect(m_deleteButton, &QPushButton::clicked, this, &VariablePanel::onDeleteVariable);
     row2->addWidget(m_deleteButton);
 
-    m_importButton = new QPushButton(QIcon(":/LogicElementsUI/resources/icons/import.svg"), " Import...", this);
+    m_importButton = new QPushButton(themedIcon("import"), " Import...", this);
     m_importButton->setIconSize(QSize(13, 13));
     connect(m_importButton, &QPushButton::clicked, this, &VariablePanel::onImportVariables);
     row2->addWidget(m_importButton);
 
-    m_exportButton = new QPushButton(QIcon(":/LogicElementsUI/resources/icons/export_action.svg"), " Export...", this);
+    m_exportButton = new QPushButton(themedIcon("export_action"), " Export...", this);
     m_exportButton->setIconSize(QSize(13, 13));
     connect(m_exportButton, &QPushButton::clicked, this, &VariablePanel::onExportVariables);
     row2->addWidget(m_exportButton);

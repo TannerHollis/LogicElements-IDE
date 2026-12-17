@@ -10,28 +10,6 @@
 
 void BoardPanel::applyTheme(const ThemeColors& theme)
 {
-    QString groupStyle = QString(
-        "QGroupBox {"
-        "    color: %1;"
-        "    font-weight: bold;"
-        "    font-size: 11px;"
-        "    border: 1px solid %2;"
-        "    border-radius: 4px;"
-        "    margin-top: 8px;"
-        "    padding-top: 8px;"
-        "}"
-        "QGroupBox::title {"
-        "    subcontrol-origin: margin;"
-        "    subcontrol-position: top left;"
-        "    left: 8px;"
-        "    padding: 0 4px;"
-        "}"
-    ).arg(theme.textPrimary.name(), theme.borderColor.name());
-
-    if (m_targetGroup) m_targetGroup->setStyleSheet(groupStyle);
-    if (m_meterGroup) m_meterGroup->setStyleSheet(groupStyle);
-    if (m_timingGroup) m_timingGroup->setStyleSheet(groupStyle);
-
     if (m_discoveryBanner) {
         m_discoveryBanner->setStyleSheet(QString(
             "#discoveryBanner {"
@@ -48,34 +26,6 @@ void BoardPanel::applyTheme(const ThemeColors& theme)
     if (m_dismissDiscoveredBtn) {
         m_dismissDiscoveredBtn->setStyleSheet(QString("background: transparent; color: %1; font-size: 14px; font-weight: bold; border: none;").arg(theme.textSecondary.name()));
     }
-
-    QString btnStyle = QString(
-        "QPushButton {"
-        "    background-color: %1;"
-        "    color: %2;"
-        "    border: 1px solid %3;"
-        "    border-radius: 3px;"
-        "    padding: 3px 8px;"
-        "    font-size: 11px;"
-        "}"
-        "QPushButton:hover {"
-        "    background-color: %4;"
-        "    border-color: %5;"
-        "}"
-        "QPushButton:pressed {"
-        "    background-color: %6;"
-        "}"
-    ).arg(theme.surfaceVariantBg.name(),
-          theme.textPrimary.name(),
-          theme.borderColor.name(),
-          theme.isDark ? theme.surfaceVariantBg.lighter(120).name() : theme.surfaceVariantBg.darker(110).name(),
-          theme.primaryAccent.name(),
-          theme.primaryAccent.name());
-
-    if (m_applyDiscoveredBtn) m_applyDiscoveredBtn->setStyleSheet(btnStyle);
-    if (m_saveDiscoveredBtn) m_saveDiscoveredBtn->setStyleSheet(btnStyle);
-    if (m_switchSlotBtn) m_switchSlotBtn->setStyleSheet(btnStyle);
-    if (m_queryTimingBtn) m_queryTimingBtn->setStyleSheet(btnStyle);
 
     if (m_boardNameLabel) {
         m_boardNameLabel->setStyleSheet(QString("color: %1; font-size: 13px; font-weight: bold; margin-top: 2px;").arg(theme.primaryAccent.name()));

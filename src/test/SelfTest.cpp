@@ -45,7 +45,11 @@
 #include "../dialogs/ApplicationOptionsDialog.h"
 #include "../dialogs/LowFpsPromptDialog.h"
 #include "../dialogs/CodeBlockEditorDialog.h"
+#include "../dialogs/CodeBlockAssist.h"
+#include "../dialogs/CodeBlockFindBar.h"
 #include "../dialogs/CodeBlockHighlighter.h"
+#include "../dialogs/HdlLanguage.h"
+#include "../widgets/TitleBar.h"
 #include "../elements/CodeBlockNode.h"
 #include "../controllers/HardwareController.h"
 #include "../controllers/ProjectManager.h"
@@ -4667,7 +4671,7 @@ static void testDeterministicTimingAndAdvancedProtection()
         QList<QGroupBox*> groupBoxes = boardPanel.findChildren<QGroupBox*>();
         bool foundTimingGroup = false;
         for (QGroupBox* gb : groupBoxes) {
-            if (gb->title() == "Execution & Cycle Timing") {
+            if (gb->title() == "Execution && Cycle Timing") {
                 foundTimingGroup = true;
                 break;
             }
@@ -5170,8 +5174,8 @@ static void testBoardConfigFolderAndEmbeddedProjectProfiles()
         bool hasTimingGroup = false;
         for (QGroupBox* g : groups) {
             if (g->title().contains("Target Hardware Status")) hasStatusGroup = true;
-            if (g->title().contains("Hardware Budget & Capacities")) hasBudgetGroup = true;
-            if (g->title().contains("Execution & Cycle Timing")) hasTimingGroup = true;
+            if (g->title().contains("Hardware Budget && Capacities")) hasBudgetGroup = true;
+            if (g->title().contains("Execution && Cycle Timing")) hasTimingGroup = true;
         }
         TEST_ASSERT(hasStatusGroup, "BoardPanel contains Target Hardware Status group");
         TEST_ASSERT(hasBudgetGroup, "BoardPanel contains Hardware Budget & Capacities group");
@@ -9711,9 +9715,9 @@ void testAutosaveAndApplicationOptions()
         TEST_ASSERT(dlg.tabWidget() != nullptr, "Options dialog contains tabWidget");
         TEST_ASSERT(dlg.tabWidget()->count() == 4, "Options dialog contains 4 tabs (Autosave, General, Canvas, Theme & Appearance)");
         TEST_ASSERT(dlg.tabWidget()->tabText(0) == "Autosave", "Tab 0 is Autosave");
-        TEST_ASSERT(dlg.tabWidget()->tabText(1) == "General & Storage", "Tab 1 is General & Storage");
-        TEST_ASSERT(dlg.tabWidget()->tabText(2) == "Canvas & Grid", "Tab 2 is Canvas & Grid");
-        TEST_ASSERT(dlg.tabWidget()->tabText(3) == "Theme & Appearance", "Tab 3 is Theme & Appearance");
+        TEST_ASSERT(dlg.tabWidget()->tabText(1) == "General && Storage", "Tab 1 is General & Storage");
+        TEST_ASSERT(dlg.tabWidget()->tabText(2) == "Canvas && Grid", "Tab 2 is Canvas & Grid");
+        TEST_ASSERT(dlg.tabWidget()->tabText(3) == "Theme && Appearance", "Tab 3 is Theme & Appearance");
 
         TEST_ASSERT(dlg.autosaveEnabledCheck() != nullptr, "Autosave enabled checkbox present");
         TEST_ASSERT(dlg.autosaveIntervalSpin() != nullptr, "Autosave interval spinbox present");
@@ -13729,7 +13733,7 @@ static void testArchitecturalDecompositionPhase3()
         QTabWidget* tabs = optionsDlg.tabWidget();
         TEST_ASSERT(tabs != nullptr, "ApplicationOptionsDialog tab widget is valid");
         TEST_ASSERT(tabs->count() >= 4, "ApplicationOptionsDialog has at least 4 configuration pages");
-        TEST_ASSERT(tabs->tabText(3) == "Theme & Appearance", "Page 3 is Theme & Appearance");
+        TEST_ASSERT(tabs->tabText(3) == "Theme && Appearance", "Page 3 is Theme & Appearance");
 
         QComboBox* presetCombo = optionsDlg.themePresetCombo();
         TEST_ASSERT(presetCombo != nullptr, "Theme preset combo box is valid");
@@ -16744,6 +16748,298 @@ void testArchitecturalDecompositionPhase15()
     }
 }
 
+// =============================================================================
+// HDL editor (HdlLanguage, CodeBlockTextEdit, CodeBlockAssist, CodeBlockFindBar) and TitleBar
+// =============================================================================
+
+static QStringList namesOf(const Hdl::Completions& found)
+{
+    QStringList names;
+    for (const Hdl::Symbol& s : found.items) names << s.name;
+    return names;
+}
+
+/// Splits "ab|c" into the code "abc" and the position 2.
+static QPair<QString, int> atCursor(QString marked)
+{
+    const int position = static_cast<int>(marked.indexOf('|'));
+    marked.remove(position, 1);
+    return {marked, position};
+}
+
+static void testHdlLanguageAnalysis()
+{
+    logMessage("\n--- Suite: HDL Language Analysis ---");
+
+    Hdl::Context context;
+    context.symbols << Hdl::external(Hdl::SymbolKind::Input, "in_a", "float") << Hdl::external(Hdl::SymbolKind::Input, "phasor", "complex")
+                    << Hdl::external(Hdl::SymbolKind::Input, "taps", "complex[4]") << Hdl::external(Hdl::SymbolKind::Output, "out", "float");
+    const auto offered = [&](const char* marked, bool forced = false) {
+        const auto [code, position] = atCursor(marked);
+        return namesOf(Hdl::complete(code, position, context, forced));
+    };
+
+    // Tokens
+    const auto tokens = Hdl::tokenize("a<<=1.5e-3; /* x\ny */ b // c");
+    TEST_ASSERT(tokens.size() == 7 && tokens[1].is("<<=") && tokens[2].is("1.5e-3"), "Tokenizer reads long operators and exponents");
+    TEST_ASSERT(tokens[4].kind == Hdl::TokenKind::BlockComment && tokens[6].kind == Hdl::TokenKind::LineComment, "Tokenizer reads both kinds of comment");
+    TEST_ASSERT(!Hdl::tokenize("/* open").first().complete, "Tokenizer reports a comment that never ends");
+
+    // Completion
+    TEST_ASSERT(offered("cl|").contains("clamp"), "Completion offers built-in functions");
+    TEST_ASSERT(offered("in|").first() == "in_a", "Completion offers ports first");
+    TEST_ASSERT(offered("phasor.|") == QStringList({"real", "imag", "mag", "angle"}), "A complex variable offers its members");
+    TEST_ASSERT(offered("taps[2].m|") == QStringList({"mag"}), "So does an element of a complex array");
+    TEST_ASSERT(offered("taps.|").isEmpty() && offered("in_a.|").isEmpty() && offered("1.|").isEmpty(), "Other things have no members");
+    TEST_ASSERT(offered("// cl|").isEmpty() && offered("/* cl| */").isEmpty(), "Nothing is offered in comments");
+    TEST_ASSERT(offered("float cl|").isEmpty() && offered("reg float[4] in|").isEmpty(), "Nothing is offered for a new name");
+    TEST_ASSERT(offered("reg |", true) == QStringList({"bool", "int", "float", "complex"}), "Only types follow reg");
+    TEST_ASSERT(offered("fo|").contains("for") && !offered("out = fo|").contains("for"), "Statements are offered where one can start");
+    TEST_ASSERT(offered("out = tr|").contains("true"), "Values are offered in expressions");
+    TEST_ASSERT(offered("|").isEmpty() && offered("|", true).contains("out"), "Without a word, only Ctrl+Space shows the list");
+    TEST_ASSERT(!offered("if (true) { float inner = 1.0; } out = inn|").contains("inner"), "A variable ends with its block");
+    TEST_ASSERT(offered("if (true) { float inner = 1.0; out = inn| }").contains("inner"), "Inside the block it is offered");
+    TEST_ASSERT(offered("for (int idx = 0; idx < 4; idx++) { out = id| }").contains("idx"), "The counter is offered in its loop");
+    TEST_ASSERT(!offered("for (int idx = 0; idx < 4; idx++) { } out = id|").contains("idx"), "The counter ends with its loop");
+    TEST_ASSERT(offered("float f(float gain) { return ga| }").contains("gain"), "Parameters are offered in their function");
+    TEST_ASSERT(!offered("float f(float gain) { return gain; } out = ga|").contains("gain"), "Parameters end with their function");
+    TEST_ASSERT(!offered("float own = ow|").contains("own"), "A variable is not offered in its own declaration");
+
+    // Hints
+    const auto hinted = [&](const char* marked) {
+        const auto [code, position] = atCursor(marked);
+        const Hdl::CallHint hint = Hdl::callAt(code, position, context);
+        return hint.valid ? QString("%1 %2").arg(hint.function.name).arg(hint.argument) : QString();
+    };
+    TEST_ASSERT(hinted("out = clamp(in_a, |") == "clamp 1", "The hint counts arguments");
+    TEST_ASSERT(hinted("out = clamp(max(1, 2), (in_a + |") == "clamp 1", "The hint skips finished calls and plain brackets");
+    TEST_ASSERT(hinted("out = complex(|") == "complex 0", "complex() has a hint although it is a type");
+    TEST_ASSERT(hinted("if (|").isEmpty() && hinted("float f(|").isEmpty() && hinted("f(1); |").isEmpty(), "Nothing else has a hint");
+
+    // Definitions
+    Hdl::Symbol s;
+    const QString shadow = "float x = 1.0; if (true) { float x = 2.0; out = x; }";
+    TEST_ASSERT(Hdl::lookUp(shadow, shadow.lastIndexOf("x;"), "x", context, &s) && s.declaredAt == shadow.lastIndexOf("x ="), "The innermost declaration wins");
+
+    // Where a message belongs
+    const QString broken = "\n\nfloat x = 1.0\nout = x;";
+    Hdl::Problem p = Hdl::locate(broken, "Parser error at line 2:1: expected ';' but found 'out'", true);
+    TEST_ASSERT(broken.mid(p.from, p.to - p.from) == "1.0", "A missing semicolon is marked where it is missing");
+    p = Hdl::locate("out = nope;", "Undeclared variable 'nope'", true);
+    TEST_ASSERT(p.from == 6 && p.to == 10, "A message without a line is placed by the name in it");
+
+    // Loops
+    TEST_ASSERT(Hdl::expandedStatements("out = in_a;") < 5, "A statement costs little");
+    TEST_ASSERT(Hdl::expandedStatements("for (int i = 0; i < 1000; i++) { for (int j = 0; j < 1000; j++) { out = 1.0; } }") > 1e6, "Nested loops multiply");
+
+    // Nothing here may crash or hang on code that is half written.
+    const QString code = "float f(float[4] a, int n) { return a[n] * 2.0; } /* c */ reg complex z;\n"
+                         "for (int i = 0; i < 4; i++) if (i > 2) { z.real += f(taps, i); } else out = -1.0; // end";
+    int calls = 0;
+    for (int from = 0; from < code.size(); from += 7) {
+        for (int to = from; to <= code.size(); ++to) {
+            const QString part = code.mid(from, to - from);
+            Hdl::complete(part, static_cast<int>(part.size()), context, true);
+            Hdl::callAt(part, static_cast<int>(part.size()), context);
+            Hdl::expandedStatements(part);
+            const QString once = Hdl::format(part);
+            if (Hdl::format(once) == once) ++calls;
+            else logMessage("  not stable: " + part);
+        }
+    }
+    int expected = 0;
+    for (int from = 0; from < code.size(); from += 7) expected += static_cast<int>(code.size()) - from + 1;
+    TEST_ASSERT(calls == expected, QString("Every fragment of a program is analyzed, and formats to something stable (%1 of %2)").arg(calls).arg(expected));
+}
+
+static void testHdlFormatter()
+{
+    logMessage("\n--- Suite: HDL Formatter ---");
+
+    const QVector<QPair<QString, QString>> cases = {
+        {"out=in_a+in_b*-1.0;", "out = in_a + in_b * -1.0;"},
+        {"if(a>b){x=1;}else{x=2;}", "if (a > b) {\n    x = 1;\n} else {\n    x = 2;\n}"},
+        {"if(a)x=1;else x=2;", "if (a) x = 1; else x = 2;"},
+        {"if (a)\nx = 1;\nelse\nx = 2;\ny = 3;", "if (a)\n    x = 1;\nelse\n    x = 2;\ny = 3;"},
+        {"if(a){x=1;}else if(b){x=2;}", "if (a) {\n    x = 1;\n} else if (b) {\n    x = 2;\n}"},
+        {"for(int i=0;i<4;i++){s[i]=s[i-1];}", "for (int i = 0; i < 4; i++) {\n    s[i] = s[i - 1];\n}"},
+        {"x=a?b:- -c;", "x = a ? b : - -c;"},
+        {"x = !a&&~b;", "x = !a && ~b;"},
+        {"z . real=f( a ,b );", "z.real = f(a, b);"},
+        {"a=1;// one\nbcd=2; // two", "a = 1;   // one\nbcd = 2; // two"},
+        {"a=1;\n\n\n\nb=2;", "a = 1;\n\nb = 2;"},
+        {"if (a) {\n\n  x=1;\n\n}", "if (a) {\n    x = 1;\n}"},
+        {"x = a +\nb;", "x = a +\n    b;"},
+        {"float f(float a){return a*2.0;}\ny=f(1);", "float f(float a) {\n    return a * 2.0;\n}\ny = f(1);"},
+        {"return (a);", "return (a);"},
+        {"/* keep   this */ x=1;", "/* keep   this */ x = 1;"},
+    };
+    for (const auto& [before, after] : cases) {
+        QString error;
+        const QString result = Hdl::format(before, &error);
+        TEST_ASSERT(result == after && error.isEmpty(), QString("Format '%1' -> '%2'").arg(before.simplified(), result));
+        TEST_ASSERT(Hdl::format(result) == result, QString("Formatting '%1' again changes nothing").arg(before.simplified()));
+    }
+    QString error;
+    TEST_ASSERT(Hdl::format("if (a) { x = 1;", &error) == "if (a) { x = 1;" && error.contains("line 1"), "Code with an open bracket is left alone");
+
+    // The layout must not change what the code does. The documentation has examples of everything that the language can do.
+    int compiled = 0;
+    const QVariantList ins = {QVariantMap{{"name", "in_a"}, {"type", "float"}}, QVariantMap{{"name", "in_b"}, {"type", "float"}}};
+    const QVariantList outs = {QVariantMap{{"name", "out"}, {"type", "float"}}};
+    const QStringList programs = {
+        "float f(float a,float b){if(a>b)return a;return b;}\nout=f(in_a,in_b)*2.0;",
+        "reg float s[4];for(int i=3;i>0;i--){s[i]=s[i-1];}s[0]=in_a;out=(s[0]+s[1]+s[2]+s[3])/4.0;",
+        "float x=0.0;if(in_a>1.0){if(in_b>1.0)x=1.0;else x=2.0;}else if(in_a< -1.0){x=-1.0;}out=x;",
+        "complex z=rect2complex(in_a,in_b);z=z*z;out=z.real- -z.imag;"};
+    for (const QString& program : programs) {
+        int before = 0, after = 0, size = 0, sizeAfter = 0;
+        QString status;
+        const bool ok = CodeBlockEditorDialog::validateCodeSnippet(program, ins, outs, "", "", &status, nullptr, &before, &size);
+        const bool okAfter = CodeBlockEditorDialog::validateCodeSnippet(Hdl::format(program), ins, outs, "", "", nullptr, nullptr, &after, &sizeAfter);
+        if (ok && okAfter && before == after && size == sizeAfter) ++compiled;
+        else logMessage("  differs: " + program + " " + status);
+    }
+    TEST_ASSERT(compiled == programs.size(), "Formatted programs compile to the same size");
+}
+
+static void testHdlEditorWidgets()
+{
+    logMessage("\n--- Suite: HDL Editor Widgets ---");
+
+    CodeBlockEditorDialog dlg("out = in_a;", {QVariantMap{{"name", "in_a"}, {"type", "float[4]"}}, QVariantMap{{"name", "vec"}, {"type", "complex"}}},
+                              {QVariantMap{{"name", "out"}, {"type", "float"}}});
+    TEST_ASSERT(dlg.inputs()[0].toMap()["type"].toString() == "float[4]", "The type of an array port survives the editor");
+    CodeBlockTextEdit* edit = dlg.editor();
+    CodeBlockAssist* assist = dlg.assist();
+    dlg.setAttribute(Qt::WA_DontShowOnScreen);
+    dlg.show();
+    const auto press = [&](int key, const QString& text = QString(), Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        QKeyEvent down(QEvent::KeyPress, key, modifiers, text);
+        QApplication::sendEvent(edit, &down);
+        QCoreApplication::processEvents();
+    };
+    const auto type = [&](const QString& text) {
+        for (const QChar c : text) press(c.toUpper().unicode(), QString(c));
+    };
+
+    edit->clear();
+    type("out = cl");
+    TEST_ASSERT(assist->listed() == QStringList({"clamp"}), "Typing shows the list: " + assist->listed().join(", "));
+    press(Qt::Key_Tab, "\t");
+    TEST_ASSERT(edit->toPlainText() == "out = clamp()" && edit->textCursor().position() == 12, "Tab writes the function with the cursor in its brackets");
+    TEST_ASSERT(assist->hintText().contains("<b>value</b>"), "The hint shows the first parameter");
+    type("1,");
+    TEST_ASSERT(assist->hintText().contains("<b>low</b>"), "The hint follows the arguments");
+    press(Qt::Key_Escape);
+    TEST_ASSERT(assist->hintText().isEmpty() && dlg.isVisible(), "Escape closes the hint and not the dialog");
+    press(Qt::Key_Escape);
+    TEST_ASSERT(dlg.isVisible(), "Escape in the editor never closes the dialog");
+
+    edit->clear();
+    type("vec.");
+    TEST_ASSERT(assist->listed().size() == 4, "A dot after a phasor shows its members");
+    press(Qt::Key_Down);
+    press(Qt::Key_Return, "\r");
+    TEST_ASSERT(edit->toPlainText() == "vec.imag", "Enter writes the selected row: " + edit->toPlainText());
+
+    // Problems
+    edit->setPlainText("int n = 1;\nout = wrong;");
+    dlg.onValidateCode();
+    TEST_ASSERT(!edit->problemAt(18).isEmpty() && edit->problemAt(2).isEmpty(), "A mistake is marked where it is: " + dlg.statusMessage());
+    TEST_ASSERT(assist->helpAt(18).contains("wrong"), "Pointing at it shows the message");
+    press(Qt::Key_F8);
+    TEST_ASSERT(edit->textCursor().position() == 17, "F8 goes to it");
+    QString loops = "float s = 0.0;\nfor (int i = 0; i < 1000; i++) { for (int j = 0; j < 1000; j++) { s += 1.0; } }\nout = s;";
+    edit->setPlainText(loops);
+    QElapsedTimer clock;
+    clock.start();
+    QMetaObject::invokeMethod(&dlg, [&dlg] { dlg.findChild<CodeBlockTextEdit*>()->setFocus(); });
+    while (!dlg.statusMessage().contains("F7") && clock.elapsed() < 3000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    TEST_ASSERT(dlg.statusMessage().contains("F7"), "Huge loops are not compiled while typing: " + dlg.statusMessage());
+
+    // Help and definitions
+    edit->setPlainText("float gain = 2.0;\nout = clamp(gain, 0.0, 1.0);");
+    TEST_ASSERT(assist->helpAt(25).contains("clamp") && assist->helpAt(31).contains("gain: float"), "Pointing at a name explains it");
+    TEST_ASSERT(assist->goToDefinition(31) && edit->textCursor().selectedText() == "gain" && edit->textCursor().selectionStart() == 6, "F12 goes to the declaration");
+
+    // Format
+    edit->setPlainText("if(in_a[0]>1.0){out=1.0;}else{out=2.0;}");
+    QTextCursor c = edit->textCursor();
+    c.setPosition(static_cast<int>(edit->toPlainText().indexOf("2.0")));
+    edit->setTextCursor(c);
+    dlg.onFormatCode();
+    TEST_ASSERT(edit->toPlainText().count('\n') == 4, "Format lays out the code: " + edit->toPlainText());
+    TEST_ASSERT(edit->toPlainText().mid(edit->textCursor().position()).trimmed().startsWith("2.0"), "The cursor stays at the same code");
+    edit->undo();
+    TEST_ASSERT(edit->toPlainText() == "if(in_a[0]>1.0){out=1.0;}else{out=2.0;}", "One undo takes it back");
+
+    // Comments, brackets, and search
+    edit->setPlainText("if (a) {\n    b = 1;\n}");
+    edit->selectAll();
+    edit->toggleComment();
+    TEST_ASSERT(edit->toPlainText() == "// if (a) {\n//     b = 1;\n// }", "Ctrl+/ comments lines out");
+    edit->selectAll();
+    edit->toggleComment();
+    TEST_ASSERT(edit->toPlainText() == "if (a) {\n    b = 1;\n}", "and back in");
+    TEST_ASSERT(edit->matchingBracket(7) == 20 && edit->matchingBracket(20) == 7 && edit->matchingBracket(0) == -1, "Brackets find their pair");
+    auto* bar = dlg.findChild<CodeBlockFindBar*>();
+    edit->setPlainText("aa b aa b aa");
+    bar->open(CodeBlockFindBar::Mode::Replace);
+    bar->findEdit()->setText("aa");
+    bar->replaceEdit()->setText("aaa");
+    TEST_ASSERT(bar->replaceAll() == 3 && edit->toPlainText() == "aaa b aaa b aaa", "Replace All replaces every match once");
+    dlg.close();
+}
+
+static void testExampleProject()
+{
+    logMessage("\n--- Suite: Example Project ---");
+    const QString path = "examples/Line_Terminal_Protection.lep";
+    if (!QFile::exists(path)) {
+        logMessage("  skipped: run the tests in the folder of the repository");
+        return;
+    }
+    ProjectModel project;
+    JsonSerializer serializer;
+    TEST_ASSERT(serializer.loadProjectFromFile(&project, path), "The example project opens");
+    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->nodes().size() == 23, "It has all of its elements");
+    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->connections().size() == 19, "It has all of its wires");
+    CircuitCompiler compiler;
+    const auto result = compiler.compile(&project, project.boardProfile(), project.optLevel());
+    TEST_ASSERT(result.success, "It compiles: " + result.errorMessage);
+}
+
+static void testTitleBars()
+{
+    logMessage("\n--- Suite: Title Bars ---");
+
+    StudioWindow window;
+    QMenu* file = window.menuBar()->addMenu("File");
+    file->addAction("Open");
+    window.setCentralWidget(new QWidget);
+    window.setWindowTitle("Example");
+    window.resize(800, 500);
+    TEST_ASSERT(window.titleBar()->menus() == window.menuBar(), "The menus are in the title bar");
+    TEST_ASSERT(window.titleBar()->isAncestorOf(window.menuBar()), "and stay there");
+    window.ensurePolished();
+    window.setAttribute(Qt::WA_DontShowOnScreen);
+    window.show();
+    QCoreApplication::processEvents();
+    const int middle = TitleBar::Height / 2;
+    const int right = window.titleBar()->width();
+    TEST_ASSERT(window.titleBar()->height() == TitleBar::Height, "The title bar has its height");
+    TEST_ASSERT(window.titleBar()->partAt({15, middle}) == TitleBar::Part::Icon, "The icon is at the left");
+    TEST_ASSERT(window.titleBar()->partAt({right / 2, middle}) == TitleBar::Part::Empty, "The window can be moved by the middle");
+    TEST_ASSERT(window.titleBar()->partAt({right - 10, middle}) == TitleBar::Part::Control, "The buttons are at the right");
+    TEST_ASSERT(window.titleBar()->maximizeButton() != nullptr, "A window can be maximized");
+    const QByteArray place = window.savePlace();
+    StudioWindow other;
+    TEST_ASSERT(other.restorePlace(place) && other.size() == window.size(), "The place of a window can be saved");
+    TEST_ASSERT(!other.restorePlace("nonsense"), "Anything else is refused");
+    window.close();
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -16864,6 +17160,11 @@ int runSelfTests()
     runSafe("testArchitecturalDecompositionPhase13", testArchitecturalDecompositionPhase13);
     runSafe("testArchitecturalDecompositionPhase14", testArchitecturalDecompositionPhase14);
     runSafe("testArchitecturalDecompositionPhase15", testArchitecturalDecompositionPhase15);
+    runSafe("testHdlLanguageAnalysis", testHdlLanguageAnalysis);
+    runSafe("testHdlFormatter", testHdlFormatter);
+    runSafe("testHdlEditorWidgets", testHdlEditorWidgets);
+    runSafe("testTitleBars", testTitleBars);
+    runSafe("testExampleProject", testExampleProject);
 
     logMessage("\n------------------------------------------------------------");
     logMessage(QString(" Test Summary: %1/%2 passed (%3 failed)")

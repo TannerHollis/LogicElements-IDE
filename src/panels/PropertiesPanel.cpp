@@ -229,6 +229,7 @@ void PropertiesPanel::clearProperties()
     QLayoutItem* item;
     while ((item = m_mainLayout->takeAt(0)) != nullptr) {
         if (item->widget()) {
+            item->widget()->hide();
             item->widget()->deleteLater();
         }
         delete item;
@@ -280,6 +281,7 @@ void PropertiesPanel::rebuildPanel()
     QLayoutItem* item;
     while ((item = m_mainLayout->takeAt(0)) != nullptr) {
         if (item->widget()) {
+            item->widget()->hide();
             item->widget()->deleteLater();
         }
         delete item;
@@ -338,7 +340,7 @@ void PropertiesPanel::rebuildPanel()
             docLayout->addWidget(summaryLabel);
         }
 
-        QPushButton* viewDocsBtn = new QPushButton(QString("Help & Docs on %1 (F1)").arg(m_currentNode->title()), docCard);
+        QPushButton* viewDocsBtn = new QPushButton(QString("Help && Docs on %1 (F1)").arg(m_currentNode->title()), docCard);
         viewDocsBtn->setCursor(Qt::PointingHandCursor);
         viewDocsBtn->setStyleSheet(QString(
             "QPushButton {"

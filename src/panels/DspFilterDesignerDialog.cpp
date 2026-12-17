@@ -65,7 +65,7 @@ DspFilterDesignerDialog::DspFilterDesignerDialog(NodeBase* node, double sampleRa
     // Dialog buttons
     QHBoxLayout* btnLayout = new QHBoxLayout();
     QPushButton* applyBtn = new QPushButton("Apply to Filter");
-    applyBtn->setStyleSheet("background-color: #007acc; color: white; font-weight: bold; padding: 6px 16px; border-radius: 3px;");
+    applyBtn->setProperty("primary", true);
     connect(applyBtn, &QPushButton::clicked, this, &DspFilterDesignerDialog::onApplyClicked);
 
     QPushButton* closeBtn = new QPushButton("Close");
@@ -150,7 +150,6 @@ void DspFilterDesignerDialog::setupFirUi()
 
     QHBoxLayout* coeffBtnLayout = new QHBoxLayout();
     QPushButton* calcBtn = new QPushButton("Synthesize Windowed-Sinc");
-    calcBtn->setStyleSheet("background-color: #2e7d32; color: white; font-weight: bold; padding: 4px 10px;");
     connect(calcBtn, &QPushButton::clicked, this, &DspFilterDesignerDialog::onCalculateFirClicked);
 
     QPushButton* copyBtn = new QPushButton("Copy CSV");
@@ -252,7 +251,6 @@ void DspFilterDesignerDialog::setupBiquadUi()
     m_biqA2Spin = makeCoeff("Denominator a2:", m_biquadNode->a2());
 
     QPushButton* synthBtn = new QPushButton("Synthesize Biquad");
-    synthBtn->setStyleSheet("background-color: #2e7d32; color: white; font-weight: bold; padding: 4px 10px;");
     connect(synthBtn, &QPushButton::clicked, this, &DspFilterDesignerDialog::onCalculateBiquadClicked);
     cLayout->addRow("", synthBtn);
 

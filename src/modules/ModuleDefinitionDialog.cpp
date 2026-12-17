@@ -58,86 +58,6 @@ void ModuleDefinitionDialog::setupUI()
     resize(720, 560);
     setModal(true);
 
-    setStyleSheet(
-        "QDialog {"
-        "  background-color: #1e1e1e;"
-        "  color: #cccccc;"
-        "}"
-        "QTabWidget::pane {"
-        "  border: 1px solid #3c3c3c;"
-        "  background-color: #1e1e1e;"
-        "}"
-        "QTabBar::tab {"
-        "  background-color: #2d2d30;"
-        "  color: #999999;"
-        "  padding: 8px 16px;"
-        "  margin-right: 2px;"
-        "  border-top-left-radius: 4px;"
-        "  border-top-right-radius: 4px;"
-        "}"
-        "QTabBar::tab:selected {"
-        "  background-color: #1e1e1e;"
-        "  color: #ffffff;"
-        "  border-top: 2px solid #007acc;"
-        "}"
-        "QGroupBox {"
-        "  color: #e0e0e0;"
-        "  font-weight: bold;"
-        "  border: 1px solid #3c3c3c;"
-        "  border-radius: 4px;"
-        "  margin-top: 10px;"
-        "  padding-top: 10px;"
-        "}"
-        "QGroupBox::title {"
-        "  subcontrol-origin: margin;"
-        "  left: 10px;"
-        "  padding: 0 4px;"
-        "}"
-        "QLabel {"
-        "  color: #cccccc;"
-        "}"
-        "QLineEdit, QTextEdit {"
-        "  background-color: #252526;"
-        "  color: #ffffff;"
-        "  border: 1px solid #3e3e42;"
-        "  border-radius: 3px;"
-        "  padding: 4px;"
-        "}"
-        "QLineEdit:focus, QTextEdit:focus {"
-        "  border: 1px solid #007acc;"
-        "}"
-        "QTableWidget {"
-        "  background-color: #252526;"
-        "  color: #e0e0e0;"
-        "  gridline-color: #333333;"
-        "  border: 1px solid #3c3c3c;"
-        "  border-radius: 3px;"
-        "  selection-background-color: #094771;"
-        "  selection-color: #ffffff;"
-        "}"
-        "QHeaderView::section {"
-        "  background-color: #2d2d30;"
-        "  color: #cccccc;"
-        "  padding: 4px;"
-        "  border: 1px solid #3c3c3c;"
-        "  font-weight: bold;"
-        "}"
-        "QPushButton {"
-        "  background-color: #333337;"
-        "  color: #ffffff;"
-        "  border: 1px solid #3e3e42;"
-        "  border-radius: 3px;"
-        "  padding: 4px 12px;"
-        "  min-height: 20px;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: #3e3e42;"
-        "  border-color: #007acc;"
-        "}"
-        "QPushButton:pressed {"
-        "  background-color: #007acc;"
-        "}"
-    );
 
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(14, 14, 14, 14);
@@ -161,7 +81,6 @@ void ModuleDefinitionDialog::setupUI()
 
     m_idEdit = new QLineEdit(infoGroup);
     m_idEdit->setReadOnly(true);
-    m_idEdit->setStyleSheet("background-color: #1e1e1e; color: #888888; border: 1px solid #333333; padding: 4px;");
 
     m_nameEdit = new QLineEdit(infoGroup);
     m_descriptionEdit = new QTextEdit(infoGroup);
@@ -261,7 +180,7 @@ void ModuleDefinitionDialog::setupUI()
         "Define customizable module parameters that can be overridden on individual module instances "
         "or referenced in internal circuit expressions.", paramsTab);
     paramsHint->setWordWrap(true);
-    paramsHint->setStyleSheet("color: #aaaaaa; font-size: 11px; margin-bottom: 4px;");
+    paramsHint->setProperty("role", "muted");
     paramsTabLayout->addWidget(paramsHint);
 
     m_paramsTable = new QTableWidget(paramsTab);
@@ -300,7 +219,7 @@ void ModuleDefinitionDialog::setupUI()
     QPushButton* cancelBtn = new QPushButton("Cancel", this);
     QPushButton* okBtn = new QPushButton("OK", this);
     okBtn->setDefault(true);
-    okBtn->setStyleSheet("background-color: #007acc; color: #ffffff; font-weight: bold; padding: 6px 18px;");
+    okBtn->setProperty("primary", true);
 
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     connect(okBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onAccept);

@@ -13,7 +13,7 @@ A common point of confusion is treating a Code Block like an imperative C progra
 | **Arithmetic & Gates** | `out = in_a + in_b * 2.5;` | Combinatorial `MUL_F` into `ADD_F` ALU primitives |
 | **Multiplexers (MUX)** | `out = sel ? in_b : in_a;` | Hardware 2-to-1 data multiplexer |
 | **Priority Selectors** | `if (a) out = 1; else if (b) out = 2; else out = 0;` | Cascaded `MUX` selector chain (deterministic scan time) |
-| **State Registers** | `static bool s[5];` | 5 dedicated retentive hardware registers (`%B` / `%F` / `%N`) |
+| **State Registers** | `reg bool s[5];` | 5 dedicated retentive hardware registers (`%B` / `%F` / `%N`) |
 | **Loop Expansion** | `for (int i = 0; i < 4; i++) acc += arr[i];` | Unrolled parallel ALU chain (zero jump / loop overhead) |
 
 ### Key Architectural Principles
@@ -21,7 +21,7 @@ A common point of confusion is treating a Code Block like an imperative C progra
 - **Combinatorial Dataflow**: Expressions (e.g. `a + b * c`, `x && y`) define networks of arithmetic and logic gates. All combinatorial signals propagate through the execution image simultaneously during the scan cycle.
 - **Multiplexers Instead of CPU Jumps**: Conditionals (`if / else`, ternary `? :`) do not branch or skip clock ticks. They synthesize into **hardware multiplexers (MUXes)**, evaluating candidate signals with guaranteed constant scan latency.
 - **Compile-Time Loop Unrolling**: Loops with constant bounds are unrolled during compilation into an expanded chain of arithmetic primitives (analogous to `generate for` loops in Verilog/VHDL).
-- **Declarative State Connections**: Declaring `static` variables instantiates permanent state register nodes in the circuit graph. Assigning to a static variable connects its input net, while reading it taps its output. Statement order describes connectivity, not a sequential timeline.
+- **Declarative State Connections**: Declaring `reg` variables instantiates permanent state register nodes in the circuit graph. Assigning to a `reg` variable connects its input net, while reading it taps its output. Statement order describes connectivity, not a sequential timeline.
 
 ---
 
@@ -36,9 +36,9 @@ The left panel of the editor defines the external signal pins exposed on the can
 | Element | Specification & Supported Syntax | Notes |
 | :--- | :--- | :--- |
 | **Data Types** | `float`, `int`, `bool`, `complex`, `void` | Single-precision IEEE 754 float; 32-bit signed int |
-| **Literals** | Decimal integers (`0`, `15`, `255`), floats (`0.0`, `1.5f`), `true`, `false` | Hex (`0x...`) is not supported; use decimal values |
+| **Literals** | Decimal integers (`0`, `15`, `255`), floats (`0.0`, `1.5f`), `true`, `false` | Hex (`0x1F`) also works |
 | **Arrays** | `type[N] name;` or `type name[N];` | Internal fixed-size buffers with compile-time dimensions |
-| **State Storage** | `static <type> <name>;` or `static <type>[N] <name>;` | Instantiates retentive hardware registers across scans |
+| **State Storage** | `reg <type> <name>;` or `reg <type>[N] <name>;` | Instantiates retentive hardware registers across scans |
 | **Arithmetic** | `+`, `-`, `*`, `/`, `%`, `++`, `--`, `+=`, `-=`, `*=`, `/=` | Direct ALU operations |
 | **Logic & Compare** | `&&`, `||`, `!`, `==`, `!=`, `<`, `<=`, `>`, `>=` | Boolean gates and comparators |
 | **Bitwise** | `&`, `|`, `^`, `~` | Integer bit-masking primitives |
@@ -104,12 +104,12 @@ out_filtered = acc;
 ---
 
 ### Example 4: Stateful Shift Register / Pipeline Delay Line
-Implements a 5-stage shift register using retentive static memory. Because statements declare netlist connections, statement order is order-independent: `out = s[4];` can be placed before or after the loop with identical circuit results.
+Implements a 5-stage shift register using `reg` variables. Because statements declare netlist connections, statement order is order-independent: `out = s[4];` can be placed before or after the loop with identical circuit results.
 - **Inputs**: `in_a` (bool), `in_b` (bool)
 - **Outputs**: `out` (bool)
 
 ```c
-static bool s[5];
+reg bool s[5];
 
 // 1. Output tap from stage 4
 out = s[4];
@@ -131,7 +131,7 @@ Detects a transition from `0` to `1` on a digital signal, emitting a one-scan hi
 - **Outputs**: `pulse` (bool)
 
 ```c
-static bool prev = false;
+reg bool prev = false;
 
 // Emits true for exactly one scan cycle when trigger transitions high
 pulse = trigger && !prev;
@@ -146,7 +146,7 @@ An accumulator register with synchronous clear and count-enable inputs.
 - **Outputs**: `out_count` (int)
 
 ```c
-static int count = 0;
+reg int count = 0;
 
 if (reset) {
     count = 0;
@@ -246,8 +246,8 @@ Because Code Blocks describe hardware circuits rather than sequential software p
 | `[WARNING]` | **Multiple Unconditional Drivers** | Assigning to a single net or variable multiple times within the same basic block or across loop iterations creates bus contention. In circuit synthesis, each net can only have one active driver per execution path. Multiplex signals using `if/else` conditionals instead of sequential overwrites. |
 | `[NOTICE]` | **Unused Input Pin** | An input pin declared in the element interface is never referenced in circuit expressions. The compiler synthesizes the block without this input, but flags it so you can verify that external wiring is not missing. |
 | `[WARNING]` | **Undriven Output Pin** | An output pin declared in the element interface is never assigned by your code. Unconnected output pins float in hardware and lead to undefined state. Assign a driving expression or remove the unneeded output pin. |
-| `[WARNING]` | **Inferred Latch** | A non-static variable is assigned inside an `if` branch but has no corresponding assignment in an `else` branch (and no pre-assigned default value). To retain state across scan cycles, declare the variable explicitly as `static` or supply an `else` branch to synthesize a pure combinatorial multiplexer. |
-| `[WARNING]` | **Combinatorial Feedback Loop** | A non-static variable reads its own value or is evaluated before being initialized in the current scan cycle. Combinatorial feedback without a clocked register creates timing races and glitch hazards. Declare the variable as `static` to allocate a dedicated clocked state register. |
+| `[WARNING]` | **Inferred Latch** | A variable without `reg` is assigned inside an `if` branch but has no corresponding assignment in an `else` branch (and no pre-assigned default value). To retain state across scan cycles, declare the variable explicitly as `reg` or supply an `else` branch to synthesize a pure combinatorial multiplexer. |
+| `[WARNING]` | **Combinatorial Feedback Loop** | A variable without `reg` reads its own value or is evaluated before being initialized in the current scan cycle. Combinatorial feedback without a clocked register creates timing races and glitch hazards. Declare the variable as `reg` to allocate a dedicated clocked state register. |
 | `[ERROR]` | **Bitwise Type Mismatch** | Bitwise operators (`&`, `|`, `^`, `~`) are applied to floating-point or complex variables. In hardware, bitwise gates operate on bit vectors (`int` and `bool`). Use logical operators (`&&`, `||`, `!`) or cast numeric data to integer types. |
 
 Always click **Verify Syntax** in the Code Block Editor before closing the dialog:

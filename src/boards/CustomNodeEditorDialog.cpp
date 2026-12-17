@@ -62,7 +62,7 @@ void CustomNodeEditorDialog::setupUI()
     genLayout->addLayout(form);
 
     // Execution / Hardware Bindings Box
-    QGroupBox* execBox = new QGroupBox("Hardware Execution & BSP Bindings", genTab);
+    QGroupBox* execBox = new QGroupBox("Hardware Execution && BSP Bindings", genTab);
     QFormLayout* execLayout = new QFormLayout(execBox);
 
     m_opcodeSpin = new QSpinBox(execBox);
@@ -87,7 +87,7 @@ void CustomNodeEditorDialog::setupUI()
 
     genLayout->addWidget(execBox);
     genLayout->addStretch();
-    tabs->addTab(genTab, "General & Hardware");
+    tabs->addTab(genTab, "General && Hardware");
 
     // =========================================================================
     // Tab 2: Input & Output Pins
@@ -146,7 +146,7 @@ void CustomNodeEditorDialog::setupUI()
     QWidget* propsTab = new QWidget(tabs);
     QVBoxLayout* propsLayout = new QVBoxLayout(propsTab);
     QLabel* propsNote = new QLabel("Properties shown in the Inspector when this custom node is selected:", propsTab);
-    propsNote->setStyleSheet("color: #888; font-style: italic;");
+    propsNote->setProperty("role", "muted");
     propsLayout->addWidget(propsNote);
 
     m_propertiesTable = new QTableWidget(propsTab);

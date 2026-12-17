@@ -58,7 +58,7 @@ QString MarkdownRenderer::processInline(QString text, const ThemeColors& theme)
 
     // Images: ![alt](url)
     static const QRegularExpression imgRe(R"(!\[([^\]]*)\]\(([^)]+)\))");
-    text.replace(imgRe, R"(<div style="text-align: center; margin: 12px 0;"><img src="\2" alt="\1" style="max-width: 100%; border-radius: 4px;"/></div>)");
+    text.replace(imgRe, R"(<div style="text-align: center; margin: 12px 0;"><img src="\2" alt="\1" width="640"/></div>)");
 
     // Markdown Links: [text](target)
     static const QRegularExpression linkRe(R"(\[([^\]]+)\]\(([^)]+)\))");

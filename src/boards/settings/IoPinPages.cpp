@@ -25,7 +25,7 @@ void DigitalInputsPage::setupUI()
     inLayout->setContentsMargins(6, 6, 6, 6);
 
     QLabel* inNote = new QLabel("Assign aliases and software debounce filtering (ms) for inputs:", this);
-    inNote->setStyleSheet("color: #aaaaaa; font-style: italic; font-size: 11px;");
+    inNote->setProperty("role", "muted");
     inNote->setWordWrap(true);
     inLayout->addWidget(inNote);
 
@@ -36,8 +36,6 @@ void DigitalInputsPage::setupUI()
     m_inputsTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_inputsTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     m_inputsTable->verticalHeader()->setVisible(false);
-    m_inputsTable->setStyleSheet("QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e42; border: 1px solid #3e3e42; }"
-                                 "QHeaderView::section { background-color: #2d2d30; color: #ffffff; padding: 4px; border: 1px solid #3e3e42; }");
     inLayout->addWidget(m_inputsTable, 1);
 }
 
@@ -113,7 +111,7 @@ void DigitalOutputsPage::setupUI()
     outLayout->setContentsMargins(6, 6, 6, 6);
 
     QLabel* outNote = new QLabel("Assign aliases for outputs:", this);
-    outNote->setStyleSheet("color: #aaaaaa; font-style: italic; font-size: 11px;");
+    outNote->setProperty("role", "muted");
     outNote->setWordWrap(true);
     outLayout->addWidget(outNote);
 
@@ -123,8 +121,6 @@ void DigitalOutputsPage::setupUI()
     m_outputsTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_outputsTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_outputsTable->verticalHeader()->setVisible(false);
-    m_outputsTable->setStyleSheet("QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e42; border: 1px solid #3e3e42; }"
-                                  "QHeaderView::section { background-color: #2d2d30; color: #ffffff; padding: 4px; border: 1px solid #3e3e42; }");
     outLayout->addWidget(m_outputsTable, 1);
 }
 
@@ -191,12 +187,6 @@ void AnalogIoPage::setupUI()
     analogNavLayout->setSpacing(6);
 
     m_tabWidget = new QTabWidget(this);
-    m_tabWidget->setStyleSheet(
-        "QTabWidget::pane { border: 1px solid #3e3e42; background-color: #1e1e1e; }"
-        "QTabBar::tab { background: #252526; color: #cccccc; border: 1px solid #3e3e42; border-bottom: none; padding: 6px 16px; font-weight: 500; min-height: 20px; }"
-        "QTabBar::tab:selected { background: #1e1e1e; color: #ffffff; border-top: 2px solid #007acc; font-weight: bold; }"
-        "QTabBar::tab:hover:!selected { background: #2d2d30; color: #ffffff; }"
-    );
 
     // Sub-tab 4A: Analog Inputs
     QWidget* analogsTab = new QWidget(m_tabWidget);
@@ -205,7 +195,7 @@ void AnalogIoPage::setupUI()
     ainLayout->setContentsMargins(8, 8, 8, 8);
 
     QLabel* ainNote = new QLabel("Assign aliases for physical analog inputs (%AIN):", analogsTab);
-    ainNote->setStyleSheet("color: #aaaaaa; font-style: italic; font-size: 11px;");
+    ainNote->setProperty("role", "muted");
     ainLayout->addWidget(ainNote);
 
     m_analogsTable = new QTableWidget(analogsTab);
@@ -214,8 +204,6 @@ void AnalogIoPage::setupUI()
     m_analogsTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_analogsTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_analogsTable->verticalHeader()->setVisible(false);
-    m_analogsTable->setStyleSheet("QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e42; border: 1px solid #3e3e42; }"
-                                  "QHeaderView::section { background-color: #2d2d30; color: #ffffff; padding: 4px; border: 1px solid #3e3e42; }");
     ainLayout->addWidget(m_analogsTable, 1);
     m_tabWidget->addTab(analogsTab, "Analog Inputs");
 
@@ -226,7 +214,7 @@ void AnalogIoPage::setupUI()
     aoutLayout->setContentsMargins(8, 8, 8, 8);
 
     QLabel* aoutNote = new QLabel("Assign aliases for physical analog outputs (%AOUT / DAC channels):", aoutTab);
-    aoutNote->setStyleSheet("color: #aaaaaa; font-style: italic; font-size: 11px;");
+    aoutNote->setProperty("role", "muted");
     aoutLayout->addWidget(aoutNote);
 
     m_analogOutputsTable = new QTableWidget(aoutTab);
@@ -235,8 +223,6 @@ void AnalogIoPage::setupUI()
     m_analogOutputsTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_analogOutputsTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_analogOutputsTable->verticalHeader()->setVisible(false);
-    m_analogOutputsTable->setStyleSheet("QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e42; border: 1px solid #3e3e42; }"
-                                        "QHeaderView::section { background-color: #2d2d30; color: #ffffff; padding: 4px; border: 1px solid #3e3e42; }");
     aoutLayout->addWidget(m_analogOutputsTable, 1);
     m_tabWidget->addTab(aoutTab, "Analog Outputs");
 

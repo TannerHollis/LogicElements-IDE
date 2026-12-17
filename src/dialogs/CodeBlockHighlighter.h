@@ -2,17 +2,32 @@
 
 #include <QtGui/QSyntaxHighlighter>
 #include <QtGui/QTextCharFormat>
-#include <QtCore/QRegularExpression>
+#include <QtCore/QSet>
 #include <QtCore/QStringList>
-#include <QtCore/QVector>
 #include "../styles/ThemeManager.h"
+
+/// The colors of code, which go with a theme.
+struct CodeColors
+{
+    QColor keyword;
+    QColor type;
+    QColor function;
+    QColor number;
+    QColor comment;
+    QColor port;
+    QColor variable;
+    QColor bracket; // behind a pair of brackets
+    QColor currentLine;
+
+    static CodeColors of(const ThemeColors& theme);
+};
 
 /**
  * @class CodeBlockHighlighter
  * @brief Real-time syntax highlighter for custom HDL / C control algorithm code blocks.
  *
- * Highlights keywords, built-in math/DSP functions, complex phasor accessors,
- * literals, comments, and dynamically bound in-scope project/circuit variables.
+ * Colors keywords, types, functions, members of complex numbers, literals, comments (also over several lines), the ports of
+ * the block, and the project and circuit variables in scope. The words come from HdlLanguage, like those of completion.
  */
 class CodeBlockHighlighter : public QSyntaxHighlighter
 {
@@ -22,6 +37,7 @@ public:
     ~CodeBlockHighlighter() override = default;
 
     void setScopedVariables(const QStringList& varNames);
+    void setPorts(const QStringList& portNames);
     void setDarkMode(bool isDark);
     void applyTheme(const ThemeColors& theme);
 
@@ -33,18 +49,14 @@ protected:
     void highlightBlock(const QString& text) override;
 
 private:
-    void setupRules();
+    void updateColors();
 
     bool m_isDark{true};
     ThemeColors m_theme;
+    CodeColors m_colors;
     QStringList m_scopedVars;
-    struct HighlightingRule {
-        QRegularExpression pattern;
-        QTextCharFormat format;
-    };
-    QVector<HighlightingRule> m_highlightingRules;
-    QVector<HighlightingRule> m_variableRules;
-    QTextCharFormat m_commentFormat;
+    QSet<QString> m_variables;
+    QSet<QString> m_ports;
 };
 
 using HdlBlockHighlighter = CodeBlockHighlighter;

@@ -54,17 +54,16 @@ void TargetBoardPage::setupUI()
     actionsRow->addWidget(m_queryLiveBtn);
     boardLayout->addLayout(actionsRow);
 
-    QGroupBox* specBox = new QGroupBox("Hardware Limits & Capabilities (Set by Board Designer)", boardGroup);
+    QGroupBox* specBox = new QGroupBox("Hardware Limits && Capabilities (Set by Board Designer)", boardGroup);
     QFormLayout* specLayout = new QFormLayout(specBox);
     specLayout->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     specLayout->setSpacing(6);
 
     m_archLabel = new QLabel(specBox);
-    m_archLabel->setStyleSheet("color: #4fc3f7; font-weight: bold;");
+    m_archLabel->setProperty("role", "heading");
     specLayout->addRow("Platform:", m_archLabel);
 
     m_timingCostLabel = new QLabel(specBox);
-    m_timingCostLabel->setStyleSheet("color: #ce9178;");
     specLayout->addRow("Execution Speed:", m_timingCostLabel);
 
     m_slotLabel = new QLabel(specBox);
@@ -83,7 +82,7 @@ void TargetBoardPage::setupUI()
     specLayout->addRow("Timers & Counters:", m_timersLabel);
 
     m_featuresLabel = new QLabel(specBox);
-    m_featuresLabel->setStyleSheet("color: #81c784;");
+    m_featuresLabel->setProperty("role", "muted");
     specLayout->addRow("Enabled Features:", m_featuresLabel);
 
     boardLayout->addWidget(specBox);

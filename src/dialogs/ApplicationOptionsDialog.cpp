@@ -78,37 +78,15 @@ ApplicationOptionsDialog::ApplicationOptionsDialog(QWidget* parent)
 
 void ApplicationOptionsDialog::setupUI()
 {
-    const ThemeColors& t = ThemeManager::instance()->currentTheme();
-    setStyleSheet(QString(
-        "QDialog { background-color: %1; color: %2; }"
-        "QTabWidget::pane { border: 1px solid %3; background-color: %4; top: -1px; }"
-        "QTabBar::tab { background-color: %5; color: %6; padding: 7px 18px; margin-right: 2px; border: 1px solid %3; border-bottom: none; border-top-left-radius: 3px; border-top-right-radius: 3px; }"
-        "QTabBar::tab:selected { background-color: %4; color: %2; border-top: 2px solid %7; }"
-        "QTabBar::tab:hover:!selected { background-color: %5; color: %2; }"
-        "QGroupBox { font-weight: bold; border: 1px solid %3; border-radius: 4px; margin-top: 10px; padding-top: 14px; color: %2; }"
-        "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 8px; padding: 0 4px; }"
-        "QLabel { color: %2; font-size: 12px; }"
-        "QCheckBox { color: %2; spacing: 6px; font-size: 12px; }"
-        "QCheckBox::indicator { width: 14px; height: 14px; border-radius: 3px; border: 1px solid %3; background-color: %1; }"
-        "QCheckBox::indicator:checked { background-color: %7; border: 1px solid %7; image: url(:/LogicElementsUI/resources/icons/check.svg); }"
-        "QSpinBox { background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: 3px 6px; min-width: 90px; }"
-        "QSpinBox:focus { border: 1px solid %7; }"
-        "QPushButton { background-color: %5; color: %2; border: 1px solid %3; border-radius: 3px; padding: 5px 14px; font-size: 12px; }"
-        "QPushButton:hover { border-color: %7; }"
-        "QPushButton:pressed { background-color: %7; color: #FFFFFF; }"
-        "QDialogButtonBox QPushButton { min-width: 80px; }"
-    ).arg(t.windowBg.name(), t.textPrimary.name(), t.borderColor.name(),
-          t.surfaceBg.name(), t.surfaceVariantBg.name(), t.textSecondary.name(), t.primaryAccent.name()));
-
     auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(12, 12, 12, 12);
     mainLayout->setSpacing(10);
 
     m_tabWidget = new QTabWidget(this);
     m_tabWidget->addTab(createAutosaveTab(), "Autosave");
-    m_tabWidget->addTab(createGeneralTab(), "General & Storage");
-    m_tabWidget->addTab(createCanvasTab(), "Canvas & Grid");
-    m_tabWidget->addTab(createThemeTab(), "Theme & Appearance");
+    m_tabWidget->addTab(createGeneralTab(), "General && Storage");
+    m_tabWidget->addTab(createCanvasTab(), "Canvas && Grid");
+    m_tabWidget->addTab(createThemeTab(), "Theme && Appearance");
     mainLayout->addWidget(m_tabWidget);
 
     // Button box
@@ -116,6 +94,7 @@ void ApplicationOptionsDialog::setupUI()
     connect(m_buttonBox, &QDialogButtonBox::accepted, this, &ApplicationOptionsDialog::accept);
     connect(m_buttonBox, &QDialogButtonBox::rejected, this, &ApplicationOptionsDialog::reject);
     connect(m_buttonBox->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, &ApplicationOptionsDialog::onApplyClicked);
+    setPrimary(m_buttonBox->button(QDialogButtonBox::Ok));
     mainLayout->addWidget(m_buttonBox);
 }
 
@@ -193,7 +172,7 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
     layout->addWidget(startupGroup);
 
     // Group 3: Undo & Redo History
-    auto* undoGroup = new QGroupBox("Undo & Redo Action History", tab);
+    auto* undoGroup = new QGroupBox("Undo && Redo Action History", tab);
     auto* undoForm = new QFormLayout(undoGroup);
     undoForm->setContentsMargins(12, 16, 12, 12);
     undoForm->setSpacing(8);
@@ -223,7 +202,7 @@ QWidget* ApplicationOptionsDialog::createCanvasTab()
     layout->setContentsMargins(14, 14, 14, 14);
     layout->setSpacing(14);
 
-    auto* gridGroup = new QGroupBox("Grid & Alignment Defaults", tab);
+    auto* gridGroup = new QGroupBox("Grid && Alignment Defaults", tab);
     auto* form = new QFormLayout(gridGroup);
     form->setContentsMargins(12, 16, 12, 12);
     form->setSpacing(10);
@@ -251,7 +230,7 @@ QWidget* ApplicationOptionsDialog::createCanvasTab()
     layout->addWidget(gridGroup);
 
     // Group 2: Hardware Acceleration & GPU
-    auto* hwGroup = new QGroupBox("Hardware Acceleration & Performance", tab);
+    auto* hwGroup = new QGroupBox("Hardware Acceleration && Performance", tab);
     auto* hwForm = new QFormLayout(hwGroup);
     hwForm->setContentsMargins(12, 16, 12, 12);
     hwForm->setSpacing(10);

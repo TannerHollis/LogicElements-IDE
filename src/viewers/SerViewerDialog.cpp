@@ -83,7 +83,7 @@ void SerViewerDialog::setupUi()
     topBar->addWidget(m_statusBadge);
 
     auto* rateLabel = new QLabel("Polling Rate:", this);
-    rateLabel->setStyleSheet("color: #CCCCCC; font-weight: bold;");
+    rateLabel->setProperty("role", "heading");
     topBar->addWidget(rateLabel);
 
     m_rateCombo = new QComboBox(this);
@@ -137,7 +137,6 @@ void SerViewerDialog::setupUi()
     filterBar->setSpacing(8);
 
     auto* searchLabel = new QLabel("Filter:", this);
-    searchLabel->setStyleSheet("color: #CCCCCC;");
     filterBar->addWidget(searchLabel);
 
     m_searchFilter = new QLineEdit(this);
@@ -147,7 +146,6 @@ void SerViewerDialog::setupUi()
     filterBar->addWidget(m_searchFilter, 2);
 
     auto* dirLabel = new QLabel("Direction:", this);
-    dirLabel->setStyleSheet("color: #CCCCCC;");
     filterBar->addWidget(dirLabel);
 
     m_directionFilter = new QComboBox(this);
@@ -158,7 +156,6 @@ void SerViewerDialog::setupUi()
     filterBar->addWidget(m_directionFilter, 1);
 
     auto* typeLabel = new QLabel("Type:", this);
-    typeLabel->setStyleSheet("color: #CCCCCC;");
     filterBar->addWidget(typeLabel);
 
     m_typeFilter = new QComboBox(this);
@@ -191,18 +188,12 @@ void SerViewerDialog::setupUi()
     m_table->setSortingEnabled(true);
     m_table->verticalHeader()->setVisible(false);
     m_table->setAlternatingRowColors(true);
-    m_table->setStyleSheet(
-        "QTableWidget { background-color: #1E1E1E; color: #E0E0E0; gridline-color: #2D2D30; "
-        "alternate-background-color: #252526; selection-background-color: #094771; }"
-        "QHeaderView::section { background-color: #2D2D30; color: #FFFFFF; padding: 5px; "
-        "border: 1px solid #3E3E42; font-weight: bold; }"
-    );
     mainLayout->addWidget(m_table, 1);
 
     // 4. Status Bar & Stats
     auto* bottomBar = new QHBoxLayout();
     m_statsLabel = new QLabel("Events: 0 recorded (0 displayed) | Polling: Active", this);
-    m_statsLabel->setStyleSheet("color: #9E9E9E; font-size: 11px;");
+    m_statsLabel->setProperty("role", "muted");
     bottomBar->addWidget(m_statsLabel);
     bottomBar->addStretch();
 

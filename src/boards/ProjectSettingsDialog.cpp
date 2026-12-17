@@ -49,10 +49,6 @@ void ProjectSettingsDialog::setupUI()
 
     // Main horizontal splitter (matching STM32CubeIDE / Eclipse Properties layout)
     m_splitter = new QSplitter(Qt::Horizontal, this);
-    m_splitter->setStyleSheet(
-        "QSplitter::handle:horizontal { background-color: #3e3e42; width: 5px; }"
-        "QSplitter::handle:horizontal:hover { background-color: #007acc; }"
-    );
 
     // -------------------------------------------------------------------------
     // Left Pane: Search Filter + Category Tree
@@ -66,11 +62,6 @@ void ProjectSettingsDialog::setupUI()
     m_filterEdit = new QLineEdit(leftContainer);
     m_filterEdit->setPlaceholderText("type filter text");
     m_filterEdit->setClearButtonEnabled(true);
-    m_filterEdit->setStyleSheet(
-        "QLineEdit { background-color: #252526; color: #ffffff; border: 1px solid #3e3e42; "
-        "border-radius: 2px; padding: 4px 6px; font-size: 11px; } "
-        "QLineEdit:focus { border: 1px solid #007acc; }"
-    );
     leftLayout->addWidget(m_filterEdit);
 
     m_categoryTree = new QTreeWidget(leftContainer);
@@ -78,12 +69,6 @@ void ProjectSettingsDialog::setupUI()
     m_categoryTree->setHeaderHidden(true);
     m_categoryTree->setIndentation(16);
     m_categoryTree->setAnimated(true);
-    m_categoryTree->setStyleSheet(
-        "QTreeWidget { background-color: #1e1e1e; color: #cccccc; border: 1px solid #3e3e42; border-radius: 2px; outline: none; font-size: 11px; }"
-        "QTreeWidget::item { padding: 5px 6px; min-height: 22px; }"
-        "QTreeWidget::item:hover { background-color: #2a2d2e; color: #ffffff; }"
-        "QTreeWidget::item:selected { background-color: #094771; color: #ffffff; border: 1px solid #007acc; }"
-    );
     leftLayout->addWidget(m_categoryTree, 1);
     m_splitter->addWidget(leftContainer);
 
@@ -96,13 +81,12 @@ void ProjectSettingsDialog::setupUI()
     rightLayout->setSpacing(8);
 
     m_pageTitleLabel = new QLabel("Project Metadata", rightContainer);
-    m_pageTitleLabel->setStyleSheet("font-size: 14px; font-weight: bold; color: #ffffff; padding: 0px 0px 2px 2px;");
+    m_pageTitleLabel->setProperty("role", "title");
     rightLayout->addWidget(m_pageTitleLabel);
 
     QFrame* divider = new QFrame(rightContainer);
-    divider->setFrameShape(QFrame::HLine);
-    divider->setFrameShadow(QFrame::Plain);
-    divider->setStyleSheet("color: #3e3e42; background-color: #3e3e42; max-height: 1px; min-height: 1px;");
+    divider->setObjectName("rule");
+    divider->setFixedHeight(1);
     rightLayout->addWidget(divider);
 
     m_stackedWidget = new QStackedWidget(rightContainer);
@@ -203,7 +187,7 @@ void ProjectSettingsDialog::setupUI()
     bottomLayout->setSpacing(8);
 
     QLabel* tipLabel = new QLabel("Configure project metadata, MCU hardware limits, pin aliases, and storage budgets.", this);
-    tipLabel->setStyleSheet("color: #888888; font-size: 11px; font-style: italic;");
+    tipLabel->setProperty("role", "muted");
     bottomLayout->addWidget(tipLabel);
     bottomLayout->addStretch();
 
@@ -213,19 +197,7 @@ void ProjectSettingsDialog::setupUI()
     okBtn->setDefault(true);
     QPushButton* cancelBtn = new QPushButton("Cancel", this);
 
-    QString btnStyle = 
-        "QPushButton { background-color: #2d2d30; color: #ffffff; border: 1px solid #3e3e42; border-radius: 2px; padding: 5px 14px; font-size: 11px; min-width: 80px; }"
-        "QPushButton:hover { background-color: #3e3e42; border-color: #007acc; }"
-        "QPushButton:pressed { background-color: #007acc; }";
-    QString okBtnStyle = 
-        "QPushButton { background-color: #0e639c; color: #ffffff; border: 1px solid #007acc; border-radius: 2px; padding: 5px 14px; font-size: 11px; min-width: 90px; font-weight: bold; }"
-        "QPushButton:hover { background-color: #1177bb; }"
-        "QPushButton:pressed { background-color: #005a9e; }";
-
-    restoreDefaultsBtn->setStyleSheet(btnStyle);
-    applyBtn->setStyleSheet(btnStyle);
-    okBtn->setStyleSheet(okBtnStyle);
-    cancelBtn->setStyleSheet(btnStyle);
+    okBtn->setProperty("primary", true);
 
     connect(restoreDefaultsBtn, &QPushButton::clicked, this, &ProjectSettingsDialog::onRestoreDefaultsClicked);
     connect(applyBtn, &QPushButton::clicked, this, &ProjectSettingsDialog::onApplyClicked);

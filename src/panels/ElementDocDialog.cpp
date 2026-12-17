@@ -11,6 +11,27 @@
 #include <QtCore/QUrl>
 #include <QtCore/QFileInfo>
 
+namespace {
+
+// Scales the pictures of the guides smoothly; the text layout alone would drop pixels.
+class GuideBrowser : public QTextBrowser
+{
+public:
+    using QTextBrowser::QTextBrowser;
+
+protected:
+    QVariant loadResource(int type, const QUrl& name) override
+    {
+        const QVariant data = QTextBrowser::loadResource(type, name);
+        if (type != QTextDocument::ImageResource) return data;
+        QImage image = data.typeId() == QMetaType::QByteArray ? QImage::fromData(data.toByteArray()) : data.value<QImage>();
+        const int width = qRound(640 * devicePixelRatioF());
+        return image.width() > width ? QVariant(image.scaledToWidth(width, Qt::SmoothTransformation)) : data;
+    }
+};
+
+} // namespace
+
 ElementDocDialog::ElementDocDialog(QWidget* parent)
     : QDialog(parent)
     , m_searchEdit(nullptr)
@@ -83,9 +104,10 @@ void ElementDocDialog::setupUI()
     connect(m_navTree, &QTreeWidget::itemSelectionChanged, this, &ElementDocDialog::onItemSelectionChanged);
 
     // Markdown Text Browser
-    m_docBrowser = new QTextBrowser(splitter);
+    m_docBrowser = new GuideBrowser(splitter);
     m_docBrowser->setOpenExternalLinks(false);
     m_docBrowser->setOpenLinks(false);
+    m_docBrowser->setSearchPaths({HelpManager::docsDirectory()}); // for the pictures in the guides
     connect(m_docBrowser, &QTextBrowser::anchorClicked, this, &ElementDocDialog::onAnchorClicked);
 
     splitter->addWidget(m_navTree);

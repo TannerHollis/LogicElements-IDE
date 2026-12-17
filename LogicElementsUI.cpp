@@ -82,7 +82,7 @@ bool LogicElementsUI::autoLoadLastProject()
 }
 
 LogicElementsUI::LogicElementsUI(QWidget *parent)
-    : QMainWindow(parent)
+    : StudioWindow(parent)
     , m_tabWidget(nullptr)
     , m_currentView(nullptr)
     , m_currentScene(nullptr)
@@ -306,12 +306,12 @@ void LogicElementsUI::closeEvent(QCloseEvent* event)
             m_comms->disconnectFromPort();
         }
     }
-    QMainWindow::closeEvent(event);
+    StudioWindow::closeEvent(event);
 }
 
 void LogicElementsUI::resizeEvent(QResizeEvent* event)
 {
-    QMainWindow::resizeEvent(event);
+    StudioWindow::resizeEvent(event);
     static bool inResize = false;
     if (inResize) return;
     inResize = true;
@@ -331,7 +331,7 @@ void LogicElementsUI::keyPressEvent(QKeyEvent* event)
         event->accept();
         return;
     }
-    QMainWindow::keyPressEvent(event);
+    StudioWindow::keyPressEvent(event);
 }
 
 bool LogicElementsUI::eventFilter(QObject* watched, QEvent* event)
@@ -353,7 +353,7 @@ bool LogicElementsUI::eventFilter(QObject* watched, QEvent* event)
             overlay->raise();
         }
     }
-    return QMainWindow::eventFilter(watched, event);
+    return StudioWindow::eventFilter(watched, event);
 }
 
 void LogicElementsUI::updateAddTabButtonPosition()

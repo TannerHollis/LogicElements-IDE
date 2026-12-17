@@ -193,40 +193,65 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
     return success;
 }
 
+void CodeBlockEditorDialog::showStatus(const QString& text, const char* role)
+{
+    m_statusLabel->setText(text);
+    setRole(m_statusLabel, role);
+}
+
 void CodeBlockEditorDialog::onValidateCode()
 {
-    const ThemeColors& t = ThemeManager::instance()->currentTheme();
-    QString src = code().trimmed();
-    if (src.isEmpty()) {
-        m_statusLabel->setText(tr("Code editor is empty."));
-        m_statusLabel->setStyleSheet(QString(
-            "color: #E57373; background-color: %1; border: 1px solid %2; padding: 6px 10px; border-radius: 4px;"
-        ).arg(t.surfaceBg.name(), t.borderColor.name()));
+    if (code().trimmed().isEmpty()) {
+        m_checkTimer.stop();
+        m_codeEditor->setProblems({});
+        showStatus(tr("Code editor is empty."), "problem");
         return;
     }
+    checkCode();
+}
 
-    QString statusText;
-    bool hasWarnings = false;
-    int instructionCount = 0;
-    int binarySize = 0;
-
-    bool ok = validateCodeSnippet(src, inputs(), outputs(), m_activeCircuit, m_activeModule,
-                                  &statusText, &hasWarnings, &instructionCount, &binarySize);
-
-    m_statusLabel->setText(statusText);
-    if (ok) {
-        if (hasWarnings) {
-            m_statusLabel->setStyleSheet(QString(
-                "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px; font-weight: bold;"
-            ).arg(t.isDark ? "#ffb900" : "#d97706", t.surfaceBg.name(), t.borderColor.name()));
-        } else {
-            m_statusLabel->setStyleSheet(QString(
-                "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px; font-weight: bold;"
-            ).arg(t.isDark ? "#81C784" : "#2E7D32", t.surfaceBg.name(), t.borderColor.name()));
-        }
-    } else {
-        m_statusLabel->setStyleSheet(QString(
-            "color: %1; background-color: %2; border: 1px solid %3; padding: 6px 10px; border-radius: 4px;"
-        ).arg(t.isDark ? "#f44336" : "#d32f2f", t.surfaceBg.name(), t.borderColor.name()));
+void CodeBlockEditorDialog::checkWhileTyping()
+{
+    if (code().trimmed().isEmpty()) {
+        m_codeEditor->setProblems({});
+        showStatus(tr("Write some code. Press Ctrl+Space to see what you can use."), "muted");
+        return;
     }
+    // The compiler unrolls loops, and the editor waits for it. That must not take longer than the pause between two keys.
+    if (const double count = Hdl::expandedStatements(code()); count > 4096) {
+        m_codeEditor->setProblems({});
+        showStatus(tr("The loops unroll to about %L1 statements, so this code is checked only when you press F7.").arg(count, 0, 'f', 0), "muted");
+        return;
+    }
+    checkCode();
+}
+
+void CodeBlockEditorDialog::checkCode()
+{
+    m_checkTimer.stop();
+    const QString text = code();
+    QString status;
+    bool hasWarnings = false;
+    const bool ok = validateCodeSnippet(text, inputs(), outputs(), m_activeCircuit, m_activeModule, &status, &hasWarnings);
+
+    status.remove(QLatin1String("Code block 'HDL_VALIDATE': ")); // the name that validateCodeSnippet() gives the block
+
+    QVector<Hdl::Problem> problems;
+    const QStringList lines = status.split('\n', Qt::SkipEmptyParts);
+    for (qsizetype i = ok ? 1 : 0; i < lines.size(); ++i) { // the first line of a success isn't a problem
+        QString message = lines[i].trimmed();
+        for (const char* label : {"[ERROR]", "[WARNING]", "[NOTICE]", "Compilation error:"}) {
+            if (message.startsWith(QLatin1String(label))) message = message.mid(qstrlen(label)).trimmed();
+        }
+        problems << Hdl::locate(text, message, !ok);
+    }
+    m_codeEditor->setProblems(problems);
+    showStatus(status, !ok ? "problem" : hasWarnings ? "warning" : "success");
+}
+
+void CodeBlockEditorDialog::onFormatCode()
+{
+    QString error;
+    if (!m_codeEditor->formatCode(&error)) showStatus(tr("Nothing was formatted. %1").arg(error), "warning");
+    m_codeEditor->setFocus();
 }

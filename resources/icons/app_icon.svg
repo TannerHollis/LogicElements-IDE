@@ -1,40 +1,9 @@
 <svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <!-- 'L' Brushed Steel / Platinum Gradient -->
-    <linearGradient id="lGrad" x1="72.22" y1="58" x2="193.51" y2="139.5" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E2E2EC" />
-      <stop offset="45%" stop-color="#C2C2CD" />
-      <stop offset="100%" stop-color="#9A9AA6" />
-    </linearGradient>
-
-    <!-- 'E' Architectural Slate / Charcoal Gradient -->
-    <linearGradient id="eGrad" x1="132.22" y1="58" x2="190.81" y2="198" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#72727C" />
-      <stop offset="35%" stop-color="#585862" />
-      <stop offset="70%" stop-color="#42424A" />
-      <stop offset="100%" stop-color="#2A2A30" />
-    </linearGradient>
-
-    <!-- Drop Shadow Filter for Overlap -->
-    <filter id="overlapShadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="4" result="blur" />
-      <feFlood flood-color="#000000" flood-opacity="0.8" result="color" />
-      <feComposite in="color" in2="blur" operator="in" result="shadow" />
-      <feComposite in="SourceGraphic" in2="shadow" operator="over" />
-    </filter>
-  </defs>
-
+  <!-- Flat mid-tones, so that both letters stand out on white and on near-black. -->
   <g transform="translate(128, 128) scale(1.38) translate(-134.38, -128)">
-    <!-- E Glyph Element (Single Contiguous Polygon) -->
-    <polygon points="132.22,58 214.22,58 203.19,81 152.19,81 139.81,175 190.81,175 195.78,198 121.78,198 114.84,190 116.81,175 129.19,81" fill="url(#eGrad)" />
-
-    <!-- Overlap Shadow behind L Leg across E Spine (clipped to E spine edges) -->
-    <polygon points="124.91,113.5 147.91,113.5 143.89,144.0 120.89,144.0" fill="#000000" opacity="0.60" />
-
-    <!-- L Glyph Elements (Foreground Layer: Stem + Leg as E Middle Extension) -->
-    <polygon points="72.22,58 87.22,58 79.51,116.5 193.51,116.5 182.49,139.5 61.49,139.5 54.54,131.5 63.16,66" fill="url(#lGrad)" />
-
-    <!-- Styled Inner Specular Highlight on L Stem -->
-    <polygon points="66.53,67 69.53,67 63.28,114.5 60.28,114.5" fill="#ffffff" opacity="0.45" />
+    <polygon points="132.22,58 214.22,58 203.19,81 152.19,81 139.81,175 190.81,175 195.78,198 121.78,198 114.84,190 116.81,175 129.19,81" fill="#7C8896" />
+    <!-- Where the L passes over the E -->
+    <polygon points="124.91,113.5 147.91,113.5 143.89,144.0 120.89,144.0" fill="#47515C" />
+    <polygon points="72.22,58 87.22,58 79.51,116.5 193.51,116.5 182.49,139.5 61.49,139.5 54.54,131.5 63.16,66" fill="#1E88E5" />
   </g>
 </svg>

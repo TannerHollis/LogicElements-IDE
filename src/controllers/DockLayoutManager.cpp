@@ -43,7 +43,7 @@ void DockLayoutManager::setupDockWidgets()
     m_ui->addDockWidget(Qt::LeftDockWidgetArea, m_ui->m_nodePaletteDock);
 
     // 2. Right Dock: Tabbed Panel combining Element Properties & Target Board
-    m_ui->m_propertiesDock = new InspectorDockWidget("Inspector & Target Hardware", m_ui);
+    m_ui->m_propertiesDock = new InspectorDockWidget("Inspector", m_ui);
     m_ui->m_propertiesDock->setObjectName("PropertiesDock");
     m_ui->m_boardDock = nullptr;
 
@@ -289,7 +289,7 @@ void DockLayoutManager::saveWindowStateAndGeometry()
     QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
     QSettings regSettings("LogicElements", "LogicElementsUI");
 
-    QByteArray geom = m_ui->saveGeometry();
+    QByteArray geom = m_ui->savePlace();
     QByteArray state = m_ui->saveState();
 
     iniSettings.setValue("geometry", geom);
@@ -326,7 +326,7 @@ void DockLayoutManager::restoreWindowStateAndGeometry()
         geom = regSettings.value("geometry").toByteArray();
     }
     if (!geom.isEmpty()) {
-        m_ui->restoreGeometry(geom);
+        m_ui->restorePlace(geom);
     } else {
         QVariant sizeVal = iniSettings.contains("windowSize") ? iniSettings.value("windowSize") : regSettings.value("windowSize");
         if (sizeVal.isValid()) {
@@ -340,7 +340,7 @@ void DockLayoutManager::restoreWindowStateAndGeometry()
         }
         bool isMax = iniSettings.contains("isMaximized") ? iniSettings.value("isMaximized").toBool() : regSettings.value("isMaximized", false).toBool();
         if (isMax) {
-            m_ui->showMaximized();
+            m_ui->setMaximized(true);
         }
     }
     QByteArray state = iniSettings.value("windowState").toByteArray();

@@ -55,7 +55,7 @@ LogicElementsUI
 ### Phase 2: Refactor `BoardComms` to Use Canonical Definitions
 
 #### 1. Replace Duplicated Protocol Enums
-In [BoardComms.h](file:///C:/Users/tanne/OneDrive/Qt/LogicElementsUI/src/comms/BoardComms.h), include the canonical headers:
+In [BoardComms.h](../src/comms/BoardComms.h), include the canonical headers:
 ```cpp
 #include "le_comms.h"
 #include "le_host_comms.h"

@@ -1,180 +1,117 @@
 #include "stdafx.h"
 #include "CodeBlockHighlighter.h"
-#include "../styles/ThemeManager.h"
-#include <QtCore/QRegularExpression>
+#include "HdlLanguage.h"
+
+namespace {
+
+constexpr int kInComment = 1; // the state of a line that ends inside /* */
+
+} // namespace
+
+CodeColors CodeColors::of(const ThemeColors& t)
+{
+    CodeColors c;
+    if (t.id == "matrix") {
+        c = {"#33FF85", "#5FD7A0", "#A3FFA3", "#00FF66", t.textSecondary, "#E4FFE4", "#B8F5B8", {}, QColor(0, 255, 102, 22)};
+    } else if (t.id == "cyberpunk") {
+        c = {"#FF007F", "#FF6AD5", "#00F0FF", "#FFE600", t.textSecondary, "#F5E9FF", "#00FFA3", {}, QColor(255, 0, 127, 22)};
+    } else if (t.id == "nordic_frost") {
+        c = {"#81A1C1", "#8FBCBB", "#88C0D0", "#B48EAD", t.textSecondary, "#E5E9F0", "#A3BE8C", {}, QColor(136, 192, 208, 22)};
+    } else if (t.isDark) {
+        c = {"#569CD6", "#4EC9B0", "#DCDCAA", "#B5CEA8", "#6A9955", "#9CDCFE", "#C586C0", {}, QColor(255, 255, 255, 10)};
+    } else {
+        c = {"#0033B3", "#267F99", "#795E26", "#098658", "#3F7F3F", "#001080", "#8A1C9C", {}, QColor(0, 0, 0, 8)};
+    }
+    c.bracket = t.primaryAccent;
+    c.bracket.setAlpha(t.isDark ? 90 : 60);
+    return c;
+}
 
 CodeBlockHighlighter::CodeBlockHighlighter(QTextDocument* parent, bool isDark)
     : QSyntaxHighlighter(parent)
     , m_isDark(isDark)
     , m_theme(ThemeManager::instance()->currentTheme())
 {
-    setupRules();
+    updateColors();
+}
+
+void CodeBlockHighlighter::updateColors()
+{
+    ThemeColors theme = m_theme;
+    theme.isDark = m_isDark;
+    m_colors = CodeColors::of(theme);
 }
 
 void CodeBlockHighlighter::setDarkMode(bool isDark)
 {
-    if (m_isDark != isDark) {
-        m_isDark = isDark;
-        setupRules();
-        setScopedVariables(m_scopedVars);
-    }
+    if (m_isDark == isDark) return;
+    m_isDark = isDark;
+    updateColors();
+    rehighlight();
 }
 
 void CodeBlockHighlighter::applyTheme(const ThemeColors& theme)
 {
     m_theme = theme;
     m_isDark = theme.isDark;
-    setupRules();
-    setScopedVariables(m_scopedVars);
-}
-
-void CodeBlockHighlighter::setupRules()
-{
-    m_highlightingRules.clear();
-    HighlightingRule rule;
-
-    QColor keywordCol;
-    QColor funcCol;
-    QColor numCol;
-    QColor commentCol;
-
-    if (m_theme.id == "matrix") {
-        keywordCol = QColor("#33FF85"); // vibrant matrix neon green
-        funcCol = QColor("#A3FFA3");    // light phosphor green
-        numCol = QColor("#00FF66");     // matrix green
-        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor("#76A576");
-    } else if (m_theme.id == "cyberpunk") {
-        keywordCol = QColor("#FF007F"); // neon magenta
-        funcCol = QColor("#00F0FF");    // neon cyan
-        numCol = QColor("#FFE600");     // cyber yellow
-        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor("#795290");
-    } else if (m_theme.id == "nordic_frost") {
-        keywordCol = QColor("#81A1C1"); // frost blue
-        funcCol = QColor("#88C0D0");    // glacial cyan
-        numCol = QColor("#B48EAD");     // frost purple
-        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor("#616E88");
-    } else if (m_isDark) {
-        keywordCol = m_theme.primaryAccent.isValid() ? m_theme.primaryAccent : QColor(100, 181, 246);
-        funcCol = m_theme.wireActive.isValid() ? m_theme.wireActive : QColor(255, 213, 79);
-        numCol = m_theme.pinFloat.isValid() ? m_theme.pinFloat : QColor(255, 183, 77);
-        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor(129, 199, 132);
-    } else {
-        keywordCol = m_theme.primaryAccent.isValid() ? m_theme.primaryAccent.darker(115) : QColor(25, 118, 210);
-        funcCol = m_theme.wireActive.isValid() ? m_theme.wireActive.darker(130) : QColor(230, 81, 0);
-        numCol = m_theme.pinFloat.isValid() ? m_theme.pinFloat.darker(120) : QColor(191, 54, 12);
-        commentCol = m_theme.textSecondary.isValid() ? m_theme.textSecondary : QColor(46, 125, 50);
-    }
-
-    // Keywords
-    QTextCharFormat keywordFormat;
-    keywordFormat.setForeground(keywordCol);
-    keywordFormat.setFontWeight(QFont::Bold);
-    const QStringList keywordPatterns = {
-        QStringLiteral("\\bbool\\b"), QStringLiteral("\\bint\\b"), QStringLiteral("\\bfloat\\b"),
-        QStringLiteral("\\bcomplex\\b"), QStringLiteral("\\bwire\\b"), QStringLiteral("\\breg\\b"), QStringLiteral("\\bif\\b"), QStringLiteral("\\belse\\b"),
-        QStringLiteral("\\bfor\\b"), QStringLiteral("\\bstatic\\b"), QStringLiteral("\\btrue\\b"),
-        QStringLiteral("\\bfalse\\b"), QStringLiteral("\\breturn\\b"), QStringLiteral("\\bvoid\\b")
-    };
-    for (const QString& pattern : keywordPatterns) {
-        rule.pattern = QRegularExpression(pattern);
-        rule.format = keywordFormat;
-        m_highlightingRules.append(rule);
-    }
-
-    // Built-in Math and DSP Functions
-    QTextCharFormat funcFormat;
-    funcFormat.setForeground(funcCol);
-    funcFormat.setFontWeight(QFont::Bold);
-    const QStringList funcPatterns = {
-        QStringLiteral("\\bsin\\b"), QStringLiteral("\\bcos\\b"), QStringLiteral("\\btan\\b"),
-        QStringLiteral("\\basin\\b"), QStringLiteral("\\bacos\\b"), QStringLiteral("\\batan\\b"),
-        QStringLiteral("\\batan2\\b"), QStringLiteral("\\bexp\\b"), QStringLiteral("\\blog\\b"),
-        QStringLiteral("\\bln\\b"), QStringLiteral("\\blog10\\b"), QStringLiteral("\\bpow\\b"),
-        QStringLiteral("\\bsqrt\\b"), QStringLiteral("\\bclamp\\b"), QStringLiteral("\\bmin\\b"),
-        QStringLiteral("\\bmax\\b"), QStringLiteral("\\babs\\b"),
-        QStringLiteral("\\bpolar2complex\\b"), QStringLiteral("\\brect2complex\\b"),
-        QStringLiteral("\\bpolar2rect\\b"), QStringLiteral("\\brect2polar\\b")
-    };
-    for (const QString& pattern : funcPatterns) {
-        rule.pattern = QRegularExpression(pattern);
-        rule.format = funcFormat;
-        m_highlightingRules.append(rule);
-    }
-
-    // Complex Phasor Member Access (.real, .imag)
-    QTextCharFormat memberFormat;
-    memberFormat.setForeground(funcCol);
-    memberFormat.setFontItalic(true);
-    rule.pattern = QRegularExpression(QStringLiteral("\\.(real|imag|re|im|r|i|mag|magnitude|angle|ang)\\b"));
-    rule.format = memberFormat;
-    m_highlightingRules.append(rule);
-
-    // Numbers (integers and floats)
-    QTextCharFormat numberFormat;
-    numberFormat.setForeground(numCol);
-    rule.pattern = QRegularExpression(QStringLiteral("\\b[0-9]+(\\.[0-9]+)?(f|F)?\\b"));
-    rule.format = numberFormat;
-    m_highlightingRules.append(rule);
-
-    // Comments
-    m_commentFormat.setForeground(commentCol);
-    m_commentFormat.setFontItalic(true);
+    updateColors();
+    rehighlight();
 }
 
 void CodeBlockHighlighter::setScopedVariables(const QStringList& varNames)
 {
     m_scopedVars = varNames;
-    m_variableRules.clear();
-    QTextCharFormat varFormat;
+    m_variables = QSet<QString>(varNames.begin(), varNames.end());
+    rehighlight();
+}
 
-    QColor varCol;
-    if (m_theme.id == "matrix") {
-        varCol = QColor("#D0F5D0");
-    } else if (m_theme.id == "cyberpunk") {
-        varCol = QColor("#00FFA3");
-    } else if (m_theme.id == "nordic_frost") {
-        varCol = QColor("#A3BE8C");
-    } else if (m_isDark) {
-        varCol = m_theme.pinComplex.isValid() ? m_theme.pinComplex : QColor(179, 136, 255);
-    } else {
-        varCol = m_theme.pinComplex.isValid() ? m_theme.pinComplex.darker(120) : QColor(106, 27, 154);
-    }
-
-    varFormat.setForeground(varCol);
-    varFormat.setFontWeight(QFont::Bold);
-
-    for (const QString& v : varNames) {
-        if (v.trimmed().isEmpty()) continue;
-        HighlightingRule rule;
-        rule.pattern = QRegularExpression(QString("\\b%1\\b").arg(QRegularExpression::escape(v.trimmed())));
-        rule.format = varFormat;
-        m_variableRules.append(rule);
-    }
+void CodeBlockHighlighter::setPorts(const QStringList& portNames)
+{
+    const QSet<QString> ports(portNames.begin(), portNames.end());
+    if (ports == m_ports) return;
+    m_ports = ports;
     rehighlight();
 }
 
 void CodeBlockHighlighter::highlightBlock(const QString& text)
 {
-    for (const HighlightingRule& rule : m_highlightingRules) {
-        QRegularExpressionMatchIterator matchIterator = rule.pattern.globalMatch(text);
-        while (matchIterator.hasNext()) {
-            QRegularExpressionMatch match = matchIterator.next();
-            setFormat(match.capturedStart(), match.capturedLength(), rule.format);
+    const auto paint = [this](int from, int to, const QColor& color, bool italic = false) {
+        QTextCharFormat format;
+        format.setForeground(color);
+        format.setFontItalic(italic);
+        setFormat(from, to - from, format);
+    };
+
+    setCurrentBlockState(0);
+    int offset = 0;
+    if (previousBlockState() == kInComment) {
+        const int end = static_cast<int>(text.indexOf("*/"));
+        offset = end < 0 ? static_cast<int>(text.size()) : end + 2;
+        paint(0, offset, m_colors.comment, true);
+        if (end < 0) {
+            setCurrentBlockState(kInComment);
+            return;
         }
     }
 
-    for (const HighlightingRule& rule : m_variableRules) {
-        QRegularExpressionMatchIterator matchIterator = rule.pattern.globalMatch(text);
-        while (matchIterator.hasNext()) {
-            QRegularExpressionMatch match = matchIterator.next();
-            setFormat(match.capturedStart(), match.capturedLength(), rule.format);
+    const QVector<Hdl::Token> tokens = Hdl::tokenize(text.mid(offset));
+    for (int i = 0; i < tokens.size(); ++i) {
+        const Hdl::Token& t = tokens[i];
+        const int from = offset + t.from;
+        const int to = offset + t.to;
+        if (t.isComment()) {
+            paint(from, to, m_colors.comment, true);
+            if (!t.complete) setCurrentBlockState(kInComment);
+        } else if (t.kind == Hdl::TokenKind::Number) {
+            paint(from, to, m_colors.number);
+        } else if (t.kind == Hdl::TokenKind::Word) {
+            const bool called = i + 1 < tokens.size() && tokens[i + 1].is("(");
+            if (i > 0 && tokens[i - 1].is(".")) paint(from, to, m_colors.function, true);
+            else if (Hdl::keywords().contains(t.text)) paint(from, to, m_colors.keyword);
+            else if (called) paint(from, to, m_colors.function);
+            else if (Hdl::typeNames().contains(t.text)) paint(from, to, m_colors.type);
+            else if (m_ports.contains(t.text)) paint(from, to, m_colors.port);
+            else if (m_variables.contains(t.text)) paint(from, to, m_colors.variable);
         }
-    }
-
-    QRegularExpression commentRegex(QStringLiteral("//[^\n]*"));
-    QRegularExpressionMatchIterator commentIterator = commentRegex.globalMatch(text);
-    while (commentIterator.hasNext()) {
-        QRegularExpressionMatch match = commentIterator.next();
-        setFormat(match.capturedStart(), match.capturedLength(), m_commentFormat);
     }
 }

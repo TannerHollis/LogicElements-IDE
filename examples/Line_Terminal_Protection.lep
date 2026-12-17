@@ -1,281 +1,225 @@
 {
-    "author": "",
-    "boardProfile": {
-        "activeSlot": 0,
-        "adcResolutionBits": 12,
-        "analogInputs": 8,
-        "boolRegisters": 128,
-        "clockFrequencyHz": 480000000,
-        "complexRegisters": 32,
-        "configSlots": 2,
-        "counters": 16,
-        "customNodes": [
-        ],
-        "description": "High-performance ARM Cortex-M7 @ 480 MHz with hardware double-precision FPU, DSP extensions, and full protection element suite.",
-        "digitalInputs": 16,
-        "digitalOutputs": 16,
-        "dspBlocks": 32,
-        "firmwareVersion": "2.4.0",
-        "floatRegisters": 128,
-        "intRegisters": 64,
-        "maxInstructions": 1024,
-        "maxProgramSizeBytes": 16384,
-        "maxRamWorkspaceBytes": 32768,
-        "mcuName": "STM32H743ZI",
-        "name": "STM32H743ZI Nucleo-144 (Protection Relay)",
-        "nvramSizeBytes": 4096,
-        "supportsBusComms": true,
-        "supportsComplexMath": true,
-        "supportsDsp": true,
-        "supportsFloat": true,
-        "supportsProtectionElements": true,
-        "targetArch": "ARM Cortex-M7 (Hardware FPU + DSP)",
-        "timers": 32
+    "format": "LogicElementsProject",
+    "version": "1.0",
+    "project": {
+        "name": "Line Terminal Protection",
+        "version": "1.0.0",
+        "description": "3-Phase Line Terminal Protection Example: 3-phase voltage inputs (VA, VB, VC) into a self-referenced 3P phasor extractor, 3-phase current inputs (IA, IB, IC) into a 3P phasor extractor synchronized to the A-phase voltage phasor (Pa), Phase A/B/C Distance (21) and Time-Overcurrent (51) elements, plus 52A, 87B, and 79 contact inputs.",
+        "targetDevice": "STM32H743ZI Nucleo-144 (Protection Relay)",
+        "optLevel": 2,
+        "scan_rate_hz": 960,
+        "safety_margin_pct": 150,
+        "createdDate": "2026-10-13T22:45:00",
+        "modifiedDate": "2026-10-13T22:45:00"
     },
-    "created": "2026-10-13T22:45:00",
-    "description": "3-Phase Line Terminal Protection Example: 3-phase voltage inputs (VA, VB, VC) into a self-referenced 3P phasor extractor, 3-phase current inputs (IA, IB, IC) into a 3P phasor extractor synchronized to the A-phase voltage phasor (Pa), Phase A/B/C Distance (21) and Time-Overcurrent (51) elements, plus 52A, 87B, and 79 contact inputs.",
+    "pin_aliases": {
+        "%I0": "52A",
+        "%I1": "87B",
+        "%I2": "79",
+        "AIN0": "VA",
+        "AIN1": "VB",
+        "AIN2": "VC",
+        "AIN3": "IA",
+        "AIN4": "IB",
+        "AIN5": "IC"
+    },
     "graphs": [
         {
             "connections": [
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000001}",
-                    "sourceNode": "{a0000001-0000-4000-8000-000000000001}",
-                    "sourcePin": "Value",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000002}",
-                    "targetPin": "Sa"
+                    "fromNodeId": "{a0000001-0000-4000-8000-000000000001}",
+                    "fromPinName": "Val",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "toPinName": "Sa"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000002}",
-                    "sourceNode": "{a0000001-0000-4000-8000-000000000002}",
-                    "sourcePin": "Value",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000002}",
-                    "targetPin": "Sb"
+                    "fromNodeId": "{a0000001-0000-4000-8000-000000000002}",
+                    "fromPinName": "Val",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "toPinName": "Sb"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000003}",
-                    "sourceNode": "{a0000001-0000-4000-8000-000000000003}",
-                    "sourcePin": "Value",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000002}",
-                    "targetPin": "Sc"
+                    "fromNodeId": "{a0000001-0000-4000-8000-000000000003}",
+                    "fromPinName": "Val",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "toPinName": "Sc"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000004}",
-                    "sourceNode": "{a0000001-0000-4000-8000-000000000001}",
-                    "sourcePin": "Value",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000001}",
-                    "targetPin": "Sample"
+                    "fromNodeId": "{a0000001-0000-4000-8000-000000000001}",
+                    "fromPinName": "Val",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000001}",
+                    "toPinName": "Sample"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000005}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000001}",
-                    "sourcePin": "Freq",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000002}",
-                    "targetPin": "Freq"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000001}",
+                    "fromPinName": "Freq",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "toPinName": "Freq"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000006}",
-                    "sourceNode": "{a0000001-0000-4000-8000-000000000004}",
-                    "sourcePin": "Value",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "targetPin": "Sa"
+                    "fromNodeId": "{a0000001-0000-4000-8000-000000000004}",
+                    "fromPinName": "Val",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "toPinName": "Sa"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000007}",
-                    "sourceNode": "{a0000001-0000-4000-8000-000000000005}",
-                    "sourcePin": "Value",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "targetPin": "Sb"
+                    "fromNodeId": "{a0000001-0000-4000-8000-000000000005}",
+                    "fromPinName": "Val",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "toPinName": "Sb"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000008}",
-                    "sourceNode": "{a0000001-0000-4000-8000-000000000006}",
-                    "sourcePin": "Value",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "targetPin": "Sc"
+                    "fromNodeId": "{a0000001-0000-4000-8000-000000000006}",
+                    "fromPinName": "Val",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "toPinName": "Sc"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000009}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000002}",
-                    "sourcePin": "Pa",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "targetPin": "Sync"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "fromPinName": "Pa",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "toPinName": "Sync"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000010}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000001}",
-                    "sourcePin": "Freq",
-                    "targetNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "targetPin": "Freq"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000001}",
+                    "fromPinName": "Freq",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "toPinName": "Freq"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000011}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000002}",
-                    "sourcePin": "Pa",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000001}",
-                    "targetPin": "V"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "fromPinName": "Pa",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000001}",
+                    "toPinName": "V"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000012}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "sourcePin": "Pa",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000001}",
-                    "targetPin": "I"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "fromPinName": "Pa",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000001}",
+                    "toPinName": "I"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000013}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000002}",
-                    "sourcePin": "Pb",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000002}",
-                    "targetPin": "V"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "fromPinName": "Pb",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000002}",
+                    "toPinName": "V"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000014}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "sourcePin": "Pb",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000002}",
-                    "targetPin": "I"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "fromPinName": "Pb",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000002}",
+                    "toPinName": "I"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000015}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000002}",
-                    "sourcePin": "Pc",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000003}",
-                    "targetPin": "V"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "fromPinName": "Pc",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000003}",
+                    "toPinName": "V"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000016}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "sourcePin": "Pc",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000003}",
-                    "targetPin": "I"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "fromPinName": "Pc",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000003}",
+                    "toPinName": "I"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000017}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "sourcePin": "Pa",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000004}",
-                    "targetPin": "Current"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "fromPinName": "Pa",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000004}",
+                    "toPinName": "Current"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000018}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "sourcePin": "Pb",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000005}",
-                    "targetPin": "Current"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "fromPinName": "Pb",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000005}",
+                    "toPinName": "Current"
                 },
                 {
-                    "id": "{c0000001-0000-4000-8000-000000000019}",
-                    "sourceNode": "{b0000001-0000-4000-8000-000000000003}",
-                    "sourcePin": "Pc",
-                    "targetNode": "{d0000001-0000-4000-8000-000000000006}",
-                    "targetPin": "Current"
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000003}",
+                    "fromPinName": "Pc",
+                    "toNodeId": "{d0000001-0000-4000-8000-000000000006}",
+                    "toPinName": "Current"
                 }
             ],
-            "id": "{00000001-0000-4000-8000-000000000001}",
             "name": "Line Terminal Protection",
             "nodes": [
                 {
                     "id": "{f0000001-0000-4000-8000-000000000001}",
-                    "inputs": [
-                    ],
-                    "name": "3-Phase Voltage Acquisition (Self-Ref)",
-                    "outputs": [
-                    ],
                     "position": {
                         "x": 40,
                         "y": 40
                     },
                     "properties": {
-                        "region_height": 400,
-                        "region_width": 680,
-                        "subtitle": "3-Phase Bus/Line Voltage & Self-Referenced Phasor Extractor (Pa = 0 deg Ref)"
+                        "subtitle": "3-Phase Bus/Line Voltage & Self-Referenced Phasor Extractor (Pa = 0 deg Ref)",
+                        "width": 680,
+                        "height": 400
                     },
-                    "type": "REGION"
+                    "type": "REGION",
+                    "title": "3-Phase Voltage Acquisition (Self-Ref)",
+                    "pins": []
                 },
                 {
                     "id": "{f0000001-0000-4000-8000-000000000002}",
-                    "inputs": [
-                    ],
-                    "name": "3-Phase Current Acquisition (VA-Synced)",
-                    "outputs": [
-                    ],
                     "position": {
                         "x": 40,
                         "y": 480
                     },
                     "properties": {
-                        "region_height": 360,
-                        "region_width": 680,
-                        "subtitle": "3-Phase Line Current & Phasor Extractor Synchronized to A-Phase Voltage (Pa)"
+                        "subtitle": "3-Phase Line Current & Phasor Extractor Synchronized to A-Phase Voltage (Pa)",
+                        "width": 680,
+                        "height": 360
                     },
-                    "type": "REGION"
+                    "type": "REGION",
+                    "title": "3-Phase Current Acquisition (VA-Synced)",
+                    "pins": []
                 },
                 {
                     "id": "{f0000001-0000-4000-8000-000000000003}",
-                    "inputs": [
-                    ],
-                    "name": "Terminal Contact Inputs",
-                    "outputs": [
-                    ],
                     "position": {
                         "x": 40,
                         "y": 880
                     },
                     "properties": {
-                        "region_height": 340,
-                        "region_width": 680,
-                        "subtitle": "Breaker Status (52A), Bus Differential (87B), and Autorecloser (79) Contact Inputs"
+                        "subtitle": "Breaker Status (52A), Bus Differential (87B), and Autorecloser (79) Contact Inputs",
+                        "width": 680,
+                        "height": 340
                     },
-                    "type": "REGION"
+                    "type": "REGION",
+                    "title": "Terminal Contact Inputs",
+                    "pins": []
                 },
                 {
                     "id": "{f0000001-0000-4000-8000-000000000004}",
-                    "inputs": [
-                    ],
-                    "name": "Phase Distance Protection (ANSI 21)",
-                    "outputs": [
-                    ],
                     "position": {
                         "x": 820,
                         "y": 40
                     },
                     "properties": {
-                        "region_height": 480,
-                        "region_width": 340,
-                        "subtitle": "ANSI 21 Mho Distance Elements (Phases A, B, C)"
+                        "subtitle": "ANSI 21 Mho Distance Elements (Phases A, B, C)",
+                        "width": 340,
+                        "height": 480
                     },
-                    "type": "REGION"
+                    "type": "REGION",
+                    "title": "Phase Distance Protection (ANSI 21)",
+                    "pins": []
                 },
                 {
                     "id": "{f0000001-0000-4000-8000-000000000005}",
-                    "inputs": [
-                    ],
-                    "name": "Phase Time-Overcurrent (ANSI 51)",
-                    "outputs": [
-                    ],
                     "position": {
                         "x": 820,
                         "y": 560
                     },
                     "properties": {
-                        "region_height": 420,
-                        "region_width": 340,
-                        "subtitle": "ANSI 51 Time-Overcurrent Elements (Phases A, B, C)"
+                        "subtitle": "ANSI 51 Time-Overcurrent Elements (Phases A, B, C)",
+                        "width": 340,
+                        "height": 420
                     },
-                    "type": "REGION"
+                    "type": "REGION",
+                    "title": "Phase Time-Overcurrent (ANSI 51)",
+                    "pins": []
                 },
                 {
                     "id": "{a0000001-0000-4000-8000-000000000001}",
-                    "inputs": [
-                    ],
-                    "name": "VA",
-                    "outputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Value",
-                            "value": 0
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 100
@@ -292,20 +236,18 @@
                         "scale_min": -180,
                         "units": "V"
                     },
-                    "type": "AnalogInput"
+                    "type": "AnalogInput",
+                    "title": "VA",
+                    "pins": [
+                        {
+                            "name": "Val",
+                            "type": "output",
+                            "dataType": 2
+                        }
+                    ]
                 },
                 {
                     "id": "{a0000001-0000-4000-8000-000000000002}",
-                    "inputs": [
-                    ],
-                    "name": "VB",
-                    "outputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Value",
-                            "value": 0
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 200
@@ -322,20 +264,18 @@
                         "scale_min": -180,
                         "units": "V"
                     },
-                    "type": "AnalogInput"
+                    "type": "AnalogInput",
+                    "title": "VB",
+                    "pins": [
+                        {
+                            "name": "Val",
+                            "type": "output",
+                            "dataType": 2
+                        }
+                    ]
                 },
                 {
                     "id": "{a0000001-0000-4000-8000-000000000003}",
-                    "inputs": [
-                    ],
-                    "name": "VC",
-                    "outputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Value",
-                            "value": 0
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 300
@@ -352,30 +292,18 @@
                         "scale_min": -180,
                         "units": "V"
                     },
-                    "type": "AnalogInput"
+                    "type": "AnalogInput",
+                    "title": "VC",
+                    "pins": [
+                        {
+                            "name": "Val",
+                            "type": "output",
+                            "dataType": 2
+                        }
+                    ]
                 },
                 {
                     "id": "{b0000001-0000-4000-8000-000000000001}",
-                    "inputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Sample",
-                            "value": 0
-                        }
-                    ],
-                    "name": "81 Frequency (VA)",
-                    "outputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Freq",
-                            "value": 60
-                        },
-                        {
-                            "dataType": 0,
-                            "name": "Lock",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 300,
                         "y": 300
@@ -387,55 +315,28 @@
                         "min_freq_hz": 45,
                         "nominal_freq_hz": 60
                     },
-                    "type": "FREQ_EST"
+                    "type": "FREQ_EST",
+                    "title": "81 Frequency (VA)",
+                    "pins": [
+                        {
+                            "name": "Sample",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Freq",
+                            "type": "output",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Lock",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{b0000001-0000-4000-8000-000000000002}",
-                    "inputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Sa",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 2,
-                            "name": "Sb",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 2,
-                            "name": "Sc",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "Sync",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 2,
-                            "name": "Freq",
-                            "value": 60
-                        }
-                    ],
-                    "name": "3P Voltage Phasor (Self-Ref)",
-                    "outputs": [
-                        {
-                            "dataType": 3,
-                            "name": "Pa",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "Pb",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "Pc",
-                            "value": 0
-                        }
-                    ],
                     "position": {
                         "x": 520,
                         "y": 140
@@ -444,20 +345,53 @@
                         "samples_per_cycle": 16,
                         "self_sync": true
                     },
-                    "type": "PHASOR_3P"
+                    "type": "PHASOR_3P",
+                    "title": "3P Voltage Phasor (Self-Ref)",
+                    "pins": [
+                        {
+                            "name": "Sa",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Sb",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Sc",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Sync",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Freq",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Pa",
+                            "type": "output",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Pb",
+                            "type": "output",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Pc",
+                            "type": "output",
+                            "dataType": 3
+                        }
+                    ]
                 },
                 {
                     "id": "{a0000001-0000-4000-8000-000000000004}",
-                    "inputs": [
-                    ],
-                    "name": "IA",
-                    "outputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Value",
-                            "value": 0
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 540
@@ -474,20 +408,18 @@
                         "scale_min": -20,
                         "units": "A"
                     },
-                    "type": "AnalogInput"
+                    "type": "AnalogInput",
+                    "title": "IA",
+                    "pins": [
+                        {
+                            "name": "Val",
+                            "type": "output",
+                            "dataType": 2
+                        }
+                    ]
                 },
                 {
                     "id": "{a0000001-0000-4000-8000-000000000005}",
-                    "inputs": [
-                    ],
-                    "name": "IB",
-                    "outputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Value",
-                            "value": 0
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 640
@@ -504,20 +436,18 @@
                         "scale_min": -20,
                         "units": "A"
                     },
-                    "type": "AnalogInput"
+                    "type": "AnalogInput",
+                    "title": "IB",
+                    "pins": [
+                        {
+                            "name": "Val",
+                            "type": "output",
+                            "dataType": 2
+                        }
+                    ]
                 },
                 {
                     "id": "{a0000001-0000-4000-8000-000000000006}",
-                    "inputs": [
-                    ],
-                    "name": "IC",
-                    "outputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Value",
-                            "value": 0
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 740
@@ -534,55 +464,18 @@
                         "scale_min": -20,
                         "units": "A"
                     },
-                    "type": "AnalogInput"
+                    "type": "AnalogInput",
+                    "title": "IC",
+                    "pins": [
+                        {
+                            "name": "Val",
+                            "type": "output",
+                            "dataType": 2
+                        }
+                    ]
                 },
                 {
                     "id": "{b0000001-0000-4000-8000-000000000003}",
-                    "inputs": [
-                        {
-                            "dataType": 2,
-                            "name": "Sa",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 2,
-                            "name": "Sb",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 2,
-                            "name": "Sc",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "Sync",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 2,
-                            "name": "Freq",
-                            "value": 60
-                        }
-                    ],
-                    "name": "3P Current Phasor (VA-Sync)",
-                    "outputs": [
-                        {
-                            "dataType": 3,
-                            "name": "Pa",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "Pb",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "Pc",
-                            "value": 0
-                        }
-                    ],
                     "position": {
                         "x": 520,
                         "y": 580
@@ -591,35 +484,53 @@
                         "samples_per_cycle": 16,
                         "self_sync": false
                     },
-                    "type": "PHASOR_3P"
+                    "type": "PHASOR_3P",
+                    "title": "3P Current Phasor (VA-Sync)",
+                    "pins": [
+                        {
+                            "name": "Sa",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Sb",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Sc",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Sync",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Freq",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Pa",
+                            "type": "output",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Pb",
+                            "type": "output",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Pc",
+                            "type": "output",
+                            "dataType": 3
+                        }
+                    ]
                 },
                 {
                     "id": "{d0000001-0000-4000-8000-000000000001}",
-                    "inputs": [
-                        {
-                            "dataType": 3,
-                            "name": "V",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "I",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 0,
-                            "name": "Offset_On",
-                            "value": false
-                        }
-                    ],
-                    "name": "21 Distance (Phase A)",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Trip",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 920,
                         "y": 100
@@ -632,35 +543,33 @@
                         "prefault_v_threshold": 0.5,
                         "reach": 10
                     },
-                    "type": "DIST_21"
+                    "type": "DIST_21",
+                    "title": "21 Distance (Phase A)",
+                    "pins": [
+                        {
+                            "name": "V",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "I",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Offset_On",
+                            "type": "input",
+                            "dataType": 0
+                        },
+                        {
+                            "name": "Trip",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{d0000001-0000-4000-8000-000000000002}",
-                    "inputs": [
-                        {
-                            "dataType": 3,
-                            "name": "V",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "I",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 0,
-                            "name": "Offset_On",
-                            "value": false
-                        }
-                    ],
-                    "name": "21 Distance (Phase B)",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Trip",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 920,
                         "y": 240
@@ -673,35 +582,33 @@
                         "prefault_v_threshold": 0.5,
                         "reach": 10
                     },
-                    "type": "DIST_21"
+                    "type": "DIST_21",
+                    "title": "21 Distance (Phase B)",
+                    "pins": [
+                        {
+                            "name": "V",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "I",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Offset_On",
+                            "type": "input",
+                            "dataType": 0
+                        },
+                        {
+                            "name": "Trip",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{d0000001-0000-4000-8000-000000000003}",
-                    "inputs": [
-                        {
-                            "dataType": 3,
-                            "name": "V",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 3,
-                            "name": "I",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 0,
-                            "name": "Offset_On",
-                            "value": false
-                        }
-                    ],
-                    "name": "21 Distance (Phase C)",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Trip",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 920,
                         "y": 380
@@ -714,30 +621,33 @@
                         "prefault_v_threshold": 0.5,
                         "reach": 10
                     },
-                    "type": "DIST_21"
+                    "type": "DIST_21",
+                    "title": "21 Distance (Phase C)",
+                    "pins": [
+                        {
+                            "name": "V",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "I",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Offset_On",
+                            "type": "input",
+                            "dataType": 0
+                        },
+                        {
+                            "name": "Trip",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{d0000001-0000-4000-8000-000000000004}",
-                    "inputs": [
-                        {
-                            "dataType": 3,
-                            "name": "Current",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 0,
-                            "name": "Enable",
-                            "value": true
-                        }
-                    ],
-                    "name": "51 Overcurrent (Phase A)",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Trip",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 920,
                         "y": 620
@@ -751,30 +661,28 @@
                         "reset_time_s": 0,
                         "time_dial": 1
                     },
-                    "type": "OVERCURRENT_51"
+                    "type": "OVERCURRENT_51",
+                    "title": "51 Overcurrent (Phase A)",
+                    "pins": [
+                        {
+                            "name": "Current",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Enable",
+                            "type": "input",
+                            "dataType": 0
+                        },
+                        {
+                            "name": "Trip",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{d0000001-0000-4000-8000-000000000005}",
-                    "inputs": [
-                        {
-                            "dataType": 3,
-                            "name": "Current",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 0,
-                            "name": "Enable",
-                            "value": true
-                        }
-                    ],
-                    "name": "51 Overcurrent (Phase B)",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Trip",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 920,
                         "y": 740
@@ -788,30 +696,28 @@
                         "reset_time_s": 0,
                         "time_dial": 1
                     },
-                    "type": "OVERCURRENT_51"
+                    "type": "OVERCURRENT_51",
+                    "title": "51 Overcurrent (Phase B)",
+                    "pins": [
+                        {
+                            "name": "Current",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Enable",
+                            "type": "input",
+                            "dataType": 0
+                        },
+                        {
+                            "name": "Trip",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{d0000001-0000-4000-8000-000000000006}",
-                    "inputs": [
-                        {
-                            "dataType": 3,
-                            "name": "Current",
-                            "value": 0
-                        },
-                        {
-                            "dataType": 0,
-                            "name": "Enable",
-                            "value": true
-                        }
-                    ],
-                    "name": "51 Overcurrent (Phase C)",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Trip",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 920,
                         "y": 860
@@ -825,20 +731,28 @@
                         "reset_time_s": 0,
                         "time_dial": 1
                     },
-                    "type": "OVERCURRENT_51"
+                    "type": "OVERCURRENT_51",
+                    "title": "51 Overcurrent (Phase C)",
+                    "pins": [
+                        {
+                            "name": "Current",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Enable",
+                            "type": "input",
+                            "dataType": 0
+                        },
+                        {
+                            "name": "Trip",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{e0000001-0000-4000-8000-000000000001}",
-                    "inputs": [
-                    ],
-                    "name": "52A",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Out",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 940
@@ -847,20 +761,18 @@
                         "address": "%I0",
                         "alias": "52A"
                     },
-                    "type": "DigitalInput"
+                    "type": "DigitalInput",
+                    "title": "52A",
+                    "pins": [
+                        {
+                            "name": "Out",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{e0000001-0000-4000-8000-000000000002}",
-                    "inputs": [
-                    ],
-                    "name": "87B",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Out",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 1040
@@ -869,20 +781,18 @@
                         "address": "%I1",
                         "alias": "87B"
                     },
-                    "type": "DigitalInput"
+                    "type": "DigitalInput",
+                    "title": "87B",
+                    "pins": [
+                        {
+                            "name": "Out",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 },
                 {
                     "id": "{e0000001-0000-4000-8000-000000000003}",
-                    "inputs": [
-                    ],
-                    "name": "79",
-                    "outputs": [
-                        {
-                            "dataType": 0,
-                            "name": "Out",
-                            "value": false
-                        }
-                    ],
                     "position": {
                         "x": 80,
                         "y": 1140
@@ -891,31 +801,211 @@
                         "address": "%I2",
                         "alias": "79"
                     },
-                    "type": "DigitalInput"
+                    "type": "DigitalInput",
+                    "title": "79",
+                    "pins": [
+                        {
+                            "name": "Out",
+                            "type": "output",
+                            "dataType": 0
+                        }
+                    ]
                 }
             ]
         }
     ],
-    "modified": "2026-10-13T22:45:00",
-    "modules": [
-    ],
-    "name": "Line Terminal Protection",
-    "optLevel": 2,
-    "pinAliases": {
-        "%I0": "52A",
-        "%I1": "87B",
-        "%I2": "79",
-        "AIN0": "VA",
-        "AIN1": "VB",
-        "AIN2": "VC",
-        "AIN3": "IA",
-        "AIN4": "IB",
-        "AIN5": "IC"
-    },
-    "safetyMarginPct": 150,
-    "scanRateHz": 960,
-    "targetDevice": "STM32H743ZI Nucleo-144 (Protection Relay)",
-    "variables": [
-    ],
-    "version": "1.0.0"
+    "board_profile": {
+        "device": {
+            "name": "STM32H743ZI Nucleo-144 (Protection Relay)",
+            "firmware_version": "2.4.0"
+        },
+        "limits": {
+            "workspace_bytes": 32768,
+            "config_slots": 2,
+            "slot_size_bytes": 16384,
+            "slot_nvram_bytes": 4096,
+            "active_slot": 0
+        },
+        "features": {
+            "protection": true,
+            "serial_bus": true,
+            "dsp": true,
+            "complex": true,
+            "analog": true,
+            "fpu": true
+        },
+        "pin_map": {
+            "digital": {
+                "inputs": {
+                    "%I0": {
+                        "alias": "52A",
+                        "desc": "Contact input 0"
+                    },
+                    "%I1": {
+                        "alias": "87B",
+                        "desc": "Contact input 1"
+                    },
+                    "%I2": {
+                        "alias": "79",
+                        "desc": "Contact input 2"
+                    },
+                    "%I3": {
+                        "alias": "",
+                        "desc": "Contact input 3"
+                    },
+                    "%I4": {
+                        "alias": "",
+                        "desc": "Contact input 4"
+                    },
+                    "%I5": {
+                        "alias": "",
+                        "desc": "Contact input 5"
+                    },
+                    "%I6": {
+                        "alias": "",
+                        "desc": "Contact input 6"
+                    },
+                    "%I7": {
+                        "alias": "",
+                        "desc": "Contact input 7"
+                    },
+                    "%I8": {
+                        "alias": "",
+                        "desc": "Contact input 8"
+                    },
+                    "%I9": {
+                        "alias": "",
+                        "desc": "Contact input 9"
+                    },
+                    "%I10": {
+                        "alias": "",
+                        "desc": "Contact input 10"
+                    },
+                    "%I11": {
+                        "alias": "",
+                        "desc": "Contact input 11"
+                    },
+                    "%I12": {
+                        "alias": "",
+                        "desc": "Contact input 12"
+                    },
+                    "%I13": {
+                        "alias": "",
+                        "desc": "Contact input 13"
+                    },
+                    "%I14": {
+                        "alias": "",
+                        "desc": "Contact input 14"
+                    },
+                    "%I15": {
+                        "alias": "",
+                        "desc": "Contact input 15"
+                    }
+                },
+                "outputs": {
+                    "%Q0": {
+                        "alias": "",
+                        "desc": "Trip output 0"
+                    },
+                    "%Q1": {
+                        "alias": "",
+                        "desc": "Trip output 1"
+                    },
+                    "%Q2": {
+                        "alias": "",
+                        "desc": "Trip output 2"
+                    },
+                    "%Q3": {
+                        "alias": "",
+                        "desc": "Trip output 3"
+                    },
+                    "%Q4": {
+                        "alias": "",
+                        "desc": "Trip output 4"
+                    },
+                    "%Q5": {
+                        "alias": "",
+                        "desc": "Trip output 5"
+                    },
+                    "%Q6": {
+                        "alias": "",
+                        "desc": "Trip output 6"
+                    },
+                    "%Q7": {
+                        "alias": "",
+                        "desc": "Trip output 7"
+                    },
+                    "%Q8": {
+                        "alias": "",
+                        "desc": "Trip output 8"
+                    },
+                    "%Q9": {
+                        "alias": "",
+                        "desc": "Trip output 9"
+                    },
+                    "%Q10": {
+                        "alias": "",
+                        "desc": "Trip output 10"
+                    },
+                    "%Q11": {
+                        "alias": "",
+                        "desc": "Trip output 11"
+                    },
+                    "%Q12": {
+                        "alias": "",
+                        "desc": "Trip output 12"
+                    },
+                    "%Q13": {
+                        "alias": "",
+                        "desc": "Trip output 13"
+                    },
+                    "%Q14": {
+                        "alias": "",
+                        "desc": "Trip output 14"
+                    },
+                    "%Q15": {
+                        "alias": "",
+                        "desc": "Trip output 15"
+                    }
+                }
+            },
+            "analog": {
+                "inputs": {
+                    "AIN0": {
+                        "alias": "VA",
+                        "desc": "Analog input 0"
+                    },
+                    "AIN1": {
+                        "alias": "VB",
+                        "desc": "Analog input 1"
+                    },
+                    "AIN2": {
+                        "alias": "VC",
+                        "desc": "Analog input 2"
+                    },
+                    "AIN3": {
+                        "alias": "IA",
+                        "desc": "Analog input 3"
+                    },
+                    "AIN4": {
+                        "alias": "IB",
+                        "desc": "Analog input 4"
+                    },
+                    "AIN5": {
+                        "alias": "IC",
+                        "desc": "Analog input 5"
+                    },
+                    "AIN6": {
+                        "alias": "",
+                        "desc": "Analog input 6"
+                    },
+                    "AIN7": {
+                        "alias": "",
+                        "desc": "Analog input 7"
+                    }
+                },
+                "outputs": {}
+            }
+        }
+    }
 }

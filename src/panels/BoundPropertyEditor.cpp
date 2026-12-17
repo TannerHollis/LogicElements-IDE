@@ -169,74 +169,21 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
     }
 
     QPushButton* varBtn = new QPushButton(this);
-    varBtn->setIcon(getLinkVariableIcon(isBound));
+    varBtn->setIcon(isBound ? getLinkVariableIcon(true) : themedIcon("link"));
     varBtn->setIconSize(QSize(15, 15));
     varBtn->setFixedSize(22, 22);
     varBtn->setToolTip(isBound ? QString("Bound to variable @%1\nClick for variable binding options").arg(boundVarName)
                                : "Variable binding options (Click to bind to a variable)");
     varBtn->setCursor(Qt::PointingHandCursor);
-    if (isBound) {
-        varBtn->setStyleSheet(
-            "QPushButton {"
-            "  background-color: #0e639c;"
-            "  border: 1px solid #007acc;"
-            "  border-radius: 3px;"
-            "  padding: 1px;"
-            "}"
-            "QPushButton:hover {"
-            "  background-color: #1177bb;"
-            "  border-color: #1faafc;"
-            "}"
-            "QPushButton:pressed {"
-            "  background-color: #094771;"
-            "  border-color: #007acc;"
-            "}");
-    } else {
-        varBtn->setStyleSheet(
-            "QPushButton {"
-            "  background-color: #2d2d30;"
-            "  border: 1px solid #3e3e42;"
-            "  border-radius: 3px;"
-            "  padding: 1px;"
-            "}"
-            "QPushButton:hover {"
-            "  background-color: #38383c;"
-            "  border-color: #007acc;"
-            "}"
-            "QPushButton:pressed {"
-            "  background-color: #0e639c;"
-            "  border-color: #007acc;"
-            "}");
-    }
+    const ThemeColors theme = ThemeManager::instance()->currentTheme();
+    varBtn->setStyleSheet(QString(
+        "QPushButton { background-color: %1; border: 1px solid %2; border-radius: 3px; padding: 1px; }"
+        "QPushButton:hover { border-color: %3; }")
+        .arg((isBound ? theme.primaryAccent : theme.surfaceVariantBg).name(),
+             (isBound ? theme.primaryAccent : theme.borderColor).name(), theme.primaryAccent.name()));
 
     connect(varBtn, &QPushButton::clicked, this, [this, node, propKey, isBound, boundVarName, varBtn, onPropertyChanged, onRefreshRequested]() {
         QMenu menu(this);
-        menu.setStyleSheet(
-            "QMenu {"
-            "  background-color: #252526;"
-            "  color: #cccccc;"
-            "  border: 1px solid #3e3e42;"
-            "  border-radius: 4px;"
-            "  padding: 4px;"
-            "  font-family: 'Segoe UI', sans-serif;"
-            "  font-size: 11px;"
-            "}"
-            "QMenu::item {"
-            "  padding: 5px 24px 5px 20px;"
-            "  border-radius: 2px;"
-            "}"
-            "QMenu::item:selected {"
-            "  background-color: #094771;"
-            "  color: #ffffff;"
-            "}"
-            "QMenu::item:disabled {"
-            "  color: #666666;"
-            "}"
-            "QMenu::separator {"
-            "  height: 1px;"
-            "  background-color: #3e3e42;"
-            "  margin: 4px 6px;"
-            "}");
 
         QAction* litAct = menu.addAction("Literal Value");
         litAct->setCheckable(true);
@@ -292,20 +239,6 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
         connect(newVarAct, &QAction::triggered, this, [this, node, propKey, onPropertyChanged, onRefreshRequested]() {
             QDialog dlg(this);
             dlg.setWindowTitle("Create New Variable");
-            dlg.setStyleSheet(
-                "QDialog { background-color: #252526; color: #e0e0e0; }"
-                "QLabel { color: #cccccc; font-size: 11px; font-weight: bold; }"
-                "QLineEdit {"
-                "  background-color: #1e1e1e;"
-                "  color: #ffffff;"
-                "  border: 1px solid #3e3e42;"
-                "  border-radius: 3px;"
-                "  padding: 4px 8px;"
-                "  font-family: Consolas, 'Segoe UI';"
-                "  font-size: 11px;"
-                "  min-height: 22px;"
-                "}"
-                "QLineEdit:focus { border-color: #007acc; }");
             QVBoxLayout* dlgLayout = new QVBoxLayout(&dlg);
             dlgLayout->setSpacing(8);
             dlgLayout->setContentsMargins(12, 12, 12, 12);

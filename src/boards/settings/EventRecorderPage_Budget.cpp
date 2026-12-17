@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../../styles/ThemeManager.h"
 #include "EventRecorderPage.h"
 #include "../../models/ProjectModel.h"
 #include "../../models/NodeGraph.h"
@@ -91,10 +92,10 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
 
         if (trigRows.isEmpty()) {
             m_eventRecTriggerStatusLabel->setText("No 'EVENT_REC_TRIG' element blocks in circuit. Place one from Latches & Triggers palette.");
-            m_eventRecTriggerStatusLabel->setStyleSheet("color: #ffb74d; font-size: 11px;");
+            setRole(m_eventRecTriggerStatusLabel, "warning");
         } else {
             m_eventRecTriggerStatusLabel->setText(QString("%1 Trigger Block(s) active in circuit:").arg(trigRows.size()));
-            m_eventRecTriggerStatusLabel->setStyleSheet("color: #81c784; font-size: 11px; font-weight: bold;");
+            setRole(m_eventRecTriggerStatusLabel, "success");
         }
     }
 

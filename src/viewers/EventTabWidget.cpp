@@ -90,18 +90,13 @@ void EventTabWidget::setupUi()
                           .arg(m_eventData.signalList.size());
 
     auto* summaryLabel = new QLabel(summaryText, this);
-    summaryLabel->setStyleSheet("color: #00E5FF; font-weight: bold; font-size: 11px;");
+    summaryLabel->setProperty("role", "heading");
     topBar->addWidget(summaryLabel);
 
     topBar->addStretch();
 
     auto* addPlotBtn = new QPushButton("+ Add Graph Display", this);
     addPlotBtn->setToolTip("Add another modular waveform graph display to this event view");
-    addPlotBtn->setStyleSheet(
-        "QPushButton { background-color: #0E639C; color: #FFFFFF; font-weight: bold; "
-        "padding: 4px 12px; border-radius: 3px; font-size: 11px; }"
-        "QPushButton:hover { background-color: #1177BB; }"
-    );
     connect(addPlotBtn, &QPushButton::clicked, this, &EventTabWidget::onAddPlotClicked);
     topBar->addWidget(addPlotBtn);
 
@@ -110,7 +105,6 @@ void EventTabWidget::setupUi()
     // Scroll Area holding stacked modular plots
     auto* scrollArea = new QScrollArea(this);
     scrollArea->setWidgetResizable(true);
-    scrollArea->setStyleSheet("QScrollArea { border: none; background-color: transparent; }");
 
     m_plotsContainer = new QWidget(scrollArea);
     m_plotsLayout = new QVBoxLayout(m_plotsContainer);

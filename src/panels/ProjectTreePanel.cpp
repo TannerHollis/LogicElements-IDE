@@ -119,24 +119,6 @@ void ProjectTreePanel::setupUI()
     m_treeWidget->setAlternatingRowColors(true);
     
     // Configure tree appearance
-    m_treeWidget->setStyleSheet(
-        "QTreeWidget {"
-        "    background-color: #2b2b2b;"
-        "    color: #ffffff;"
-        "    border: 1px solid #555555;"
-        "    selection-background-color: #404040;"
-        "}"
-        "QTreeWidget::item {"
-        "    padding: 4px;"
-        "    border-bottom: 1px solid #333333;"
-        "}"
-        "QTreeWidget::item:hover {"
-        "    background-color: #404040;"
-        "}"
-        "QTreeWidget::item:selected {"
-        "    background-color: #0066cc;"
-        "}"
-    );
     
     connect(m_treeWidget, &QTreeWidget::itemDoubleClicked, this, &ProjectTreePanel::onItemDoubleClicked);
     connect(m_treeWidget, &QTreeWidget::itemClicked, this, &ProjectTreePanel::onItemClicked);
@@ -147,29 +129,6 @@ void ProjectTreePanel::setupUI()
     m_layout->addWidget(m_treeWidget);
     
     // Set widget style
-    setStyleSheet(
-        "ProjectTreePanel {"
-        "    background-color: #2b2b2b;"
-        "    color: #ffffff;"
-        "}"
-        "QPushButton {"
-        "    background-color: #404040;"
-        "    color: #ffffff;"
-        "    border: 1px solid #555555;"
-        "    border-radius: 3px;"
-        "    padding: 3px;"
-        "}"
-        "QPushButton:hover {"
-        "    background-color: #505050;"
-        "}"
-        "QPushButton:pressed {"
-        "    background-color: #353535;"
-        "}"
-        "QPushButton:disabled {"
-        "    background-color: #333333;"
-        "    color: #666666;"
-        "}"
-    );
 }
 
 void ProjectTreePanel::setupContextMenu()

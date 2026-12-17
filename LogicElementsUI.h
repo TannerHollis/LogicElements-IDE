@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QtWidgets/QMainWindow>
+#include "src/widgets/TitleBar.h"
 #include <QtWidgets/QDockWidget>
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QToolBar>
@@ -67,7 +68,7 @@ class EventViewerDialog;
 //   - LogicElementsUI_Hardware.cpp: Circuit compilation, firmware flashing, telemetry, live monitoring, SIL.
 //   - LogicElementsUI_Modules.cpp: Subcircuit extraction, module instances, overlays, module tabs.
 //   - LogicElementsUI_Nodes.cpp: Node canvas placement, pin alias sync, custom node registration.
-class LogicElementsUI : public QMainWindow
+class LogicElementsUI : public StudioWindow
 {
     Q_OBJECT
     friend class SceneGraphBinder;

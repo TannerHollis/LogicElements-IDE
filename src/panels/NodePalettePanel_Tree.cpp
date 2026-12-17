@@ -52,7 +52,7 @@ void NodePalettePanel::refreshProjectModules()
         nodeItem->setText(0, mod->moduleName());
         nodeItem->setData(0, Qt::UserRole, "node");
         nodeItem->setData(0, Qt::UserRole + 1, "Module:" + mod->moduleId());
-        nodeItem->setIcon(0, QIcon(":/LogicElementsUI/resources/icons/node.svg"));
+        nodeItem->setIcon(0, themedIcon("node"));
         nodeItem->setFont(0, QFont("Segoe UI", 9));
         nodeItem->setForeground(0, theme.textPrimary);
         nodeItem->setToolTip(0, QString("Project Module: %1 (%2 input ports, %3 output ports)\nDouble-click or drag onto canvas.\nRight-click to edit, delete, or save to 'My Modules'.")
@@ -99,7 +99,7 @@ void NodePalettePanel::addNodeType(const QString& typeId, const QString& categor
     nodeItem->setData(0, Qt::UserRole + 1, typeId);
     
     // Set node icon and styling
-    nodeItem->setIcon(0, QIcon(":/LogicElementsUI/resources/icons/node.svg"));
+    nodeItem->setIcon(0, themedIcon("node"));
     nodeItem->setFont(0, QFont("Segoe UI", 9));
     nodeItem->setForeground(0, theme.textSecondary);
     

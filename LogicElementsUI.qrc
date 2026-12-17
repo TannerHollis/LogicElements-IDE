@@ -4,6 +4,8 @@
         
         <!-- Toolbar Action Icons -->
         <file>resources/icons/new.svg</file>
+        <file>resources/icons/chevron.svg</file>
+        <file>resources/icons/chevron_up.svg</file>
         <file>resources/icons/open.svg</file>
         <file>resources/icons/save.svg</file>
         <file>resources/icons/undo.svg</file>

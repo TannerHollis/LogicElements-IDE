@@ -256,6 +256,9 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         if (m_ui->m_boardPanel) {
             m_ui->m_boardPanel->setProfile(prof);
         }
+        if (m_ui->m_boardStatusLabel) {
+            m_ui->m_boardStatusLabel->setText(QString("Board: %1 | %2").arg(prof.name(), m_ui->m_comms && m_ui->m_comms->isConnected() ? "Connected" : "Disconnected"));
+        }
         if (m_ui->m_propertiesPanel) {
             m_ui->m_propertiesPanel->setBoardProfile(prof);
         }

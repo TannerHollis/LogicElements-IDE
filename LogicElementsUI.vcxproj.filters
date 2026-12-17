@@ -584,6 +584,24 @@
     <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\dialogs\HdlLanguage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\test\DocScreenshots.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\HdlLanguage_Format.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\CodeBlockAssist.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\CodeBlockFindBar.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\widgets\TitleBar.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\styles\ThemeManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -595,6 +613,21 @@
     <QtMoc Include="src\dialogs\CodeBlockHighlighter.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <QtMoc Include="src\dialogs\CodeBlockAssist.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\dialogs\CodeBlockFindBar.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="src\widgets\TitleBar.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <ClInclude Include="src\dialogs\HdlLanguage.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\test\DocScreenshots.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <QtMoc Include="src\dialogs\LowFpsPromptDialog.h">
       <Filter>Header Files</Filter>
     </QtMoc>

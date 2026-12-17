@@ -112,8 +112,8 @@ Double-clicking any `ModuleNode` opens the **Module Editor**:
 
 ### Exporting & Importing
 
-- **Export**: Right-click any module in the **Project Tree** and select **Export Module Definition...** (`.lemod` JSON bundle).
-- **Import**: Select **File $\rightarrow$ Import Module...** to import external `.lemod` files into your active project.
+- **Export**: Right-click a module in the catalog and select **Save Module to 'My Modules'**. Under **My Modules**, right-click it and select **Export Module File...**.
+- **Import**: Right-click **My Modules**, select **Open 'My Modules' Folder in Explorer**, and copy the module file into it. Then select **Refresh 'My Modules'**.
 
 ---
 

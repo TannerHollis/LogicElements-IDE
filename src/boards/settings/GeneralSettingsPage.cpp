@@ -43,7 +43,7 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     const ProjectInfo& pinfo = model ? model->projectInfo() : ProjectInfo();
 
     // Group 1: General Project Metadata & Timing
-    QGroupBox* projectGroup = new QGroupBox("Project Metadata & Scan Timing", metaPage);
+    QGroupBox* projectGroup = new QGroupBox("Project Metadata && Scan Timing", metaPage);
     QFormLayout* projLayout = new QFormLayout(projectGroup);
     projLayout->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     projLayout->setSpacing(8);
@@ -90,7 +90,7 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     metaLayout->addWidget(projectGroup);
 
     // Group 2: Binary Container & Optimizations
-    QGroupBox* containerGroup = new QGroupBox("Binary Container Format & Code Generation", metaPage);
+    QGroupBox* containerGroup = new QGroupBox("Binary Container Format && Code Generation", metaPage);
     QVBoxLayout* containerLayout = new QVBoxLayout(containerGroup);
     containerLayout->setSpacing(6);
 
@@ -138,12 +138,12 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     mrVBox->addLayout(mrForm);
 
     m_multiRatePreviewLabel = new QLabel(multiRateGroup);
-    m_multiRatePreviewLabel->setStyleSheet("padding: 4px 6px; background-color: #252526; border: 1px solid #3e3e42; border-radius: 3px; font-size: 11px;");
+    m_multiRatePreviewLabel->setProperty("role", "muted");
     mrVBox->addWidget(m_multiRatePreviewLabel);
     metaLayout->addWidget(multiRateGroup);
 
     // Group 4: Security & Cryptographic Container Signing
-    QGroupBox* secGroup = new QGroupBox("Security & Cryptographic Container Signing", metaPage);
+    QGroupBox* secGroup = new QGroupBox("Security && Cryptographic Container Signing", metaPage);
     QVBoxLayout* secVBox = new QVBoxLayout(secGroup);
     secVBox->setSpacing(8);
 
@@ -170,7 +170,6 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
 
     QHBoxLayout* keygenRow = new QHBoxLayout();
     m_keygenBtn = new QPushButton("Generate New Ed25519 Keypair", secGroup);
-    m_keygenBtn->setStyleSheet("background-color: #2d2d30; color: #ffffff; border: 1px solid #3e3e42; border-radius: 2px; padding: 4px 12px; font-size: 11px;");
     connect(m_keygenBtn, &QPushButton::clicked, this, &GeneralSettingsPage::onKeygenClicked);
     keygenRow->addWidget(m_keygenBtn);
     keygenRow->addStretch();

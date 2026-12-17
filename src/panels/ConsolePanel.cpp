@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../styles/ThemeManager.h"
 #include "ConsolePanel.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
@@ -69,7 +70,7 @@ void ConsolePanel::setupUI()
     
     // Level filter
     QLabel* levelLabel = new QLabel("Level:", this);
-    levelLabel->setStyleSheet("color: #cccccc;");
+    levelLabel->setProperty("role", "muted");
     m_toolbarLayout->addWidget(levelLabel);
     
     m_levelFilter = new QComboBox(this);
@@ -96,51 +97,9 @@ void ConsolePanel::setupUI()
     m_textEdit->setReadOnly(true);
     // Note: setMaximumBlockCount doesn't exist in Qt6, we'll handle this in trimMessages()
     
-    // Set console styling
-    m_textEdit->setStyleSheet(
-        "QTextEdit {"
-        "    background-color: #1e1e1e;"
-        "    color: #ffffff;"
-        "    border: 1px solid #555555;"
-        "    border-radius: 3px;"
-        "    font-family: 'Consolas', 'Monaco', monospace;"
-        "    font-size: 12px;"
-        "    padding: 5px;"
-        "}"
-    );
-    
+    m_textEdit->setFrameShape(QFrame::NoFrame);
+
     m_layout->addWidget(m_textEdit);
-    
-    // Set widget style
-    setStyleSheet(
-        "ConsolePanel {"
-        "    background-color: #2b2b2b;"
-        "    color: #ffffff;"
-        "}"
-        "QPushButton {"
-        "    background-color: #404040;"
-        "    color: #ffffff;"
-        "    border: 1px solid #555555;"
-        "    border-radius: 3px;"
-        "    padding: 3px 8px;"
-        "}"
-        "QPushButton:hover {"
-        "    background-color: #505050;"
-        "}"
-        "QPushButton:pressed {"
-        "    background-color: #353535;"
-        "}"
-        "QComboBox {"
-        "    background-color: #404040;"
-        "    color: #ffffff;"
-        "    border: 1px solid #555555;"
-        "    border-radius: 3px;"
-        "    padding: 3px;"
-        "}"
-        "QComboBox:focus {"
-        "    border: 2px solid #0066cc;"
-        "}"
-    );
     
     // Add welcome message
     logInfo("Console initialized");
@@ -193,17 +152,16 @@ QString ConsolePanel::getLevelString(LogLevel level) const
 
 QColor ConsolePanel::getLevelColor(LogLevel level) const
 {
+    const ThemeColors& t = ThemeManager::instance()->currentTheme();
     switch (level) {
-    case LogLevel::Info:
-        return QColor(200, 200, 200); // Light gray
     case LogLevel::Warning:
-        return QColor(255, 200, 100); // Orange
+        return t.warning();
     case LogLevel::Error:
-        return QColor(255, 100, 100); // Red
+        return t.error();
     case LogLevel::Debug:
-        return QColor(150, 150, 150); // Dark gray
+        return t.textSecondary;
     default:
-        return QColor(255, 255, 255); // White
+        return t.textPrimary;
     }
 }
 

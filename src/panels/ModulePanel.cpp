@@ -72,24 +72,6 @@ void ModulePanel::setupUI()
     m_moduleTree->setDefaultDropAction(Qt::CopyAction);
     
     // Configure tree appearance
-    m_moduleTree->setStyleSheet(
-        "QTreeWidget {"
-        "    background-color: #2b2b2b;"
-        "    color: #ffffff;"
-        "    border: 1px solid #555555;"
-        "    selection-background-color: #404040;"
-        "}"
-        "QTreeWidget::item {"
-        "    padding: 4px;"
-        "    border-bottom: 1px solid #333333;"
-        "}"
-        "QTreeWidget::item:hover {"
-        "    background-color: #404040;"
-        "}"
-        "QTreeWidget::item:selected {"
-        "    background-color: #0066cc;"
-        "}"
-    );
     
     connect(m_moduleTree, &QTreeWidget::itemDoubleClicked, this, &ModulePanel::onModuleDoubleClicked);
     connect(m_moduleTree, &QTreeWidget::customContextMenuRequested, this, &ModulePanel::onModuleContextMenu);

@@ -8,39 +8,68 @@
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QTabWidget>
 
+void CodeBlockEditorDialog::addPortRow(QTableWidget* table, const QString& name, const QString& type)
+{
+    const int row = table->rowCount();
+    table->insertRow(row);
+
+    auto* combo = new QComboBox(table);
+    combo->addItems({"float", "int", "bool", "complex"});
+    // A type that isn't in the list, such as float[4], must not be replaced by the first one that is.
+    if (combo->findText(type) < 0) combo->addItem(type);
+    combo->setCurrentText(type);
+    connect(combo, &QComboBox::currentTextChanged, this, &CodeBlockEditorDialog::portsChanged);
+    table->setCellWidget(row, 1, combo);
+    table->setItem(row, 0, new QTableWidgetItem(name));
+}
+
 void CodeBlockEditorDialog::populateIo(const QVariantList& inputs, const QVariantList& outputs)
 {
-    m_inputsTable->setRowCount(0);
-    for (const auto& item : inputs) {
-        QVariantMap m = item.toMap();
-        QString name = m.value("name").toString();
-        QString type = m.value("type").toString().toLower();
-        if (type.isEmpty()) type = "float";
-        int row = m_inputsTable->rowCount();
-        m_inputsTable->insertRow(row);
-        m_inputsTable->setItem(row, 0, new QTableWidgetItem(name));
+    const auto fill = [this](QTableWidget* table, const QVariantList& ports) {
+        table->setRowCount(0);
+        for (const auto& item : ports) {
+            const QVariantMap m = item.toMap();
+            const QString type = m.value("type").toString().toLower();
+            addPortRow(table, m.value("name").toString(), type.isEmpty() ? QStringLiteral("float") : type);
+        }
+    };
+    fill(m_inputsTable, inputs);
+    fill(m_outputsTable, outputs);
+}
 
-        auto* combo = new QComboBox(m_inputsTable);
-        combo->addItems({"float", "int", "bool", "complex"});
-        combo->setCurrentText(type);
-        m_inputsTable->setCellWidget(row, 1, combo);
+void CodeBlockEditorDialog::portsChanged()
+{
+    QStringList names;
+    for (const auto& list : {inputs(), outputs()}) {
+        for (const auto& item : list) names << item.toMap().value("name").toString();
     }
+    if (m_highlighter) m_highlighter->setPorts(names);
+    m_checkTimer.start();
+}
 
-    m_outputsTable->setRowCount(0);
-    for (const auto& item : outputs) {
-        QVariantMap m = item.toMap();
-        QString name = m.value("name").toString();
-        QString type = m.value("type").toString().toLower();
-        if (type.isEmpty()) type = "float";
-        int row = m_outputsTable->rowCount();
-        m_outputsTable->insertRow(row);
-        m_outputsTable->setItem(row, 0, new QTableWidgetItem(name));
-
-        auto* combo = new QComboBox(m_outputsTable);
-        combo->addItems({"float", "int", "bool", "complex"});
-        combo->setCurrentText(type);
-        m_outputsTable->setCellWidget(row, 1, combo);
+Hdl::Context CodeBlockEditorDialog::codeContext() const
+{
+    Hdl::Context context;
+    const auto add = [&context](const QVariantList& ports, Hdl::SymbolKind kind) {
+        for (const auto& item : ports) {
+            const QVariantMap m = item.toMap();
+            context.symbols << Hdl::external(kind, m.value("name").toString(), m.value("type").toString());
+        }
+    };
+    add(outputs(), Hdl::SymbolKind::Output);
+    add(inputs(), Hdl::SymbolKind::Input);
+    if (VariableManager::instance()) {
+        for (const VariableDefinition* vd : VariableManager::instance()->getVisibleVariables(m_activeCircuit, m_activeModule)) {
+            if (!vd || vd->name().trimmed().isEmpty()) continue;
+            static const QHash<DataType, QString> types = {
+                {DataType::Boolean, "bool"}, {DataType::Integer, "int"}, {DataType::Float, "float"}, {DataType::Complex, "complex"}};
+            QString doc = tr("A constant of the project, now %1.").arg(
+                VariableManager::instance()->resolveVariableValue(vd->name(), m_activeCircuit, m_activeModule).toString());
+            if (!vd->description().isEmpty()) doc = vd->description() + " " + doc;
+            context.symbols << Hdl::external(Hdl::SymbolKind::Variable, vd->name(), types.value(vd->dataType(), "float"), doc);
+        }
     }
+    return context;
 }
 
 void CodeBlockEditorDialog::populateVariables()
@@ -62,7 +91,7 @@ void CodeBlockEditorDialog::populateVariables()
             // Column 0: Name
             auto* nameItem = new QTableWidgetItem(vName);
             nameItem->setFont(QFont(font().family(), font().pointSize(), QFont::Bold));
-            nameItem->setForeground(t.isDark ? QColor(179, 136, 255) : QColor(106, 27, 154));
+            nameItem->setForeground(CodeColors::of(t).variable);
             m_variablesTable->setItem(row, 0, nameItem);
 
             // Column 1: Scope
@@ -109,44 +138,26 @@ void CodeBlockEditorDialog::onVariableSearchFilter(const QString& filter)
 
 void CodeBlockEditorDialog::onAddInput()
 {
-    int row = m_inputsTable->rowCount();
-    m_inputsTable->insertRow(row);
-    m_inputsTable->setItem(row, 0, new QTableWidgetItem(QString("in_%1").arg(row)));
-
-    auto* combo = new QComboBox(m_inputsTable);
-    combo->addItems({"float", "int", "bool", "complex"});
-    m_inputsTable->setCellWidget(row, 1, combo);
+    addPortRow(m_inputsTable, QString("in_%1").arg(m_inputsTable->rowCount()), "float");
 }
 
 void CodeBlockEditorDialog::onRemoveInput()
 {
-    int row = m_inputsTable->currentRow();
-    if (row >= 0) {
-        m_inputsTable->removeRow(row);
-    } else if (m_inputsTable->rowCount() > 0) {
-        m_inputsTable->removeRow(m_inputsTable->rowCount() - 1);
-    }
+    const int row = m_inputsTable->currentRow();
+    m_inputsTable->removeRow(row >= 0 ? row : m_inputsTable->rowCount() - 1);
+    portsChanged();
 }
 
 void CodeBlockEditorDialog::onAddOutput()
 {
-    int row = m_outputsTable->rowCount();
-    m_outputsTable->insertRow(row);
-    m_outputsTable->setItem(row, 0, new QTableWidgetItem(QString("out_%1").arg(row)));
-
-    auto* combo = new QComboBox(m_outputsTable);
-    combo->addItems({"float", "int", "bool", "complex"});
-    m_outputsTable->setCellWidget(row, 1, combo);
+    addPortRow(m_outputsTable, QString("out_%1").arg(m_outputsTable->rowCount()), "float");
 }
 
 void CodeBlockEditorDialog::onRemoveOutput()
 {
-    int row = m_outputsTable->currentRow();
-    if (row >= 0) {
-        m_outputsTable->removeRow(row);
-    } else if (m_outputsTable->rowCount() > 0) {
-        m_outputsTable->removeRow(m_outputsTable->rowCount() - 1);
-    }
+    const int row = m_outputsTable->currentRow();
+    m_outputsTable->removeRow(row >= 0 ? row : m_outputsTable->rowCount() - 1);
+    portsChanged();
 }
 
 QVariantList CodeBlockEditorDialog::inputs() const

@@ -9,12 +9,16 @@
 #include <QtGui/QMouseEvent>
 #include "../styles/ThemeManager.h"
 #include "CodeBlockHighlighter.h"
+#include "HdlLanguage.h"
 
 class LineNumberArea;
 
 /**
  * @class CodeBlockTextEdit
  * @brief Plain text editor with line numbering, smart auto-indentation and delimiter handling for C code blocks.
+ *
+ * It also underlines problems, marks the bracket that pairs with the one at the cursor, comments lines out, and formats the
+ * code. CodeBlockAssist adds completion, and CodeBlockFindBar adds search.
  */
 class CodeBlockTextEdit : public QPlainTextEdit
 {
@@ -39,7 +43,31 @@ public:
     bool handleTypeThrough(QKeyEvent* e);
     bool handleBackspace();
 
+    /// Underline problems and mark their lines in the gutter. The marks move with the text.
+    void setProblems(const QVector<Hdl::Problem>& problems);
+    /// What is wrong at a position, or nothing.
+    QString problemAt(int position) const;
+    /// Move to the next problem, going round at the end.
+    void nextProblem();
+    /// Put // before every selected line, or take it away if they all have one.
+    void toggleComment();
+    /// Lay out the code again, in one undo step. If that isn't possible, nothing changes and `error` says why.
+    bool formatCode(QString* error = nullptr);
+    /// Select a line, counting from 1, and scroll to it.
+    void goToLine(int line);
+    /// Position of the bracket that pairs with the one at `position`, or -1.
+    int matchingBracket(int position) const;
+
+signals:
+    void findRequested(bool replace);
+    void findNextRequested(bool backward);
+    void goToLineRequested();
+    void escapePressed();
+    void formatRequested();
+
 protected:
+    bool event(QEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void keyPressEvent(QKeyEvent* e) override;
 
@@ -49,7 +77,18 @@ private slots:
     void updateLineNumberArea(const QRect& rect, int dy);
 
 private:
+    struct Mark
+    {
+        QTextCursor where;
+        QString text;
+        bool isError;
+    };
+    /// Nothing is marked while the cursor is on it: it may not be finished.
+    bool isShown(const Mark& mark) const;
+    void updateGutterPlace();
+
     LineNumberArea* m_lineNumberArea{nullptr};
+    QVector<Mark> m_marks;
 };
 
 /**

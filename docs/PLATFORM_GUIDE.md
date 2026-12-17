@@ -76,7 +76,7 @@ LogicElements turns any microcontroller into a field-programmable PLC where:
 
 ## The `le_hal_t` interface
 
-Defined in [`src/runtime/include/le_hal.h`](file:///c:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/src/runtime/include/le_hal.h), the HAL connects LogicElements to physical hardware via function pointers.
+Defined in [`src/runtime/include/le_hal.h`](https://github.com/TannerHollis/LogicElements/blob/main/src/runtime/include/le_hal.h), the HAL connects LogicElements to physical hardware via function pointers.
 
 For boards supporting UART upload and custom extensions, the following structure members interface with your platform:
 
@@ -489,7 +489,7 @@ static const le_hal_t s_my_hal = {
 };
 ```
 
-For comprehensive recipes, encoder counters, DSP filtering examples, and circuit JSON schemas, refer to the [Custom Nodes Guide](docs/CUSTOM_NODES_GUIDE.md).
+For comprehensive recipes, encoder counters, DSP filtering examples, and circuit JSON schemas, refer to the [Custom Nodes Guide](CUSTOM_NODES_GUIDE.md).
 
 ---
 

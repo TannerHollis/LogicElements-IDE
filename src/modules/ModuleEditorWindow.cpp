@@ -17,7 +17,7 @@
 #include <QtCore/QDebug>
 
 ModuleEditorWindow::ModuleEditorWindow(ModuleDefinition* module, QWidget* parent)
-    : QMainWindow(parent)
+    : StudioWindow(parent)
     , m_moduleDefinition(module)
     , m_scene(nullptr)
     , m_view(nullptr)
@@ -41,8 +41,6 @@ ModuleEditorWindow::ModuleEditorWindow(ModuleDefinition* module, QWidget* parent
     // Set window title
     setWindowTitle(QString("Module Editor - %1").arg(m_moduleDefinition->moduleName()));
     
-    // Apply dark theme
-    applyDarkTheme();
 }
 
 ModuleEditorWindow::~ModuleEditorWindow()
@@ -72,8 +70,7 @@ void ModuleEditorWindow::setupUI()
 
 void ModuleEditorWindow::setupMenuBar()
 {
-    m_menuBar = new QMenuBar(this);
-    setMenuBar(m_menuBar);
+    m_menuBar = menuBar();
     
     // File menu
     QMenu* fileMenu = m_menuBar->addMenu("&File");
@@ -320,28 +317,6 @@ void ModuleEditorWindow::onModuleChanged()
     m_statusBar->showMessage(QString("Editing module: %1").arg(m_moduleDefinition->moduleName()));
 }
 
-void ModuleEditorWindow::applyDarkTheme()
-{
-    QFile styleFile(":/LogicElementsUI/resources/styles/dark_theme.qss");
-    if (styleFile.open(QFile::ReadOnly)) {
-        QString style = QLatin1String(styleFile.readAll());
-        setStyleSheet(style);
-        styleFile.close();
-    } else {
-        // Fallback to basic dark styling
-        setStyleSheet(
-            "QMainWindow { background-color: #2b2b2b; color: #ffffff; }"
-            "QMenuBar { background-color: #404040; color: #ffffff; }"
-            "QMenuBar::item { background-color: transparent; color: #ffffff; }"
-            "QMenuBar::item:selected { background-color: #505050; }"
-            "QToolBar { background-color: #404040; border: 1px solid #555555; color: #ffffff; }"
-            "QToolBar QToolButton { color: #ffffff; background-color: transparent; border: none; padding: 4px; }"
-            "QToolBar QToolButton:hover { background-color: #505050; }"
-            "QToolBar QToolButton:pressed { background-color: #606060; }"
-            "QStatusBar { background-color: #404040; color: #ffffff; }"
-        );
-    }
-}
 
 
 

@@ -83,7 +83,7 @@ void EventViewerDialog::setupUi()
     topBar->addWidget(m_statusBadge);
 
     auto* rateLabel = new QLabel("Polling Rate:", this);
-    rateLabel->setStyleSheet("color: #CCCCCC; font-weight: bold;");
+    rateLabel->setProperty("role", "heading");
     topBar->addWidget(rateLabel);
 
     m_rateCombo = new QComboBox(this);
@@ -154,15 +154,10 @@ void EventViewerDialog::setupUi()
 
     // Section 1: Recorded Events
     auto* eventsHeader = new QLabel("Recorded Events:", sidebarWidget);
-    eventsHeader->setStyleSheet("font-weight: bold; color: #E0E0E0; font-size: 11px;");
+    eventsHeader->setProperty("role", "heading");
     sidebarLayout->addWidget(eventsHeader);
 
     m_eventsList = new QListWidget(sidebarWidget);
-    m_eventsList->setStyleSheet(
-        "QListWidget { background-color: #202024; color: #E0E0E0; border: 1px solid #33333C; border-radius: 3px; }"
-        "QListWidget::item { padding: 6px; border-bottom: 1px solid #2B2B32; }"
-        "QListWidget::item:selected { background-color: #0E639C; color: #FFFFFF; }"
-    );
     connect(m_eventsList, &QListWidget::itemSelectionChanged, this, &EventViewerDialog::onEventSelected);
     connect(m_eventsList, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
         if (item) openEventInTab(item->data(Qt::UserRole).toString());
@@ -178,22 +173,17 @@ void EventViewerDialog::setupUi()
 
     // Section 2: Elements / Signals in Event
     auto* signalsHeader = new QLabel("Event Signals (Drag onto Graph):", sidebarWidget);
-    signalsHeader->setStyleSheet("font-weight: bold; color: #E0E0E0; font-size: 11px; margin-top: 6px;");
+    signalsHeader->setProperty("role", "heading");
     sidebarLayout->addWidget(signalsHeader);
 
     auto* dragHint = new QLabel("Drag signals onto any graph plot to display waveform", sidebarWidget);
     dragHint->setWordWrap(true);
-    dragHint->setStyleSheet("color: #9E9E9E; font-size: 10px; font-style: italic;");
+    dragHint->setProperty("role", "muted");
     sidebarLayout->addWidget(dragHint);
 
     m_signalsList = new QListWidget(sidebarWidget);
     m_signalsList->setDragEnabled(true);
     m_signalsList->setDragDropMode(QAbstractItemView::DragOnly);
-    m_signalsList->setStyleSheet(
-        "QListWidget { background-color: #202024; color: #E0E0E0; border: 1px solid #33333C; border-radius: 3px; }"
-        "QListWidget::item { padding: 5px; border-bottom: 1px solid #2B2B32; font-size: 11px; }"
-        "QListWidget::item:selected { background-color: #094771; color: #FFFFFF; }"
-    );
     connect(m_signalsList, &QListWidget::itemDoubleClicked, this, &EventViewerDialog::onAddSelectedSignalToActivePlot);
     sidebarLayout->addWidget(m_signalsList, 2);
 
@@ -208,11 +198,6 @@ void EventViewerDialog::setupUi()
     m_eventTabs = new QTabWidget(splitter);
     m_eventTabs->setTabsClosable(true);
     m_eventTabs->setMovable(true);
-    m_eventTabs->setStyleSheet(
-        "QTabWidget::pane { border: 1px solid #33333C; background-color: #1A1A1E; }"
-        "QTabBar::tab { background-color: #252528; color: #9E9E9E; padding: 6px 14px; border: 1px solid #33333C; border-bottom: none; }"
-        "QTabBar::tab:selected { background-color: #1A1A1E; color: #FFFFFF; border-top: 2px solid #00E5FF; }"
-    );
     connect(m_eventTabs, &QTabWidget::tabCloseRequested, this, &EventViewerDialog::closeEventTab);
     splitter->addWidget(m_eventTabs);
 
@@ -223,7 +208,7 @@ void EventViewerDialog::setupUi()
     // Bottom Stats Bar
     auto* bottomBar = new QHBoxLayout();
     m_statsLabel = new QLabel("Events: 0 captured | State: Armed", this);
-    m_statsLabel->setStyleSheet("color: #9E9E9E; font-size: 11px;");
+    m_statsLabel->setProperty("role", "muted");
     bottomBar->addWidget(m_statsLabel);
     bottomBar->addStretch();
     mainLayout->addLayout(bottomBar);

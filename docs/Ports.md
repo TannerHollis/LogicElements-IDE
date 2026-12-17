@@ -20,7 +20,7 @@ Select the port for your microcontroller family from `ports/` and add it to your
 - **Microchip AVR / Arduino** (`ports/avr/le_port_avr.c`) - ATmega328P / Arduino Uno / Nano / Mega
 - **Custom MCU** (`ports/template/le_port.c`) - Blank template for any other architecture (ESP32, PIC, NXP, etc.)
 
-> **Note**: For instructions on enabling live UART `.lebin` upload and flash storage, see the [Platform HAL & UART Upload Guide](../PLATFORM_GUIDE.md).
+> **Note**: For instructions on enabling live UART `.lebin` upload and flash storage, see the [Platform HAL & UART Upload Guide](PLATFORM_GUIDE.md).
 
 ### Step 3: Call the Scan Loop in `main()`
 In your application's `main.c`:
