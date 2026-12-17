@@ -137,7 +137,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
 {
     ui.setupUi(this);
     
-    setWindowTitle("LogicElements-IDE");
+    setWindowTitle("LogicElements IDE");
     setWindowIcon(QIcon(":/LogicElementsIDE/resources/icons/app_icon.svg"));
     resize(1400, 900);
     
@@ -485,7 +485,7 @@ void LogicElementsIDE::redo()
 
 void LogicElementsIDE::updateWindowTitle()
 {
-    setWindowTitle(QString("LogicElements-IDE - %1").arg(m_projectModel->projectName()));
+    setWindowTitle(QString("LogicElements IDE - %1").arg(m_projectModel->projectName()));
 }
 
 void LogicElementsIDE::applyDarkTheme()

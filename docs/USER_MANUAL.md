@@ -1,8 +1,8 @@
-# LogicElements-IDE: The Definitive User Manual & Engineering Bible
+# LogicElements IDE: The Definitive User Manual & Engineering Bible
 
-Welcome to **LogicElements-IDE**—the visual design environment, deterministic compiler, and real-time execution engine for embedded programmable logic controllers (PLCs), digital signal processing (DSP), and power system protection relays.
+Welcome to **LogicElements IDE**—the visual design environment, deterministic compiler, and real-time execution engine for embedded programmable logic controllers (PLCs), digital signal processing (DSP), and power system protection relays.
 
-Whether you are designing a microsecond-deterministic motor interlock, a sensor signal conditioning pipeline with digital filtering, or a full ANSI three-phase transformer differential protection scheme, LogicElements-IDE bridges the gap between intuitive graphical schematic capture and bare-metal microcontroller performance.
+Whether you are designing a microsecond-deterministic motor interlock, a sensor signal conditioning pipeline with digital filtering, or a full ANSI three-phase transformer differential protection scheme, LogicElements IDE bridges the gap between intuitive graphical schematic capture and bare-metal microcontroller performance.
 
 ---
 
@@ -79,7 +79,7 @@ Whether you are designing a microsecond-deterministic motor interlock, a sensor 
 
 Traditional software written in Python, JavaScript, or general-purpose C++ relies on an **event-driven** execution model: code sleeps until an interrupt or callback fires. In safety-critical embedded systems and industrial automation, event-driven loops are susceptible to jitter, priority inversions, buffer overflows, and race conditions.
 
-LogicElements-IDE employs the time-tested **Cyclic Scan Model** codified by IEC 61131-3:
+LogicElements IDE employs the time-tested **Cyclic Scan Model** codified by IEC 61131-3:
 
 ```
   ┌────────────────────────────────────────────────────────┐
@@ -139,7 +139,7 @@ Microcontroller RAM is partitioned into isolated, strictly validated memory spac
 
 # 2. Workspace & User Interface Tour
 
-The LogicElements-IDE interface is arranged to maximize visual productivity and situational awareness:
+The LogicElements IDE interface is arranged to maximize visual productivity and situational awareness:
 
 ![The main window](images/window-light.png)
 
@@ -210,7 +210,7 @@ Every terminal pin on an element has an enforced data type indicated by color-co
 
 ### Standard IEC Address Prefixes
 
-LogicElements-IDE adopts standard industrial IEC 61131-3 address prefixes:
+LogicElements IDE adopts standard industrial IEC 61131-3 address prefixes:
 - `%I0`, `%I1`, `%I2`: Physical digital inputs (switches, pushbuttons, optocouplers).
 - `%Q0`, `%Q1`, `%Q2`: Physical digital outputs (relays, contactors, pilot lamps, solenoid valves).
 - `%IW0`, `%IW1`: Physical analog inputs (0-10V, 4-20mA, RTDs, thermocouples).
@@ -429,7 +429,7 @@ When dragging a wire from an output pin to an input pin:
 
 # 5. Variables & Parameter Binding System
 
-LogicElements-IDE provides a centralized **Variable System** enabling parameters to be adjusted globally across dozens of elements simultaneously.
+LogicElements IDE provides a centralized **Variable System** enabling parameters to be adjusted globally across dozens of elements simultaneously.
 
 ### Global Project Variables vs. Scoped Module Variables
 
@@ -461,7 +461,7 @@ Double-clicking any `ModuleNode` opens the **Module Editor Window**:
 
 # 7. Digital Signal Processing (DSP) & Math Library
 
-LogicElements-IDE features a comprehensive real-time DSP calculation engine operating with 32-bit floating point precision:
+LogicElements IDE features a comprehensive real-time DSP calculation engine operating with 32-bit floating point precision:
 
 ### Filter Design Dialog (FIR & IIR Biquad)
 
@@ -480,7 +480,7 @@ Select a Biquad or FIR element, and open the designer from the **Inspector**:
 
 # 8. Power System & Industrial Protection Suite
 
-LogicElements-IDE includes IEEE and IEC compliant utility protection algorithms:
+LogicElements IDE includes IEEE and IEC compliant utility protection algorithms:
 
 ### ANSI 51: Time-Overcurrent (IEEE & IEC Curves)
 
@@ -526,7 +526,7 @@ Target board capabilities are defined in clean JSON `.leconfig` files specifying
 
 # 10. The Canonical Compiler & Optimization Engine
 
-LogicElements-IDE routes 100% of circuit builds through the canonical C++17 `le_compiler_static.lib` engine.
+LogicElements IDE routes 100% of circuit builds through the canonical C++17 `le_compiler_static.lib` engine.
 
 ### Optimization Levels
 
@@ -614,4 +614,4 @@ Under **File → Options → Theme & Appearance**:
 
 ---
 
-*LogicElements-IDE Documentation &copy; 2026. Designed for mission-critical determinism.*
+*LogicElements IDE Documentation &copy; 2026. Designed for mission-critical determinism.*

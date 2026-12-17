@@ -1,4 +1,4 @@
-"""Build the LogicElements-IDE guide: pages/*.md and figures/ become one PDF.
+"""Build the LogicElements IDE guide: pages/*.md and figures/ become one PDF.
 
     py docs/guide/build.py
 
@@ -153,7 +153,7 @@ def cover() -> str:
 <text x="815" y="301" text-anchor="middle" class="head">IDE</text>{wires}{names}
 <path d="M1010 476H1110" stroke="{c[0]}" stroke-width="9"/><rect x="997" y="463" width="26" height="26" fill="{c[0]}"/><rect x="1004" y="470" width="12" height="12" fill="#fff"/>
 <rect x="70" y="655" width="640" height="135" fill="#fff"/>
-<text x="76" y="712" class="title">LogicElements-IDE</text><text x="78" y="758" class="sub">How to draw, build, and watch a circuit</text></svg></section>'''
+<text x="76" y="712" class="title">LogicElements IDE</text><text x="78" y="758" class="sub">How to draw, build, and watch a circuit</text></svg></section>'''
 
 
 # --- Tables made from other files -----------------------------------------------------------------------------------
@@ -300,7 +300,7 @@ def main() -> None:
     pages = read_pages()
     body = cover() + contents(pages) + "".join(render(p) for p in pages)
     page = CROPPED.parent / f"{NAME}.html"
-    page.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>LogicElements-IDE guide</title>'
+    page.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>LogicElements IDE guide</title>'
                     f'<link rel="stylesheet" href="guide.css"><body>{body}</body></html>', "utf-8")
     pdf = HERE / f"{NAME}.pdf"
     pdf.unlink(missing_ok=True)

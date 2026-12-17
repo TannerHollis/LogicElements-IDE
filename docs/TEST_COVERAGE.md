@@ -80,9 +80,9 @@ circuit compiles into expected bytecode/state.
 | Capacity contract | test_register_limits_load_reject (compile ok, loader LE_ERR_CAPACITY) |
 | Wire end-to-end | test_comms_upload_endtoend (compile -> PROG upload -> run -> GET_IMAGE) |
 
-## LogicElements-IDE Self-Test Suite
+## LogicElements IDE Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElementsIDE.exe --self-test` (or `--test`). As of the most recent build: **4,604 / 4,604 assertions pass (0 failed)** across 50 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElements-IDE.exe --self-test` (or `--test`). As of the most recent build: **4,604 / 4,604 assertions pass (0 failed)** across 50 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
@@ -148,10 +148,10 @@ Integrated Qt UI self-tests run via `LogicElementsIDE.exe --self-test` (or `--te
 
 ```powershell
 # Release build
-.\x64\Release\LogicElementsIDE.exe --test
+.\x64\Release\LogicElements-IDE.exe --test
 
 # Or pipe to grep for failures only
-.\x64\Release\LogicElementsIDE.exe --test 2>&1 | Select-String "FAIL|Summary"
+.\x64\Release\LogicElements-IDE.exe --test 2>&1 | Select-String "FAIL|Summary"
 ```
 
 Results are also written to `selftest_results.txt` in the working directory.

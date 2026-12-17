@@ -36,7 +36,7 @@ static LONG WINAPI unhandledCrashFilter(EXCEPTION_POINTERS* ep)
 
     char msg[1024];
     sprintf_s(msg,
-              "LogicElements-IDE encountered an unhandled exception:\n\n"
+              "LogicElements IDE encountered an unhandled exception:\n\n"
               "  Exception Code: 0x%08lX\n"
               "  Fault Address:  0x%p\n\n"
               "A crash minidump has been saved to:\n  %s\n\n"
@@ -49,7 +49,7 @@ static LONG WINAPI unhandledCrashFilter(EXCEPTION_POINTERS* ep)
         std::cerr << "\n" << msg << std::endl;
         std::cerr.flush();
     } else {
-        MessageBoxA(NULL, msg, "LogicElements-IDE - Crash Detected", MB_OK | MB_ICONERROR);
+        MessageBoxA(NULL, msg, "LogicElements IDE - Crash Detected", MB_OK | MB_ICONERROR);
     }
 
     return EXCEPTION_CONTINUE_SEARCH;

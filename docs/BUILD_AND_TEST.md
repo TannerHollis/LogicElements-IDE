@@ -35,7 +35,7 @@ The program is in `x64\Release`. You can also open `LogicElementsIDE.sln` in Vis
 ## Run the tests
 
 ```powershell
-.\x64\Release\LogicElementsIDE.exe --test
+.\x64\Release\LogicElements-IDE.exe --test
 ```
 
 The tests run without a window, and write their results to `selftest_results.txt`. The last lines show how many passed. They cover the compiler, the project files, the elements, and the dialogs. They don't cover a connected board.
@@ -45,5 +45,5 @@ The tests run without a window, and write their results to `selftest_results.txt
 The pictures in these pages come from the program itself. After a change to the user interface, take them again:
 
 ```powershell
-.\x64\Release\LogicElementsIDE.exe --capture-docs docs\images
+.\x64\Release\LogicElements-IDE.exe --capture-docs docs\images
 ```

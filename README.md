@@ -2,7 +2,7 @@
 
 <img src="resources/icons/app_icon.svg" alt="" width="120">
 
-# LogicElements-IDE
+# LogicElements IDE
 
 **Draw the logic. Press F7. Send it to the board.**
 
@@ -14,7 +14,7 @@ A visual editor for control logic on microcontrollers, from motor interlocks to 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
-  <img src="docs/images/window-light.png" alt="The LogicElements-IDE window with a line protection circuit. A distance relay is selected, and its reach is drawn in the inspector.">
+  <img src="docs/images/window-light.png" alt="The LogicElements IDE window with a line protection circuit. A distance relay is selected, and its reach is drawn in the inspector.">
 </picture>
 
 </div>
@@ -86,7 +86,7 @@ Open a developer PowerShell in the folder of the repository, and run the followi
 
 ```powershell
 msbuild LogicElementsIDE.vcxproj -p:Configuration=Release -p:Platform=x64 -m
-.\x64\Release\LogicElementsIDE.exe
+.\x64\Release\LogicElements-IDE.exe
 ```
 
 Then choose **File > Open Project**, open `examples/Line_Terminal_Protection.lep`, and follow the [guided tour](docs/GUIDED_TOUR.md).
@@ -97,7 +97,7 @@ If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_
 
 | If you want to | Read |
 | --- | --- |
-| Learn the whole program, one subject per page | [LogicElements-IDE guide (PDF)](docs/guide/LogicElements-IDE-Guide.pdf) |
+| Learn the whole program, one subject per page | [LogicElements IDE guide (PDF)](docs/guide/LogicElements-IDE-Guide.pdf) |
 | Find your way around in ten minutes | [Guided tour](docs/GUIDED_TOUR.md) |
 | Build five circuits, step by step | [User manual](docs/USER_MANUAL.md) |
 | Write code in a block | [The HDL editor](docs/HDL_EDITOR.md) and [the language](docs/HDL_BLOCK_GUIDE.md) |
@@ -110,4 +110,4 @@ If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_
 
 ## License
 
-LogicElements-IDE is under the [GNU General Public License v3.0](LICENSE). Copyright 2026 TannerHollis.
+LogicElements IDE is under the [GNU General Public License v3.0](LICENSE). Copyright 2026 TannerHollis.
