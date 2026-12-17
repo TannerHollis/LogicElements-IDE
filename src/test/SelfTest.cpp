@@ -7245,13 +7245,13 @@ static void testCustomNodeLoadingFromProjectAndBoardConfig()
         TEST_ASSERT(foundSoundCat, "Node palette contains 'DISCO Sound' category item");
     }
 
-    // 4. Test loading real test.lep from C:/Users/tanne/Downloads/test.lep if present
-    QString testLepPath = "C:/Users/tanne/Downloads/test.lep";
+    // 4. Test loading a real test.lep from the Downloads folder if present
+    QString testLepPath = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + "/test.lep";
     if (QFile::exists(testLepPath)) {
         ProjectModel testLepProject;
         JsonSerializer serializer;
         bool loaded = serializer.loadProjectFromFile(&testLepProject, testLepPath);
-        TEST_ASSERT(loaded, "Successfully loaded C:/Users/tanne/Downloads/test.lep");
+        TEST_ASSERT(loaded, "Successfully loaded test.lep from the Downloads folder");
         TEST_ASSERT(testLepProject.targetDevice() == "STM32F746G-DISCO", "test.lep targetDevice is STM32F746G-DISCO");
         TEST_ASSERT(testLepProject.boardProfile().customNodes().size() >= 2, "test.lep loaded custom nodes");
         TEST_ASSERT(testLepProject.boardProfile().hasCustomNode("DISCO_LCD_BarGraph"), "test.lep has DISCO_LCD_BarGraph");
@@ -12809,7 +12809,7 @@ static void testCodeBlockAndExtendedMathElements()
         TEST_ASSERT(resC.userBoolCount == 5 || resC.disassemblyText.contains("User:5") || resC.disassemblyText.contains("BOOL:5"), "Allocates 5 retentive boolean registers for static bool[5] states");
 
         // If user project file exists, verify full project loading and compilation
-        QString testProjPath = "c:/Users/tanne/Downloads/test_code_block.lep";
+        QString testProjPath = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + "/test_code_block.lep";
         if (QFile::exists(testProjPath)) {
             ProjectModel testProj;
             JsonSerializer serializer;

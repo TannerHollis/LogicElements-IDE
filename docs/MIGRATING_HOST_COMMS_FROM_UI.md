@@ -1,6 +1,6 @@
 # Migrating Host Communications from LogicElementsUI
 
-This guide explains how to decouple and migrate microcontroller communications from **LogicElementsUI** (`C:\Users\tanne\OneDrive\Qt\LogicElementsUI`) to the canonical **`src/cli`** host subsystem and **`le_host_comms`** library in **LogicElements**.
+This guide explains how to decouple and migrate microcontroller communications from **LogicElementsUI** to the canonical **`src/cli`** host subsystem and **`le_host_comms`** library in **LogicElements**.
 
 ---
 
@@ -43,7 +43,7 @@ LogicElementsUI
 `LogicElementsUI.vcxproj` already links against `le_compiler_static.lib` from `LogicElements/build/Release`. To link `le_host_comms`:
 
 1. **Add Include Directory**:
-   Add `C:\Users\tanne\OneDrive\Documents\GitHub\LogicElements\src\cli\comms\include` to `AdditionalIncludeDirectories`.
+   Add `$(ProjectDir)..\LogicElements\src\cli\comms\include` to `AdditionalIncludeDirectories`.
 2. **Add Library Dependency**:
    Add `le_host_comms.lib` to `AdditionalDependencies` in both `Debug|x64` and `Release|x64`:
    ```xml
@@ -111,7 +111,7 @@ You have two clean options for program uploading:
 void BoardComms::uploadProgramViaCli(const QString& lebinFilePath, const QString& portName, quint32 baudRate, int targetSlot)
 {
     QProcess* proc = new QProcess(this);
-    QString cliPath = "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/build/Release/le.exe";
+    QString cliPath = findCliExecutable();
 
     QStringList args;
     args << "upload" << lebinFilePath << "--port" << portName << "--baud" << QString::number(baudRate);

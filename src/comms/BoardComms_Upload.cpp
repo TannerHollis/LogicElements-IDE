@@ -37,24 +37,7 @@ QString BoardComms::findCliExecutable()
         }
     }
 
-    // 3. Check known development source tree location
-#ifdef QT_DEBUG
-    QString devDebug = "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/build/Debug/le.exe";
-    if (QFile::exists(devDebug)) {
-        return QDir::toNativeSeparators(devDebug);
-    }
-#endif
-    QString devRelease = "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/build/Release/le.exe";
-    if (QFile::exists(devRelease)) {
-        return QDir::toNativeSeparators(devRelease);
-    }
-
-    QString devDebugFallback = "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/build/Debug/le.exe";
-    if (QFile::exists(devDebugFallback)) {
-        return QDir::toNativeSeparators(devDebugFallback);
-    }
-
-    // 4. Check system PATH
+    // 3. Check system PATH
     QString pathExe = QStandardPaths::findExecutable("le");
     if (!pathExe.isEmpty()) {
         return QDir::toNativeSeparators(pathExe);

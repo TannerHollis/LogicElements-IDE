@@ -263,21 +263,14 @@ QMap<QString, BoardProfile> BoardProfile::loadUserConfigs(const QString& dirPath
 
     // If loading default user configs, also discover standard board profiles from LogicElements/ports and examples
     if (dirPath.isEmpty()) {
-        QString appDir = QCoreApplication::applicationDirPath();
-        QStringList searchBases = {
-            QDir(appDir).filePath("../../LogicElements/ports"),
-            QDir(appDir).filePath("../../LogicElements/examples"),
-            QDir(appDir).filePath("../../LogicElements-RPiZero/profiles"),
-            QDir(appDir).filePath("../../LogicElements-STM32F746G-DISCO/profiles"),
-            QDir(appDir).filePath("../../LogicElements-Pico2W/profiles"),
-            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/ports",
-            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements/examples",
-            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements-RPiZero/profiles",
-            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements-STM32F746G-DISCO/profiles",
-            "C:/Users/tanne/OneDrive/Documents/GitHub/LogicElements-Pico2W/profiles"
-        };
-        for (const QString& base : searchBases) {
-            scanDir(base, scanDir);
+        // The repositories sit next to this one. The program is two or three levels below
+        // their common folder, depending on the output folder (x64/Release or Release).
+        const QDir appDir(QCoreApplication::applicationDirPath());
+        for (const char* parent : {"../../", "../../../"}) {
+            for (const char* base : {"LogicElements/ports", "LogicElements/examples", "LogicElements-RPiZero/profiles",
+                                     "LogicElements-STM32F746G-DISCO/profiles", "LogicElements-Pico2W/profiles"}) {
+                scanDir(QDir::cleanPath(appDir.filePath(QString(parent) + base)), scanDir);
+            }
         }
     }
 
