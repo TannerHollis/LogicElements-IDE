@@ -33,7 +33,7 @@ To record a pin, wire it to a register and mark that.
 
 At 960 scans a second, 32 samples cover 33 ms. With a decimation of 4, four times that.
 
-A record needs something to start it. Place an **Event Recorder Trigger** and wire a Boolean signal to it, for instance the trip of a relay. It starts all levels, unless you give it one of them.
+A record needs something to start it. Place an **Event Recorder Trigger** and wire a Boolean signal to it, for instance the trip of a relay. It starts all levels, unless you give it one of them. Its **ACTIVE** pin does not work yet, and a wire on it stops the circuit from compiling.
 
 Then compile and upload. From there on the board records by itself, whether Studio is connected or not.
 

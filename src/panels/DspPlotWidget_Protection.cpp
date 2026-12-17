@@ -31,7 +31,7 @@ void DspPlotWidget::setOvercurrentData(double pickup, double timeDial, const QSt
     } else if (curveType.compare("IEEE Short-Time Inverse", Qt::CaseInsensitive) == 0) {
         m_ocA = 0.00342; m_ocB = 0.00262; m_ocP = 0.02;
     } else if (curveType.compare("IEEE Long-Time Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 5.95; m_ocB = 0.18; m_ocP = 2.0;
+        m_ocA = 26.13; m_ocB = 0.349; m_ocP = 2.0;
     } else {
         m_ocA = (a > 0.0) ? a : 0.14;
         m_ocB = (b >= 0.0) ? b : 0.0;

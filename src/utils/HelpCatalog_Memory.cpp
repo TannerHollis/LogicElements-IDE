@@ -83,8 +83,8 @@ void HelpManager::initializeCatalogMemory()
         d.summary = "Increments count value on rising edge of CU up to preset limit PV";
         d.inputs = {
             {"CU", "Bool", "Count-up rising edge trigger"},
-            {"R", "Bool", "Reset input (resets count to 0)"},
-            {"PV", "Integer", "Optional runtime preset value"}
+            {"Reset", "Bool", "Sets the count to 0 when it switches on"},
+            {"PV", "Integer", "Optional preset. When wired, it wins over the one in the inspector"}
         };
         d.outputs = {
             {"Q", "Bool", "Count threshold reached boolean flag"},
@@ -106,8 +106,8 @@ void HelpManager::initializeCatalogMemory()
         d.summary = "Decrements count value on rising edge of CD down to zero";
         d.inputs = {
             {"CD", "Bool", "Count-down rising edge trigger"},
-            {"LD", "Bool", "Load input (loads preset into CV)"},
-            {"PV", "Integer", "Optional runtime preset value"}
+            {"Load", "Bool", "Sets the count to the preset when it switches on"},
+            {"PV", "Integer", "Optional preset. When wired, it wins over the one in the inspector"}
         };
         d.outputs = {
             {"Q", "Bool", "TRUE when count reaches 0"},
@@ -130,8 +130,9 @@ void HelpManager::initializeCatalogMemory()
         d.inputs = {
             {"CU", "Bool", "Count-up trigger"},
             {"CD", "Bool", "Count-down trigger"},
-            {"R", "Bool", "Reset to 0"},
-            {"LD", "Bool", "Load preset"}
+            {"Reset", "Bool", "Sets the count to 0 when it switches on"},
+            {"Load", "Bool", "Sets the count to the preset when it switches on"},
+            {"PV", "Integer", "Optional preset. When wired, it wins over the one in the inspector"}
         };
         d.outputs = {
             {"QU", "Bool", "High when CV >= PV"},

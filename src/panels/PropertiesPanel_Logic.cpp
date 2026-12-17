@@ -21,6 +21,7 @@ void PropertiesPanel::populateLogicGateProperties(NodeBase* node)
     };
     int curIdx = 0;
     QString curType = node->nodeType().toUpper();
+    if (curType == "NOT") options.prepend({"NOT", "NOT Gate"});
     for (int i = 0; i < options.size(); ++i) {
         opCombo->addItem(options[i].label, options[i].type);
         if (curType == options[i].type) curIdx = i;
@@ -37,7 +38,7 @@ void PropertiesPanel::populateLogicGateProperties(NodeBase* node)
     addTableRow("Operation", opCombo);
 
     QCheckBox* invOut = new QCheckBox("Invert Result");
-    invOut->setChecked(node->property("invertOut").toBool());
+    invOut->setChecked(node->getProperty("invertOut").toBool());
     connect(invOut, &QCheckBox::toggled, this, [this, node](bool c) {
         if (!m_updating) { node->setProperty("invertOut", c); notifyNodeChanged("invertOut", c); }
     });
@@ -69,7 +70,7 @@ void PropertiesPanel::populateLatchTriggerProperties(NodeBase* node)
         domCombo->addItem("Reset Dominant", "Reset Dominant");
         domCombo->addItem("Set Dominant", "Set Dominant");
 
-        QString curDom = node->property("dominant").toString();
+        QString curDom = node->getProperty("dominant").toString();
         if (curDom.isEmpty()) {
             if (auto* latch = qobject_cast<LatchNode*>(node)) {
                 curDom = latch->dominance();

@@ -10,6 +10,7 @@ using namespace LogicElements;
 
 void PropertiesPanel::populateI2CProperties(NodeBase* node)
 {
+    addTableRow("Status", "Not supported yet. These settings have no effect.");
     int numI2c = m_boardProfile.features().i2cDevices;
     if (numI2c <= 0) numI2c = 4;
     QStringList i2cItems;
@@ -18,7 +19,7 @@ void PropertiesPanel::populateI2CProperties(NodeBase* node)
     }
     QComboBox* busCombo = new QComboBox();
     busCombo->addItems(i2cItems);
-    int currentBus = node->property("bus").toInt();
+    int currentBus = node->getProperty("bus").toInt();
     busCombo->setCurrentIndex(currentBus >= 0 && currentBus < i2cItems.size() ? currentBus : 0);
     connect(busCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node](int i) { if (!m_updating) { node->setProperty("bus", i); notifyNodeChanged("bus", i); } });
     addTableRow("I2C Device", busCombo);
@@ -50,6 +51,7 @@ void PropertiesPanel::populateI2CProperties(NodeBase* node)
 
 void PropertiesPanel::populateSpiProperties(NodeBase* node)
 {
+    addTableRow("Status", "Not supported yet. These settings have no effect.");
     int numSpi = m_boardProfile.features().spiDevices;
     if (numSpi <= 0) numSpi = 4;
     QStringList spiItems;
@@ -58,7 +60,7 @@ void PropertiesPanel::populateSpiProperties(NodeBase* node)
     }
     QComboBox* busCombo = new QComboBox();
     busCombo->addItems(spiItems);
-    int currentBus = node->property("bus").toInt();
+    int currentBus = node->getProperty("bus").toInt();
     busCombo->setCurrentIndex(currentBus >= 0 && currentBus < spiItems.size() ? currentBus : 0);
     connect(busCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node](int i) { if (!m_updating) { node->setProperty("bus", i); notifyNodeChanged("bus", i); } });
     addTableRow("SPI Device", busCombo);

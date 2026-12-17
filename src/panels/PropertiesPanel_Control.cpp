@@ -42,10 +42,6 @@ void PropertiesPanel::populateTimerProperties(NodeBase* node)
         }
     });
     addBoundTableRow("Preset Time (PT)", "preset_ms", ptSpin);
-
-    QComboBox* resCombo = new QComboBox();
-    resCombo->addItems(QStringList() << "1 ms (High Precision)" << "10 ms (Standard)" << "100 ms (Long Duration)");
-    addTableRow("Resolution", resCombo);
 }
 
 void PropertiesPanel::populateCounterProperties(NodeBase* node)
@@ -140,7 +136,7 @@ void PropertiesPanel::populateComparatorProperties(NodeBase* node)
 
     QDoubleSpinBox* hysSpin = new QDoubleSpinBox();
     hysSpin->setRange(0, 10000);
-    hysSpin->setValue(node->property("hysteresis").toDouble());
+    hysSpin->setValue(node->getProperty("hysteresis").toDouble());
     connect(hysSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
         if (!m_updating) { node->setProperty("hysteresis", v); notifyNodeChanged("hysteresis", v); }
     });
@@ -205,23 +201,23 @@ void PropertiesPanel::populateArithmeticProperties(NodeBase* node)
 
 void PropertiesPanel::populateVariableProperties(NodeBase* node)
 {
-    QLineEdit* varEdit = new QLineEdit(node->property("variableName").toString());
+    QLineEdit* varEdit = new QLineEdit(node->getProperty("variableName").toString());
     connect(varEdit, &QLineEdit::textChanged, this, [this, node](const QString& t) { if (!m_updating) { node->setProperty("variableName", t); notifyNodeChanged("variableName", t); } });
     addTableRow("Variable Name", varEdit);
 
     QComboBox* typeCombo = new QComboBox(); typeCombo->addItems(QStringList() << "Boolean" << "Integer" << "Float" << "Double");
-    typeCombo->setCurrentText(node->property("dataType").toString());
+    typeCombo->setCurrentText(node->getProperty("dataType").toString());
     connect(typeCombo, &QComboBox::currentTextChanged, this, [this, node](const QString& t) { if (!m_updating) { node->setProperty("dataType", t); notifyNodeChanged("dataType", t); } });
     addTableRow("Data Type", typeCombo);
 
-    QLineEdit* valEdit = new QLineEdit(node->property("initialValue").toString());
+    QLineEdit* valEdit = new QLineEdit(node->getProperty("initialValue").toString());
     connect(valEdit, &QLineEdit::textChanged, this, [this, node](const QString& t) { if (!m_updating) { node->setProperty("initialValue", t); notifyNodeChanged("initialValue", t); } });
     addBoundTableRow("Initial Value", "initialValue", valEdit, [node](const QVariant& v) {
         node->setProperty("initialValue", v);
     });
 
     QCheckBox* retCheck = new QCheckBox("Retentive");
-    retCheck->setChecked(node->property("retentive").toBool());
+    retCheck->setChecked(node->getProperty("retentive").toBool());
     connect(retCheck, &QCheckBox::toggled, this, [this, node](bool c) { if (!m_updating) { node->setProperty("retentive", c); notifyNodeChanged("retentive", c); } });
     addBoundTableRow("Retentive", "retentive", retCheck, [node](const QVariant& v) {
         node->setProperty("retentive", v.toBool());

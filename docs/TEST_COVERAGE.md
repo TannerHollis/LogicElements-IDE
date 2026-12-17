@@ -59,6 +59,8 @@ circuit compiles into expected bytecode/state.
 | Comms negatives | test_comms_negative_paths - unknown cmd, oversize, OOB chunk, empty PROG_END |
 | Edge/latch/compare | test_edge_latch_compare_opcodes + test_gates_mux_compare_opcodes |
 | Float edge cases | test_float_edge_cases + test_scale_opcode_with_state |
+| Inspector settings | Studio self-test: changes every setting of 95 elements, and compares what the element does on the real runtime. Trip times of all overcurrent curves |
+| Safe outputs | Studio self-test: stop, start, and recognizing older firmware |
 | Arena access | test_arena_boundary_access + test_arena_unaligned_reject |
 | Storage integrity | test_storage_corrupt_slot - corruption detected, siblings isolated |
 | CLI surface | test_cli_new_surface - force mnemonics, pulse durations, junk input |
@@ -137,6 +139,7 @@ Integrated Qt UI self-tests run via `LogicElementsUI.exe --self-test` (or `--tes
 | 51 | Architectural Decomposition (Phase 14) | **106** | RegisterProtectionNodes (NodeFactory registration of ANSI 51 Overcurrent, Phasor 1P/3P, Frequency Estimator, Symmetrical Components, ANSI 87 Differential, ANSI 21 Distance Zone, ANSI 87T Phase Compensation), HelpCatalog_Protection (ANSI protective relaying, AC instrument transformers, symmetrical components, and PID documentation), HelpCatalog_Dsp (digital filter, moving average, signal conditioning, RMS, and non-linear element documentation), PropertiesPanel_Tags (TagNode publisher/subscriber, PortInputNode, and PortOutputNode schematic boundary property inspection), MenuActionManager_Edit (Edit menu actions, dynamic QUndoStack text hooks, alignment suite, distribution, and grid snap), LogicElementsUI_Connections (Central reactive signal-slot interconnect, multi-sheet tabs, theme propagation, variable synchronization, and BoardComms live timing reports) |
 | 52 | Records From the Board | **54** | Sheet to compiler to a simulated board (real runtime and serial protocol) to the viewer: every sample, names, arming, lost replies, other project on the board, firmware without a recorder, settings after reopening |
 | 53 | Every Element Compiles | **100** | Each element of the palette with all pins wired, against the names that the compiler accepts, variables with formulas, and the example projects |
+| 54 | Elements That Studio Expands | **21** | On the real runtime: clamp limits, Scale with and without clamp and with wired ranges, FIR filters with 2 to 128 taps, counters with a wired PV against the built-in ones, CTUD Reset and Load. In the inspector: no safe state, safe value, or reset time, and I2C and SPI marked as unsupported. |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types â€” every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.

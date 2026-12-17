@@ -152,7 +152,7 @@ To choose which one runs, open the **Target Board** tab and click **Switch Slot*
 | An idle slot | The program in the running slot isn't overwritten |
 | The running slot | Studio warns you. If you confirm, it stops the circuit and overwrites it |
 
-> Outputs change when a circuit stops or starts. Before you upload to the running slot, or press **Run**, stop, or reset, make sure that nothing connected to the board can do harm.
+> When a circuit stops, each output takes the **Safe State** or **Safe Value** from its inspector: off or 0, unless you changed it. Older firmware ignores this, and leaves the outputs as they are. Studio warns you about it in the console. A safe state doesn't help when the power fails or the board hangs. When a circuit starts, the outputs change at once. Before you upload to the running slot, or press **Run**, stop, or reset, make sure that nothing connected to the board can do harm.
 
 # Watching it run {#live figure}
 

@@ -28,21 +28,21 @@ void PropertiesPanel::populatePidProperties(NodeBase* node)
     double kp = node->getProperty("kp", 1.0).toDouble();
     double ki = node->getProperty("ki", 0.1).toDouble();
     double kd = node->getProperty("kd", 0.05).toDouble();
-    int sampleTimeMs = node->getProperty("sample_time_ms", 100).toInt();
     double minOutput = node->getProperty("min_output", 0.0).toDouble();
     double maxOutput = node->getProperty("max_output", 100.0).toDouble();
 
-    DspPlotWidget* plot = new DspPlotWidget();
-    plot->setPidStepResponse(kp, ki, kd, sampleTimeMs / 1000.0, minOutput, maxOutput);
+    const double scanSec = 1.0 / m_scanRateHz; // the PID runs in every scan
 
-    auto updatePlot = [node, plot]() {
+    DspPlotWidget* plot = new DspPlotWidget();
+    plot->setPidStepResponse(kp, ki, kd, scanSec, minOutput, maxOutput);
+
+    auto updatePlot = [node, plot, scanSec]() {
         double kp = node->getProperty("kp", 1.0).toDouble();
         double ki = node->getProperty("ki", 0.1).toDouble();
         double kd = node->getProperty("kd", 0.05).toDouble();
-        int sampleTimeMs = node->getProperty("sample_time_ms", 100).toInt();
-        double minOutput = node->getProperty("min_output", 0.0).toDouble();
+            double minOutput = node->getProperty("min_output", 0.0).toDouble();
         double maxOutput = node->getProperty("max_output", 100.0).toDouble();
-        plot->setPidStepResponse(kp, ki, kd, sampleTimeMs / 1000.0, minOutput, maxOutput);
+        plot->setPidStepResponse(kp, ki, kd, scanSec, minOutput, maxOutput);
     };
 
     QDoubleSpinBox* kpSpin = new QDoubleSpinBox(); kpSpin->setRange(-10000, 10000); kpSpin->setValue(kp);
@@ -62,12 +62,6 @@ void PropertiesPanel::populatePidProperties(NodeBase* node)
         if (!m_updating) { node->setProperty("kd", v); notifyNodeChanged("kd", v); updatePlot(); }
     });
     addBoundTableRow("Kd (Derivative)", "kd", kdSpin);
-
-    QSpinBox* tsSpin = new QSpinBox(); tsSpin->setRange(1, 10000); tsSpin->setSuffix(" ms"); tsSpin->setValue(sampleTimeMs);
-    connect(tsSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node, updatePlot](int v) {
-        if (!m_updating) { node->setProperty("sample_time_ms", v); notifyNodeChanged("sample_time_ms", v); updatePlot(); }
-    });
-    addBoundTableRow("Sample Time", "sample_time_ms", tsSpin);
 
     QDoubleSpinBox* minOut = new QDoubleSpinBox(); minOut->setRange(-1000000, 1000000); minOut->setValue(minOutput);
     connect(minOut, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node, updatePlot](double v) {
@@ -93,7 +87,6 @@ void PropertiesPanel::populateOvercurrentProperties(NodeBase* node)
     double paramA = node->getProperty("param_a", 13.5).toDouble();
     double paramB = node->getProperty("param_b", 0.0).toDouble();
     double paramP = node->getProperty("param_p", 1.0).toDouble();
-    double resetTimeS = node->getProperty("reset_time_s", 0.0).toDouble();
 
     DspPlotWidget* plot = new DspPlotWidget();
     auto updatePlot = [node, plot]() {
@@ -171,14 +164,6 @@ void PropertiesPanel::populateOvercurrentProperties(NodeBase* node)
             node->setProperty("param_p", v.toDouble()); updatePlot();
         });
     }
-
-    QDoubleSpinBox* rstSpin = new QDoubleSpinBox(); rstSpin->setRange(0.0, 600.0); rstSpin->setSuffix(" s"); rstSpin->setValue(resetTimeS);
-    connect(rstSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-        if (!m_updating) { node->setProperty("reset_time_s", v); notifyNodeChanged("reset_time_s", v); }
-    });
-    addBoundTableRow("Reset Time", "reset_time_s", rstSpin, [node](const QVariant& v) {
-        node->setProperty("reset_time_s", v.toDouble());
-    });
 
     updatePlot();
     addPlotTableRow(plot, 140);

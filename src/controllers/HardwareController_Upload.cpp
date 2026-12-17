@@ -2,6 +2,7 @@
 #include "HardwareController.h"
 #include "CompilationController.h"
 #include "../comms/BoardComms.h"
+#include "../compiler/ElementExpansion.h"
 #include "../panels/ConsolePanel.h"
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QMessageBox>
@@ -66,6 +67,10 @@ void HardwareController::uploadCircuit()
         }
         m_comms->stopPLC();
         targetSlot = resolvedSlot;
+    }
+
+    if (m_consolePanel && hasSafeOutputs(binary) && !m_comms->lastProfile().features().safeOutputs) {
+        m_consolePanel->logWarning(tr("The firmware of this board ignores safe states. When the program stops, its outputs keep their last value. Update the firmware."));
     }
 
     if (m_uploadProgressBar) {

@@ -177,6 +177,9 @@ void PropertiesPanel::populateCustomNodeProperties(CustomNode* node)
         addTableRow("Target HW", def.targetHardware);
     }
 
+    if (!def.properties.isEmpty()) {
+        addTableRow("Status", "Not sent to the board yet. Use an input for a value that the firmware needs.");
+    }
     for (const auto& prop : def.properties) {
         QString label = prop.label.isEmpty() ? prop.key : prop.label;
         QString key = prop.key;

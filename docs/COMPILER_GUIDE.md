@@ -192,6 +192,8 @@ Any pure logic gate whose output is never consumed and cannot affect circuit sta
 
 The compiler ingests standard circuit JSON containing `name`, `elements`, and `nets`.
 
+> Studio uses the names `%I`, `%Q`, `%M`, and `%R`. The compiler accepts only `%IN`, `%OUT`, `%B`, and `%F`. Studio translates them before it compiles, so a circuit that you write for `le` by hand needs the second kind.
+
 ```json
 {
   "name": "MotorControlCircuit",

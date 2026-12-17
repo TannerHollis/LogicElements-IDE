@@ -85,10 +85,15 @@ void PropertiesPanel::populateDspProperties(NodeBase* node)
         plot->setBiquadData(biq->b0(), biq->b1(), biq->b2(), biq->a1(), biq->a2(), m_scanRateHz);
 
         QComboBox* typeCombo = new QComboBox();
-        typeCombo->addItems({"Lowpass", "Highpass", "Bandpass", "Notch", "Custom"});
+        typeCombo->addItems({"Lowpass", "Highpass", "Bandpass", "Notch", "Peaking EQ", "Custom"});
+        typeCombo->setToolTip("Calculates the coefficients. The cutoff and Q come from the filter designer (100 Hz and 0.707 at first).");
         typeCombo->setCurrentText(biq->filterType());
         connect(typeCombo, &QComboBox::currentTextChanged, this, [this, biq](const QString& text) {
-            if (!m_updating) { biq->setFilterType(text); notifyNodeChanged("filter_type", text); }
+            if (m_updating) return;
+            biq->setFilterType(text);
+            biq->designFilter(m_scanRateHz);
+            notifyNodeChanged("filter_type", text);
+            scheduleUpdateProperties();
         });
         addTableRow("Filter Characteristic", typeCombo);
 
@@ -102,8 +107,14 @@ void PropertiesPanel::populateDspProperties(NodeBase* node)
             spin->setDecimals(5);
             spin->setSingleStep(0.05);
             spin->setValue(val);
-            connect(spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, biq, prop, setter, updatePlot](double v) {
-                if (!m_updating) { (biq->*setter)(v); notifyNodeChanged(prop, v); updatePlot(); }
+            connect(spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, biq, prop, setter, updatePlot, typeCombo](double v) {
+                if (m_updating) return;
+                (biq->*setter)(v);
+                biq->setFilterType("Custom");
+                const QSignalBlocker blocker(typeCombo);
+                typeCombo->setCurrentText("Custom");
+                notifyNodeChanged(prop, v);
+                updatePlot();
             });
             addBoundTableRow(label, prop, spin);
         };
@@ -135,26 +146,40 @@ void PropertiesPanel::populateDspProperties(NodeBase* node)
         };
 
         QComboBox* typeCombo = new QComboBox();
+        QSpinBox* tapsSpin = new QSpinBox();
+        QLineEdit* coeffEdit = new QLineEdit(fir->coefficients());
+
+        // The program contains only the coefficients, so every other setting has to update them
+        auto redesign = [this, fir, updatePlot, tapsSpin, coeffEdit]() {
+            if (fir->filterType() != "Custom") {
+                fir->designFilter(m_scanRateHz);
+                const QSignalBlocker taps(tapsSpin), coefficients(coeffEdit);
+                tapsSpin->setValue(fir->taps());
+                coeffEdit->setText(fir->coefficients());
+                notifyNodeChanged("coefficients", fir->coefficients());
+            }
+            updatePlot();
+        };
+
         typeCombo->addItems({"Lowpass", "Highpass", "Bandpass", "Bandstop", "Moving Average", "Custom"});
         typeCombo->setCurrentText(fir->filterType());
-        connect(typeCombo, &QComboBox::currentTextChanged, this, [this, fir, updatePlot](const QString& text) {
-            if (!m_updating) { fir->setFilterType(text); notifyNodeChanged("filter_type", text); updatePlot(); }
+        connect(typeCombo, &QComboBox::currentTextChanged, this, [this, fir, redesign](const QString& text) {
+            if (!m_updating) { fir->setFilterType(text); notifyNodeChanged("filter_type", text); redesign(); }
         });
         addTableRow("Filter Type", typeCombo);
 
         QComboBox* winCombo = new QComboBox();
         winCombo->addItems({"Hamming", "Hann", "Blackman", "Rectangular"});
         winCombo->setCurrentText(fir->windowType());
-        connect(winCombo, &QComboBox::currentTextChanged, this, [this, fir, updatePlot](const QString& text) {
-            if (!m_updating) { fir->setWindowType(text); notifyNodeChanged("window_type", text); updatePlot(); }
+        connect(winCombo, &QComboBox::currentTextChanged, this, [this, fir, redesign](const QString& text) {
+            if (!m_updating) { fir->setWindowType(text); notifyNodeChanged("window_type", text); redesign(); }
         });
         addTableRow("Window Function", winCombo);
 
-        QSpinBox* tapsSpin = new QSpinBox();
         tapsSpin->setRange(2, 128);
         tapsSpin->setValue(fir->taps());
-        connect(tapsSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, fir, updatePlot](int v) {
-            if (!m_updating) { fir->setTaps(v); notifyNodeChanged("taps", v); updatePlot(); }
+        connect(tapsSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, fir, redesign](int v) {
+            if (!m_updating) { fir->setTaps(v); notifyNodeChanged("taps", v); redesign(); }
         });
         addBoundTableRow("Taps Count", "taps", tapsSpin);
 
@@ -162,8 +187,8 @@ void PropertiesPanel::populateDspProperties(NodeBase* node)
         cut1Spin->setRange(0.1, m_scanRateHz / 2.0);
         cut1Spin->setSuffix(" Hz");
         cut1Spin->setValue(fir->cutoffHz());
-        connect(cut1Spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, fir, updatePlot](double v) {
-            if (!m_updating) { fir->setCutoffHz(v); notifyNodeChanged("cutoff_hz", v); updatePlot(); }
+        connect(cut1Spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, fir, redesign](double v) {
+            if (!m_updating) { fir->setCutoffHz(v); notifyNodeChanged("cutoff_hz", v); redesign(); }
         });
         addBoundTableRow("Cutoff Freq (fc)", "cutoff_hz", cut1Spin);
 
@@ -171,15 +196,20 @@ void PropertiesPanel::populateDspProperties(NodeBase* node)
         cut2Spin->setRange(0.1, m_scanRateHz / 2.0);
         cut2Spin->setSuffix(" Hz");
         cut2Spin->setValue(fir->cutoff2Hz());
-        connect(cut2Spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, fir, updatePlot](double v) {
-            if (!m_updating) { fir->setCutoff2Hz(v); notifyNodeChanged("cutoff2_hz", v); updatePlot(); }
+        connect(cut2Spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, fir, redesign](double v) {
+            if (!m_updating) { fir->setCutoff2Hz(v); notifyNodeChanged("cutoff2_hz", v); redesign(); }
         });
         addBoundTableRow("Secondary Freq (fc2)", "cutoff2_hz", cut2Spin);
 
-        QLineEdit* coeffEdit = new QLineEdit(fir->coefficients());
         coeffEdit->setPlaceholderText("h[0], h[1], ...");
-        connect(coeffEdit, &QLineEdit::textChanged, this, [this, fir, updatePlot](const QString& t) {
-            if (!m_updating) { fir->setCoefficients(t); notifyNodeChanged("coefficients", t); updatePlot(); }
+        connect(coeffEdit, &QLineEdit::textChanged, this, [this, fir, updatePlot, typeCombo](const QString& t) {
+            if (m_updating) return;
+            fir->setCoefficients(t);
+            fir->setFilterType("Custom");
+            const QSignalBlocker blocker(typeCombo);
+            typeCombo->setCurrentText("Custom");
+            notifyNodeChanged("coefficients", t);
+            updatePlot();
         });
         addTableRow("Coefficients", coeffEdit);
 
@@ -192,12 +222,7 @@ void PropertiesPanel::populateDspProperties(NodeBase* node)
         QPushButton* synthBtn = new QPushButton("Synthesize");
         synthBtn->setStyleSheet(QString("background-color: %1; color: %2; border: 1px solid %3; font-weight: bold; padding: 3px 8px; border-radius: 3px; font-size: 10px;")
             .arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.borderColor.name()));
-        connect(synthBtn, &QPushButton::clicked, this, [this, fir, coeffEdit, updatePlot]() {
-            fir->designFilter(m_scanRateHz);
-            coeffEdit->setText(fir->coefficients());
-            notifyNodeChanged("coefficients", fir->coefficients());
-            updatePlot();
-        });
+        connect(synthBtn, &QPushButton::clicked, this, [redesign]() { redesign(); });
 
         QPushButton* designerBtn = new QPushButton("Open Filter Designer...");
         designerBtn->setStyleSheet(QString("background-color: %1; color: #ffffff; font-weight: bold; padding: 3px 8px; border-radius: 3px; font-size: 10px; border: none;")
