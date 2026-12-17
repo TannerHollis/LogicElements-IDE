@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "MenuActionManager.h"
-#include "../../LogicElementsStudio.h"
+#include "../../LogicElementsIDE.h"
 #include "../styles/ThemeManager.h"
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QMenu>
@@ -13,32 +13,32 @@ void MenuActionManager::setupViewMenuActions()
     m_ui->m_zoomInAction->setIcon(themedIcon("zoom_in"));
     m_ui->m_zoomInAction->setShortcut(QKeySequence::ZoomIn);
     m_ui->m_zoomInAction->setToolTip("Zoom In (Ctrl++)");
-    connect(m_ui->m_zoomInAction, &QAction::triggered, m_ui, &LogicElementsStudio::zoomIn);
+    connect(m_ui->m_zoomInAction, &QAction::triggered, m_ui, &LogicElementsIDE::zoomIn);
     
     m_ui->m_zoomOutAction = new QAction("Zoom &Out", m_ui);
     m_ui->m_zoomOutAction->setIcon(themedIcon("zoom_out"));
     m_ui->m_zoomOutAction->setShortcut(QKeySequence::ZoomOut);
     m_ui->m_zoomOutAction->setToolTip("Zoom Out (Ctrl+-)");
-    connect(m_ui->m_zoomOutAction, &QAction::triggered, m_ui, &LogicElementsStudio::zoomOut);
+    connect(m_ui->m_zoomOutAction, &QAction::triggered, m_ui, &LogicElementsIDE::zoomOut);
     
     m_ui->m_zoomFitAction = new QAction("Zoom to &Fit", m_ui);
     m_ui->m_zoomFitAction->setIcon(themedIcon("zoom_fit"));
     m_ui->m_zoomFitAction->setToolTip("Fit Circuit in View");
-    connect(m_ui->m_zoomFitAction, &QAction::triggered, m_ui, &LogicElementsStudio::zoomFit);
+    connect(m_ui->m_zoomFitAction, &QAction::triggered, m_ui, &LogicElementsIDE::zoomFit);
     
     m_ui->m_toggleGridAction = new QAction("Show &Grid", m_ui);
     m_ui->m_toggleGridAction->setIcon(themedIcon("grid"));
     m_ui->m_toggleGridAction->setCheckable(true);
     m_ui->m_toggleGridAction->setChecked(true);
     m_ui->m_toggleGridAction->setToolTip("Toggle Grid Visibility");
-    connect(m_ui->m_toggleGridAction, &QAction::triggered, m_ui, &LogicElementsStudio::toggleGrid);
+    connect(m_ui->m_toggleGridAction, &QAction::triggered, m_ui, &LogicElementsIDE::toggleGrid);
     
     m_ui->m_toggleSnapAction = new QAction("&Snap to Grid", m_ui);
     m_ui->m_toggleSnapAction->setIcon(themedIcon("snap"));
     m_ui->m_toggleSnapAction->setCheckable(true);
     m_ui->m_toggleSnapAction->setChecked(true);
     m_ui->m_toggleSnapAction->setToolTip("Toggle Grid Snapping");
-    connect(m_ui->m_toggleSnapAction, &QAction::triggered, m_ui, &LogicElementsStudio::toggleSnapToGrid);
+    connect(m_ui->m_toggleSnapAction, &QAction::triggered, m_ui, &LogicElementsIDE::toggleSnapToGrid);
 
     // Layer Overlay Actions
     m_ui->m_layerActionGroup = new QActionGroup(m_ui);
@@ -78,12 +78,12 @@ void MenuActionManager::setupViewMenuActions()
     m_ui->m_openSerAction = new QAction("Sequence of Events (&SER) Viewer...", m_ui);
     m_ui->m_openSerAction->setShortcut(QKeySequence("Ctrl+Shift+S"));
     m_ui->m_openSerAction->setToolTip("Open the Sequence of Events Recorder (SER) real-time grid viewer and session manager");
-    connect(m_ui->m_openSerAction, &QAction::triggered, m_ui, &LogicElementsStudio::openSerViewer);
+    connect(m_ui->m_openSerAction, &QAction::triggered, m_ui, &LogicElementsIDE::openSerViewer);
 
     m_ui->m_openEventViewerAction = new QAction("&Event Recorder (Oscillography) Viewer...", m_ui);
     m_ui->m_openEventViewerAction->setShortcut(QKeySequence("Ctrl+Shift+E"));
     m_ui->m_openEventViewerAction->setToolTip("Open the Event Recorder multi-level waveform viewer and session manager");
-    connect(m_ui->m_openEventViewerAction, &QAction::triggered, m_ui, &LogicElementsStudio::openEventViewer);
+    connect(m_ui->m_openEventViewerAction, &QAction::triggered, m_ui, &LogicElementsIDE::openEventViewer);
 
     // View menu
     QMenu* viewMenu = m_ui->menuBar()->addMenu("&View");

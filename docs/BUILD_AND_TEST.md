@@ -13,7 +13,7 @@ Put the two repositories next to each other, because the project looks for the c
 ```
 GitHub
 ├── LogicElements
-└── LogicElementsStudio
+└── LogicElements-IDE
 ```
 
 ## Build the program
@@ -21,10 +21,10 @@ GitHub
 Build LogicElements first. Then open a developer PowerShell in this repository, and run the following command:
 
 ```powershell
-msbuild LogicElementsStudio.vcxproj -p:Configuration=Release -p:Platform=x64 -m
+msbuild LogicElementsIDE.vcxproj -p:Configuration=Release -p:Platform=x64 -m
 ```
 
-The program is in `x64\Release`. You can also open `LogicElementsStudio.sln` in Visual Studio.
+The program is in `x64\Release`. You can also open `LogicElementsIDE.sln` in Visual Studio.
 
 | If you see | Do this |
 | --- | --- |
@@ -35,7 +35,7 @@ The program is in `x64\Release`. You can also open `LogicElementsStudio.sln` in 
 ## Run the tests
 
 ```powershell
-.\x64\Release\LogicElementsStudio.exe --test
+.\x64\Release\LogicElementsIDE.exe --test
 ```
 
 The tests run without a window, and write their results to `selftest_results.txt`. The last lines show how many passed. They cover the compiler, the project files, the elements, and the dialogs. They don't cover a connected board.
@@ -45,5 +45,5 @@ The tests run without a window, and write their results to `selftest_results.txt
 The pictures in these pages come from the program itself. After a change to the user interface, take them again:
 
 ```powershell
-.\x64\Release\LogicElementsStudio.exe --capture-docs docs\images
+.\x64\Release\LogicElementsIDE.exe --capture-docs docs\images
 ```

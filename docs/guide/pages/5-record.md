@@ -35,7 +35,7 @@ At 960 scans a second, 32 samples cover 33 ms. With a decimation of 4, four time
 
 A record needs something to start it. Place an **Event Recorder Trigger** and wire a Boolean signal to it, for instance the trip of a relay. It starts all levels, unless you give it one of them. Its **ACTIVE** pin does not work yet, and a wire on it stops the circuit from compiling.
 
-Then compile and upload. From there on the board records by itself, whether Studio is connected or not.
+Then compile and upload. From there on the board records by itself, whether the IDE is connected or not.
 
 **Memory Budget** shows whether all of it fits the board. Records are kept in RAM, so they are gone when the board loses power, restarts, or gets a new program.
 
@@ -69,7 +69,7 @@ Samples are taken by the board in step with its scans, and timed by its clock. T
 
 ## After a record
 
-A level stops when its record is full, and the board keeps that record. Click **Arm Again** to make the level wait for the next trigger. That discards the record on the board, so it is possible only after Studio has read it. With **Arm automatically**, Studio does it for you.
+A level stops when its record is full, and the board keeps that record. Click **Arm Again** to make the level wait for the next trigger. That discards the record on the board, so it is possible only after the IDE has read it. With **Arm automatically**, the IDE does it for you.
 
 ===
 
@@ -77,7 +77,7 @@ A level stops when its record is full, and the board keeps that record. Click **
 
 ## Names
 
-The board knows registers, not names. Studio takes the names from your project, if it compiles to the same recorder as the program on the board. If not, the signals are called by their registers, such as `%M3`, and the tab says so. Open the project that you uploaded.
+The board knows registers, not names. The IDE takes the names from your project, if it compiles to the same recorder as the program on the board. If not, the signals are called by their registers, such as `%M3`, and the tab says so. Open the project that you uploaded.
 
 ## Trying it without a board
 

@@ -1,6 +1,6 @@
 # Hierarchical Modules, Subsheets & Variables Guide
 
-This guide covers the architecture, creation, parameterization, and lifecycle of **Hierarchical Modules** and **Dynamic Variables** in **LogicElements Studio**.
+This guide covers the architecture, creation, parameterization, and lifecycle of **Hierarchical Modules** and **Dynamic Variables** in **LogicElements-IDE**.
 
 ---
 
@@ -20,7 +20,7 @@ This guide covers the architecture, creation, parameterization, and lifecycle of
 
 In large industrial control and protection projects, schematics can quickly span hundreds of logic gates, analog scaling blocks, timers, and mathematical functions. Storing entire circuits on a single flat canvas leads to "spaghetti schematics" that are difficult to debug, maintain, and verify.
 
-LogicElements Studio provides a dual modularization paradigm:
+LogicElements-IDE provides a dual modularization paradigm:
 1. **Multi-Sheet Schematics**: Break a flat project into logical functional sheets (e.g., *Power Supply Supervision*, *Conveyor Belt Control*, *Emergency Shutdown*), linked seamlessly across sheets using **Tag Transmitters and Receivers** (`TagNode`).
 2. **Hierarchical Modules (`ModuleNode`)**: True black-box modularization. Encapsulate a complete subcircuit into an instantiable block with custom input and output pins, internal scoped variables, and parameter override capabilities.
 
@@ -28,7 +28,7 @@ LogicElements Studio provides a dual modularization paradigm:
 
 # 2. Global vs. Scoped Variables
 
-LogicElements Studio includes a comprehensive **Variable Management System** accessible via the **Variables Panel** (`Alt + V`).
+LogicElements-IDE includes a comprehensive **Variable Management System** accessible via the **Variables Panel** (`Alt + V`).
 
 ### Global Variables
 

@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "../styles/ThemeManager.h"
 #include "ToolBarManager.h"
-#include "../../LogicElementsStudio.h"
+#include "../../LogicElementsIDE.h"
 #include "../comms/BoardComms.h"
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
@@ -11,7 +11,7 @@
 #include <QtWidgets/QPushButton>
 #include <QtGui/QAction>
 
-ToolBarManager::ToolBarManager(LogicElementsStudio* ui, QObject* parent)
+ToolBarManager::ToolBarManager(LogicElementsIDE* ui, QObject* parent)
     : QObject(parent ? parent : ui)
     , m_ui(ui)
 {
@@ -53,13 +53,13 @@ void ToolBarManager::setupToolBar()
     m_ui->m_layerModeCombo->addItem("Event Recorder Level 2", static_cast<int>(OverlayMode::EventRecorderLevel2));
     m_ui->m_layerModeCombo->addItem("Event Recorder Level 3", static_cast<int>(OverlayMode::EventRecorderLevel3));
     m_ui->m_layerModeCombo->setToolTip("Switch active layer overlay mode (Normal, SER, or Event Recorder Levels 1-3)");
-    QObject::connect(m_ui->m_layerModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), m_ui, &LogicElementsStudio::onOverlayModeComboChanged);
+    QObject::connect(m_ui->m_layerModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), m_ui, &LogicElementsIDE::onOverlayModeComboChanged);
     mainToolBar->addWidget(m_ui->m_layerModeCombo);
 
     mainToolBar->addSeparator();
     QAction* helpAction = mainToolBar->addAction(themedIcon("docs"), "Docs (F1)");
     helpAction->setToolTip("Open Documentation and Element Reference Guide (F1)");
-    QObject::connect(helpAction, &QAction::triggered, m_ui, &LogicElementsStudio::openDocumentation);
+    QObject::connect(helpAction, &QAction::triggered, m_ui, &LogicElementsIDE::openDocumentation);
 
     // Alignment and Organization Toolbar
     QToolBar* alignToolBar = m_ui->addToolBar("Align & Organize");
@@ -101,17 +101,17 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_refreshPortsBtn->setIcon(themedIcon("refresh"));
     m_ui->m_refreshPortsBtn->setToolTip("Refresh available serial ports");
     m_ui->m_refreshPortsBtn->setFixedSize(28, 26);
-    QObject::connect(m_ui->m_refreshPortsBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::onRefreshPortsClicked);
+    QObject::connect(m_ui->m_refreshPortsBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onRefreshPortsClicked);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_refreshPortsBtn);
 
     m_ui->m_connectBtn = new QPushButton("Connect", m_ui);
     m_ui->m_connectBtn->setToolTip("Connect to target microcontroller");
-    QObject::connect(m_ui->m_connectBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::onConnectClicked);
+    QObject::connect(m_ui->m_connectBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onConnectClicked);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_connectBtn);
 
     m_ui->m_queryBoardBtn = new QPushButton("Query Board", m_ui);
     m_ui->m_queryBoardBtn->setToolTip("Query board capabilities and peripheral configuration");
-    QObject::connect(m_ui->m_queryBoardBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::onQueryBoardClicked);
+    QObject::connect(m_ui->m_queryBoardBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onQueryBoardClicked);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_queryBoardBtn);
 
     m_ui->m_hardwareToolBar->addSeparator();
@@ -119,7 +119,7 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_compileBtn = new QPushButton("Compile", m_ui);
     m_ui->m_compileBtn->setIcon(themedIcon("compile"));
     m_ui->m_compileBtn->setToolTip("Compile Circuit to VM Bytecode (F7)");
-    QObject::connect(m_ui->m_compileBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::compileCircuit);
+    QObject::connect(m_ui->m_compileBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::compileCircuit);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_compileBtn);
 
     QLabel* slotLbl = new QLabel(" Slot: ", m_ui);
@@ -136,7 +136,7 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_uploadBtn = new QPushButton("Upload", m_ui);
     m_ui->m_uploadBtn->setIcon(themedIcon("upload"));
     m_ui->m_uploadBtn->setToolTip("Upload compiled bytecode to target flash slot (F5)");
-    QObject::connect(m_ui->m_uploadBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::uploadCircuit);
+    QObject::connect(m_ui->m_uploadBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::uploadCircuit);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_uploadBtn);
 
     m_ui->m_uploadProgressBar = new QProgressBar(m_ui);
@@ -152,21 +152,21 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_runBtn = new QPushButton("Run", m_ui);
     m_ui->m_runBtn->setIcon(themedIcon("run"));
     m_ui->m_runBtn->setToolTip("Start program execution on target");
-    QObject::connect(m_ui->m_runBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::onRunClicked);
+    QObject::connect(m_ui->m_runBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onRunClicked);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_runBtn);
 
     m_ui->m_stopBtn = new QPushButton(m_ui);
     m_ui->m_stopBtn->setIcon(themedIcon("stop"));
     m_ui->m_stopBtn->setFixedSize(28, 26);
     m_ui->m_stopBtn->setToolTip("Stop program execution on target");
-    QObject::connect(m_ui->m_stopBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::onStopClicked);
+    QObject::connect(m_ui->m_stopBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onStopClicked);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_stopBtn);
 
     m_ui->m_resetBtn = new QPushButton(m_ui);
     m_ui->m_resetBtn->setIcon(themedIcon("reset"));
     m_ui->m_resetBtn->setFixedSize(28, 26);
     m_ui->m_resetBtn->setToolTip("Reset target microcontroller");
-    QObject::connect(m_ui->m_resetBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::onResetClicked);
+    QObject::connect(m_ui->m_resetBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onResetClicked);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_resetBtn);
 
     m_ui->m_hardwareToolBar->addSeparator();
@@ -174,19 +174,19 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_monitorAction = new QAction("Live Telemetry", m_ui);
     m_ui->m_monitorAction->setCheckable(true);
     m_ui->m_monitorAction->setToolTip("Toggle real-time live telemetry stream");
-    QObject::connect(m_ui->m_monitorAction, &QAction::toggled, m_ui, &LogicElementsStudio::onToggleLiveMonitoring);
+    QObject::connect(m_ui->m_monitorAction, &QAction::toggled, m_ui, &LogicElementsIDE::onToggleLiveMonitoring);
     m_ui->m_hardwareToolBar->addAction(m_ui->m_monitorAction);
 
     m_ui->m_hardwareToolBar->addSeparator();
 
     m_ui->m_serToolBtn = new QPushButton("SER", m_ui);
     m_ui->m_serToolBtn->setToolTip("Open Sequence of Events Recorder (Ctrl+Shift+S)");
-    QObject::connect(m_ui->m_serToolBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::openSerViewer);
+    QObject::connect(m_ui->m_serToolBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::openSerViewer);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_serToolBtn);
 
     m_ui->m_eventsToolBtn = new QPushButton("Events", m_ui);
     m_ui->m_eventsToolBtn->setToolTip("Open Event Recorder Oscillography (Ctrl+Shift+E)");
-    QObject::connect(m_ui->m_eventsToolBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::openEventViewer);
+    QObject::connect(m_ui->m_eventsToolBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::openEventViewer);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_eventsToolBtn);
 
     updateHardwareToolbarState(m_ui->m_comms && m_ui->m_comms->isConnected());

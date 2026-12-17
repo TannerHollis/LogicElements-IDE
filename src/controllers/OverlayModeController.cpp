@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "OverlayModeController.h"
-#include "../../LogicElementsStudio.h"
+#include "../../LogicElementsIDE.h"
 #include "../canvas/NodeGraphicsView.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../panels/NodePalettePanel.h"
@@ -9,7 +9,7 @@
 #include <QtGui/QAction>
 #include <QtCore/QSignalBlocker>
 
-OverlayModeController::OverlayModeController(LogicElementsStudio* ui, QObject* parent)
+OverlayModeController::OverlayModeController(LogicElementsIDE* ui, QObject* parent)
     : QObject(parent ? parent : ui)
     , m_ui(ui)
     , m_currentOverlayMode(OverlayMode::Normal)

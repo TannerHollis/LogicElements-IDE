@@ -210,7 +210,7 @@ void PropertiesPanel::setupUI()
         "QCheckBox::indicator:checked {"
         "    background-color: %6;"
         "    border: 1px solid %6;"
-        "    image: url(:/LogicElementsStudio/resources/icons/check.svg);"
+        "    image: url(:/LogicElementsIDE/resources/icons/check.svg);"
         "}"
     ).arg(theme.surfaceBg.name(),
           theme.textPrimary.name(),

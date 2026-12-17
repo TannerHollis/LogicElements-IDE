@@ -3,7 +3,7 @@
 #include <QtCore/QObject>
 #include <QtCore/QPointF>
 
-class LogicElementsStudio;
+class LogicElementsIDE;
 class ModuleDefinition;
 class ModuleNode;
 
@@ -16,7 +16,7 @@ class ModuleWorkspaceController : public QObject
     Q_OBJECT
 
 public:
-    explicit ModuleWorkspaceController(LogicElementsStudio* ui, QObject* parent = nullptr);
+    explicit ModuleWorkspaceController(LogicElementsIDE* ui, QObject* parent = nullptr);
     ~ModuleWorkspaceController() override = default;
 
     void createModuleInstance(ModuleDefinition* module, const QPointF& position);
@@ -31,5 +31,5 @@ public:
     void createModuleFromSelection();
 
 private:
-    LogicElementsStudio* m_ui = nullptr;
+    LogicElementsIDE* m_ui = nullptr;
 };

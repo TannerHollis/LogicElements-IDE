@@ -173,7 +173,7 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
     }
 
     // Formulas go out as values, because the compiler doesn't know conditions like "A > 5 ? 1 : 2".
-    // One that Studio can't work out goes as it is, so that the compiler reports it.
+    // One that the IDE can't work out goes as it is, so that the compiler reports it.
     QMap<QString, QString> formulas;
     for (auto it = variablesObj.constBegin(); it != variablesObj.constEnd(); ++it) formulas[it.key()] = it.value().toVariant().toString();
     const auto values = VariableEvaluator::evaluateAll(formulas);

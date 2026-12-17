@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "LogicElementsStudio.h"
+#include "LogicElementsIDE.h"
 #include "src/nodes/NodeFactory.h"
 #include "src/nodes/NodeDefaultConfigurator.h"
 #include "src/nodes/NodeBase.h"
@@ -28,7 +28,7 @@
 #include <QtWidgets/QStatusBar>
 #include <QtCore/QDir>
 
-void LogicElementsStudio::createNodeAtPosition(const QString& nodeType, const QPointF& position)
+void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPointF& position)
 {
     if (!m_currentScene) return;
     if (m_currentOverlayMode != OverlayMode::Normal) return;
@@ -104,7 +104,7 @@ void LogicElementsStudio::createNodeAtPosition(const QString& nodeType, const QP
     }
 }
 
-void LogicElementsStudio::syncCustomNodesFromProfile(const BoardProfile& profile)
+void LogicElementsIDE::syncCustomNodesFromProfile(const BoardProfile& profile)
 {
     NodeFactory* factory = NodeFactory::instance();
     if (!factory) return;
@@ -122,7 +122,7 @@ void LogicElementsStudio::syncCustomNodesFromProfile(const BoardProfile& profile
     }
 }
 
-void LogicElementsStudio::synchronizeAllNodeAliases(const BoardProfile& prof)
+void LogicElementsIDE::synchronizeAllNodeAliases(const BoardProfile& prof)
 {
     if (!m_projectModel) return;
 
@@ -164,7 +164,7 @@ void LogicElementsStudio::synchronizeAllNodeAliases(const BoardProfile& prof)
     }
 }
 
-void LogicElementsStudio::importCustomNodes()
+void LogicElementsIDE::importCustomNodes()
 {
     QString initialDir = getLastOpenLocation();
     QString fileName = QFileDialog::getOpenFileName(this, "Import Custom Node(s)", initialDir, "JSON Files (*.json)");
@@ -198,7 +198,7 @@ void LogicElementsStudio::importCustomNodes()
     QMessageBox::information(this, "Import Successful", QString("Successfully imported %1 custom node(s).").arg(addedCount));
 }
 
-void LogicElementsStudio::exportCustomNodes()
+void LogicElementsIDE::exportCustomNodes()
 {
     const BoardProfile& prof = m_boardPanel->currentProfile();
     const QList<CustomNodeDefinition>& nodes = prof.customNodes();
@@ -222,7 +222,7 @@ void LogicElementsStudio::exportCustomNodes()
     }
 }
 
-void LogicElementsStudio::onCustomNodesReceived(const QList<CustomNodeDefinition>& nodes)
+void LogicElementsIDE::onCustomNodesReceived(const QList<CustomNodeDefinition>& nodes)
 {
     if (nodes.isEmpty()) return;
 

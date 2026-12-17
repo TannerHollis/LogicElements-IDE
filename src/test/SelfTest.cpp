@@ -62,7 +62,7 @@
 #include "../canvas/GridRenderer.h"
 #include "../utils/GpuUtils.h"
 #include "../styles/ThemeManager.h"
-#include "../../LogicElementsStudio.h"
+#include "../../LogicElementsIDE.h"
 #include "le_binary.h"
 #include "le_loader.h"
 #include <QtOpenGLWidgets/QOpenGLWidget>
@@ -4381,11 +4381,11 @@ static void testVariableEditingInRightTabAndProjectSettings()
         TEST_ASSERT(vm->getVariableByName("test_auto_drain") == nullptr, "onRemoveVariableClicked() removed variable from VariableManager");
     }
 
-    // 4. Test LogicElementsStudio Dock Tabs & Variable Panel Integration
+    // 4. Test LogicElementsIDE Dock Tabs & Variable Panel Integration
     {
-        LogicElementsStudio mainWindow;
-        TEST_ASSERT(mainWindow.variablePanel() != nullptr, "LogicElementsStudio::variablePanel() is instantiated");
-        TEST_ASSERT(mainWindow.rightTabWidget() != nullptr, "LogicElementsStudio::rightTabWidget() is valid");
+        LogicElementsIDE mainWindow;
+        TEST_ASSERT(mainWindow.variablePanel() != nullptr, "LogicElementsIDE::variablePanel() is instantiated");
+        TEST_ASSERT(mainWindow.rightTabWidget() != nullptr, "LogicElementsIDE::rightTabWidget() is valid");
         TEST_ASSERT(mainWindow.rightTabWidget()->count() == 3, "Right tab widget has 3 tabs: Properties, Target Board, Variables");
         TEST_ASSERT(mainWindow.rightTabWidget()->tabText(0) == "Properties", "Right tab 0 is Properties");
         TEST_ASSERT(mainWindow.rightTabWidget()->tabText(1) == "Target Board", "Right tab 1 is Target Board");
@@ -4416,12 +4416,12 @@ void testCompileErrorLoggingToConsole()
     TEST_ASSERT(plainText.contains("High temperature advisory detected."), "toPlainText contains logged warning message");
     TEST_ASSERT(plainText.contains("CRC mismatch failure occurred."), "toPlainText contains logged error message");
 
-    // 2. Test compilation failure in LogicElementsStudio: verify no modal popup, full details in System Log, dock raised
+    // 2. Test compilation failure in LogicElementsIDE: verify no modal popup, full details in System Log, dock raised
     {
-        LogicElementsStudio mainWindow;
-        TEST_ASSERT(mainWindow.consolePanel() != nullptr, "LogicElementsStudio consolePanel() is valid");
-        TEST_ASSERT(mainWindow.currentScene() != nullptr, "LogicElementsStudio currentScene() is valid");
-        TEST_ASSERT(mainWindow.consoleDock() != nullptr, "LogicElementsStudio consoleDock() is valid");
+        LogicElementsIDE mainWindow;
+        TEST_ASSERT(mainWindow.consolePanel() != nullptr, "LogicElementsIDE consolePanel() is valid");
+        TEST_ASSERT(mainWindow.currentScene() != nullptr, "LogicElementsIDE currentScene() is valid");
+        TEST_ASSERT(mainWindow.consoleDock() != nullptr, "LogicElementsIDE consoleDock() is valid");
 
         // Clear initial startup logs
         mainWindow.consolePanel()->clear();
@@ -4984,11 +4984,11 @@ static void testCommsSafeExitAndShutdown()
         TEST_ASSERT(!comms.isLiveMonitoringEnabled(), "Monitoring stopped after disconnectFromPort");
     }
 
-    // 3. LogicElementsStudio window lifecycle: shutdown while comms is active
+    // 3. LogicElementsIDE window lifecycle: shutdown while comms is active
     {
-        LogicElementsStudio* mainWindow = new LogicElementsStudio();
-        TEST_ASSERT(mainWindow->comms() != nullptr, "LogicElementsStudio initializes comms subsystem");
-        TEST_ASSERT(mainWindow->boardPanel() != nullptr, "LogicElementsStudio initializes BoardPanel");
+        LogicElementsIDE* mainWindow = new LogicElementsIDE();
+        TEST_ASSERT(mainWindow->comms() != nullptr, "LogicElementsIDE initializes comms subsystem");
+        TEST_ASSERT(mainWindow->boardPanel() != nullptr, "LogicElementsIDE initializes BoardPanel");
 
         // Enable comms live monitoring
         mainWindow->comms()->setLiveMonitoringEnabled(true, 25);
@@ -5004,13 +5004,13 @@ static void testCommsSafeExitAndShutdown()
         // Simulate application exit and deletion of mainWindow
         delete mainWindow;
         mainWindow = nullptr;
-        TEST_ASSERT(mainWindow == nullptr, "LogicElementsStudio destroyed cleanly without crash on exit");
+        TEST_ASSERT(mainWindow == nullptr, "LogicElementsIDE destroyed cleanly without crash on exit");
     }
 
     // 4. Defensive verification: signal delivery to UI widgets and subsequent destruction
     {
-        LogicElementsStudio* mainWindow = new LogicElementsStudio();
-        TEST_ASSERT(mainWindow->comms() != nullptr, "LogicElementsStudio comms valid");
+        LogicElementsIDE* mainWindow = new LogicElementsIDE();
+        TEST_ASSERT(mainWindow->comms() != nullptr, "LogicElementsIDE comms valid");
 
         // Verify comms error signal handling
         emit mainWindow->comms()->commsError("Test simulated comms port error");
@@ -5029,7 +5029,7 @@ static void testCommsSafeExitAndShutdown()
 
         // Clean destruction
         delete mainWindow;
-        TEST_ASSERT(true, "LogicElementsStudio safely handled comms signals and destructed without error");
+        TEST_ASSERT(true, "LogicElementsIDE safely handled comms signals and destructed without error");
     }
 }
 
@@ -5981,21 +5981,21 @@ static void testUniversalApplicationIconResources()
     std::cout << "\n=== Test 39: Universal Application Icon Resources ===" << std::endl;
 
     // 1. Verify resource files exist in Qt resource system
-    TEST_ASSERT(QFile::exists(":/LogicElementsStudio/resources/icons/app_icon.svg"), "App SVG icon resource exists in Qt resource system");
-    TEST_ASSERT(QFile::exists(":/LogicElementsStudio/resources/icons/app_icon.ico"), "App ICO icon resource exists in Qt resource system");
-    TEST_ASSERT(QFile::exists(":/LogicElementsStudio/resources/icons/app_icon.png"), "App PNG icon resource exists in Qt resource system");
+    TEST_ASSERT(QFile::exists(":/LogicElementsIDE/resources/icons/app_icon.svg"), "App SVG icon resource exists in Qt resource system");
+    TEST_ASSERT(QFile::exists(":/LogicElementsIDE/resources/icons/app_icon.ico"), "App ICO icon resource exists in Qt resource system");
+    TEST_ASSERT(QFile::exists(":/LogicElementsIDE/resources/icons/app_icon.png"), "App PNG icon resource exists in Qt resource system");
 
     // 2. Verify SVG icon loading
-    QIcon svgIcon(":/LogicElementsStudio/resources/icons/app_icon.svg");
+    QIcon svgIcon(":/LogicElementsIDE/resources/icons/app_icon.svg");
     TEST_ASSERT(!svgIcon.isNull(), "SVG application icon loaded successfully");
 
     // 3. Verify PNG pixmap loading and dimensions
-    QPixmap pngPixmap(":/LogicElementsStudio/resources/icons/app_icon.png");
+    QPixmap pngPixmap(":/LogicElementsIDE/resources/icons/app_icon.png");
     TEST_ASSERT(!pngPixmap.isNull(), "PNG application icon loaded successfully");
     TEST_ASSERT(pngPixmap.width() == 256 && pngPixmap.height() == 256, "PNG icon has 256x256 dimensions");
 
     // 4. Verify ICO multi-resolution icon loading
-    QIcon icoIcon(":/LogicElementsStudio/resources/icons/app_icon.ico");
+    QIcon icoIcon(":/LogicElementsIDE/resources/icons/app_icon.ico");
     TEST_ASSERT(!icoIcon.isNull(), "ICO multi-resolution application icon loaded successfully");
     QList<QSize> icoSizes = icoIcon.availableSizes();
     TEST_ASSERT(!icoSizes.isEmpty(), "ICO contains multiple mipmap resolutions");
@@ -6241,9 +6241,9 @@ static void testSerAndEventRecorderOverlayAndSettings()
         delete breg;
     }
 
-    // 7. LogicElementsStudio Layer Mode and Overlay Controls
+    // 7. LogicElementsIDE Layer Mode and Overlay Controls
     {
-        LogicElementsStudio mainWindow;
+        LogicElementsIDE mainWindow;
         TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::Normal, "Default mainWindow overlay mode is Normal");
 
         mainWindow.setOverlayMode(OverlayMode::SER);
@@ -6264,7 +6264,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
 
     // 7b. Overlay Mode Propagation to Module Editor Tabs & Node Interaction
     {
-        LogicElementsStudio mainWindow;
+        LogicElementsIDE mainWindow;
         ProjectModel* pm = mainWindow.projectModel();
         ModuleDefinition* modDef = new ModuleDefinition("mod-overlay-tab-test", "ModOverlayTest", pm);
         pm->addModule(modDef);
@@ -6586,11 +6586,11 @@ static void testWindowGeometryAndRecentProjects()
 {
     std::cout << "\n=== Test 42: Window Geometry Persistence & Recent Projects Menu ===" << std::endl;
 
-    LogicElementsStudio w;
+    LogicElementsIDE w;
 
     // 1. Check recent projects menu
     QMenu* recentMenu = w.recentProjectsMenu();
-    TEST_ASSERT(recentMenu != nullptr, "LogicElementsStudio recentProjectsMenu() is not null");
+    TEST_ASSERT(recentMenu != nullptr, "LogicElementsIDE recentProjectsMenu() is not null");
     TEST_ASSERT(recentMenu->title().contains("Recent"), "Recent projects menu has Recent in title");
 
     // Clear initial state for test predictability
@@ -6636,7 +6636,7 @@ static void testWindowGeometryAndRecentProjects()
     w.resize(1234, 768);
     w.saveWindowStateAndGeometry();
 
-    QSettings settings("LogicElements", "LogicElementsStudio");
+    QSettings settings("LogicElements", "LogicElementsIDE");
     TEST_ASSERT(settings.contains("geometry"), "QSettings contains geometry key");
     TEST_ASSERT(settings.contains("windowState"), "QSettings contains windowState key");
 
@@ -7450,7 +7450,7 @@ static void testSafeOutputsRun()
 
 static void testOldNameMigration()
 {
-    logMessage("\n=== Data saved under the old name LogicElementsUI is brought over ===");
+    logMessage("\n=== Data saved under an old name is brought over ===");
     QTemporaryDir dir;
     auto write = [&](const QString& path, const QByteArray& text) {
         QDir().mkpath(QFileInfo(dir.filePath(path)).absolutePath());
@@ -7466,6 +7466,10 @@ static void testOldNameMigration()
     write("new/settings.ini", "newer");
     AppSettings::copyUserData(dir.filePath("old"), dir.filePath("new"));
     TEST_ASSERT(read("new/settings.ini") == "newer", "Newer files aren't replaced");
+    write("older/settings.ini", "older settings");
+    write("older/autosave/a.lep", "a");
+    AppSettings::copyUserData(dir.filePath("older"), dir.filePath("new"));
+    TEST_ASSERT(read("new/settings.ini") == "newer" && read("new/autosave/a.lep").isEmpty(), "A still older folder is left out");
     QSettings before(dir.filePath("before.ini"), QSettings::IniFormat), after(dir.filePath("after.ini"), QSettings::IniFormat);
     before.setValue("ui/theme", "Dark");
     AppSettings::copySettings(before, after);
@@ -7477,7 +7481,7 @@ static void testOldNameMigration()
 
 static void testCompilerNames()
 {
-    logMessage("\n=== Studio's names and those of the compiler ===");
+    logMessage("\n=== The names of the IDE and those of the compiler ===");
     const QByteArray json = withCompilerNames(R"({"elements":[{"name":"%I0","type":"CODE_BLOCK","code":"%Q1","address":"%Q1"},)"
                                               R"({"address":"%M2","other":"%R3 * 2"}],"pin_map":{"%I0":{"alias":"%I9"}},"aliases":{"X":"%R3"}})");
     const QJsonObject root = QJsonDocument::fromJson(json).object();
@@ -7494,12 +7498,12 @@ static void testCompilerNames()
     TEST_ASSERT(board.saveToFile(path) && read.loadFromFile(path), "A board profile can be saved and read");
     QFile file(path);
     TEST_ASSERT(file.open(QIODevice::ReadOnly) && file.readAll().contains("\"%IN0\""), "The file has the compiler's names, for le.exe");
-    TEST_ASSERT(!read.getPinInfo("%I0").address.isEmpty() && read.getPinInfo("%I0").alias == board.getPinInfo("%I0").alias, "Studio finds its pins again");
+    TEST_ASSERT(!read.getPinInfo("%I0").address.isEmpty() && read.getPinInfo("%I0").alias == board.getPinInfo("%I0").alias, "The IDE finds its pins again");
 }
 
 static void testLimitsOfCompiler()
 {
-    logMessage("\n=== Everything that Studio offers is within the limits of the compiler ===");
+    logMessage("\n=== Everything that the IDE offers is within the limits of the compiler ===");
     CircuitCompiler compiler;
     const auto profiles = BoardProfile::builtinProfiles();
     for (const BoardProfile& board : profiles) {
@@ -9141,16 +9145,16 @@ void testModuleEditorEnhancementsAndMultiTypePorts()
 
     // 8. Tab Bar Close Button & Resource Verification
     {
-        TEST_ASSERT(QFile::exists(":/LogicElementsStudio/resources/icons/close.png"), "close.png exists in Qt resource system under prefix LogicElementsStudio");
-        TEST_ASSERT(QFile::exists(":/LogicElementsStudio/resources/icons/close_white.png"), "close_white.png exists in Qt resource system under prefix LogicElementsStudio");
+        TEST_ASSERT(QFile::exists(":/LogicElementsIDE/resources/icons/close.png"), "close.png exists in Qt resource system under prefix LogicElementsIDE");
+        TEST_ASSERT(QFile::exists(":/LogicElementsIDE/resources/icons/close_white.png"), "close_white.png exists in Qt resource system under prefix LogicElementsIDE");
         TEST_ASSERT(QFile::exists(":/icons/close.png"), "close.png exists via alias :/icons/close.png");
         TEST_ASSERT(QFile::exists(":/icons/close_white.png"), "close_white.png exists via alias :/icons/close_white.png");
 
-        QPixmap pxClose(":/LogicElementsStudio/resources/icons/close.png");
+        QPixmap pxClose(":/LogicElementsIDE/resources/icons/close.png");
         TEST_ASSERT(!pxClose.isNull(), "close.png successfully loaded as QPixmap");
         TEST_ASSERT(pxClose.width() == 16 && pxClose.height() == 16, "close.png has 16x16 dimensions");
 
-        QPixmap pxCloseWhite(":/LogicElementsStudio/resources/icons/close_white.png");
+        QPixmap pxCloseWhite(":/LogicElementsIDE/resources/icons/close_white.png");
         TEST_ASSERT(!pxCloseWhite.isNull(), "close_white.png successfully loaded as QPixmap");
         TEST_ASSERT(pxCloseWhite.width() == 16 && pxCloseWhite.height() == 16, "close_white.png has 16x16 dimensions");
 
@@ -9163,8 +9167,8 @@ void testModuleEditorEnhancementsAndMultiTypePorts()
             "QTabBar { background-color: #18181A; qproperty-drawBase: 0; }"
             "QTabBar::tab { background-color: #2D2D30; color: #9E9E9E; padding: 6px 28px 6px 14px; margin-right: 2px; border: 1px solid #3E3E42; border-bottom: none; }"
             "QTabBar::tab:selected { background-color: #1E1E1E; color: #FFFFFF; border-top: 2px solid #007ACC; }"
-            "QTabBar::close-button { image: url(:/LogicElementsStudio/resources/icons/close.png); subcontrol-position: right; subcontrol-origin: padding; right: 6px; width: 16px; height: 16px; padding: 1px; border-radius: 3px; background-color: transparent; }"
-            "QTabBar::close-button:hover { image: url(:/LogicElementsStudio/resources/icons/close_white.png); background-color: rgba(255, 255, 255, 0.15); }"
+            "QTabBar::close-button { image: url(:/LogicElementsIDE/resources/icons/close.png); subcontrol-position: right; subcontrol-origin: padding; right: 6px; width: 16px; height: 16px; padding: 1px; border-radius: 3px; background-color: transparent; }"
+            "QTabBar::close-button:hover { image: url(:/LogicElementsIDE/resources/icons/close_white.png); background-color: rgba(255, 255, 255, 0.15); }"
         );
         testTabs.show();
 
@@ -9202,7 +9206,7 @@ static void testIndependentFileLocations()
     std::cout << "\n=== Test 57: Independent Open and Save File Locations ===" << std::endl;
 
     // Backup current QSettings values
-    QSettings settings("LogicElements", "LogicElementsStudio");
+    QSettings settings("LogicElements", "LogicElementsIDE");
     QString savedOpen = settings.value("lastOpenLocation").toString();
     QString savedSave = settings.value("lastSaveLocation").toString();
 
@@ -9245,10 +9249,10 @@ static void testIndependentFileLocations()
     TEST_ASSERT(AppSettings::lastSaveLocation() == testSaveDir, "Passing a file path to setLastSaveLocation extracts parent directory");
     TEST_ASSERT(AppSettings::lastOpenLocation() == testOpenDir, "Open location unchanged when updating save location with file path");
 
-    // 6. Verify LogicElementsStudio instance methods delegate properly
-    LogicElementsStudio win;
-    TEST_ASSERT(win.getLastOpenLocation() == testOpenDir, "LogicElementsStudio::getLastOpenLocation matches AppSettings");
-    TEST_ASSERT(win.getLastSaveLocation() == testSaveDir, "LogicElementsStudio::getLastSaveLocation matches AppSettings");
+    // 6. Verify LogicElementsIDE instance methods delegate properly
+    LogicElementsIDE win;
+    TEST_ASSERT(win.getLastOpenLocation() == testOpenDir, "LogicElementsIDE::getLastOpenLocation matches AppSettings");
+    TEST_ASSERT(win.getLastSaveLocation() == testSaveDir, "LogicElementsIDE::getLastSaveLocation matches AppSettings");
 
     // 7. Cleanup and restore previous settings
     QDir(testOpenDir).removeRecursively();
@@ -10551,7 +10555,7 @@ void testNewTabButtonFormattingAndPositioning()
 {
     logMessage("\n=== Test: New Tab Button Formatting & Geometry ===");
 
-    LogicElementsStudio mainWin;
+    LogicElementsIDE mainWin;
     mainWin.resize(1200, 800);
     QTabWidget* tabWidget = mainWin.tabWidget();
     TEST_ASSERT(tabWidget != nullptr, "Main window contains QTabWidget");
@@ -10685,9 +10689,9 @@ void testAutosaveAndApplicationOptions()
         AppSettings::setGridStepSize(20);
     }
 
-    // 4. LogicElementsStudio Integration, Action, and Autosave Execution
+    // 4. LogicElementsIDE Integration, Action, and Autosave Execution
     {
-        LogicElementsStudio mainWin;
+        LogicElementsIDE mainWin;
         TEST_ASSERT(mainWin.optionsAction() != nullptr, "mainWin has optionsAction");
         TEST_ASSERT(mainWin.optionsAction()->text().contains("Options"), "optionsAction text contains Options");
         TEST_ASSERT(mainWin.autosaveTimer() != nullptr, "mainWin initialized autosaveTimer");
@@ -10835,7 +10839,7 @@ void testModuleExportWithVariablesGridVisibilityAndToolbar()
 
     // 4. Modern Visual Studio 2026 Toolbar & Icon Buttons
     {
-        LogicElementsStudio mainWin;
+        LogicElementsIDE mainWin;
         QToolBar* mainToolBar = mainWin.findChild<QToolBar*>("MainToolBar");
         TEST_ASSERT(mainToolBar != nullptr, "MainToolBar exists");
         TEST_ASSERT(mainToolBar->toolButtonStyle() == Qt::ToolButtonIconOnly, "MainToolBar set to ToolButtonIconOnly");
@@ -11061,10 +11065,10 @@ void testUndoRedoSystemAndConfigurableDirectories()
         TEST_ASSERT(AppSettings::instance()->undoLimit() == 100, "Options dialog restored undo limit to 100");
     }
 
-    // 4. LogicElementsStudio Undo / Redo Execution and State Tracking
+    // 4. LogicElementsIDE Undo / Redo Execution and State Tracking
     {
-        LogicElementsStudio ui;
-        TEST_ASSERT(ui.undoStack() != nullptr, "LogicElementsStudio initializes QUndoStack");
+        LogicElementsIDE ui;
+        TEST_ASSERT(ui.undoStack() != nullptr, "LogicElementsIDE initializes QUndoStack");
         TEST_ASSERT(ui.undoStack()->undoLimit() == 100, "QUndoStack limit matches AppSettings default (100)");
         TEST_ASSERT(!ui.undoStack()->canUndo(), "Initial project state cannot undo");
         TEST_ASSERT(!ui.undoStack()->canRedo(), "Initial project state cannot redo");
@@ -11362,8 +11366,8 @@ static void testHardwareAccelerationAndLowFpsPrompt()
 
     // 8. Main Window Performance Banner Integration
     {
-        LogicElementsStudio win;
-        TEST_ASSERT(win.performanceBanner() != nullptr, "LogicElementsStudio has performanceBanner widget embedded");
+        LogicElementsIDE win;
+        TEST_ASSERT(win.performanceBanner() != nullptr, "LogicElementsIDE has performanceBanner widget embedded");
         TEST_ASSERT(win.performanceBanner()->isHidden(), "Performance banner is initially hidden");
 
         // Simulate low FPS trigger
@@ -11490,14 +11494,14 @@ static void testGridPointsAndLinesOptionsAndPropertiesUX()
         AppSettings::setShowGrid(origShowGrid);
     }
 
-    // 4. LogicElementsStudio View Menu Actions and Synchronization
+    // 4. LogicElementsIDE View Menu Actions and Synchronization
     {
         AppSettings::GridStyle origStyle = AppSettings::gridStyle();
 
-        LogicElementsStudio win;
-        TEST_ASSERT(win.gridLinesAction() != nullptr, "LogicElementsStudio has gridLinesAction");
-        TEST_ASSERT(win.gridPointsAction() != nullptr, "LogicElementsStudio has gridPointsAction");
-        TEST_ASSERT(win.gridBothAction() != nullptr, "LogicElementsStudio has gridBothAction");
+        LogicElementsIDE win;
+        TEST_ASSERT(win.gridLinesAction() != nullptr, "LogicElementsIDE has gridLinesAction");
+        TEST_ASSERT(win.gridPointsAction() != nullptr, "LogicElementsIDE has gridPointsAction");
+        TEST_ASSERT(win.gridBothAction() != nullptr, "LogicElementsIDE has gridBothAction");
 
         // Test switching to Points via win.setGridStyle
         win.setGridStyle(AppSettings::GridStyle::Points);
@@ -11556,8 +11560,8 @@ static void testGridPointsAndLinesOptionsAndPropertiesUX()
 
     // 6. Verification of View Menu Dock Restoration & Panels Submenu
     {
-        LogicElementsStudio win;
-        TEST_ASSERT(win.viewMenu() != nullptr, "View menu exists in LogicElementsStudio");
+        LogicElementsIDE win;
+        TEST_ASSERT(win.viewMenu() != nullptr, "View menu exists in LogicElementsIDE");
         TEST_ASSERT(win.panelsMenu() != nullptr, "Panels submenu exists under View menu");
         TEST_ASSERT(win.propertiesDock() != nullptr, "Properties dock exists");
         TEST_ASSERT(win.nodePaletteDock() != nullptr, "Node palette dock exists");
@@ -11668,14 +11672,14 @@ static void testThemeColorsRegionsToolbarStateAndFixes()
 
     // 2. Hardware Toolbar Disconnected vs Connected Button States
     {
-        LogicElementsStudio win;
-        TEST_ASSERT(win.queryBoardButton() != nullptr, "LogicElementsStudio has queryBoardButton");
-        TEST_ASSERT(win.slotCombo() != nullptr, "LogicElementsStudio has slotCombo");
-        TEST_ASSERT(win.uploadButton() != nullptr, "LogicElementsStudio has uploadButton");
-        TEST_ASSERT(win.runButton() != nullptr, "LogicElementsStudio has runButton");
-        TEST_ASSERT(win.stopButton() != nullptr, "LogicElementsStudio has stopButton");
-        TEST_ASSERT(win.resetButton() != nullptr, "LogicElementsStudio has resetButton");
-        TEST_ASSERT(win.monitorAction() != nullptr, "LogicElementsStudio has monitorAction");
+        LogicElementsIDE win;
+        TEST_ASSERT(win.queryBoardButton() != nullptr, "LogicElementsIDE has queryBoardButton");
+        TEST_ASSERT(win.slotCombo() != nullptr, "LogicElementsIDE has slotCombo");
+        TEST_ASSERT(win.uploadButton() != nullptr, "LogicElementsIDE has uploadButton");
+        TEST_ASSERT(win.runButton() != nullptr, "LogicElementsIDE has runButton");
+        TEST_ASSERT(win.stopButton() != nullptr, "LogicElementsIDE has stopButton");
+        TEST_ASSERT(win.resetButton() != nullptr, "LogicElementsIDE has resetButton");
+        TEST_ASSERT(win.monitorAction() != nullptr, "LogicElementsIDE has monitorAction");
 
         // Initially disconnected: board actions disabled, compile/connect enabled
         win.updateHardwareToolbarState(false);
@@ -14752,14 +14756,14 @@ static void testArchitecturalDecompositionPhase3()
         TEST_ASSERT(!selected.isEmpty(), "pasteAtPosition created and selected pasted nodes");
     }
 
-    // 5. Verify LogicElementsStudio_Views.cpp: View synchronization, grid style, and hardware acceleration
+    // 5. Verify LogicElementsIDE_Views.cpp: View synchronization, grid style, and hardware acceleration
     {
-        LogicElementsStudio mainWindow;
+        LogicElementsIDE mainWindow;
         QList<NodeGraphicsView*> views = mainWindow.allGraphicsViews();
-        TEST_ASSERT(!views.isEmpty(), "LogicElementsStudio allGraphicsViews returns active view list");
+        TEST_ASSERT(!views.isEmpty(), "LogicElementsIDE allGraphicsViews returns active view list");
         TEST_ASSERT(views.first() != nullptr, "Primary NodeGraphicsView is non-null");
 
-        TEST_ASSERT(mainWindow.currentScene() != nullptr, "LogicElementsStudio currentScene is valid");
+        TEST_ASSERT(mainWindow.currentScene() != nullptr, "LogicElementsIDE currentScene is valid");
 
         mainWindow.setGridStyle(AppSettings::GridStyle::Lines);
         TEST_ASSERT(mainWindow.currentScene()->gridStyle() == AppSettings::GridStyle::Lines, "Grid style set to Lines");
@@ -14769,7 +14773,7 @@ static void testArchitecturalDecompositionPhase3()
 
         mainWindow.setOverlayMode(OverlayMode::Normal);
         mainWindow.setEventRecorderLevel(2);
-        TEST_ASSERT(true, "LogicElementsStudio overlay and event recorder level methods executed cleanly");
+        TEST_ASSERT(true, "LogicElementsIDE overlay and event recorder level methods executed cleanly");
     }
 }
 
@@ -15221,11 +15225,11 @@ static void testArchitecturalDecompositionPhase5()
         scene.removeNode(&regNode);
     }
 
-    // 5. Verify LogicElementsStudio_Config.cpp: Autosave timer orchestration, recent projects, options integration
+    // 5. Verify LogicElementsIDE_Config.cpp: Autosave timer orchestration, recent projects, options integration
     {
-        LogicElementsStudio ui;
-        TEST_ASSERT(ui.projectModel() != nullptr, "LogicElementsStudio projectModel is non-null");
-        TEST_ASSERT(ui.exportController() != nullptr, "LogicElementsStudio exportController is non-null");
+        LogicElementsIDE ui;
+        TEST_ASSERT(ui.projectModel() != nullptr, "LogicElementsIDE projectModel is non-null");
+        TEST_ASSERT(ui.exportController() != nullptr, "LogicElementsIDE exportController is non-null");
 
         // Autosave orchestration
         ui.setupAutosaveTimer();
@@ -16299,12 +16303,12 @@ static void testArchitecturalDecompositionPhase11()
     // 1. Verify MenuActionManager_Microcontroller (src/controllers/MenuActionManager_Microcontroller.cpp):
     // Microcontroller target menus, compilation, upload, SIL simulation, PLC start/stop, and Help actions
     {
-        LogicElementsStudio dummyUi;
+        LogicElementsIDE dummyUi;
         MenuActionManager mam(&dummyUi);
         mam.setupMicrocontrollerMenuActions();
 
         QMenuBar* mb = dummyUi.menuBar();
-        TEST_ASSERT(mb != nullptr, "LogicElementsStudio menuBar exists");
+        TEST_ASSERT(mb != nullptr, "LogicElementsIDE menuBar exists");
 
         // Find Microcontroller menu
         QMenu* mcMenu = nullptr;
@@ -16797,7 +16801,7 @@ static void testArchitecturalDecompositionPhase13()
     // 1. Verify MenuActionManager_View (src/controllers/MenuActionManager_View.cpp):
     // View menu actions, zoom commands, grid controls, overlay mode action groups, dedicated viewers, and docking panels
     {
-        LogicElementsStudio dummyUi;
+        LogicElementsIDE dummyUi;
         MenuActionManager mam(&dummyUi);
         mam.setupViewMenuActions();
 
@@ -17380,11 +17384,11 @@ static void testArchitecturalDecompositionPhase14()
     }
 
     // 4. Verify MenuActionManager_Edit (src/controllers/MenuActionManager_Edit.cpp)
-    // and 5. Verify LogicElementsStudio_Connections (LogicElementsStudio_Connections.cpp):
+    // and 5. Verify LogicElementsIDE_Connections (LogicElementsIDE_Connections.cpp):
     // Edit menu actions, undo/redo stack bindings, alignment suite, grid distribution,
     // and central reactive wiring (tabs, comms telemetry, variable sync).
     {
-        LogicElementsStudio ui;
+        LogicElementsIDE ui;
 
         // Undo / Redo actions
         TEST_ASSERT(ui.undoAction() != nullptr, "undoAction exists");
@@ -17631,14 +17635,14 @@ void testArchitecturalDecompositionPhase15()
     }
 
     // 4. Verify MenuActionManager_Help (src/controllers/MenuActionManager_Help.cpp)
-    // and 5. Verify LogicElementsStudio_Help (LogicElementsStudio_Help.cpp):
+    // and 5. Verify LogicElementsIDE_Help (LogicElementsIDE_Help.cpp):
     // Help menu creation and main window documentation routing
     {
-        LogicElementsStudio ui;
+        LogicElementsIDE ui;
 
         // Verify Help Menu existence in menu bar
         QMenuBar* menuBar = ui.menuBar();
-        TEST_ASSERT(menuBar != nullptr, "MenuBar exists in LogicElementsStudio");
+        TEST_ASSERT(menuBar != nullptr, "MenuBar exists in LogicElementsIDE");
 
         QMenu* helpMenu = nullptr;
         const auto menus = menuBar->findChildren<QMenu*>();
@@ -17667,7 +17671,7 @@ void testArchitecturalDecompositionPhase15()
             TEST_ASSERT(foundAction, QString("Help menu contains action matching '%1'").arg(expectedText));
         }
 
-        // Verify HelpController integration and safe guide invocation in LogicElementsStudio_Help
+        // Verify HelpController integration and safe guide invocation in LogicElementsIDE_Help
         TEST_ASSERT(ui.helpController() != nullptr, "HelpController exists on UI window");
         ui.openUserManual();
         ui.openModulesGuide();
@@ -17676,7 +17680,7 @@ void testArchitecturalDecompositionPhase15()
         ui.openPlatformGuide();
         ui.openCustomNodesGuide();
         ui.openBoardProfilesGuide();
-        TEST_ASSERT(true, "Help guide actions executed safely via LogicElementsStudio_Help");
+        TEST_ASSERT(true, "Help guide actions executed safely via LogicElementsIDE_Help");
     }
 }
 
@@ -17946,7 +17950,7 @@ static void testTitleBars()
 {
     logMessage("\n--- Suite: Title Bars ---");
 
-    StudioWindow window;
+    IdeWindow window;
     QMenu* file = window.menuBar()->addMenu("File");
     file->addAction("Open");
     window.setCentralWidget(new QWidget);
@@ -17966,7 +17970,7 @@ static void testTitleBars()
     TEST_ASSERT(window.titleBar()->partAt({right - 10, middle}) == TitleBar::Part::Control, "The buttons are at the right");
     TEST_ASSERT(window.titleBar()->maximizeButton() != nullptr, "A window can be maximized");
     const QByteArray place = window.savePlace();
-    StudioWindow other;
+    IdeWindow other;
     TEST_ASSERT(other.restorePlace(place) && other.size() == window.size(), "The place of a window can be saved");
     TEST_ASSERT(!other.restorePlace("nonsense"), "Anything else is refused");
     window.close();
@@ -17981,7 +17985,7 @@ int runSelfTests()
     QFile::remove("selftest_results.txt");
     s_logLines.clear();
     logMessage("============================================================");
-    logMessage(" LogicElementsStudio Self-Test & Automated Verification Suite");
+    logMessage(" LogicElementsIDE Self-Test & Automated Verification Suite");
     logMessage("============================================================");
 
     s_testsRun = 0;

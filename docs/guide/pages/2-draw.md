@@ -60,7 +60,7 @@ A wire joins an output, drawn as a square, and an input, drawn as a circle.
 - An input takes one wire. A new one replaces the old one.
 - Both pins must have the same type.
 
-When two pins refuse to connect, look at their colors first. Studio never converts between types on its own.
+When two pins refuse to connect, look at their colors first. The IDE never converts between types on its own.
 
 To delete a wire, select it and press [[Delete]], or right-click it.
 
@@ -170,7 +170,7 @@ The frame fits itself around the selection. With nothing selected, you get an em
 
 # What undo covers {#undo}
 
-[[Ctrl+Z]] undoes and [[Ctrl+Y]] redoes. Studio remembers 100 steps. **Options > General & Storage** takes up to 1000. Changing that number clears the steps you have.
+[[Ctrl+Z]] undoes and [[Ctrl+Y]] redoes. The IDE remembers 100 steps. **Options > General & Storage** takes up to 1000. Changing that number clears the steps you have.
 
 Each step is a copy of the whole project, so undo puts back everything as it was before the change.
 

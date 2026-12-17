@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <UI version="4.0" >
- <class>LogicElementsStudioClass</class>
- <widget class="QMainWindow" name="LogicElementsStudioClass" >
+ <class>LogicElementsIDEClass</class>
+ <widget class="QMainWindow" name="LogicElementsIDEClass" >
   <property name="objectName" >
-   <string notr="true">LogicElementsStudioClass</string>
+   <string notr="true">LogicElementsIDEClass</string>
   </property>
   <property name="geometry" >
    <rect>
@@ -14,14 +14,14 @@
    </rect>
   </property>
   <property name="windowTitle" >
-   <string>LogicElementsStudio</string>
+   <string>LogicElementsIDE</string>
   </property>  <widget class="QWidget" name="centralWidget" />
   <widget class="QStatusBar" name="statusBar" />
  </widget>
  <layoutDefault spacing="6" margin="11" />
  <pixmapfunction></pixmapfunction>
  <resources>
-   <include location="LogicElementsStudio.qrc"/>
+   <include location="LogicElementsIDE.qrc"/>
  </resources>
  <connections/>
 </UI>

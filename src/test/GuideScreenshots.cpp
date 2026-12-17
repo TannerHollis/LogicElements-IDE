@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "GuideScreenshots.h"
 #include "SimulatedBoard.h"
-#include "../../LogicElementsStudio.h"
+#include "../../LogicElementsIDE.h"
 #include "../boards/CustomNodeEditorDialog.h"
 #include "../boards/ProjectSettingsDialog.h"
 #include "../canvas/ConnectionManager.h"
@@ -104,7 +104,7 @@ private:
 class Sheet
 {
 public:
-    explicit Sheet(LogicElementsStudio& window) : m_window(window), m_scene(window.currentScene()) {}
+    explicit Sheet(LogicElementsIDE& window) : m_window(window), m_scene(window.currentScene()) {}
 
     NodeBase* add(const char* type, QPointF at, const QVariantMap& values = {})
     {
@@ -166,7 +166,7 @@ public:
     NodeGraphicsScene* scene() const { return m_scene; }
 
 private:
-    LogicElementsStudio& m_window;
+    LogicElementsIDE& m_window;
     NodeGraphicsScene* m_scene;
 };
 
@@ -178,7 +178,7 @@ void Sheet::save(Camera& camera, const char* name, const QImage& picture)
     else std::cout << "saved " << name << std::endl;
 }
 
-void freshSheet(LogicElementsStudio& window, const char* name)
+void freshSheet(LogicElementsIDE& window, const char* name)
 {
     window.createNewGraph();
     window.tabWidget()->setTabText(window.tabWidget()->currentIndex(), name);
@@ -226,13 +226,13 @@ int captureGuideFigures(const QString& folder)
     g_folder = folder;
     Camera camera(folder);
     AppSettings::setHardwareAccelerationEnabled(false);
-    LogicElementsStudio::setAutoLoadLastProject(false);
+    LogicElementsIDE::setAutoLoadLastProject(false);
     TitleBar::installForDialogs();
     ThemeManager::instance()->applyTheme("studio_light");
     writeElementList(folder);
 
     { // The example project
-        LogicElementsStudio window;
+        LogicElementsIDE window;
         window.resize(1360, 800);
         showHidden(window);
         if (!window.openProjectFile(QFileInfo("examples/Line_Terminal_Protection.lep").absoluteFilePath())) camera.fail("example");
@@ -319,7 +319,7 @@ int captureGuideFigures(const QString& folder)
     }
 
     { // Sheets drawn here
-        LogicElementsStudio window;
+        LogicElementsIDE window;
         window.resize(1360, 800);
         showHidden(window);
         window.setMaximized(false);
@@ -571,7 +571,7 @@ int captureGuideFigures(const QString& folder)
         window.hide();
     }
     { // A motor that draws too much current, recorded by a simulated board
-        LogicElementsStudio window;
+        LogicElementsIDE window;
         window.resize(1360, 800);
         showHidden(window);
         freshSheet(window, "Motor");

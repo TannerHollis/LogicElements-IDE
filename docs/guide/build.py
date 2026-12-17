@@ -1,4 +1,4 @@
-"""Build the LogicElements Studio guide: pages/*.md and figures/ become one PDF.
+"""Build the LogicElements-IDE guide: pages/*.md and figures/ become one PDF.
 
     py docs/guide/build.py
 
@@ -23,7 +23,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 FIGURES = HERE / "figures"
 CROPPED = HERE / "build"
-NAME = "LogicElements-Studio-Guide"
+NAME = "LogicElements-IDE-Guide"
 
 # The signal colors of the Studio Light theme, one for each part
 WIRES = {"bool": "#CF222E", "int": "#0969DA", "float": "#1A7F37", "complex": "#8250DF", "live": "#9A6700", "plain": "#57606A"}
@@ -122,7 +122,7 @@ def flow() -> str:
 def slots() -> str:
     red, gray = WIRES["bool"], "#8c959f"
     return ('<svg class="drawing" viewBox="0 0 470 178">'
-            + block(1, 50, 110, 62, "Studio", ["new version"])
+            + block(1, 50, 110, 62, "IDE", ["new version"])
             + block(200, 1, 130, 50, "Slot 0", ["running"]) + block(200, 63, 130, 50, "Slot 1", ["idle"])
             + block(200, 125, 130, 50, "Slot 2", ["idle"])
             + block(390, 1, 79, 50, "Outputs", [""])
@@ -150,10 +150,10 @@ def cover() -> str:
 <rect width="1100" height="850" fill="url(#dots)"/>
 <rect x="620" y="262" width="390" height="368" rx="14" fill="#fff" stroke="#24292f" stroke-width="3"/>
 <path d="M621.500 322V276q0-12.500 12.500-12.500h362q12.500 0 12.500 12.500v46z" fill="#eaecef"/>
-<text x="815" y="301" text-anchor="middle" class="head">Studio</text>{wires}{names}
+<text x="815" y="301" text-anchor="middle" class="head">IDE</text>{wires}{names}
 <path d="M1010 476H1110" stroke="{c[0]}" stroke-width="9"/><rect x="997" y="463" width="26" height="26" fill="{c[0]}"/><rect x="1004" y="470" width="12" height="12" fill="#fff"/>
 <rect x="70" y="655" width="640" height="135" fill="#fff"/>
-<text x="76" y="712" class="title">LogicElements Studio</text><text x="78" y="758" class="sub">How to draw, build, and watch a circuit</text></svg></section>'''
+<text x="76" y="712" class="title">LogicElements-IDE</text><text x="78" y="758" class="sub">How to draw, build, and watch a circuit</text></svg></section>'''
 
 
 # --- Tables made from other files -----------------------------------------------------------------------------------
@@ -184,7 +184,7 @@ def elements() -> str:
             groups.setdefault(e["category"], []).append(e["name"])
     body = "".join(f'<div class="group"><h2>{html.escape(g)}</h2>' + "".join(f"<div>{html.escape(n)}</div>" for n in sorted(names, key=str.lower)) + "</div>"
                    for g, names in groups.items())
-    link = "https://github.com/TannerHollis/LogicElementsStudio/blob/main/docs/ELEMENTS.md"
+    link = "https://github.com/TannerHollis/LogicElements-IDE/blob/main/docs/ELEMENTS.md"
     return f'<p>The <a href="{link}">element reference</a> describes the pins and settings of each one, and so does {keys("F1")} in the program.</p><div class="elements">{body}</div>'
 
 
@@ -300,7 +300,7 @@ def main() -> None:
     pages = read_pages()
     body = cover() + contents(pages) + "".join(render(p) for p in pages)
     page = CROPPED.parent / f"{NAME}.html"
-    page.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>LogicElements Studio guide</title>'
+    page.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>LogicElements-IDE guide</title>'
                     f'<link rel="stylesheet" href="guide.css"><body>{body}</body></html>', "utf-8")
     pdf = HERE / f"{NAME}.pdf"
     pdf.unlink(missing_ok=True)

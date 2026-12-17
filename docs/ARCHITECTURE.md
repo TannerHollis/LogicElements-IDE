@@ -257,35 +257,35 @@ The repository ships three automated suites (see root `CMakeLists.txt`):
 
 ---
 
-## Desktop CAD Architecture (`LogicElementsStudio`)
+## Desktop CAD Architecture (`LogicElementsIDE`)
 
-`LogicElementsStudio` provides the graphical CAD canvas, schematic editor, and embedded hardware workbench for the LogicElements platform. To ensure maintainability, rapid compilation, and clear separation of concerns, the primary window implementation is modularized across six focused translation units:
+`LogicElementsIDE` provides the graphical CAD canvas, schematic editor, and embedded hardware workbench for the LogicElements platform. To ensure maintainability, rapid compilation, and clear separation of concerns, the primary window implementation is modularized across six focused translation units:
 
 ```
-LogicElementsStudio (QMainWindow)
-â”œâ”€â”€ LogicElementsStudio.cpp           (Core lifecycle, project I/O, undo/redo snapshots, view & grid)
-â”œâ”€â”€ LogicElementsStudio_Setup.cpp     (Actions, main/hardware toolbars, dock widgets, status bar, signal wiring)
-â”œâ”€â”€ LogicElementsStudio_Hardware.cpp  (Circuit compilation, firmware upload, live telemetry, SIL simulation, comms)
-â”œâ”€â”€ LogicElementsStudio_Modules.cpp   (Subcircuit extraction, module instances & editor tabs, overlays, region nodes)
-â”œâ”€â”€ LogicElementsStudio_Nodes.cpp     (Canvas node placement, hardware I/O address allocation, pin alias sync, custom nodes)
-â””â”€â”€ LogicElementsStudio_Views.cpp     (View enumeration, circuit usage sync, grid style, zoom/pan/align, HW acceleration, overlay modes)
+LogicElementsIDE (QMainWindow)
+â”œâ”€â”€ LogicElementsIDE.cpp           (Core lifecycle, project I/O, undo/redo snapshots, view & grid)
+â”œâ”€â”€ LogicElementsIDE_Setup.cpp     (Actions, main/hardware toolbars, dock widgets, status bar, signal wiring)
+â”œâ”€â”€ LogicElementsIDE_Hardware.cpp  (Circuit compilation, firmware upload, live telemetry, SIL simulation, comms)
+â”œâ”€â”€ LogicElementsIDE_Modules.cpp   (Subcircuit extraction, module instances & editor tabs, overlays, region nodes)
+â”œâ”€â”€ LogicElementsIDE_Nodes.cpp     (Canvas node placement, hardware I/O address allocation, pin alias sync, custom nodes)
+â””â”€â”€ LogicElementsIDE_Views.cpp     (View enumeration, circuit usage sync, grid style, zoom/pan/align, HW acceleration, overlay modes)
 ```
 
 ### Modular Compilation Units
 
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`LogicElementsStudio.cpp`** | Project file I/O (`.leproj`), autosave timer, undo/redo history snapshots, zoom/fit/grid display settings, theme switching, dialog invocation. | `newProject`, `openProject`, `saveProject`, `captureProjectSnapshot`, `restoreProjectSnapshot`, `undo`, `redo`, `setGridStyle` |
-| **`LogicElementsStudio_Setup.cpp`** | Window initialization, standard and hardware toolbars, status bar widgets, core Qt signal/slot connection matrix, and orchestration of `MenuActionManager` and `DockLayoutManager`. | `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupStatusBar`, `setupConnections` |
-| **`LogicElementsStudio_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le.exe`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
-| **`LogicElementsStudio_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
-| **`LogicElementsStudio_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
+| **`LogicElementsIDE.cpp`** | Project file I/O (`.leproj`), autosave timer, undo/redo history snapshots, zoom/fit/grid display settings, theme switching, dialog invocation. | `newProject`, `openProject`, `saveProject`, `captureProjectSnapshot`, `restoreProjectSnapshot`, `undo`, `redo`, `setGridStyle` |
+| **`LogicElementsIDE_Setup.cpp`** | Window initialization, standard and hardware toolbars, status bar widgets, core Qt signal/slot connection matrix, and orchestration of `MenuActionManager` and `DockLayoutManager`. | `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupStatusBar`, `setupConnections` |
+| **`LogicElementsIDE_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le.exe`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
+| **`LogicElementsIDE_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
+| **`LogicElementsIDE_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
 
 ---
 
 ### Controller Subsystem Architecture (`src/controllers`)
 
-To eliminate bloated monolithic files and keep high-level window logic isolated from subsystem implementation details, `LogicElementsStudio` delegates specific functional responsibilities to domain controllers:
+To eliminate bloated monolithic files and keep high-level window logic isolated from subsystem implementation details, `LogicElementsIDE` delegates specific functional responsibilities to domain controllers:
 
 ```
 src/controllers/
@@ -711,7 +711,7 @@ src/viewers/
 | **`comms/EventRecordReader.cpp`** | Reads the state of each level and its samples in pieces, asks again if a reply is lost, and arms only what has been read. | `poll`, `arm`, `handlePacket` |
 | **`compiler/RecordedLevel.cpp`** | Which signals and which trigger each level has, by the marks on the sheets, and what the compiler made of them. | `recordedLevels`, `readCompiledLevels` |
 | **`compiler/ElementExpansion.cpp`** | Writes elements that the compiler doesn't have as HDL blocks (Scale, the FIR filter, comparators with hysteresis, counters with PV, Reset, or Load wired). Wires the limits of a clamp and the alpha of a low-pass filter or derivative as constants, inverts XOR and NOT, and reports what can't work. | `expandElements`, `unsupportedElements`, `hasSafeOutputs` |
-| **`compiler/CompilerNames.cpp`** | Translates the names that Studio shows and saves (`%I0`, `%Q0`, `CODE_BLOCK`) into those of the compiler (`%IN0`, `%OUT0`, `HDL_BLOCK`), also in board profile files. | `withCompilerNames`, `studioPinAddress` |
+| **`compiler/CompilerNames.cpp`** | Translates the names that the IDE shows and saves (`%I0`, `%Q0`, `CODE_BLOCK`) into those of the compiler (`%IN0`, `%OUT0`, `HDL_BLOCK`), also in board profile files. | `withCompilerNames`, `idePinAddress` |
 
 `test/SimulatedBoard.h` runs the real runtime and serial protocol in the same process. The self-tests and the guide's pictures use it.
 
@@ -751,19 +751,19 @@ src/canvas/
 
 ---
 
-### Application Configuration, Autosave & Export Architecture (`LogicElementsStudio`)
+### Application Configuration, Autosave & Export Architecture (`LogicElementsIDE`)
 
-`LogicElementsStudio` orchestrates the top-level application lifecycle, CAD toolbars, dock widgets, and compilation pipeline. Its configuration and export workflows are partitioned into:
+`LogicElementsIDE` orchestrates the top-level application lifecycle, CAD toolbars, dock widgets, and compilation pipeline. Its configuration and export workflows are partitioned into:
 
 ```
-â”œâ”€â”€ LogicElementsStudio.cpp        (Main window lifecycle, tab coordination, undo/redo dispatch, zoom/pan controls, dock visibility)
-â””â”€â”€ LogicElementsStudio_Config.cpp (Project settings dialog, board profile loading, autosave timer orchestration, C header/binary/disassembly export)
+â”œâ”€â”€ LogicElementsIDE.cpp        (Main window lifecycle, tab coordination, undo/redo dispatch, zoom/pan controls, dock visibility)
+â””â”€â”€ LogicElementsIDE_Config.cpp (Project settings dialog, board profile loading, autosave timer orchestration, C header/binary/disassembly export)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`LogicElementsStudio.cpp`** | Core window construction, central tab widget management, dock widget action binding, status bar notifications, and zoom/pan actions. | `LogicElementsStudio`, `~LogicElementsStudio`, `showPropertiesPanel`, `showBoardPanel`, `showVariablePanel`, `zoomIn`, `zoomOut`, `zoomFit` |
-| **`LogicElementsStudio_Config.cpp`** | ProjectSettingsDialog modal lifecycle and board profile sync, user board configuration loading, autosave timer interval execution, recent project list management, and export/import delegation. | `openProjectSettings`, `loadBoardConfig`, `setupAutosaveTimer`, `performAutosave`, `openApplicationOptions`, `exportConfiguration`, `exportCHeader`, `exportDisassembly`, `importBinaryProgram` |
+| **`LogicElementsIDE.cpp`** | Core window construction, central tab widget management, dock widget action binding, status bar notifications, and zoom/pan actions. | `LogicElementsIDE`, `~LogicElementsIDE`, `showPropertiesPanel`, `showBoardPanel`, `showVariablePanel`, `zoomIn`, `zoomOut`, `zoomFit` |
+| **`LogicElementsIDE_Config.cpp`** | ProjectSettingsDialog modal lifecycle and board profile sync, user board configuration loading, autosave timer interval execution, recent project list management, and export/import delegation. | `openProjectSettings`, `loadBoardConfig`, `setupAutosaveTimer`, `performAutosave`, `openApplicationOptions`, `exportConfiguration`, `exportCHeader`, `exportDisassembly`, `importBinaryProgram` |
 
 
 ---
@@ -1542,20 +1542,20 @@ src/controllers/
 
 ---
 
-### Central Reactive Signal-Slot Interconnect Architecture (LogicElementsStudio_Connections)
+### Central Reactive Signal-Slot Interconnect Architecture (LogicElementsIDE_Connections)
 
-LogicElementsStudio_Connections decouples the central reactive signal-slot wiring of the main window out of LogicElementsStudio_Setup.cpp into a dedicated source unit:
+LogicElementsIDE_Connections decouples the central reactive signal-slot wiring of the main window out of LogicElementsIDE_Setup.cpp into a dedicated source unit:
 
 ```
 src/
-├── LogicElementsStudio_Setup.cpp        (Main window geometry, status bar, docks, toolbar initialization, menu bar assembly)
-└── LogicElementsStudio_Connections.cpp  (Central reactive wiring across tabs, views, scenes, comms telemetry, compiler, variables, and modules)
+├── LogicElementsIDE_Setup.cpp        (Main window geometry, status bar, docks, toolbar initialization, menu bar assembly)
+└── LogicElementsIDE_Connections.cpp  (Central reactive wiring across tabs, views, scenes, comms telemetry, compiler, variables, and modules)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **LogicElementsStudio_Setup.cpp** | UI widget layout, QDockWidget instantiation, menu bar and status bar construction, and toolbar population. | setupStatusBar, setupDockWidgets, setupPanelsMenu, createActions, setupToolBar, setupHardwareToolBar |
-| **LogicElementsStudio_Connections.cpp** | Central signal-slot reactive interconnect: multi-sheet tab switching (`currentChanged`), scene selection synchronization, view coordinate tracking to status bar, compile error reporting to console panel, board comms telemetry / live timing reports, variable value synchronization, project modification tracking, and module change reload triggers. | setupConnections |
+| **LogicElementsIDE_Setup.cpp** | UI widget layout, QDockWidget instantiation, menu bar and status bar construction, and toolbar population. | setupStatusBar, setupDockWidgets, setupPanelsMenu, createActions, setupToolBar, setupHardwareToolBar |
+| **LogicElementsIDE_Connections.cpp** | Central signal-slot reactive interconnect: multi-sheet tab switching (`currentChanged`), scene selection synchronization, view coordinate tracking to status bar, compile error reporting to console panel, board comms telemetry / live timing reports, variable value synchronization, project modification tracking, and module change reload triggers. | setupConnections |
 
 ---
 
@@ -1627,17 +1627,17 @@ src/panels/
 
 ---
 
-### Help Subsystem & Documentation Launcher Architecture (LogicElementsStudio_Help)
+### Help Subsystem & Documentation Launcher Architecture (LogicElementsIDE_Help)
 
-LogicElementsStudio_Help decouples documentation launchers, contextual element help routing, and the About dialog out of LogicElementsStudio:
+LogicElementsIDE_Help decouples documentation launchers, contextual element help routing, and the About dialog out of LogicElementsIDE:
 
 ```
 src/
-├── LogicElementsStudio.cpp       (Application coordinator lifecycle, event filter, window state management, and tab bar layout)
-└── LogicElementsStudio_Help.cpp  (User manual launcher, contextual element help, topic-specific architecture guides, docs directory opener, and About dialog)
+├── LogicElementsIDE.cpp       (Application coordinator lifecycle, event filter, window state management, and tab bar layout)
+└── LogicElementsIDE_Help.cpp  (User manual launcher, contextual element help, topic-specific architecture guides, docs directory opener, and About dialog)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **LogicElementsStudio.cpp** | Main window core: auto-load project state, window resize/key events, close confirmation, add-tab button positioning, and undo/redo dispatch. | closeEvent, resizeEvent, keyPressEvent, eventFilter, updateAddTabButtonPosition, createNewGraph, openGraph |
-| **LogicElementsStudio_Help.cpp** | Documentation routing and dialog management: User Manual, contextual help (F1), Modules Guide, DSP & Protection Guide, Compiler Guide, Platform Guide, Custom Nodes Guide, Board Profiles Guide, local docs folder shell opening, and About dialog presentation. | openUserManual, openDocumentation, openModulesGuide, openDspProtectionGuide, openCompilerGuide, openPlatformGuide, openCustomNodesGuide, openBoardProfilesGuide, openDocsFolder, openAboutDialog |
+| **LogicElementsIDE.cpp** | Main window core: auto-load project state, window resize/key events, close confirmation, add-tab button positioning, and undo/redo dispatch. | closeEvent, resizeEvent, keyPressEvent, eventFilter, updateAddTabButtonPosition, createNewGraph, openGraph |
+| **LogicElementsIDE_Help.cpp** | Documentation routing and dialog management: User Manual, contextual help (F1), Modules Guide, DSP & Protection Guide, Compiler Guide, Platform Guide, Custom Nodes Guide, Board Profiles Guide, local docs folder shell opening, and About dialog presentation. | openUserManual, openDocumentation, openModulesGuide, openDspProtectionGuide, openCompilerGuide, openPlatformGuide, openCustomNodesGuide, openBoardProfilesGuide, openDocsFolder, openAboutDialog |

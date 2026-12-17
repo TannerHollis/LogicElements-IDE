@@ -56,40 +56,40 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <QtRcc Include="LogicElementsStudio.qrc">
+    <QtRcc Include="LogicElementsIDE.qrc">
       <Filter>Resource Files</Filter>
     </QtRcc>
-    <QtUic Include="LogicElementsStudio.ui">
+    <QtUic Include="LogicElementsIDE.ui">
       <Filter>Form Files</Filter>
     </QtUic>
-    <QtMoc Include="LogicElementsStudio.h">
+    <QtMoc Include="LogicElementsIDE.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <ClCompile Include="LogicElementsStudio.cpp">
+    <ClCompile Include="LogicElementsIDE.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsStudio_Setup.cpp">
+    <ClCompile Include="LogicElementsIDE_Setup.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsStudio_Connections.cpp">
+    <ClCompile Include="LogicElementsIDE_Connections.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsStudio_Hardware.cpp">
+    <ClCompile Include="LogicElementsIDE_Hardware.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsStudio_Modules.cpp">
+    <ClCompile Include="LogicElementsIDE_Modules.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsStudio_Nodes.cpp">
+    <ClCompile Include="LogicElementsIDE_Nodes.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsStudio_Views.cpp">
+    <ClCompile Include="LogicElementsIDE_Views.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsStudio_Config.cpp">
+    <ClCompile Include="LogicElementsIDE_Config.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsStudio_Help.cpp">
+    <ClCompile Include="LogicElementsIDE_Help.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClInclude Include="stdafx.h">
@@ -1004,7 +1004,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="LogicElementsStudio.rc">
+    <ResourceCompile Include="LogicElementsIDE.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>

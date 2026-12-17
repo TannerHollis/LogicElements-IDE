@@ -21,7 +21,7 @@ EventRecordReader::EventRecordReader(BoardComms* comms)
         } else if (m_attempts < MAX_ATTEMPTS) {
             transmit();
         } else {
-            fail(tr("The board didn't answer. Studio asks again at the next poll."));
+            fail(tr("The board didn't answer. The IDE asks again at the next poll."));
         }
     });
 }
@@ -155,7 +155,7 @@ bool EventRecordReader::handlePacket(quint8 cmd, quint8 seq, const QByteArray& p
         if (payload.size() < static_cast<int>(sizeof(status))) return true; // asked again after the timeout
         std::memcpy(&status, payload.constData(), sizeof(status));
         if (status.version != LE_EVENT_REC_STATUS_VERSION) {
-            fail(tr("The board uses a version of the event recorder that Studio doesn't know."));
+            fail(tr("The board uses a version of the event recorder that the IDE doesn't know."));
             return true;
         }
         if (status.channel_count > LE_EVENT_REC_MAX_CHANNELS || status.index != m_incoming.size()) return true;

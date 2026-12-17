@@ -7,7 +7,7 @@ class ModuleDefinition;
 class NodeGraphicsScene;
 class NodeGraphicsView;
 
-class ModuleEditorWindow : public StudioWindow
+class ModuleEditorWindow : public IdeWindow
 {
     Q_OBJECT
 

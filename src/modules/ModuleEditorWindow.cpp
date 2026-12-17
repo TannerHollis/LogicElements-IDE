@@ -17,7 +17,7 @@
 #include <QtCore/QDebug>
 
 ModuleEditorWindow::ModuleEditorWindow(ModuleDefinition* module, QWidget* parent)
-    : StudioWindow(parent)
+    : IdeWindow(parent)
     , m_moduleDefinition(module)
     , m_scene(nullptr)
     , m_view(nullptr)

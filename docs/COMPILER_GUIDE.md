@@ -12,7 +12,7 @@ The compilation engine is implemented in standard C++17 (`src/compiler/src/le_co
 - A pure **C API** (`include/le_compiler.h`) for integration with runtime loaders, external applications, and shared libraries.
 - A **Python SDK** (`tools/compiler/le_compiler.py`) using `ctypes` for scripting, board capability profiling, and automated testing.
 - A standalone **CLI executable** (`le_compile`) for automated build pipelines and firmware embedding.
-- Direct static library linking (`le_compiler_static.lib`) into desktop applications such as **LogicElements Studio**.
+- Direct static library linking (`le_compiler_static.lib`) into desktop applications such as **LogicElements-IDE**.
 
 ### Compilation pipeline
 
@@ -192,7 +192,7 @@ Any pure logic gate whose output is never consumed and cannot affect circuit sta
 
 The compiler ingests standard circuit JSON containing `name`, `elements`, and `nets`.
 
-> Studio uses the names `%I`, `%Q`, `%M`, and `%R`. The compiler accepts only `%IN`, `%OUT`, `%B`, and `%F`. Studio translates them before it compiles, so a circuit that you write for `le` by hand needs the second kind.
+> The IDE uses the names `%I`, `%Q`, `%M`, and `%R`. The compiler accepts only `%IN`, `%OUT`, `%B`, and `%F`. The IDE translates them before it compiles, so a circuit that you write for `le` by hand needs the second kind.
 
 ```json
 {

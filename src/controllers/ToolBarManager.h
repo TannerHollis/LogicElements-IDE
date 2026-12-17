@@ -2,7 +2,7 @@
 
 #include <QtCore/QObject>
 
-class LogicElementsStudio;
+class LogicElementsIDE;
 
 /**
  * @brief Controller that manages the creation, configuration, and state synchronization
@@ -13,7 +13,7 @@ class ToolBarManager : public QObject
     Q_OBJECT
 
 public:
-    explicit ToolBarManager(LogicElementsStudio* ui, QObject* parent = nullptr);
+    explicit ToolBarManager(LogicElementsIDE* ui, QObject* parent = nullptr);
     ~ToolBarManager() override = default;
 
     void setupToolBar();
@@ -22,5 +22,5 @@ public:
     void setupStatusBar();
 
 private:
-    LogicElementsStudio* m_ui = nullptr;
+    LogicElementsIDE* m_ui = nullptr;
 };

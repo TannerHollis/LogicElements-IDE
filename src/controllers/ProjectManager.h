@@ -10,7 +10,7 @@ class QTimer;
 class ProjectModel;
 class JsonSerializer;
 class ConsolePanel;
-class LogicElementsStudio;
+class LogicElementsIDE;
 
 class ProjectManager : public QObject
 {
@@ -19,7 +19,7 @@ class ProjectManager : public QObject
 public:
     static constexpr int MAX_RECENT_PROJECTS = 10;
 
-    explicit ProjectManager(LogicElementsStudio* ui = nullptr, QObject* parent = nullptr);
+    explicit ProjectManager(LogicElementsIDE* ui = nullptr, QObject* parent = nullptr);
     ~ProjectManager() override = default;
 
     void setContext(ProjectModel* projectModel,
@@ -56,7 +56,7 @@ signals:
     void autosaveCompleted(const QString& fileName, int prunedCount);
 
 private:
-    LogicElementsStudio* m_ui = nullptr;
+    LogicElementsIDE* m_ui = nullptr;
     ProjectModel* m_projectModel = nullptr;
     JsonSerializer* m_serializer = nullptr;
     ConsolePanel* m_consolePanel = nullptr;
