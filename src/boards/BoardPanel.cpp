@@ -147,11 +147,10 @@ void BoardPanel::setupUI()
     QHBoxLayout* slotRow = new QHBoxLayout();
     slotRow->setSpacing(6);
     m_slotStatusLabel = new QLabel(m_targetGroup);
-    m_slotStatusLabel->setText("Active Slot: Slot 0");
     slotRow->addWidget(m_slotStatusLabel, 1);
 
     m_switchSlotBtn = new QPushButton("Switch Slot...", m_targetGroup);
-    m_switchSlotBtn->setToolTip("Switch the active executing configuration slot on the target microcontroller");
+    m_switchSlotBtn->setToolTip("Let the connected board run the program in another slot");
     m_switchSlotBtn->setCursor(Qt::PointingHandCursor);
     connect(m_switchSlotBtn, &QPushButton::clicked, this, &BoardPanel::onSwitchSlotClicked);
     slotRow->addWidget(m_switchSlotBtn);
@@ -306,12 +305,7 @@ void BoardPanel::setProfile(const BoardProfile& profile)
                                   .arg(m_profile.targetArch(), m_profile.firmwareVersion())
                                   .arg(LogicElements::formatBytes(m_profile.limits().slotSizeBytes)));
     }
-    if (m_slotStatusLabel) {
-        int numSlots = m_profile.limits().configSlots;
-        if (numSlots <= 0) numSlots = 2;
-        int active = m_profile.activeSlot();
-        m_slotStatusLabel->setText(QString("Active Slot: Slot %1 | Total: %2 Slots").arg(active).arg(numSlots));
-    }
+    updateSlotStatus();
 
     if (m_timingModelLabel) {
         if (m_profile.limits().nsPerAbstractCycle > 0) {
@@ -344,7 +338,7 @@ void BoardPanel::setProfile(const BoardProfile& profile)
         bar->setCustomText(prefix.isEmpty() ? QString("0 B / %1").arg(maxStr) : QString("0 B / %1 (%2)").arg(maxStr, prefix));
     };
 
-    initByteMeter(m_slotBar, lim.slotSizeBytes, QString("Slot %1").arg(m_profile.activeSlot()));
+    initByteMeter(m_slotBar, lim.slotSizeBytes);
     initByteMeter(m_workspaceBar, lim.workspaceBytes);
     initByteMeter(m_nvramBar, lim.slotNvramBytes);
     initMeter(m_dinBar, lim.digitalInputs);

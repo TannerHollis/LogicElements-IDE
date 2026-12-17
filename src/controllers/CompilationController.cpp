@@ -118,6 +118,8 @@ CompileResult CompilationController::compileCircuit()
             usesComplex = true;
         }
     }
+    m_usedFeatures = {usesProt, usesBus, usesDsp, usesComplex, dspCount};
+    m_latestResult = res;
     int nvramBytes = m_projectModel ? static_cast<int>(m_projectModel->calculateTotalNvramBytes()) : 0;
     if (m_boardPanel) {
         m_boardPanel->updateUsage(res.dinCount, res.doutCount, res.boolRegCount, res.floatCount,
@@ -265,16 +267,8 @@ CompileResult CompilationController::compileCircuit()
                                     .arg(currentProfile.name())
                                     .arg(currentProfile.targetArch()));
 
-            QStringList budgetErrors;
-            if (!currentProfile.validateCircuit(
-                    res.dinCount, res.doutCount, res.boolRegCount, res.floatCount,
-                    res.timerCount, res.counterCount, res.binaryData.size(),
-                    usesProt, usesBus, budgetErrors, res.ainCount, usesDsp, dspCount,
-                    res.complexCount, res.intCount, res.totalRamWorkspaceBytes, usesComplex,
-                    res.scanRateHz, res.abstractCycles, res.safetyMarginPct, res.aoutCount)) {
-                for (const QString& bErr : budgetErrors) {
-                    m_consolePanel->logError(QString("  [Hardware Budget Exceeded] %1").arg(bErr));
-                }
+            for (const QString& conflict : conflictsWith(currentProfile)) {
+                m_consolePanel->logError(QString("  [Hardware Budget Exceeded] %1").arg(conflict));
             }
         }
 
@@ -285,4 +279,17 @@ CompileResult CompilationController::compileCircuit()
 
     emit compilationFinished(res.success, res);
     return res;
+}
+
+QStringList CompilationController::conflictsWith(const BoardProfile& board) const
+{
+    const CompileResult& res = m_latestResult;
+    QStringList errors;
+    board.validateCircuit(res.dinCount, res.doutCount, res.boolRegCount, res.floatCount,
+                          res.timerCount, res.counterCount, res.binaryData.size(),
+                          m_usedFeatures.protection, m_usedFeatures.serialBus, errors, res.ainCount,
+                          m_usedFeatures.dsp, m_usedFeatures.dspFilters,
+                          res.complexCount, res.intCount, res.totalRamWorkspaceBytes, m_usedFeatures.complex,
+                          res.scanRateHz, res.abstractCycles, res.safetyMarginPct, res.aoutCount);
+    return errors;
 }

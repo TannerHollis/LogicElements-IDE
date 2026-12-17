@@ -33,6 +33,9 @@ public:
 
     CompileResult compileCircuit();
 
+    /** Why the last compiled program can't run on this board. Empty if it can. */
+    QStringList conflictsWith(const BoardProfile& board) const;
+
     const QByteArray& latestBinary() const { return m_latestBinary; }
     void setLatestBinary(const QByteArray& bin) { m_latestBinary = bin; }
     void clearLatestBinary() { m_latestBinary.clear(); }
@@ -58,6 +61,15 @@ private:
     QLabel* m_statusLabel = nullptr;
     CircuitCompiler* m_compiler = nullptr;
 
+    struct UsedFeatures {
+        bool protection = false;
+        bool serialBus = false;
+        bool dsp = false;
+        bool complex = false;
+        int dspFilters = 0;
+    };
+    UsedFeatures m_usedFeatures;
+    CompileResult m_latestResult;
     QByteArray m_latestBinary;
     QString m_latestCHeader;
     QList<RecordedLevel> m_recordedLevels;

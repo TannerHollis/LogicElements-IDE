@@ -30,7 +30,6 @@ BoardComms::BoardComms(QObject* parent)
     , m_uploadState(UPLOAD_IDLE)
     , m_uploadOffset(0)
     , m_uploadTargetSlot(0)
-    , m_uploadAutoRun(true)
     , m_wasMonitoringBeforeUpload(false)
     , m_pendingSlotActivation(-1)
 {
@@ -45,7 +44,7 @@ BoardComms::BoardComms(QObject* parent)
     m_stabilizeTimer->setSingleShot(true);
     connect(m_stabilizeTimer, &QTimer::timeout, this, &BoardComms::onStabilizeTimeout);
 
-    m_capsRetryTimer->setInterval(350);
+    m_capsRetryTimer->setInterval(500);
     connect(m_capsRetryTimer, &QTimer::timeout, this, &BoardComms::onCapsRetryTimeout);
 
     connect(this, &BoardComms::connected, m_eventRecords, &EventRecordReader::reset);
@@ -105,6 +104,7 @@ bool BoardComms::connectToPort(const QString& portName, qint32 baudRate)
     m_capsRetryTimer->stop();
     m_capsRetryCount = 0;
     m_haveCaps = false;
+    m_lastProfile = BoardProfile();
 
     m_serial->setPortName(portName);
     m_serial->setBaudRate(baudRate);
@@ -123,6 +123,7 @@ bool BoardComms::connectToPort(const QString& portName, qint32 baudRate)
 
         // 100ms stabilization delay before initial query handshake
         m_stabilizeTimer->start(100);
+        emit connecting(portName);
         return true;
     } else {
         emit commsError(QString("Failed to open %1: %2").arg(portName, m_serial->errorString()));
@@ -132,25 +133,28 @@ bool BoardComms::connectToPort(const QString& portName, qint32 baudRate)
 
 void BoardComms::disconnectFromPort()
 {
+    const bool wasOpen = isPortOpen();
     m_stabilizeTimer->stop();
     m_capsRetryTimer->stop();
     m_capsRetryCount = 0;
     m_haveCaps = false;
+    m_lastProfile = BoardProfile();
+    m_pendingSlotActivation = -1;
     setLiveMonitoringEnabled(false);
-    if (m_uploadTimeoutTimer) {
-        m_uploadTimeoutTimer->stop();
-    }
-    m_uploadState = UPLOAD_IDLE;
 
     if (m_serial && m_serial->isOpen()) {
         disconnect(m_serial, &QSerialPort::errorOccurred, this, &BoardComms::onSerialError);
         m_serial->close();
         connect(m_serial, &QSerialPort::errorOccurred, this, &BoardComms::onSerialError);
-        emit disconnected();
+    }
+    if (wasOpen) emit disconnected();
+    if (m_uploadState != UPLOAD_IDLE) {
+        m_wasMonitoringBeforeUpload = false;
+        finishUpload(false, "The connection to the board was lost during the upload.");
     }
 }
 
-bool BoardComms::isConnected() const
+bool BoardComms::isPortOpen() const
 {
     return m_loopback || (m_serial && m_serial->isOpen());
 }
@@ -194,7 +198,7 @@ QByteArray BoardComms::buildPacket(quint8 cmd, quint8 seq, const QByteArray& pay
 
 void BoardComms::sendPacket(quint8 cmd, quint8 seq, const quint8* payload, quint16 len)
 {
-    if (!isConnected()) return;
+    if (!isPortOpen()) return;
     QByteArray p = buildPacket(cmd, seq, QByteArray(reinterpret_cast<const char*>(payload), len));
     if (m_loopback) m_loopback(p);
     else m_serial->write(p);
@@ -214,29 +218,29 @@ void BoardComms::ping()
 
 void BoardComms::onStabilizeTimeout()
 {
-    if (!isConnected()) return;
-    emit connected(m_serial->portName());
-    queryCapabilities();
+    queryCapabilities(); // the answer makes it a connection
 }
 
 void BoardComms::onCapsRetryTimeout()
 {
-    if (m_haveCaps || !isConnected()) {
+    if (m_haveCaps || !isPortOpen()) {
         m_capsRetryTimer->stop();
         return;
     }
 
-    if (m_capsRetryCount < 3) {
+    if (m_capsRetryCount < CAPS_RETRIES) {
         m_capsRetryCount++;
         sendPacket(LogicElements::CMD_GET_CAPS, ++m_seq, nullptr, 0);
     } else {
-        m_capsRetryTimer->stop();
+        const QString port = currentPortName();
+        disconnectFromPort();
+        emit noAnswer(port);
     }
 }
 
 void BoardComms::queryCapabilities()
 {
-    if (!isConnected()) return;
+    if (!isPortOpen()) return;
     sendPacket(LogicElements::CMD_GET_CAPS, ++m_seq, nullptr, 0);
     if (!m_haveCaps && !m_capsRetryTimer->isActive()) {
         m_capsRetryTimer->start();
@@ -435,6 +439,8 @@ void BoardComms::onSerialError(QSerialPort::SerialPortError error)
     if (error != QSerialPort::NoError && error != QSerialPort::TimeoutError) {
         QString errStr = m_serial ? m_serial->errorString() : "Serial device communication error";
         emit commsError(errStr);
+        // The cable was pulled. Not from within the signal of the port that this closes.
+        if (error == QSerialPort::ResourceError) QTimer::singleShot(0, this, &BoardComms::disconnectFromPort);
     }
 }
 
@@ -447,11 +453,5 @@ void BoardComms::onTelemetryTimerTimeout()
 
 void BoardComms::onUploadTimeout()
 {
-    if (m_uploadState != UPLOAD_IDLE) {
-        m_uploadState = UPLOAD_IDLE;
-        if (m_wasMonitoringBeforeUpload) {
-            setLiveMonitoringEnabled(true);
-        }
-        emit uploadFinished(false, "Upload timed out waiting for acknowledgment from device.");
-    }
+    if (m_uploadState != UPLOAD_IDLE) finishUpload(false, "The board stopped answering during the upload.");
 }

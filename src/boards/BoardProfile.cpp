@@ -67,6 +67,7 @@ BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& cap
     char nameBuf[33] = {0};
     memcpy(nameBuf, caps.platform_name, 32);
     prof.setName(QString::fromLatin1(nameBuf));
+    prof.setPlatformName(prof.name());
     prof.setFirmwareVersion(QString("%1.%2").arg(caps.firmware_major).arg(caps.firmware_minor));
     prof.setProtocolVersion(caps.protocol_version);
 

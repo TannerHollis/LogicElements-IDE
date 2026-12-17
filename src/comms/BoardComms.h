@@ -42,7 +42,9 @@ public:
 
     bool connectToPort(const QString& portName, qint32 baudRate = 115200);
     void disconnectFromPort();
-    bool isConnected() const;
+    bool isPortOpen() const;
+    /** A LogicElements board has answered. An open port alone isn't a connection. */
+    bool isConnected() const { return isPortOpen() && m_haveCaps; }
     QString currentPortName() const;
     QSerialPort* serialPort() const { return m_serial; }
 
@@ -54,7 +56,11 @@ public:
     void queryCapabilities();
     void queryCustomNodes();
     void queryTiming();
-    void uploadProgram(const QByteArray& lebinData, int targetSlot = -1);
+    /** Stores the program in a slot. The board only switches to it and starts it if asked to. */
+    void uploadProgram(const QByteArray& lebinData, int targetSlot = -1, bool run = false);
+    /** The slot to upload to if the user doesn't choose one: not the one that runs, unless the board has no other. */
+    static int safeSlot(const BoardProfile& board);
+    static constexpr int MAX_UPLOAD_BYTES = 65536; // the protocol counts the position in 16 bits
     void startPLC();
     void stopPLC();
     void resetPLC();
@@ -109,7 +115,9 @@ public:
     void processIncomingBytes(const QByteArray& bytes);
 
 signals:
+    void connecting(const QString& port);
     void connected(const QString& port);
+    void noAnswer(const QString& port); // follows disconnected()
     void disconnected();
     void commsError(const QString& error);
     void capsReceived(const BoardProfile& profile);
@@ -131,8 +139,21 @@ private slots:
     void onCapsRetryTimeout();
 
 private:
+    enum UploadState {
+        UPLOAD_IDLE,
+        UPLOAD_WAITING_BEGIN_ACK,
+        UPLOAD_WAITING_CHUNK_ACK,
+        UPLOAD_WAITING_STOP_ACK, // only on a board with one slot
+        UPLOAD_WAITING_END_ACK,
+        UPLOAD_WAITING_ACTIVATE_ACK,
+        UPLOAD_WAITING_START_ACK
+    };
+
     void sendPacket(quint8 cmd, quint8 seq, const quint8* payload, quint16 len);
     void parseIncomingByte(quint8 byte);
+    void sendUploadStep(UploadState next, quint8 cmd, const QByteArray& payload, int timeoutMs = 3000);
+    void continueUpload();
+    void finishUpload(bool success, const QString& message);
 
     QSerialPort* m_serial;
     std::function<void(const QByteArray&)> m_loopback;
@@ -173,23 +194,17 @@ private:
     quint16 m_rxCrc;
     QElapsedTimer m_rxElapsedTimer;
 
-    // Upload state tracking
-    enum UploadState {
-        UPLOAD_IDLE,
-        UPLOAD_WAITING_BEGIN_ACK,
-        UPLOAD_SENDING_CHUNKS,
-        UPLOAD_WAITING_CHUNK_ACK,
-        UPLOAD_WAITING_END_ACK,
-        UPLOAD_WAITING_ACTIVATE_ACK,
-        UPLOAD_WAITING_START_ACK
-    };
-
     UploadState m_uploadState;
     QByteArray m_uploadBuffer;
     int m_uploadOffset;
     quint8 m_uploadTargetSlot;
-    bool m_uploadAutoRun;
+    quint8 m_uploadSeq = 0;         // the reply to this packet moves the upload on
+    bool m_uploadRun = false;
+    bool m_uploadStopFirst = false; // the program that runs is in the only slot
+    bool m_uploadStopped = false;
     bool m_wasMonitoringBeforeUpload;
     int m_pendingSlotActivation;
+    quint8 m_slotSeq = 0;
     static constexpr int CHUNK_SIZE = 64;
+    static constexpr int CAPS_RETRIES = 10; // 5 seconds, since opening the port restarts an Arduino
 };

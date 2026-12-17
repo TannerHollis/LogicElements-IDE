@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
 #include "src/controllers/ProjectUndoController.h"
+#include "src/controllers/HardwareController.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
 #include "src/controllers/ToolBarManager.h"
@@ -196,6 +197,8 @@ void LogicElementsIDE::setupConnections()
     });
 
     // Comms events
+    connect(m_comms, &BoardComms::connecting, m_hardwareController, &HardwareController::onCommsConnecting);
+    connect(m_comms, &BoardComms::noAnswer, m_hardwareController, &HardwareController::onNoAnswer);
     connect(m_comms, &BoardComms::connected, this, &LogicElementsIDE::onCommsConnected);
     connect(m_comms, &BoardComms::disconnected, this, &LogicElementsIDE::onCommsDisconnected);
     connect(m_comms, &BoardComms::commsError, this, &LogicElementsIDE::onCommsError);
@@ -226,6 +229,9 @@ void LogicElementsIDE::setupConnections()
                 m_consolePanel->logWarning("Cannot switch slot: Target microcontroller not connected.");
                 return;
             }
+            if (QMessageBox::warning(this, tr("Switch Slot"),
+                                     tr("The board switches to the program in slot %1 at once, and its outputs can change.").arg(slot),
+                                     QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Ok) return;
             m_consolePanel->logInfo(QString("Requesting microcontroller to switch active slot to Slot %1...").arg(slot));
             m_comms->activateSlot(static_cast<quint8>(slot));
         });

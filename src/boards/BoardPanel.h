@@ -31,6 +31,9 @@ public:
 
     const BoardProfile& liveProfile() const { return m_liveProfile; }
     void showDiscoveredBoard(const BoardProfile& liveProfile);
+    /** The connected board said something new, such as its custom elements. */
+    void updateLiveBoard(const BoardProfile& liveProfile);
+    void clearLiveBoard();
     void hideDiscoveredBanner();
     void refreshBoardSelector();
 
@@ -73,9 +76,11 @@ public slots:
 private:
     void setupUI();
     void updateFeatureBadges();
+    void updateSlotStatus();
 
     BoardProfile m_profile;
     BoardProfile m_liveProfile;
+    bool m_isLive = false;
 
     // Discovered Hardware Banner
     QFrame* m_discoveryBanner;

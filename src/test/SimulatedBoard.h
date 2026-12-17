@@ -38,6 +38,8 @@ public:
         le_storage_init(m_storage.get(), g_le_hal);
         le_comms_init(&m_protocol, m_vm.get(), m_storage.get());
         m_comms.setLoopback([this](const QByteArray& packet) { m_toBoard.append(packet); });
+        m_comms.queryCapabilities();
+        exchange();
     }
     ~SimulatedBoard()
     {
@@ -55,6 +57,8 @@ public:
     }
     void setInput(int channel, bool on) { le_process_image_set_bool(&m_vm->image, static_cast<uint16_t>(LE_ADDR_MAKE_DIN(channel)), on); }
     void setAnalog(int channel, float value) { le_process_image_set_float(&m_vm->image, static_cast<uint16_t>(LE_ADDR_MAKE_AIN(channel)), value); }
+    bool isRunning() const { return m_vm->running; }
+    int activeSlot() const { return le_storage_get_active_slot(m_storage.get()); }
     void stop() { le_vm_stop(m_vm.get()); }
     void start() { le_vm_start(m_vm.get()); }
     bool output(int channel) const { return le_process_image_get_bool(&m_vm->image, static_cast<uint16_t>(LE_ADDR_MAKE_DOUT(channel))); }

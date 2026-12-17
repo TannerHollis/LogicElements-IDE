@@ -42,6 +42,7 @@
 #include "../viewers/WaveformCanvas.h"
 #include "../viewers/EventViewerDialog.h"
 #include "SimulatedBoard.h"
+#include "../boards/BoardMatch.h"
 #include "../compiler/ElementExpansion.h"
 #include "../compiler/CompilerNames.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
@@ -5626,42 +5627,7 @@ static void testHostCommsMigrationAndCliDecoupling()
         TEST_ASSERT(slotRequested == 1, "BoardPanel emits switchSlotRequested with chosen slot");
     }
 
-    // 7. HardwareController Running Slot Upload Protection & Slot Resolution
-    {
-        HardwareController hwCtrl(nullptr);
-        BoardPanel boardPanel;
-        BoardProfile stm = BoardProfile::createDefaultSTM32();
-        // Default STM32 has configSlots = 3, activeSlot = 0
-        boardPanel.setProfile(stm);
-
-        hwCtrl.setContext(nullptr, &boardPanel, nullptr, nullptr,
-                          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
-
-        // Requested slot 0 is the running active slot
-        TEST_ASSERT(hwCtrl.resolveTargetSlot(0) == 0, "resolveTargetSlot(0) resolves to slot 0");
-        TEST_ASSERT(hwCtrl.isTargetSlotRunning(0), "isTargetSlotRunning(0) detects slot 0 is currently running");
-
-        // Requested slot 1 is an inactive slot
-        TEST_ASSERT(hwCtrl.resolveTargetSlot(1) == 1, "resolveTargetSlot(1) resolves to slot 1");
-        TEST_ASSERT(!hwCtrl.isTargetSlotRunning(1), "isTargetSlotRunning(1) reports slot 1 is NOT running");
-
-        // Auto mode (-1) on 3-slot board selects safe non-running slot ((0 + 1) % 3 = 1)
-        TEST_ASSERT(hwCtrl.resolveTargetSlot(-1) == 1, "resolveTargetSlot(-1) in Auto mode selects safe slot 1");
-        TEST_ASSERT(!hwCtrl.isTargetSlotRunning(-1), "isTargetSlotRunning(-1) reports Auto mode is NOT targeting a running slot");
-
-        // Single-slot board profile where only slot 0 exists
-        BoardProfile singleSlot = stm;
-        BoardLimits lim = singleSlot.limits();
-        lim.configSlots = 1;
-        lim.activeSlot = 0;
-        singleSlot.setLimits(lim);
-        boardPanel.setProfile(singleSlot);
-
-        // On single slot board, Auto mode is forced to target active slot 0
-        TEST_ASSERT(hwCtrl.resolveTargetSlot(-1) == 0, "resolveTargetSlot(-1) on 1-slot board resolves to slot 0");
-        TEST_ASSERT(hwCtrl.isTargetSlotRunning(-1), "isTargetSlotRunning(-1) detects 1-slot board Auto mode targets running slot");
-    }
+    // 7. Which slot runs is tested with a board in testConnectAndUpload
 }
 
 void testElementTooltipsDocsAndOvercurrentDeduplication()
@@ -18171,6 +18137,223 @@ static void testBoardPinNames()
     }
 }
 
+// A sheet where %Q0 follows %I0, or its opposite
+static CompileResult compileFollower(bool inverted)
+{
+    NodeGraph graph("Follower");
+    auto* in = new DigitalInputNode;
+    in->setAddress("%I0");
+    auto* out = new DigitalOutputNode;
+    out->setAddress("%Q0");
+    graph.addNode(in);
+    graph.addNode(out);
+    if (inverted) {
+        auto* gate = new NotNode;
+        graph.addNode(gate);
+        graph.addConnection(new NodeConnection(in->outputPins().first(), gate->inputPins().first()));
+        graph.addConnection(new NodeConnection(gate->outputPins().first(), out->inputPins().first()));
+    } else {
+        graph.addConnection(new NodeConnection(in->outputPins().first(), out->inputPins().first()));
+    }
+    return CircuitCompiler().compile(&graph, BoardProfile::createDefaultSTM32());
+}
+
+static void testConnectAndUpload()
+{
+    logMessage("\n=== Connecting to a board and uploading ===");
+    const CompileResult first = compileFollower(false);
+    const CompileResult second = compileFollower(true);
+    TEST_ASSERT(first.success && second.success, "Both programs compile");
+
+    // 1. An open port is not yet a connection
+    {
+        BoardComms comms;
+        int connectedCount = 0, silent = 0, closed = 0;
+        QObject::connect(&comms, &BoardComms::connected, [&] { ++connectedCount; });
+        QObject::connect(&comms, &BoardComms::noAnswer, [&] { ++silent; });
+        QObject::connect(&comms, &BoardComms::disconnected, [&] { ++closed; });
+        comms.setLoopback([](const QByteArray&) {}); // nobody there
+        QMetaObject::invokeMethod(&comms, "onStabilizeTimeout");
+        TEST_ASSERT(comms.isPortOpen() && !comms.isConnected(), "Without an answer the port is open, but nothing is connected");
+        for (int i = 0; i <= 10; ++i) QMetaObject::invokeMethod(&comms, "onCapsRetryTimeout");
+        TEST_ASSERT(connectedCount == 0, "Nothing says it is connected");
+        TEST_ASSERT(silent == 1 && closed == 1, "After 10 more tries the IDE gives up, and closes the port");
+        comms.setLoopback({});
+    }
+
+    // 2. A board that answers
+    BoardComms comms;
+    int connectedCount = 0;
+    QObject::connect(&comms, &BoardComms::connected, [&] { ++connectedCount; });
+    SimulatedBoard board(comms);
+    TEST_ASSERT(comms.isConnected() && connectedCount == 1, "The answer makes it a connection");
+    const int slots_ = comms.lastProfile().limits().configSlots;
+    TEST_ASSERT(slots_ > 1, QString("The simulated board has several slots (%1)").arg(slots_));
+    TEST_ASSERT(comms.lastProfile().platformName() == comms.lastProfile().name(), "The board says what it is");
+
+    bool ok = false;
+    QString message;
+    int finished = 0;
+    QObject::connect(&comms, &BoardComms::uploadFinished, [&](bool success, const QString& text) { ok = success; message = text; ++finished; });
+    auto follows = [&](bool inverted) {
+        bool good = true;
+        for (bool level : {true, false}) {
+            board.setInput(0, level);
+            board.scan(2);
+            good = good && board.output(0) == (level != inverted);
+        }
+        return good;
+    };
+    TEST_ASSERT(board.load(first.binaryData) && follows(false), "The board runs the first program");
+
+    // 3. Store only: the board keeps running what it had
+    comms.uploadProgram(second.binaryData, BoardComms::safeSlot(comms.lastProfile()), false);
+    comms.processIncomingBytes(BoardComms::buildPacket(LogicElements::CMD_ACK, 200, QByteArray(1, 0))); // the answer to something else
+    TEST_ASSERT(comms.isUploading(), "An ACK for another command doesn't move the upload on");
+    board.exchange();
+    TEST_ASSERT(finished == 1 && ok, "Stored: " + message);
+    TEST_ASSERT(board.activeSlot() == 0 && board.isRunning() && follows(false), "The board still runs the first program");
+    TEST_ASSERT(message.contains("still uses slot 0"), "The message says so: " + message);
+
+    // 4. The slot that runs is refused, and nothing stops
+    comms.uploadProgram(second.binaryData, 0, true);
+    board.exchange();
+    TEST_ASSERT(finished == 2 && !ok, "The board refuses the slot that runs");
+    TEST_ASSERT(board.isRunning() && follows(false), "The first program goes on running");
+
+    // 5. Store and run
+    comms.uploadProgram(second.binaryData, 1, true);
+    board.exchange();
+    TEST_ASSERT(finished == 3 && ok, "Stored and running: " + message);
+    TEST_ASSERT(board.activeSlot() == 1 && board.isRunning() && follows(true), "The board runs the second program from slot 1");
+    TEST_ASSERT(comms.lastProfile().activeSlot() == 1, "The IDE knows which slot runs now");
+
+    // 6. The slot that runs comes from the board, not from the project
+    {
+        HardwareController controller(nullptr);
+        BoardPanel panel;
+        panel.setProfile(BoardProfile::createDefaultSTM32()); // says slot 0
+        controller.setContext(&comms, &panel, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                              nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+        TEST_ASSERT(controller.isTargetSlotRunning(1) && !controller.isTargetSlotRunning(0), "The board runs slot 1");
+        TEST_ASSERT(controller.resolveTargetSlot(-1) != 1, "Auto chooses another slot");
+    }
+
+    // 7. Too big, and a lost connection
+    comms.uploadProgram(QByteArray(BoardComms::MAX_UPLOAD_BYTES + 1, 'x'), 2);
+    TEST_ASSERT(finished == 4 && !ok && message.contains("at most"), "A program over 64 KB can't be sent: " + message);
+    comms.uploadProgram(first.binaryData, 2);
+    comms.disconnectFromPort();
+    TEST_ASSERT(finished == 5 && !ok && message.contains("lost"), "A lost connection ends the upload: " + message);
+    TEST_ASSERT(!comms.isConnected() && !comms.isUploading(), "Nothing is left open");
+}
+
+static void testBoardMatch()
+{
+    logMessage("\n=== Is it the board of the project? ===");
+    BoardProfile pico = BoardProfile::createDefaultRP2350();
+    BoardProfile connected = pico;
+    connected.setName("RP2350 / Raspberry Pi Pico 2 W");
+    TEST_ASSERT(BoardMatch::sameName(pico, connected), "The same words in another order are the same board");
+    connected.setName("STM32 (STM32Cube HAL)");
+    TEST_ASSERT(!BoardMatch::sameName(pico, connected), "Another board isn't");
+    TEST_ASSERT(BoardMatch::compare(pico, connected).differences.size() == 1, "Which is a difference to show");
+
+    BoardProfile zero = BoardProfile::createDefaultRPiZero();
+    connected = zero;
+    connected.setPlatformName("Raspberry Pi Zero W (BCM2835)");
+    connected.setName(connected.platformName());
+    TEST_ASSERT(BoardMatch::sameName(zero, connected), "A config can say what its firmware calls itself");
+    connected.setPlatformName("Raspberry Pi Zero 2");
+    TEST_ASSERT(!BoardMatch::sameName(zero, connected), "And then it must be exactly that");
+    QTemporaryDir dir;
+    TEST_ASSERT(zero.saveToFile(dir.filePath("zero.leconfig")), "Saved");
+    BoardProfile loaded;
+    TEST_ASSERT(loaded.loadFromFile(dir.filePath("zero.leconfig")) && loaded.platformName() == zero.platformName(), "The config keeps it");
+
+    BoardLimits fewer = pico.limits();
+    fewer.digitalInputs = 4;
+    connected = pico;
+    connected.setLimits(fewer);
+    const BoardMatch match = BoardMatch::compare(pico, connected);
+    TEST_ASSERT(match.differences.size() == 1 && match.differences.first().contains("Digital inputs"), "Fewer inputs are a difference");
+
+    // A custom element that is another function on the board
+    NodeGraph graph("Custom");
+    const CustomNodeDefinition sqrt = zero.customNodes().first();
+    auto* in = new AnalogInputNode;
+    auto* node = new CustomNode(sqrt);
+    graph.addNode(in);
+    graph.addNode(node);
+    graph.addConnection(new NodeConnection(in->outputPins().first(), node->inputPins().first()));
+    const CompileResult program = CircuitCompiler().compile(&graph, zero);
+    TEST_ASSERT(program.success, "Sheet with a custom element compiles: " + program.errorMessage);
+    BoardMatch custom;
+    custom.checkCustomElements(program, zero);
+    TEST_ASSERT(custom.problems.isEmpty() && custom.differences.isEmpty(), "The board has it");
+    BoardProfile other = zero;
+    CustomNodeDefinition moved = sqrt;
+    moved.functionId = 9;
+    other.clearCustomNodes();
+    other.addCustomNode(moved);
+    custom = {};
+    custom.checkCustomElements(program, other);
+    TEST_ASSERT(custom.problems.size() == 1, "Another function number is a problem");
+    other.clearCustomNodes();
+    custom = {};
+    custom.checkCustomElements(program, other);
+    TEST_ASSERT(custom.problems.isEmpty() && custom.differences.size() == 1, "A board that doesn't list it is a difference");
+}
+
+static void testConnectingKeepsTheProject()
+{
+    logMessage("\n=== Connecting a board changes nothing in the project ===");
+    LogicElementsIDE window;
+    auto count = [] { return NodeFactory::instance()->getRegisteredCustomNodes().size(); };
+    window.boardPanel()->setProfile(BoardProfile::createDefaultRPiZero());
+    emit window.boardPanel()->profileChanged(window.boardPanel()->currentProfile());
+    TEST_ASSERT(count() == 1, "The project's board brings one custom element");
+    {
+        SimulatedBoard board(*window.comms());
+        QCoreApplication::processEvents();
+        board.exchange();
+        TEST_ASSERT(window.comms()->isConnected(), "Connected");
+        TEST_ASSERT(count() == 1, "Connecting leaves the custom elements of the project alone");
+        TEST_ASSERT(window.boardPanel()->currentProfile().name() == "RPi_Zero_W_BareMetal", "And its board");
+        TEST_ASSERT(window.slotCombo()->isEnabled(), "The slot can be chosen");
+        const int running = window.comms()->lastProfile().activeSlot();
+        const int item = window.slotCombo()->findData(running);
+        TEST_ASSERT(item > 0 && !(window.slotCombo()->model()->flags(window.slotCombo()->model()->index(item, 0)) & Qt::ItemIsEnabled),
+                    "The slot that runs can't be chosen");
+
+        // The upload asks first, and Cancel sends nothing
+        auto* in = new DigitalInputNode;
+        in->setAddress("%I0");
+        window.currentScene()->addNode(in);
+        auto* out = new DigitalOutputNode;
+        out->setAddress("%Q0");
+        window.currentScene()->addNode(out);
+        QString asked;
+        QTimer poll;
+        QObject::connect(&poll, &QTimer::timeout, [&] {
+            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            if (!box || box->objectName() != "uploadDialog") return;
+            asked = box->text() + "\n" + box->informativeText();
+            for (QAbstractButton* button : box->buttons()) {
+                if (box->buttonRole(button) == QMessageBox::RejectRole) button->click();
+            }
+        });
+        poll.start(20);
+        QMetaObject::invokeMethod(&window, "uploadCircuit");
+        poll.stop();
+        TEST_ASSERT(asked.contains("Upload") && asked.contains("slot"), "The upload asked first: " + asked);
+        TEST_ASSERT(asked.contains("wrong board"), "And says that the board may not be the project's");
+        TEST_ASSERT(!window.comms()->isUploading(), "Cancel sends nothing");
+        window.comms()->disconnectFromPort();
+    }
+    TEST_ASSERT(!window.slotCombo()->isEnabled(), "Disconnected");
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -18307,6 +18490,9 @@ int runSelfTests()
     runSafe("testHdlEditorWidgets", testHdlEditorWidgets);
     runSafe("testTitleBars", testTitleBars);
     runSafe("testBoardPinNames", testBoardPinNames);
+    runSafe("testConnectAndUpload", testConnectAndUpload);
+    runSafe("testBoardMatch", testBoardMatch);
+    runSafe("testConnectingKeepsTheProject", testConnectingKeepsTheProject);
     runSafe("testExampleProject", testExampleProject);
 
     logMessage("\n------------------------------------------------------------");

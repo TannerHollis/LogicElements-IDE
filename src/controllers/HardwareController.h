@@ -4,6 +4,7 @@
 #include <QtCore/QString>
 #include <QtCore/QByteArray>
 #include "../boards/BoardProfile.h"
+#include "../boards/BoardMatch.h"
 
 class QWidget;
 class QComboBox;
@@ -49,6 +50,9 @@ public:
     void setCurrentScene(NodeGraphicsScene* scene) { m_currentScene = scene; }
 
     void updateHardwareToolbarState(bool connected);
+    /** Project's board, and what is on the cable, in the status bar. */
+    void updateBoardStatus();
+    /** The choice in the toolbar, where -1 leaves it to the IDE */
     int resolveTargetSlot(int requestedSlot) const;
     bool isTargetSlotRunning(int requestedSlot) const;
 
@@ -64,6 +68,8 @@ public slots:
     void uploadCircuit();
     void runSilSimulation();
 
+    void onCommsConnecting(const QString& port);
+    void onNoAnswer(const QString& port);
     void onCommsConnected(const QString& port);
     void onCommsDisconnected();
     void onCommsError(const QString& error);
@@ -73,10 +79,11 @@ public slots:
     void onProcessImageUpdated(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs);
     void onCliOutputReceived(const QString& text);
 
-signals:
-    void customNodesSyncRequested(const BoardProfile& profile);
-
 private:
+    BoardMatch checkProgram(const CompileResult& program) const;
+    enum class UploadChoice { Cancel, Store, StoreAndRun };
+    UploadChoice askHowToUpload(const CompileResult& program, int slot, const QStringList& differences);
+
     QWidget* m_parentWindow = nullptr;
     BoardComms* m_comms = nullptr;
     BoardPanel* m_boardPanel = nullptr;
