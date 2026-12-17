@@ -70,4 +70,4 @@ The pictures in these pages come from the program itself. After a change to the 
 | Windows | `.\x64\Release\LogicElements-IDE.exe --capture-docs docs\images` |
 | Linux | `./build/LogicElements-IDE --capture-docs docs/images` |
 
-The pictures in the repository come from Windows. On Linux, the system draws the frame of the window, so they look a little different there.
+The pictures in the repository come from Windows. On Linux, the title bar is the same, but the fonts look a little different.

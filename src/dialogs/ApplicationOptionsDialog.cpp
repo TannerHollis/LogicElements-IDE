@@ -168,6 +168,11 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
 
     m_autoLoadLastProjectCheck = new QCheckBox("Automatically reload last active project on startup", startupGroup);
     startupLayout->addWidget(m_autoLoadLastProjectCheck);
+#ifdef Q_OS_LINUX
+    m_systemTitleBarCheck = new QCheckBox("Use the title bars of the system (from the next start)", startupGroup);
+    m_systemTitleBarCheck->setChecked(AppSettings::systemTitleBar());
+    startupLayout->addWidget(m_systemTitleBarCheck);
+#endif
 
     layout->addWidget(startupGroup);
 
@@ -369,6 +374,7 @@ void ApplicationOptionsDialog::applySettings()
         m_userDataPathLabel->setText(AppSettings::userDataDirectory());
     }
     AppSettings::setAutoLoadLastProject(m_autoLoadLastProjectCheck->isChecked());
+    if (m_systemTitleBarCheck) AppSettings::setSystemTitleBar(m_systemTitleBarCheck->isChecked());
     AppSettings::setUndoLimit(m_undoLimitSpin->value());
 
     // Canvas

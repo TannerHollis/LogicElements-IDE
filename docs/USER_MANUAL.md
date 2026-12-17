@@ -143,7 +143,7 @@ The LogicElements IDE interface is arranged to maximize visual productivity and 
 
 ![The main window](images/window-light.png)
 
-- **Title bar**: the menus File, Edit, View, Microcontroller, and Help, and the name of the project.
+- **Title bar**: the menus File, Edit, View, Microcontroller, and Help, and the name of the project. On Linux, **File > Options > General & Storage > Use the title bars of the system** gives the windows the frame of your desktop instead, from the next start.
 - **Toolbar**: file commands, undo, zoom, alignment, and the connection to the board.
 - **Logic Elements Catalog**, on the left: every element that you can place.
 - **Sheets**, in the middle: one tab for each sheet or module.
