@@ -184,7 +184,7 @@ def elements() -> str:
             groups.setdefault(e["category"], []).append(e["name"])
     body = "".join(f'<div class="group"><h2>{html.escape(g)}</h2>' + "".join(f"<div>{html.escape(n)}</div>" for n in sorted(names, key=str.lower)) + "</div>"
                    for g, names in groups.items())
-    link = "https://github.com/TannerHollis/LogicElementsUI/blob/main/docs/ELEMENTS.md"
+    link = "https://github.com/TannerHollis/LogicElementsStudio/blob/main/docs/ELEMENTS.md"
     return f'<p>The <a href="{link}">element reference</a> describes the pins and settings of each one, and so does {keys("F1")} in the program.</p><div class="elements">{body}</div>'
 
 

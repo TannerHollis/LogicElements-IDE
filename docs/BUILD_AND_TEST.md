@@ -13,7 +13,7 @@ Put the two repositories next to each other, because the project looks for the c
 ```
 GitHub
 ├── LogicElements
-└── LogicElementsUI
+└── LogicElementsStudio
 ```
 
 ## Build the program
