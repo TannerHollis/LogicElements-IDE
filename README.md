@@ -110,4 +110,4 @@ If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_
 
 ## License
 
-LogicElementsUI is under the [GNU General Public License v3.0](LICENSE). Copyright 2026 TannerHollis.
+LogicElements-IDE is under the [GNU General Public License v3.0](LICENSE). Copyright 2026 TannerHollis.
