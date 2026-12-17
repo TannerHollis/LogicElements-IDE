@@ -310,6 +310,8 @@ private:
     bool maybeSave();
     void syncCustomNodesFromProfile(const BoardProfile& profile);
     void synchronizeAllNodeAliases(const BoardProfile& prof);
+    /// Make this the board of the project, with the names that the project gives its pins, and tell every panel.
+    void useBoard(BoardProfile board);
     void openGraph(const QString& graphName);
     void createNodeAtPosition(const QString& nodeType, const QPointF& position);
     void createModuleInstance(ModuleDefinition* module, const QPointF& position);

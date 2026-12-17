@@ -13,9 +13,7 @@
 class ProjectModel;
 class GeneralSettingsPage;
 class TargetBoardPage;
-class DigitalInputsPage;
-class DigitalOutputsPage;
-class AnalogIoPage;
+class PinPage;
 class RegistersPage;
 class VariablesPage;
 class TagsPage;
@@ -31,6 +29,10 @@ public:
     ~ProjectSettingsDialog() override = default;
 
     BoardProfile selectedProfile() const { return m_profile; }
+    /// The names and times that the project gives to pins, including pins that only its former board has
+    QMap<QString, QString> nameOverrides() const;
+    QMap<QString, int> debounceOverrides() const;
+    QTableWidget* pinTable(PinKind kind) const;
     QString projectName() const;
     QString projectVersion() const;
     QString projectDescription() const;
@@ -41,12 +43,9 @@ public:
     QTableWidget* registersTable() const;
     QTableWidget* tagsTable() const;
     QTableWidget* variablesTable() const;
-    QTableWidget* analogOutputsTable() const;
-    QTableWidget* analogInputsTable() const;
     QTreeWidget* categoryTree() const { return m_categoryTree; }
     QStackedWidget* stackedWidget() const { return m_stackedWidget; }
     QLineEdit* filterEdit() const { return m_filterEdit; }
-    QTabWidget* mainTabWidget() const;
     QTableWidget* eventRecorderRegistersTable(int level) const;
     QTableWidget* eventRecorderTriggerTable() const;
     QTableWidget* serRegistersTable() const;
@@ -82,9 +81,14 @@ private:
     void setupUI();
     void populateAllPages();
     void saveAllPages();
+    void savePinPages();
+    /// Change to another board. The names that the project gives to pins stay.
+    void useBoard(const BoardProfile& board);
 
     ProjectModel* m_projectModel;
     BoardProfile m_profile;
+    QMap<QString, QString> m_otherNames; // for pins that this board doesn't have
+    QMap<QString, int> m_otherDebounces;
 
     QSplitter* m_splitter;
     QLineEdit* m_filterEdit;
@@ -94,9 +98,7 @@ private:
 
     GeneralSettingsPage* m_generalPage;
     TargetBoardPage* m_targetBoardPage;
-    DigitalInputsPage* m_digitalInputsPage;
-    DigitalOutputsPage* m_digitalOutputsPage;
-    AnalogIoPage* m_analogIoPage;
+    QList<PinPage*> m_pinPages; // in the order of PinKind
     RegistersPage* m_registersPage;
     VariablesPage* m_variablesPage;
     TagsPage* m_tagsPage;

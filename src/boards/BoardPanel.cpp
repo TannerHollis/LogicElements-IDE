@@ -216,6 +216,8 @@ void BoardPanel::setupUI()
     createMeterRow("Digital Inputs:", m_dinBar);
     createMeterRow("Digital Outputs:", m_doutBar);
     createMeterRow("Analog Inputs:", m_ainBar);
+    createMeterRow("Analog Outputs:", m_aoutBar);
+    m_aoutTitle = m_meterTitleLabels.last();
 
     m_dynamicRegsLabel = new QLabel("Dynamic Registers: 0 %M | 0 %R | 0 %I | 0 %C (in RAM)", container);
     m_dynamicRegsLabel->setToolTip("Internal registers (%M booleans, %R floats, %I integers, %C complex) are allocated dynamically inside unified RAM workspace.");
@@ -348,10 +350,18 @@ void BoardPanel::setProfile(const BoardProfile& profile)
     initMeter(m_dinBar, lim.digitalInputs);
     initMeter(m_doutBar, lim.digitalOutputs);
     initMeter(m_ainBar, lim.analogInputs);
+    initMeter(m_aoutBar, lim.analogOutputs);
+    showAnalogOutputs(lim.analogOutputs > 0);
     initMeter(m_boolRegsBar, lim.boolRegs);
     initMeter(m_intRegsBar, lim.intRegs);
     initMeter(m_floatsBar, lim.floats);
     initMeter(m_complexRegsBar, lim.complexRegs);
+}
+
+void BoardPanel::showAnalogOutputs(bool show)
+{
+    if (m_aoutBar) m_aoutBar->setVisible(show);
+    if (m_aoutTitle) m_aoutTitle->setVisible(show);
 }
 
 void BoardPanel::updateFeatureBadges()

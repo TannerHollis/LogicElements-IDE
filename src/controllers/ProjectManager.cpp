@@ -101,8 +101,7 @@ void ProjectManager::newProject()
     }
     m_ui->m_projectModel->newProject();
     if (m_ui->m_boardPanel) {
-        m_ui->m_projectModel->setBoardProfile(m_ui->m_boardPanel->currentProfile());
-        m_ui->m_projectModel->setTargetDevice(m_ui->m_boardPanel->currentProfile().name());
+        m_ui->useBoard(m_ui->m_boardPanel->currentProfile().withoutOverrides()); // the old project may have named its pins
     }
     m_ui->createNewGraph();
     m_ui->m_projectModel->setModified(false);
@@ -190,83 +189,13 @@ bool ProjectManager::openProjectFile(const QString& fileName)
             m_ui->m_projectUndoController->reset();
         }
 
-        // Restore board profile (prefer embedded profile, fallback to user configs or built-ins)
+        // Loading has found the board, with the names that the project gives its pins
         BoardProfile prof = m_projectModel->boardProfile();
-        QString boardName = prof.name().trimmed().isEmpty() ? m_projectModel->targetDevice().trimmed() : prof.name().trimmed();
-        if (!boardName.isEmpty()) {
-            BoardProfile canonicalProf;
-            bool foundCanonical = false;
-            auto userConfigs = BoardProfile::loadUserConfigs();
-            if (userConfigs.contains(boardName)) {
-                canonicalProf = userConfigs[boardName];
-                foundCanonical = true;
-            } else {
-                for (auto it = userConfigs.begin(); it != userConfigs.end(); ++it) {
-                    if (it.key().compare(boardName, Qt::CaseInsensitive) == 0 ||
-                        it.value().name().compare(boardName, Qt::CaseInsensitive) == 0) {
-                        canonicalProf = it.value();
-                        foundCanonical = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!foundCanonical) {
-                auto builtins = BoardProfile::builtinProfiles();
-                if (builtins.contains(boardName)) {
-                    canonicalProf = builtins[boardName];
-                    foundCanonical = true;
-                } else {
-                    for (auto it = builtins.begin(); it != builtins.end(); ++it) {
-                        if (it.key().compare(boardName, Qt::CaseInsensitive) == 0 ||
-                            it.value().name().compare(boardName, Qt::CaseInsensitive) == 0) {
-                            canonicalProf = it.value();
-                            foundCanonical = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (foundCanonical) {
-                if (prof.name().trimmed().isEmpty()) {
-                    prof = canonicalProf;
-                } else {
-                    // Merge any custom nodes from canonical profile that are not yet in prof
-                    for (const auto& def : canonicalProf.customNodes()) {
-                        if (!prof.hasCustomNode(def.typeId)) {
-                            prof.addCustomNode(def);
-                        }
-                    }
-                }
-            }
-        }
         if (prof.name().trimmed().isEmpty()) {
-            prof = m_ui->m_boardPanel ? m_ui->m_boardPanel->currentProfile() : BoardProfile::createDefaultSTM32();
+            prof = (m_ui->m_boardPanel ? m_ui->m_boardPanel->currentProfile() : BoardProfile::createDefaultSTM32()).withoutOverrides();
         }
 
-        for (auto it = m_projectModel->pinAliases().begin(); it != m_projectModel->pinAliases().end(); ++it) {
-            prof.setPinAlias(it.key(), it.value());
-        }
-        for (auto it = m_projectModel->pinDebounceOverrides().begin(); it != m_projectModel->pinDebounceOverrides().end(); ++it) {
-            prof.setPinDebounce(it.key(), it.value());
-        }
-
-        m_projectModel->setBoardProfile(prof);
-        if (m_ui->m_boardPanel) {
-            m_ui->m_boardPanel->setProfile(prof);
-        }
-        if (m_ui->m_boardStatusLabel) {
-            m_ui->m_boardStatusLabel->setText(QString("Board: %1 | %2").arg(prof.name(), m_ui->m_comms && m_ui->m_comms->isConnected() ? "Connected" : "Disconnected"));
-        }
-        if (m_ui->m_propertiesPanel) {
-            m_ui->m_propertiesPanel->setBoardProfile(prof);
-        }
-        if (m_ui->m_nodePalettePanel) {
-            m_ui->m_nodePalettePanel->setBoardProfile(prof);
-        }
-        m_ui->syncCustomNodesFromProfile(prof);
-        m_ui->synchronizeAllNodeAliases(prof);
+        m_ui->useBoard(prof);
 
         m_ui->updateWindowTitle();
         m_ui->syncCircuitUsage();

@@ -83,14 +83,11 @@ BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& cap
     lim.slotSizeBytes = caps.slot_size_bytes > 0 ? caps.slot_size_bytes : 2048;
     lim.activeSlot = caps.active_slot;
 
-    // Resolve calibrated timing cost model from matching profile if known
-    auto knownProfiles = builtinProfiles();
-    for (auto it = knownProfiles.begin(); it != knownProfiles.end(); ++it) {
-        if (it.value().name().compare(prof.name(), Qt::CaseInsensitive) == 0) {
-            lim.nsPerAbstractCycle = it.value().limits().nsPerAbstractCycle;
-            break;
-        }
-    }
+    // The board can't send its names, its speed, or its number of analog outputs. A config for it can have them.
+    BoardProfile known;
+    const bool isKnown = findByName(prof.name(), known);
+    if (isKnown) lim.nsPerAbstractCycle = known.limits().nsPerAbstractCycle;
+    lim.analogOutputs = isKnown ? known.limits().analogOutputs : 2;
 
     BoardFeatures feat;
     feat.protection = (caps.feature_flags & LogicElements::CAP_PROTECTION) != 0;
@@ -105,19 +102,21 @@ BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& cap
 
     prof.setLimits(lim);
 
-    // Generate default address entries
+    const auto name = [&](PinKind kind, int index, const char* prefix) {
+        const QString alias = isKnown ? known.getPinAlias(pinAddress(kind, index)) : QString();
+        return alias.isEmpty() ? QLatin1String(prefix) + QString::number(index) : alias;
+    };
     for (int i = 0; i < lim.digitalInputs; ++i) {
-        prof.setPinMapping(false, QString("%I%1").arg(i), QString("IN%1").arg(i), QString("P_IN%1").arg(i));
+        prof.setPinMapping(false, pinAddress(PinKind::DigitalInput, i), name(PinKind::DigitalInput, i, "IN"), QString("P_IN%1").arg(i));
     }
     for (int i = 0; i < lim.digitalOutputs; ++i) {
-        prof.setPinMapping(true, QString("%Q%1").arg(i), QString("OUT%1").arg(i), QString("P_OUT%1").arg(i));
+        prof.setPinMapping(true, pinAddress(PinKind::DigitalOutput, i), name(PinKind::DigitalOutput, i, "OUT"), QString("P_OUT%1").arg(i));
     }
     for (int i = 0; i < lim.analogInputs; ++i) {
-        prof.setAnalogPinMapping(QString("AIN%1").arg(i), QString("AIN%1").arg(i), QString("P_AIN%1").arg(i));
+        prof.setAnalogPinMapping(pinAddress(PinKind::AnalogInput, i), name(PinKind::AnalogInput, i, "AIN"), QString("P_AIN%1").arg(i));
     }
-    int numAout = (lim.analogOutputs > 0 && lim.analogOutputs <= 16) ? (lim.analogOutputs > 2 ? 2 : lim.analogOutputs) : 2;
-    for (int i = 0; i < numAout; ++i) {
-        prof.setAnalogPinMapping(QString("AOUT%1").arg(i), QString("AOUT%1").arg(i), QString("P_AOUT%1").arg(i));
+    for (int i = 0; i < lim.analogOutputs; ++i) {
+        prof.setAnalogPinMapping(pinAddress(PinKind::AnalogOutput, i), name(PinKind::AnalogOutput, i, "AOUT"), QString("P_AOUT%1").arg(i));
     }
 
     return prof;
@@ -133,7 +132,7 @@ bool BoardProfile::validateCircuit(int dinUsed, int doutUsed, int boolRegsUsed, 
                                    int ainUsed, bool usesDsp, int dspFiltersUsed,
                                    int complexRegsUsed, int intRegsUsed, int ramWorkspaceBytesUsed,
                                    bool usesComplex, int scanRateHz, uint32_t abstractCycles,
-                                   uint16_t safetyMarginPct) const
+                                   uint16_t safetyMarginPct, int aoutUsed) const
 {
     errors.clear();
     if (dinUsed > m_limits.digitalInputs) {
@@ -147,6 +146,10 @@ bool BoardProfile::validateCircuit(int dinUsed, int doutUsed, int boolRegsUsed, 
     if (ainUsed > m_limits.analogInputs) {
         errors.append(QString("Analog Inputs exceed limit: %1 used, %2 max allowed on %3")
                       .arg(ainUsed).arg(m_limits.analogInputs).arg(m_name));
+    }
+    if (aoutUsed > m_limits.analogOutputs) {
+        errors.append(QString("Analog Outputs exceed limit: %1 used, %2 max allowed on %3")
+                      .arg(aoutUsed).arg(m_limits.analogOutputs).arg(m_name));
     }
     // Architectural Wire-Format Limits (internal registers %M, %R, %I, %C are dynamic within RAM)
     if (boolRegsUsed > LogicElements::LE_ARCH_MAX_BOOL_REGS) {
@@ -277,6 +280,25 @@ QMap<QString, BoardProfile> BoardProfile::loadUserConfigs(const QString& dirPath
     }
 
     return profiles;
+}
+
+bool BoardProfile::findByName(const QString& name, BoardProfile& found)
+{
+    const QString wanted = name.trimmed();
+    if (wanted.isEmpty()) return false;
+    for (const auto& profiles : {loadUserConfigs(), builtinProfiles()}) {
+        if (profiles.contains(wanted)) {
+            found = profiles[wanted];
+            return true;
+        }
+        for (auto it = profiles.begin(); it != profiles.end(); ++it) {
+            if (it.key().compare(wanted, Qt::CaseInsensitive) == 0 || it.value().name().compare(wanted, Qt::CaseInsensitive) == 0) {
+                found = it.value();
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 bool BoardProfile::saveUserConfig(const BoardProfile& profile, const QString& fileName, const QString& dirPath)

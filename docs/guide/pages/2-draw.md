@@ -99,26 +99,25 @@ Right-click a gate, an arithmetic element, or a comparison to turn it into anoth
 
 ![A distance relay in the inspector. The circle is the zone in which it trips.](inspector.png){crop=62 h=5.7}
 
-# Addresses and names {#addresses figure}
+# Inputs, outputs, and names {#addresses figure}
 
-An input or output has an *address*, such as `%I4`. It says which pin the element stands for. Give it a *name* as well, and the sheet shows the name. A register has only a name, because the compiler chooses its place in memory.
+The board decides what there is to connect. Its config says how many inputs and outputs it has, digital and analog, and what each one is called. Some names are plain, such as `OUT0`. Others say what the pin is for, such as `ESTOP`.
 
-| Address | Stands for |
-|---|---|
-| `%I0` … | Digital inputs |
-| `%Q0` … | Digital outputs |
-| `%AIN0` … | Analog inputs |
-| `%AOUT0` … | Analog outputs |
+Select an input or output on the sheet, and the inspector lists those names. Pick the one you mean.
 
-Elements on the same page can't share a name. If they do, compiling stops with *Duplicate Alias Error*, and the message says which ones.
+## Your own names
 
-## Debounce
+**Project Settings** has a page for each kind: **Digital Inputs**, **Digital Outputs**, **Analog Inputs**, and **Analog Outputs**. Each has a row for every pin of the board. Write a name under **Your Name**, and the sheet and the inspector show it in place of the name from the board. Clear it, and the name from the board is back.
 
-The contacts of a button bounce for a few milliseconds when they close. **Digital Inputs** has a debounce time for each input. The input has to hold still for that long before the circuit sees the change.
+Your names belong to the project. They stay when you choose another board. If that board has fewer pins, the inspector marks elements whose pin is missing with *not on this board*.
+
+You can use one input in several places. Other elements on the same page can't share a name. If they do, compiling stops with *Duplicate Alias Error*, and the message says which ones.
+
+> **Debounce** is saved with the project, but nothing on the board uses it yet. To ignore a bouncing contact, put a `TON` timer of about 20 ms behind the input.
 
 ===
 
-![Project Settings > Digital Inputs. Name a pin and set its debounce time.](settings-inputs.png)
+![Project Settings > Digital Inputs. The names from the board, and two of the project.](settings-inputs.png)
 
 # Pages and tags {#pages}
 

@@ -55,12 +55,16 @@ struct BoardFeatures {
 
 struct PinInfo {
     QString address; // "%I0", "%Q0", "AIN0"
-    QString alias;   // "ESTOP", "MOTOR_FWD", "POT1"
+    QString alias;   // What the pin is called: the name that the project gives it, or else the one from the board
+    QString boardAlias; // "ESTOP", "OUT0", the name from the board
     QString pin;     // "PC13", "PA5", "PA0"
     QString desc;    // "Emergency Stop Contact"
     QString mode;    // Hardware configuration set by board designer: "Pull-Up", "Pull-Down", "Floating", "Push-Pull", "Open-Drain"
     int debounceMs = 20; // Input debounce time in ms set by circuit designer in Project Settings
+    int boardDebounceMs = 20; // The one from the board
 };
+
+enum class PinKind { DigitalInput, DigitalOutput, AnalogInput, AnalogOutput };
 
 class BoardProfile {
 public:
@@ -113,11 +117,32 @@ public:
     PinInfo getPinInfo(const QString& addressOrAlias) const;
     QString resolvePinAlias(const QString& aliasOrAddr) const;
     QString getPinAlias(const QString& addr) const;
+    /// Give a pin another name than the board does. An empty one brings back the name from the board.
     void setPinAlias(const QString& addr, const QString& alias);
     void setPinDebounce(const QString& addr, int debounceMs);
     int getPinDebounce(const QString& addr) const;
     void setPinMode(const QString& addr, const QString& mode);
     QString getPinMode(const QString& addr) const;
+
+    // The pins of the board by number
+    static QString pinAddress(PinKind kind, int index);
+    static QString pinLabel(PinKind kind, int index); // "Input 4"
+    static bool parsePinAddress(const QString& addr, PinKind* kind, int* index);
+    int pinCount(PinKind kind) const;
+    bool hasPin(const QString& addr) const;
+    /// What people see: the name of the pin, or its label if it has none.
+    QString pinName(PinKind kind, int index) const;
+
+    // What the project changes about the pins. The rest comes from the board.
+    QMap<QString, QString> nameOverrides() const;
+    QMap<QString, int> debounceOverrides() const;
+    /// Pins that this board doesn't have are left out.
+    void applyOverrides(const QMap<QString, QString>& names, const QMap<QString, int>& debounces);
+    /// The board as it comes, without anything from the project.
+    BoardProfile withoutOverrides() const;
+    /// Say what the board calls a pin, without changing what the project calls it.
+    void setBoardAlias(const QString& addr, const QString& alias);
+    void setBoardDebounce(const QString& addr, int debounceMs);
 
     bool loadFromFile(const QString& filePath);
     bool saveToFile(const QString& filePath) const;
@@ -146,6 +171,8 @@ public:
     static QString userConfigsDirectory();
     static void setUserConfigsDirectory(const QString& path);
     static QMap<QString, BoardProfile> loadUserConfigs(const QString& dirPath = QString());
+    /// The config or built-in board with this name
+    static bool findByName(const QString& name, BoardProfile& found);
     static bool saveUserConfig(const BoardProfile& profile, const QString& fileName = QString(), const QString& dirPath = QString());
 
     // Circuit capacity check
@@ -155,7 +182,7 @@ public:
                          int ainUsed = 0, bool usesDsp = false, int dspFiltersUsed = 0,
                          int complexRegsUsed = 0, int intRegsUsed = 0, int ramWorkspaceBytesUsed = 0,
                          bool usesComplex = false, int scanRateHz = 0, uint32_t abstractCycles = 0,
-                         uint16_t safetyMarginPct = 150) const;
+                         uint16_t safetyMarginPct = 150, int aoutUsed = 0) const;
 
     // Board Designer Custom Nodes
     const QList<CustomNodeDefinition>& customNodes() const { return m_customNodes; }
@@ -167,6 +194,8 @@ public:
     void setCustomNodes(const QList<CustomNodeDefinition>& nodes) { m_customNodes = nodes; }
 
 private:
+    PinInfo* findPin(const QString& addr);
+
     QString m_name;
     QString m_firmwareVersion;
     int m_protocolVersion;

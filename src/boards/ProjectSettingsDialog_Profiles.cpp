@@ -14,12 +14,7 @@
 void ProjectSettingsDialog::populateAllPages()
 {
     if (m_targetBoardPage) m_targetBoardPage->updateSpecsPreview(m_profile);
-    if (m_digitalInputsPage) m_digitalInputsPage->populateInputsTable(m_profile);
-    if (m_digitalOutputsPage) m_digitalOutputsPage->populateOutputsTable(m_profile);
-    if (m_analogIoPage) {
-        m_analogIoPage->populateAnalogsTable(m_profile);
-        m_analogIoPage->populateAnalogOutputsTable(m_profile);
-    }
+    for (PinPage* page : m_pinPages) page->populate(m_profile);
     if (m_registersPage) m_registersPage->populateRegistersTable(m_projectModel);
     if (m_variablesPage) m_variablesPage->populateVariablesTable();
     if (m_tagsPage) m_tagsPage->populateTagsTable(m_projectModel);
@@ -27,14 +22,46 @@ void ProjectSettingsDialog::populateAllPages()
     if (m_eventRecorderPage) m_eventRecorderPage->populateEventRecorderSettings(m_projectModel, m_profile);
 }
 
+void ProjectSettingsDialog::savePinPages()
+{
+    for (PinPage* page : m_pinPages) page->save(m_profile);
+}
+
+QMap<QString, QString> ProjectSettingsDialog::nameOverrides() const
+{
+    QMap<QString, QString> names = m_otherNames;
+    names.insert(m_profile.nameOverrides());
+    return names;
+}
+
+QMap<QString, int> ProjectSettingsDialog::debounceOverrides() const
+{
+    QMap<QString, int> debounces = m_otherDebounces;
+    debounces.insert(m_profile.debounceOverrides());
+    return debounces;
+}
+
+void ProjectSettingsDialog::useBoard(const BoardProfile& board)
+{
+    savePinPages(); // what is typed counts too
+    const QMap<QString, QString> names = nameOverrides();
+    const QMap<QString, int> debounces = debounceOverrides();
+    m_profile = board.withoutOverrides();
+    m_profile.applyOverrides(names, debounces);
+    m_otherNames.clear();
+    m_otherDebounces.clear();
+    for (const QString& address : names.keys()) {
+        if (!m_profile.hasPin(address)) m_otherNames[address] = names[address];
+    }
+    for (const QString& address : debounces.keys()) {
+        if (!m_profile.hasPin(address)) m_otherDebounces[address] = debounces[address];
+    }
+    populateAllPages();
+}
+
 void ProjectSettingsDialog::saveAllPages()
 {
-    if (m_digitalInputsPage) m_digitalInputsPage->saveInputs(m_profile);
-    if (m_digitalOutputsPage) m_digitalOutputsPage->saveOutputs(m_profile);
-    if (m_analogIoPage) {
-        m_analogIoPage->saveAnalogs(m_profile);
-        m_analogIoPage->saveAnalogOutputs(m_profile);
-    }
+    savePinPages();
     if (m_registersPage) m_registersPage->saveRegisterSettings();
     if (m_variablesPage) m_variablesPage->saveVariableSettings();
     if (m_eventRecorderPage) m_eventRecorderPage->saveEventRecorderSettings(m_projectModel);
@@ -81,40 +108,13 @@ void ProjectSettingsDialog::onBoardComboChanged(int index)
     if (index < 0 || !m_targetBoardPage || !m_targetBoardPage->boardCombo()) return;
     QString id = m_targetBoardPage->boardCombo()->itemData(index).toString();
 
+    BoardProfile board = m_profile;
     if (id.startsWith("user:")) {
-        QString key = id.mid(5);
-        auto configs = BoardProfile::loadUserConfigs();
-        if (configs.contains(key)) {
-            m_profile = configs[key];
-        }
+        board = BoardProfile::loadUserConfigs().value(id.mid(5), board);
     } else if (id.startsWith("builtin:")) {
-        QString key = id.mid(8);
-        auto builtins = BoardProfile::builtinProfiles();
-        if (builtins.contains(key)) {
-            m_profile = builtins[key];
-        }
-    } else if (id == "stm32") {
-        m_profile = BoardProfile::createDefaultSTM32();
-    } else if (id == "rp2040") {
-        m_profile = BoardProfile::createDefaultRP2040();
-    } else if (id == "avr") {
-        m_profile = BoardProfile::createDefaultAVR();
-    } else if (id == "sim") {
-        m_profile = BoardProfile::createDefaultSimulator();
+        board = BoardProfile::builtinProfiles().value(id.mid(8), board);
     }
-
-    if (m_projectModel) {
-        for (auto it = m_projectModel->pinAliases().begin(); it != m_projectModel->pinAliases().end(); ++it) {
-            if (!it.value().isEmpty()) {
-                m_profile.setPinAlias(it.key(), it.value());
-            }
-        }
-        for (auto it = m_projectModel->pinDebounceOverrides().begin(); it != m_projectModel->pinDebounceOverrides().end(); ++it) {
-            m_profile.setPinDebounce(it.key(), it.value());
-        }
-    }
-
-    populateAllPages();
+    useBoard(board);
 }
 
 void ProjectSettingsDialog::onLoadProfileClicked()
@@ -124,19 +124,11 @@ void ProjectSettingsDialog::onLoadProfileClicked()
     if (!file.isEmpty()) {
         BoardProfile p;
         if (p.loadFromFile(file)) {
-            m_profile = p;
-            if (m_projectModel) {
-                for (auto it = m_projectModel->pinAliases().begin(); it != m_projectModel->pinAliases().end(); ++it) {
-                    if (!it.value().isEmpty()) {
-                        m_profile.setPinAlias(it.key(), it.value());
-                    }
-                }
-            }
+            useBoard(p);
             if (m_targetBoardPage && m_targetBoardPage->boardCombo()) {
                 int customIdx = m_targetBoardPage->boardCombo()->findData("custom");
                 if (customIdx >= 0) m_targetBoardPage->boardCombo()->setCurrentIndex(customIdx);
             }
-            populateAllPages();
         } else {
             QMessageBox::warning(this, "Load Error", "Failed to parse board profile .leconfig file.");
         }
@@ -145,12 +137,7 @@ void ProjectSettingsDialog::onLoadProfileClicked()
 
 void ProjectSettingsDialog::onSaveProfileClicked()
 {
-    if (m_digitalInputsPage) m_digitalInputsPage->saveInputs(m_profile);
-    if (m_digitalOutputsPage) m_digitalOutputsPage->saveOutputs(m_profile);
-    if (m_analogIoPage) {
-        m_analogIoPage->saveAnalogs(m_profile);
-        m_analogIoPage->saveAnalogOutputs(m_profile);
-    }
+    savePinPages();
     QString initialPath = QDir(BoardProfile::userConfigsDirectory()).filePath(m_profile.name() + ".leconfig");
     QString file = QFileDialog::getSaveFileName(this, "Export Board Configuration", initialPath, "Board Config (*.leconfig *.json)");
     if (!file.isEmpty()) {
@@ -170,9 +157,13 @@ void ProjectSettingsDialog::onRestoreDefaultsClicked()
 {
     int ret = QMessageBox::question(
         this, "Restore Defaults",
-        "Are you sure you want to restore the default configuration for the active board profile?",
+        "This removes the names and debounce times that you gave to pins, and loads the board again. Continue?",
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (ret == QMessageBox::Yes && m_targetBoardPage && m_targetBoardPage->boardCombo()) {
+        m_profile = m_profile.withoutOverrides();
+        m_otherNames.clear();
+        m_otherDebounces.clear();
+        for (PinPage* page : m_pinPages) page->populate(m_profile);
         onBoardComboChanged(m_targetBoardPage->boardCombo()->currentIndex());
     }
 }
@@ -222,19 +213,9 @@ QTableWidget* ProjectSettingsDialog::variablesTable() const
     return m_variablesPage ? m_variablesPage->variablesTable() : nullptr;
 }
 
-QTableWidget* ProjectSettingsDialog::analogOutputsTable() const
+QTableWidget* ProjectSettingsDialog::pinTable(PinKind kind) const
 {
-    return m_analogIoPage ? m_analogIoPage->analogOutputsTable() : nullptr;
-}
-
-QTableWidget* ProjectSettingsDialog::analogInputsTable() const
-{
-    return m_analogIoPage ? m_analogIoPage->analogInputsTable() : nullptr;
-}
-
-QTabWidget* ProjectSettingsDialog::mainTabWidget() const
-{
-    return m_analogIoPage ? m_analogIoPage->tabWidget() : nullptr;
+    return m_pinPages[static_cast<int>(kind)]->table();
 }
 
 QTableWidget* ProjectSettingsDialog::eventRecorderRegistersTable(int level) const

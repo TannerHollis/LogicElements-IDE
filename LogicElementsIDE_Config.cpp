@@ -133,43 +133,14 @@ void LogicElementsIDE::openProjectSettings()
         m_projectModel->setProjectInfo(pInfo);
 
         BoardProfile chosen = dlg.selectedProfile();
-        m_projectModel->setTargetDevice(chosen.name());
-
-        // Extract circuit designer aliases and debounces into ProjectModel
-        QMap<QString, QString> aliases;
-        QMap<QString, int> debounces;
-        for (const auto& p : chosen.inputPins()) {
-            QString normKey = BoardProfile::normalizeAddressKey(p.address);
-            if (!p.alias.isEmpty()) aliases[normKey] = p.alias;
-            debounces[normKey] = p.debounceMs;
-        }
-        for (const auto& p : chosen.outputPins()) {
-            QString normKey = BoardProfile::normalizeAddressKey(p.address);
-            if (!p.alias.isEmpty()) aliases[normKey] = p.alias;
-        }
-        for (const auto& p : chosen.analogPins()) {
-            QString normKey = BoardProfile::normalizeAddressKey(p.address);
-            if (!p.alias.isEmpty()) aliases[normKey] = p.alias;
-        }
-        for (const auto& p : chosen.analogOutputPins()) {
-            QString normKey = BoardProfile::normalizeAddressKey(p.address);
-            if (!p.alias.isEmpty()) aliases[normKey] = p.alias;
-        }
-        m_projectModel->setPinAliases(aliases);
-        m_projectModel->setPinDebounceOverrides(debounces);
-        m_projectModel->setBoardProfile(chosen);
+        m_projectModel->setPinAliases(dlg.nameOverrides());
+        m_projectModel->setPinDebounceOverrides(dlg.debounceOverrides());
         m_projectModel->setModified(true);
 
-        m_boardPanel->setProfile(chosen);
-        m_propertiesPanel->setBoardProfile(chosen);
+        useBoard(chosen);
         if (m_projectModel) {
             m_propertiesPanel->setScanRateHz(m_projectModel->scanRateHz());
         }
-        if (m_nodePalettePanel) {
-            m_nodePalettePanel->setBoardProfile(chosen);
-        }
-        syncCustomNodesFromProfile(chosen);
-        synchronizeAllNodeAliases(chosen);
         for (auto* view : allGraphicsViews()) {
             if (view->scene()) view->scene()->update();
             if (view->viewport()) view->viewport()->update();
@@ -180,8 +151,6 @@ void LogicElementsIDE::openProjectSettings()
             m_variablePanel->refreshVariables();
         }
 
-        m_boardStatusLabel->setText(QString("Board: %1 | %2").arg(chosen.name(), m_comms->isConnected() ? "Connected" : "Disconnected"));
-        syncCircuitUsage();
         m_consolePanel->logInfo(QString("Updated target board profile to: %1").arg(chosen.name()));
     }
 }
@@ -243,26 +212,8 @@ void LogicElementsIDE::loadBoardConfig(const QString& filePath)
 
     BoardProfile prof;
     if (prof.loadFromFile(file)) {
-        if (m_boardPanel) {
-            m_boardPanel->setProfile(prof);
-            m_boardPanel->refreshBoardSelector();
-        }
-        if (m_projectModel) {
-            m_projectModel->setBoardProfile(prof);
-            m_projectModel->setTargetDevice(prof.name());
-        }
-        if (m_boardStatusLabel) {
-            m_boardStatusLabel->setText(QString("Board: %1 | %2").arg(prof.name(), (m_comms && m_comms->isConnected()) ? "Connected" : "Disconnected"));
-        }
-        if (m_propertiesPanel) {
-            m_propertiesPanel->setBoardProfile(prof);
-        }
-        if (m_nodePalettePanel) {
-            m_nodePalettePanel->setBoardProfile(prof);
-        }
-        syncCustomNodesFromProfile(prof);
-        synchronizeAllNodeAliases(prof);
-        syncCircuitUsage();
+        useBoard(prof);
+        if (m_projectModel) m_projectModel->setModified(true);
         updateWindowTitle();
         if (m_consolePanel) {
             m_consolePanel->logInfo(QString("Loaded board configuration: %1 (%2)").arg(prof.name(), prof.targetArch()));

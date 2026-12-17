@@ -294,13 +294,25 @@ int captureGuideFigures(const QString& folder)
                 const QString name = (*it)->text(0);
                 const char* file = name == "Project Metadata"       ? "settings-metadata"
                                    : name == "Target Hardware"      ? "settings-target"
-                                   : name == "Digital Inputs"       ? "settings-inputs"
                                                                     : nullptr;
                 if (!file) continue;
                 settings.categoryTree()->setCurrentItem(*it);
                 settle(200);
                 camera.shoot(&settings, file);
             }
+        }
+        {
+            // A board with names, two of which the project changes
+            ProjectModel project;
+            project.setPinAliases({{"%I1", "START_PB"}, {"%I2", "STOP_PB"}});
+            ProjectSettingsDialog settings(&project, BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo"), &window);
+            settings.resize(980, 640);
+            showHidden(settings);
+            for (QTreeWidgetItemIterator it(settings.categoryTree()); *it; ++it) {
+                if ((*it)->text(0) == "Digital Inputs") settings.categoryTree()->setCurrentItem(*it);
+            }
+            settle(200);
+            camera.shoot(&settings, "settings-inputs");
         }
         {
             ElementDocDialog docs(&window);

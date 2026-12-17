@@ -21,7 +21,7 @@ Whether you are designing a microsecond-deterministic motor interlock, a sensor 
    - [Interactive Serial Terminal & Console](#interactive-serial-terminal--console)
 3. [Data Types, Addressing & Signal Routing](#3-data-types-addressing--signal-routing)
    - [Supported Data Types](#supported-data-types)
-   - [Standard IEC Address Prefixes (%I, %Q, %M, %N, %R, %C)](#standard-iec-address-prefixes)
+   - [Inputs, Outputs & Names](#inputs-outputs--names)
    - [Type-Safe Wiring & Automatic Conversions](#type-safe-wiring--automatic-conversions)
    - [Safe States & Power-On Defaults](#safe-states--power-on-defaults)
 4. [Step-by-Step Hands-On Tutorials](#4-step-by-step-hands-on-tutorials)
@@ -51,7 +51,6 @@ Whether you are designing a microsecond-deterministic motor interlock, a sensor 
 9. [Target Microcontrollers & Hardware Profiles](#9-target-microcontrollers--hardware-profiles)
    - [Supported Hardware: STM32, RP2040, ESP32, Arduino](#supported-hardware-stm32-rp2040-esp32-arduino)
    - [Board Profile Files (.leconfig)](#board-profile-files-leconfig)
-   - [Hardware Debouncing & Pin Aliasing](#hardware-debouncing--pin-aliasing)
 10. [The Canonical Compiler & Optimization Engine](#10-the-canonical-compiler--optimization-engine)
     - [The Compilation Pipeline](#the-compilation-pipeline)
     - [Optimization Levels (-O0, -O1, -O2, -Os)](#optimization-levels-o0-o1-o2-os)
@@ -85,7 +84,7 @@ LogicElements IDE employs the time-tested **Cyclic Scan Model** codified by IEC 
   ┌────────────────────────────────────────────────────────┐
   │                   1. READ INPUTS                       │
   │  Copy physical microcontroller GPIOs & ADCs to the     │
-  │  Process Image Input Table (%I, %IW).                  │
+  │  Process Image Input Table (%IN, %AIN).                │
   └──────────────────────────┬─────────────────────────────┘
                              │
                              ▼
@@ -99,7 +98,7 @@ LogicElements IDE employs the time-tested **Cyclic Scan Model** codified by IEC 
   ┌────────────────────────────────────────────────────────┐
   │                  3. WRITE OUTPUTS                      │
   │  Latch computed results from Process Image Output      │
-  │  Table (%Q, %QW) directly onto physical hardware pins. │
+  │  Table (%OUT, %AOUT) directly onto hardware pins.      │
   └──────────────────────────┬─────────────────────────────┘
                              │
                              ▼
@@ -125,10 +124,10 @@ Microcontroller RAM is partitioned into isolated, strictly validated memory spac
 
 | Zone | Identifier | Type | Purpose | Persistence |
 | :--- | :--- | :--- | :--- | :--- |
-| **Digital Inputs** | `%I0` .. `%In` | Boolean | Mirrored physical digital input pins | Overwritten every scan from GPIO |
-| **Digital Outputs** | `%Q0` .. `%Qn` | Boolean | Commanded physical digital output relays | Latched to GPIO at end of scan |
-| **Analog Inputs** | `%IW0` .. `%IWn` | Float | Scaled physical analog sensor inputs | Overwritten every scan from ADC |
-| **Analog Outputs** | `%QW0` .. `%QWn` | Float | Commanded physical DAC or PWM outputs | Latched to DAC/PWM at end of scan |
+| **Digital Inputs** | `%IN0` .. `%INn` | Boolean | Mirrored physical digital input pins | Overwritten every scan from GPIO |
+| **Digital Outputs** | `%OUT0` .. `%OUTn` | Boolean | Commanded physical digital output relays | Latched to GPIO at end of scan |
+| **Analog Inputs** | `%AIN0` .. `%AINn` | Float | Scaled physical analog sensor inputs | Overwritten every scan from ADC |
+| **Analog Outputs** | `%AOUT0` .. `%AOUTn` | Float | Commanded physical DAC or PWM outputs | Latched to DAC/PWM at end of scan |
 | **Boolean Registers** | `%M0` .. `%Mn` | Boolean | Internal logic flags, latches, coils | Retentive across scans |
 | **Integer Registers** | `%N0` .. `%Nn` | Int32 | Counters, state machine states, offsets | Retentive across scans |
 | **Float Registers** | `%R0` .. `%Rn` | Float32 | Process variables, calculations, setpoints | Retentive across scans |
@@ -208,17 +207,16 @@ Every terminal pin on an element has an enforced data type indicated by color-co
 | **Float** | Orange (`#ff9800`)| 32-bit | Single-precision IEEE 754 floating-point numbers. |
 | **Complex** | Purple (`#ba68c8`)| 64-bit | Electrical phasor: Real + Imaginary 32-bit float pair. |
 
-### Standard IEC Address Prefixes
+### Inputs, Outputs & Names
 
-LogicElements IDE adopts standard industrial IEC 61131-3 address prefixes:
-- `%I0`, `%I1`, `%I2`: Physical digital inputs (switches, pushbuttons, optocouplers).
-- `%Q0`, `%Q1`, `%Q2`: Physical digital outputs (relays, contactors, pilot lamps, solenoid valves).
-- `%IW0`, `%IW1`: Physical analog inputs (0-10V, 4-20mA, RTDs, thermocouples).
-- `%QW0`, `%QW1`: Physical analog outputs (variable speed drives, proportional valves).
-- `%M0` .. `%M1023`: Internal memory coils (boolean flags).
-- `%N0` .. `%N255`: Internal integer data registers.
-- `%R0` .. `%R255`: Internal floating-point registers.
-- `%C0` .. `%C63`: Internal complex phasor registers.
+The config of the board (`.leconfig`) says how many digital and analog inputs and outputs it has, and names each one.
+
+- **Choose a pin**: Select an input or output element. The inspector lists the pins of the board by name.
+- **Give it your own name**: Open **Project Settings > Board I/O** and write it under **Your Name**. There is a page each for digital inputs, digital outputs, analog inputs, and analog outputs. Clear the field to get the name from the board back.
+- **Change the board**: Your names stay with the project. All others come from the new board.
+- **Registers** have only a name. The compiler chooses their place in memory.
+
+The disassembly and the `.leconfig` files write pins as codes: `%IN0` is the first digital input, `%OUT0` the first digital output, `%AIN0` the first analog input, and `%AOUT0` the first analog output. You don't need them to draw a circuit.
 
 ### Type-Safe Wiring & Automatic Conversions
 
@@ -232,7 +230,7 @@ When dragging a wire from an output pin to an input pin:
 - **Safe State**: Select an output, and set its **Safe State** or **Safe Value** in the inspector. The output takes it when the program stops or a scan fails. At first, it's off or 0.
 - **What it can't do**: A safe state needs a running processor. It doesn't help when the power fails, or the board hangs or restarts. Anything that must switch off in a fault needs protection outside the program, such as an emergency stop that cuts the power.
 - **Older firmware**: It ignores safe states, and the outputs keep their last value. The IDE warns you about this in the console when you upload.
-- **Initial Values**: For all Registers (`%M`, `%N`, `%R`), specify initial power-on values loaded during boot before the first scan cycle begins.
+- **Initial Values**: For registers, specify initial power-on values loaded during boot before the first scan cycle begins.
 
 ---
 
@@ -246,28 +244,27 @@ When dragging a wire from an output pin to an input pin:
 
 #### Schematic Layout:
 ```
-  [Start Button: %I0] ──────┐
+  [Start Button] ───────────┐
                             ├─── [OR] ───┐
-  [Motor Aux Contact: %M0] ─┘            │
-                                         ├─── [AND] ─── [TON: 5000ms] ───┬───► [Motor Coil: %Q0]
-  [Stop Button (NC): %I1] ───────────────┤                               └───► [Aux Latch: %M0]
+  [Motor Aux Contact] ──────┘            │
+                                         ├─── [AND] ─── [TON: 5000ms] ───┬───► [Motor Coil]
+  [Stop Button (NC)] ────────────────────┤                               └───► [Aux Latch]
                                          │
-  [E-Stop (NC): %I2] ────────────────────┘
+  [E-Stop (NC)] ─────────────────────────┘
 ```
 
 #### Step-by-Step Instructions:
 1. **Place Digital Inputs**:
    - Drag three `DigitalInput` nodes from the palette.
-   - Select node 1: Set Address to `%I0`, Alias to `START_PB`.
-   - Select node 2: Set Address to `%I1`, Alias to `STOP_PB`.
-   - Select node 3: Set Address to `%I2`, Alias to `ESTOP_PB`.
+   - In **Project Settings > Digital Inputs**, name the first three inputs `START_PB`, `STOP_PB`, and `ESTOP_PB`.
+   - Select each node and choose one of these under **Input**.
 2. **Place Logic Gates**:
    - Drag an `OR` gate and an `AND` gate onto the canvas.
    - Configure the `AND` gate in Properties to have **3 Inputs** (`in_a`, `in_b`, `in_c`).
 3. **Place the Run Timer & Coils**:
    - Drag a `TON` (On-Delay Timer) node. In Properties, set `preset_ms` to `5000`.
-   - Drag a `DigitalOutput` node: Set Address to `%Q0`, Alias to `MOTOR_CONTACTOR`.
-   - Drag a `BoolRegister` node: Set Address to `%M0`, Alias to `MOTOR_RUN_AUX`.
+   - Drag a `DigitalOutput` node. Name an output `MOTOR_CONTACTOR` in **Project Settings > Digital Outputs**, and choose it under **Output**.
+   - Drag a `BoolRegister` node: Set Alias to `MOTOR_RUN_AUX`.
 4. **Wire the Circuit**:
    - Wire `START_PB.out` to `OR.in_a`.
    - Wire `MOTOR_RUN_AUX.out` to `OR.in_b`.
@@ -288,15 +285,15 @@ When dragging a wire from an output pin to an input pin:
 
 #### Schematic Layout:
 ```
-  [ADC: %IW0] ──► [SCALE: 0..4095 -> -20..120] ──► [DEADBAND: 0.5] ──► [PID Controller] ──► [Heater: %QW0]
+  [Analog Input] ► [SCALE: 0..4095 -> -20..120] ──► [DEADBAND: 0.5] ──► [PID Controller] ──► [Heater Output]
                                                                                ▲
-  [Target Setpoint: %R0 = 65.0] ───────────────────────────────────────────────┘
+  [Target Setpoint = 65.0] ────────────────────────────────────────────────────┘
 ```
 
 #### Step-by-Step Instructions:
 1. **Place the Analog Input**:
    - Drag an `AnalogInput` node.
-   - Set Address to `%IW0`, Channel to `0`, Alias to `TEMP_SENSOR_RAW`.
+   - Name an input `TEMP_SENSOR_RAW` in **Project Settings > Analog Inputs**, and choose it under **Input**.
 2. **Configure Scaling**:
    - Drag a `SCALE` node.
    - In Properties, set:
@@ -317,8 +314,8 @@ When dragging a wire from an output pin to an input pin:
      - `out_min = 0.0` (0% heater output)
      - `out_max = 100.0` (100% PWM heater output)
 5. **Connect Setpoint & Output**:
-   - Drag a `FloatRegister` node: Address `%R0`, Initial Value `65.0`, Alias `TEMP_SP`.
-   - Drag an `AnalogOutput` node: Address `%QW0`, Alias `HEATER_PWM`.
+   - Drag a `FloatRegister` node: Initial Value `65.0`, Alias `TEMP_SP`.
+   - Drag an `AnalogOutput` node. Name an output `HEATER_PWM` in **Project Settings > Analog Outputs**, and choose it under **Output**.
    - Wire `TEMP_SP.out` to `PID.Setpoint`.
    - Wire `DEADBAND.out` to `PID.ProcessValue`.
    - Wire `PID.ControlOutput` to `HEATER_PWM.in`.
@@ -331,18 +328,18 @@ When dragging a wire from an output pin to an input pin:
 
 #### Schematic Layout:
 ```
-  [Primary CT Current: %C0]   ───┬───► [DIFF_87: Slope 1=35%, Slope 2=70%] ───┬───► [OR] ──► [TRIP COIL: %Q0]
+  [Primary CT Current]   ────────┬───► [DIFF_87: Slope 1=35%, Slope 2=70%] ───┬───► [OR] ──► [TRIP COIL]
                                  │                                             │
-  [Secondary CT Current: %C1] ───┘                                             │
+  [Secondary CT Current] ────────┘                                             │
                                                                                │
-  [Primary CT Current: %C0]   ───────► [OVERCURRENT_51: IEC Very Inverse] ────┘
+  [Primary CT Current]   ────────────► [OVERCURRENT_51: IEC Very Inverse] ────┘
 ```
 
 #### Step-by-Step Instructions:
 1. **Place CT Phasor Inputs**:
    - Drag two `ComplexRegister` nodes representing calibrated CT secondary currents:
-     - Node 1: Address `%C0`, Alias `CT_PRIMARY_PHASOR`.
-     - Node 2: Address `%C1`, Alias `CT_SECONDARY_PHASOR`.
+     - Node 1: Alias `CT_PRIMARY_PHASOR`.
+     - Node 2: Alias `CT_SECONDARY_PHASOR`.
 2. **Configure Dual-Slope Differential (ANSI 87)**:
    - Drag a `DIFF_87` node.
    - In Properties, set:
@@ -362,7 +359,7 @@ When dragging a wire from an output pin to an input pin:
    - Drag an `OR` gate.
    - Wire `DIFF_87.Trip` to `OR.in_a`.
    - Wire `OVERCURRENT_51.Trip` to `OR.in_b`.
-   - Drag a `DigitalOutput` node: Address `%Q0`, Alias `BREAKER_TRIP_RELAY`.
+   - Drag a `DigitalOutput` node. Name an output `BREAKER_TRIP_RELAY` in **Project Settings > Digital Outputs**, and choose it under **Output**.
    - Wire `OR.out` to `BREAKER_TRIP_RELAY.in`.
 
 ---
@@ -376,12 +373,12 @@ When dragging a wire from an output pin to an input pin:
   [Analog Vibration Sensor] ──► [BIQUAD: Low-Pass 100 Hz] ──► [MOVING_AVG: 16 Samples] ──► [PEAK_DETECTOR]
                                                                                                  │
                                                                                                  ▼
-                                                                                      [Peak Shock: %R5]
+                                                                                      [Peak Shock]
 ```
 
 #### Step-by-Step Instructions:
 1. **Place Sensor Input**:
-   - Place an `AnalogInput` node configured for ADC channel 1 (`%IW1`).
+   - Place an `AnalogInput` node and choose the second analog input of the board.
 2. **Design the Biquad Filter**:
    - Drag a `BIQUAD` node onto the canvas.
    - Select the node, and open the **DSP Filter Designer** from the Inspector.
@@ -395,7 +392,7 @@ When dragging a wire from an output pin to an input pin:
    - Wire `AnalogInput.out` → `BIQUAD.in`.
    - Wire `BIQUAD.out` → `MOVING_AVG.in`.
    - Wire `MOVING_AVG.out` → `PEAK_DETECTOR.in`.
-   - Place a `FloatRegister` (`%R5`, `PEAK_VIBRATION`) and wire `PEAK_DETECTOR.out` to it.
+   - Place a `FloatRegister` named `PEAK_VIBRATION` and wire `PEAK_DETECTOR.out` to it.
 
 ---
 

@@ -41,7 +41,7 @@ public:
                      bool usesProtection, bool usesSerialBus, int ainUsed = 0,
                      int intRegsUsed = 0, int complexRegsUsed = 0, int ramWorkspaceBytes = 0,
                      bool usesDsp = false, int dspFiltersUsed = 0, bool usesComplex = false,
-                     int nvramBytesUsed = 0);
+                     int nvramBytesUsed = 0, int aoutUsed = 0);
 
     void updateTimingReport(quint32 scanPeriodUs, quint32 worstCaseUs, quint32 marginUs,
                             quint32 abstractCycles, quint16 marginPct, quint16 safetyMarginPct, bool feasible);
@@ -112,6 +112,10 @@ private:
     BudgetProgressBar* m_dinBar;
     BudgetProgressBar* m_doutBar;
     BudgetProgressBar* m_ainBar;
+    BudgetProgressBar* m_aoutBar{nullptr};
+    QLabel* m_aoutTitle{nullptr};
+    /// Many boards have none
+    void showAnalogOutputs(bool show);
     QLabel* m_dynamicRegsLabel;
     BudgetProgressBar* m_boolRegsBar;
     BudgetProgressBar* m_intRegsBar;

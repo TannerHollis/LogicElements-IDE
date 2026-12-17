@@ -111,8 +111,16 @@ CompileResult CircuitCompiler::compile(const NodeGraph* graph, const BoardProfil
 
 // Note: validateScopeAliases and elaborateModules have been extracted to CircuitCompiler_Elaboration.cpp
 
-CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections, const BoardProfile& board, int optLevel, const QMap<QString, QString>& aliases, const QMap<QString, QVariant>& variables, int scanRateHz, int safetyMarginPct, const EventRecorderConfig& eventRecCfg, const SerConfig& serCfg, const ProjectModel* project, const Options* customOptions)
+CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections, const BoardProfile& board, int optLevel, const QMap<QString, QString>& allAliases, const QMap<QString, QVariant>& variables, int scanRateHz, int safetyMarginPct, const EventRecorderConfig& eventRecCfg, const SerConfig& serCfg, const ProjectModel* project, const Options* customOptions)
 {
+    // The project keeps names for pins that only its former board has
+    QMap<QString, QString> aliases = allAliases;
+    for (const QString& address : allAliases.keys()) {
+        PinKind kind;
+        int index = 0;
+        if (BoardProfile::parsePinAddress(address, &kind, &index) && !board.hasPin(address)) aliases.remove(address);
+    }
+
     QString scopeAliasErr;
     if (!validateScopeAliases(nodes, "Project", aliases, scopeAliasErr)) {
         CompileResult res;

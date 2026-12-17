@@ -104,6 +104,8 @@ private:
 
     // Specialized element property builders
     void populateTagProperties(TagNode* node);
+    /// The pin of an input or output, chosen by its name
+    void addPinRow(NodeBase* node, PinKind kind, const QString& title, const std::function<void(int, const QString&)>& choose);
     void populateDigitalInputProperties(DigitalInputNode* node);
     void populateDigitalOutputProperties(DigitalOutputNode* node);
     void populateAnalogInputProperties(AnalogInputNode* node);

@@ -25,9 +25,6 @@ ProjectSettingsDialog::ProjectSettingsDialog(ProjectModel* model, const BoardPro
     , m_stackedWidget(nullptr)
     , m_generalPage(nullptr)
     , m_targetBoardPage(nullptr)
-    , m_digitalInputsPage(nullptr)
-    , m_digitalOutputsPage(nullptr)
-    , m_analogIoPage(nullptr)
     , m_registersPage(nullptr)
     , m_variablesPage(nullptr)
     , m_tagsPage(nullptr)
@@ -37,6 +34,15 @@ ProjectSettingsDialog::ProjectSettingsDialog(ProjectModel* model, const BoardPro
     setWindowTitle("Project Settings & Target Microcontroller");
     resize(960, 680);
     setMinimumSize(820, 560);
+    if (model) {
+        for (const QString& address : model->pinAliases().keys()) {
+            if (!m_profile.hasPin(address)) m_otherNames[address] = model->pinAliases()[address];
+        }
+        for (const QString& address : model->pinDebounceOverrides().keys()) {
+            if (!m_profile.hasPin(address)) m_otherDebounces[address] = model->pinDebounceOverrides()[address];
+        }
+        m_profile.applyOverrides(model->pinAliases(), model->pinDebounceOverrides());
+    }
     setupUI();
     populateAllPages();
 }
@@ -94,7 +100,7 @@ void ProjectSettingsDialog::setupUI()
     m_splitter->addWidget(rightContainer);
 
     // -------------------------------------------------------------------------
-    // Instantiate Modular Settings Pages (Indices 0..9)
+    // Instantiate Modular Settings Pages (Indices 0..10)
     // -------------------------------------------------------------------------
     m_generalPage = new GeneralSettingsPage(m_projectModel, m_stackedWidget);
     m_stackedWidget->addWidget(m_generalPage); // Index 0
@@ -102,29 +108,25 @@ void ProjectSettingsDialog::setupUI()
     m_targetBoardPage = new TargetBoardPage(m_profile, m_stackedWidget);
     m_stackedWidget->addWidget(m_targetBoardPage); // Index 1
 
-    m_digitalInputsPage = new DigitalInputsPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_digitalInputsPage); // Index 2
-
-    m_digitalOutputsPage = new DigitalOutputsPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_digitalOutputsPage); // Index 3
-
-    m_analogIoPage = new AnalogIoPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_analogIoPage); // Index 4
+    for (PinKind kind : {PinKind::DigitalInput, PinKind::DigitalOutput, PinKind::AnalogInput, PinKind::AnalogOutput}) {
+        m_pinPages.append(new PinPage(kind, m_stackedWidget));
+        m_stackedWidget->addWidget(m_pinPages.last()); // Index 2..5
+    }
 
     m_registersPage = new RegistersPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_registersPage); // Index 5
+    m_stackedWidget->addWidget(m_registersPage); // Index 6
 
     m_variablesPage = new VariablesPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_variablesPage); // Index 6
+    m_stackedWidget->addWidget(m_variablesPage); // Index 7
 
     m_tagsPage = new TagsPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_tagsPage); // Index 7
+    m_stackedWidget->addWidget(m_tagsPage); // Index 8
 
     m_customNodesPage = new CustomNodesPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_customNodesPage); // Index 8
+    m_stackedWidget->addWidget(m_customNodesPage); // Index 9
 
     m_eventRecorderPage = new EventRecorderPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_eventRecorderPage); // Index 9
+    m_stackedWidget->addWidget(m_eventRecorderPage); // Index 10
 
     // Populate category tree hierarchy
     QTreeWidgetItem* projCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Project");
@@ -145,26 +147,29 @@ void ProjectSettingsDialog::setupUI()
     QTreeWidgetItem* doutItem = new QTreeWidgetItem(ioCat, QStringList() << "Digital Outputs");
     doutItem->setData(0, Qt::UserRole, 3);
 
-    QTreeWidgetItem* aioItem = new QTreeWidgetItem(ioCat, QStringList() << "Analog I/O");
-    aioItem->setData(0, Qt::UserRole, 4);
+    QTreeWidgetItem* ainItem = new QTreeWidgetItem(ioCat, QStringList() << "Analog Inputs");
+    ainItem->setData(0, Qt::UserRole, 4);
+
+    QTreeWidgetItem* aoutItem = new QTreeWidgetItem(ioCat, QStringList() << "Analog Outputs");
+    aoutItem->setData(0, Qt::UserRole, 5);
 
     QTreeWidgetItem* memCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Memory & Registers");
-    memCat->setData(0, Qt::UserRole, 5);
+    memCat->setData(0, Qt::UserRole, 6);
 
     QTreeWidgetItem* regItem = new QTreeWidgetItem(memCat, QStringList() << "Dynamic Registers");
-    regItem->setData(0, Qt::UserRole, 5);
+    regItem->setData(0, Qt::UserRole, 6);
 
     QTreeWidgetItem* varItem = new QTreeWidgetItem(memCat, QStringList() << "Global Variables");
-    varItem->setData(0, Qt::UserRole, 6);
+    varItem->setData(0, Qt::UserRole, 7);
 
     QTreeWidgetItem* tagItem = new QTreeWidgetItem(memCat, QStringList() << "Aliases & Tags");
-    tagItem->setData(0, Qt::UserRole, 7);
+    tagItem->setData(0, Qt::UserRole, 8);
 
     QTreeWidgetItem* customCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Custom Nodes");
-    customCat->setData(0, Qt::UserRole, 8);
+    customCat->setData(0, Qt::UserRole, 9);
 
     QTreeWidgetItem* recCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Event Recorder & SER");
-    recCat->setData(0, Qt::UserRole, 9);
+    recCat->setData(0, Qt::UserRole, 10);
 
     // Tree navigation & filter connections
     connect(m_categoryTree, &QTreeWidget::currentItemChanged, this, &ProjectSettingsDialog::onCategoryTreeItemChanged);

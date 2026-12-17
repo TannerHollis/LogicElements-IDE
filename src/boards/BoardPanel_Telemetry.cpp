@@ -9,7 +9,7 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
                              bool usesProtection, bool usesSerialBus, int ainUsed,
                              int intRegsUsed, int complexRegsUsed, int ramWorkspaceBytes,
                              bool usesDsp, int dspFiltersUsed, bool usesComplex,
-                             int nvramBytesUsed)
+                             int nvramBytesUsed, int aoutUsed)
 {
     const auto& theme = ThemeManager::instance()->currentTheme();
     BoardLimits lim = m_profile.limits();
@@ -63,6 +63,8 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
     updateMeter(m_dinBar, "Digital Inputs", dinUsed, lim.digitalInputs);
     updateMeter(m_doutBar, "Digital Outputs", doutUsed, lim.digitalOutputs);
     updateMeter(m_ainBar, "Analog Inputs", ainUsed, lim.analogInputs);
+    updateMeter(m_aoutBar, "Analog Outputs", aoutUsed, lim.analogOutputs);
+    showAnalogOutputs(lim.analogOutputs > 0 || aoutUsed > 0);
 
     if (m_dynamicRegsLabel) {
         m_dynamicRegsLabel->setText(QString("Registers: %1 %M | %2 %R | %3 %I | %4 %C (Allocated in RAM)")
@@ -81,7 +83,7 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
                                            usesProtection, usesSerialBus, errors, ainUsed,
                                            usesDsp, dspFiltersUsed,
                                            complexRegsUsed, intRegsUsed, ramWorkspaceBytes,
-                                           usesComplex);
+                                           usesComplex, 0, 0, 150, aoutUsed);
     if (nvramBytesUsed > nvramLimit) {
         errors.append(QString("NVRAM usage (%1 bytes) exceeds slot partition limit (%2 bytes) on %3")
                       .arg(nvramBytesUsed).arg(nvramLimit).arg(m_profile.name()));

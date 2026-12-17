@@ -18,92 +18,59 @@
 
 using namespace LogicElements;
 
+void PropertiesPanel::addPinRow(NodeBase* node, PinKind kind, const QString& title, const std::function<void(int, const QString&)>& choose)
+{
+    QComboBox* combo = new QComboBox();
+    for (int i = 0; i < m_boardProfile.pinCount(kind); ++i) {
+        const PinInfo pin = m_boardProfile.getPinInfo(BoardProfile::pinAddress(kind, i));
+        combo->addItem(m_boardProfile.pinName(kind, i), i);
+        // The name says what it is for. This says where it is.
+        QString where = BoardProfile::pinLabel(kind, i);
+        if (!pin.pin.isEmpty() && !pin.pin.startsWith("P_") && !pin.pin.startsWith("SIM_")) where += QString(" (%1)").arg(pin.pin);
+        if (!pin.desc.isEmpty()) where += "\n" + pin.desc;
+        combo->setItemData(combo->count() - 1, where, Qt::ToolTipRole);
+    }
+
+    PinKind usedKind;
+    int used = -1;
+    if (!BoardProfile::parsePinAddress(node->getProperty("address").toString(), &usedKind, &used) || usedKind != kind) used = -1;
+    if (combo->findData(used) < 0) {
+        const QString label = used < 0 ? node->getProperty("address").toString() : BoardProfile::pinLabel(kind, used);
+        combo->insertItem(0, tr("%1 (not on this board)").arg(label), used);
+    }
+    combo->setCurrentIndex(combo->findData(used));
+    combo->setToolTip(combo->currentData(Qt::ToolTipRole).toString());
+
+    connect(combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, kind, combo, choose](int row) {
+        if (m_updating || row < 0) return;
+        const int index = combo->itemData(row).toInt();
+        if (index < 0) return;
+        choose(index, m_boardProfile.getPinAlias(BoardProfile::pinAddress(kind, index)));
+        scheduleUpdateProperties();
+    });
+    addTableRow(title, combo);
+}
+
 void PropertiesPanel::populateDigitalInputProperties(DigitalInputNode* node)
 {
-    // Synchronize node alias with board profile if needed
-    PinInfo curPin = m_boardProfile.getPinInfo(node->address());
-    if (node->alias().isEmpty() && !curPin.alias.isEmpty()) {
-        node->setAlias(curPin.alias);
+    addPinRow(node, PinKind::DigitalInput, "Input", [this, node](int index, const QString& name) {
+        const QString addr = BoardProfile::pinAddress(PinKind::DigitalInput, index);
+        node->setAlias(name);
+        node->setAddress(addr);
         node->update();
-    }
-
-    QComboBox* inCombo = new QComboBox();
-    int activeIndex = -1;
-    int maxDin = m_boardProfile.limits().digitalInputs;
-
-    for (int i = 0; i < maxDin; ++i) {
-        QString addr = QString("%I%1").arg(i);
-        PinInfo p = m_boardProfile.getPinInfo(addr);
-        QString label = !p.alias.trimmed().isEmpty()
-            ? QString("Input %1 (%2)").arg(i).arg(p.alias.trimmed())
-            : QString("Input %1").arg(i);
-
-        inCombo->addItem(label, addr);
-        if (p.address.compare(node->address(), Qt::CaseInsensitive) == 0 ||
-            addr.compare(node->address(), Qt::CaseInsensitive) == 0) {
-            activeIndex = i;
-        }
-    }
-
-    if (activeIndex >= 0) inCombo->setCurrentIndex(activeIndex);
-
-    connect(inCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, inCombo](int idx) {
-        if (!m_updating && idx >= 0) {
-            QString addr = inCombo->itemData(idx).toString();
-            PinInfo p = m_boardProfile.getPinInfo(addr);
-            node->setAlias(p.alias);
-            node->setAddress(addr);
-            node->update();
-            notifyNodeChanged("address", addr);
-            scheduleUpdateProperties();
-        }
+        notifyNodeChanged("address", addr);
     });
-
-    addTableRow("Input", inCombo);
 }
 
 void PropertiesPanel::populateDigitalOutputProperties(DigitalOutputNode* node)
 {
-    // Synchronize node alias with board profile if needed
-    PinInfo curPin = m_boardProfile.getPinInfo(node->address());
-    if (node->alias().isEmpty() && !curPin.alias.isEmpty()) {
-        node->setAlias(curPin.alias);
+    addPinRow(node, PinKind::DigitalOutput, "Output", [this, node](int index, const QString& name) {
+        const QString addr = BoardProfile::pinAddress(PinKind::DigitalOutput, index);
+        node->setAlias(name);
+        node->setAddress(addr);
         node->update();
-    }
-
-    QComboBox* outCombo = new QComboBox();
-    int activeIndex = -1;
-    int maxDout = m_boardProfile.limits().digitalOutputs;
-
-    for (int i = 0; i < maxDout; ++i) {
-        QString addr = QString("%Q%1").arg(i);
-        PinInfo p = m_boardProfile.getPinInfo(addr);
-        QString label = !p.alias.trimmed().isEmpty()
-            ? QString("Output %1 (%2)").arg(i).arg(p.alias.trimmed())
-            : QString("Output %1").arg(i);
-
-        outCombo->addItem(label, addr);
-        if (p.address.compare(node->address(), Qt::CaseInsensitive) == 0 ||
-            addr.compare(node->address(), Qt::CaseInsensitive) == 0) {
-            activeIndex = i;
-        }
-    }
-
-    if (activeIndex >= 0) outCombo->setCurrentIndex(activeIndex);
-
-    connect(outCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, outCombo](int idx) {
-        if (!m_updating && idx >= 0) {
-            QString addr = outCombo->itemData(idx).toString();
-            PinInfo p = m_boardProfile.getPinInfo(addr);
-            node->setAlias(p.alias);
-            node->setAddress(addr);
-            node->update();
-            notifyNodeChanged("address", addr);
-            scheduleUpdateProperties();
-        }
+        notifyNodeChanged("address", addr);
     });
-
-    addTableRow("Output", outCombo);
 
     QComboBox* safeCombo = new QComboBox();
     safeCombo->addItem("0 (De-energized / Low)", 0);
@@ -123,50 +90,19 @@ void PropertiesPanel::populateDigitalOutputProperties(DigitalOutputNode* node)
     QPushButton* pulseBtn = new QPushButton("Pulse (1s)");
     pulseBtn->setToolTip("Send a 1-second pulse to this output pin on hardware");
     connect(pulseBtn, &QPushButton::clicked, this, [this, node]() {
-        QString target = !node->alias().trimmed().isEmpty() ? node->alias().trimmed() : node->address().trimmed();
-        emit pulseRequested(target, 1.0f);
+        emit pulseRequested(node->address().trimmed(), 1.0f); // the board doesn't know names of more than 7 characters
     });
     addTableRow("Hardware Pulse", pulseBtn);
 }
 
 void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
 {
-    // Synchronize node alias with board profile if needed
-    QString curAddr = QString("AIN%1").arg(node->channel());
-    PinInfo curPin = m_boardProfile.getPinInfo(curAddr);
-    if (node->alias() != curPin.alias) {
-        node->setAlias(curPin.alias);
+    addPinRow(node, PinKind::AnalogInput, "Input", [this, node](int index, const QString& name) {
+        node->setAlias(name);
+        node->setChannel(index);
         node->update();
-    }
-
-    QComboBox* chCombo = new QComboBox();
-    int maxAin = m_boardProfile.limits().analogInputs;
-    int activeIdx = -1;
-
-    for (int i = 0; i < maxAin; ++i) {
-        QString addr = QString("AIN%1").arg(i);
-        PinInfo p = m_boardProfile.getPinInfo(addr);
-        QString label = !p.alias.trimmed().isEmpty()
-            ? QString("Analog %1 (%2)").arg(i).arg(p.alias.trimmed())
-            : QString("Analog %1").arg(i);
-        chCombo->addItem(label, i);
-        if (i == node->channel()) activeIdx = i;
-    }
-
-    if (activeIdx >= 0) chCombo->setCurrentIndex(activeIdx);
-
-    connect(chCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, chCombo](int idx) {
-        if (!m_updating && idx >= 0) {
-            int ch = chCombo->itemData(idx).toInt();
-            PinInfo p = m_boardProfile.getPinInfo(QString("AIN%1").arg(ch));
-            node->setAlias(p.alias);
-            node->setChannel(ch);
-            node->update();
-            notifyNodeChanged("channel", ch);
-            scheduleUpdateProperties();
-        }
+        notifyNodeChanged("channel", index);
     });
-    addTableRow("Input", chCombo);
 
     QComboBox* modeCombo = new QComboBox();
     modeCombo->addItem("Raw Integer (ADC counts)", "raw");
@@ -242,43 +178,12 @@ void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
 
 void PropertiesPanel::populateAnalogOutputProperties(AnalogOutputNode* node)
 {
-    // Synchronize node alias with board profile if needed
-    QString curAddr = QString("AOUT%1").arg(node->channel());
-    PinInfo curPin = m_boardProfile.getPinInfo(curAddr);
-    if (!curPin.alias.isEmpty() && node->alias().isEmpty()) {
-        node->setAlias(curPin.alias);
+    addPinRow(node, PinKind::AnalogOutput, "Output", [this, node](int index, const QString& name) {
+        node->setAlias(name);
+        node->setChannel(index);
         node->update();
-    }
-
-    QComboBox* chCombo = new QComboBox();
-    int maxAout = m_boardProfile.limits().analogOutputs;
-    if (maxAout <= 0) maxAout = 16;
-    int activeIdx = -1;
-
-    for (int i = 0; i < maxAout; ++i) {
-        QString addr = QString("AOUT%1").arg(i);
-        PinInfo p = m_boardProfile.getPinInfo(addr);
-        QString label = !p.alias.trimmed().isEmpty()
-            ? QString("Analog Out %1 (%2)").arg(i).arg(p.alias.trimmed())
-            : QString("Analog Out %1").arg(i);
-        chCombo->addItem(label, i);
-        if (i == node->channel()) activeIdx = i;
-    }
-
-    if (activeIdx >= 0) chCombo->setCurrentIndex(activeIdx);
-
-    connect(chCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, chCombo](int idx) {
-        if (!m_updating && idx >= 0) {
-            int ch = chCombo->itemData(idx).toInt();
-            PinInfo p = m_boardProfile.getPinInfo(QString("AOUT%1").arg(ch));
-            node->setAlias(p.alias);
-            node->setChannel(ch);
-            node->update();
-            notifyNodeChanged("channel", ch);
-            scheduleUpdateProperties();
-        }
+        notifyNodeChanged("channel", index);
     });
-    addTableRow("Output", chCombo);
 
     QDoubleSpinBox* safeSpin = new QDoubleSpinBox();
     safeSpin->setRange(-1000000.0, 1000000.0);

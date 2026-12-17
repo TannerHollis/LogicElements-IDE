@@ -122,39 +122,42 @@ void LogicElementsIDE::syncCustomNodesFromProfile(const BoardProfile& profile)
     }
 }
 
+void LogicElementsIDE::useBoard(BoardProfile board)
+{
+    if (m_projectModel) {
+        board.applyOverrides(m_projectModel->pinAliases(), m_projectModel->pinDebounceOverrides());
+        m_projectModel->setBoardProfile(board);
+        m_projectModel->setTargetDevice(board.name());
+    }
+    if (m_boardPanel) m_boardPanel->setProfile(board);
+    if (m_boardStatusLabel) {
+        m_boardStatusLabel->setText(QString("Board: %1 | %2").arg(board.name(), (m_comms && m_comms->isConnected()) ? "Connected" : "Disconnected"));
+    }
+    if (m_propertiesPanel) m_propertiesPanel->setBoardProfile(board);
+    if (m_nodePalettePanel) m_nodePalettePanel->setBoardProfile(board);
+    syncCustomNodesFromProfile(board);
+    synchronizeAllNodeAliases(board);
+    syncCircuitUsage();
+}
+
 void LogicElementsIDE::synchronizeAllNodeAliases(const BoardProfile& prof)
 {
     if (!m_projectModel) return;
 
-    for (NodeGraph* graph : m_projectModel->graphs()) {
+    QList<NodeGraph*> graphs = m_projectModel->graphs();
+    for (ModuleDefinition* module : m_projectModel->modules()) graphs.append(module ? module->graph() : nullptr);
+    for (NodeGraph* graph : graphs) {
         if (!graph) continue;
         for (NodeBase* node : graph->nodes()) {
-            if (!node) continue;
-            if (auto* din = qobject_cast<DigitalInputNode*>(node)) {
-                QString eff = NodeDefaultConfigurator::getEffectiveAlias(din->address(), prof, m_projectModel);
-                din->setAlias(eff);
-                din->setAddress(din->address());
-                din->update();
-            } else if (auto* dout = qobject_cast<DigitalOutputNode*>(node)) {
-                QString eff = NodeDefaultConfigurator::getEffectiveAlias(dout->address(), prof, m_projectModel);
-                dout->setAlias(eff);
-                dout->setAddress(dout->address());
-                dout->update();
-            } else if (auto* ain = qobject_cast<AnalogInputNode*>(node)) {
-                QString addr = ain->address();
-                if (addr.isEmpty()) addr = QString("AIN%1").arg(ain->channel());
-                QString eff = NodeDefaultConfigurator::getEffectiveAlias(addr, prof, m_projectModel);
-                ain->setAlias(eff);
-                ain->updateAppearance();
-                ain->update();
-            } else if (auto* aout = qobject_cast<AnalogOutputNode*>(node)) {
-                QString addr = aout->address();
-                if (addr.isEmpty()) addr = QString("AOUT%1").arg(aout->channel());
-                QString eff = NodeDefaultConfigurator::getEffectiveAlias(addr, prof, m_projectModel);
-                aout->setAlias(eff);
-                aout->updateAppearance();
-                aout->update();
-            }
+            const auto rename = [&](auto* pin) {
+                if (!pin) return;
+                pin->setAlias(NodeDefaultConfigurator::getEffectiveAlias(pin->address(), prof, m_projectModel));
+                pin->update();
+            };
+            rename(qobject_cast<DigitalInputNode*>(node));
+            rename(qobject_cast<DigitalOutputNode*>(node));
+            rename(qobject_cast<AnalogInputNode*>(node));
+            rename(qobject_cast<AnalogOutputNode*>(node));
         }
     }
 

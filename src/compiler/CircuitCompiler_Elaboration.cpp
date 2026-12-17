@@ -44,6 +44,7 @@ bool CircuitCompiler::validateScopeAliases(const QList<NodeBase*>& scopeNodes,
     }
 
     QMap<QString, QString> seenNodeAliases;
+    QMap<QString, QString> seenInputs; // the address of an input, by its name
     for (NodeBase* node : scopeNodes) {
         if (!node) continue;
         QString typeUpper = node->nodeType().toUpper();
@@ -72,7 +73,15 @@ bool CircuitCompiler::validateScopeAliases(const QList<NodeBase*>& scopeNodes,
         QString upperAl = al.toUpper();
         QString nodeDesc = QString("%1 '%2'").arg(node->nodeType(), !node->title().isEmpty() ? node->title() : node->nodeId());
 
-        if (seenNodeAliases.contains(upperAl)) {
+        // An input can be read at several places. They all have the name of the pin.
+        QString input;
+        if (typeUpper == "DIGITALINPUT" || typeUpper == "INPUT" || typeUpper == "ANALOGINPUT" || typeUpper == "ANALOG_INPUT") {
+            input = BoardProfile::normalizeAddressKey(node->getProperty("address").toString()).toUpper();
+        }
+        const bool sameInput = !input.isEmpty() && seenInputs.value(upperAl) == input;
+        if (!input.isEmpty()) seenInputs.insert(upperAl, input);
+
+        if (seenNodeAliases.contains(upperAl) && !sameInput) {
             errorMessage = QString("Duplicate Alias Error: Alias '%1' is used by both %2 and %3 in scope '%4'. Elements in the same scope cannot share an alias.")
                                .arg(al, seenNodeAliases.value(upperAl), nodeDesc, scopeName);
             return false;
