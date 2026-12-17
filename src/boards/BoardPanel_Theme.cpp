@@ -100,7 +100,7 @@ void BoardPanel::refreshBoardSelector()
 
 void BoardPanel::showDiscoveredBoard(const BoardProfile& liveProfile)
 {
-    m_liveProfile = liveProfile;
+    updateLiveBoard(liveProfile);
     if (m_discoveryLabel && m_discoveryBanner) {
         m_discoveryLabel->setText(
             QString("Detected Hardware: %1 (v%2) | %3 DIN, %4 DOUT, %5 AIN, %6 Floats")
@@ -110,6 +110,32 @@ void BoardPanel::showDiscoveredBoard(const BoardProfile& liveProfile)
         m_discoveryBanner->setVisible(true);
     }
     refreshBoardSelector();
+}
+
+void BoardPanel::updateLiveBoard(const BoardProfile& liveProfile)
+{
+    m_liveProfile = liveProfile;
+    m_isLive = true;
+    updateSlotStatus();
+}
+
+void BoardPanel::clearLiveBoard()
+{
+    m_liveProfile = BoardProfile();
+    m_isLive = false;
+    hideDiscoveredBanner();
+    updateSlotStatus();
+}
+
+void BoardPanel::updateSlotStatus()
+{
+    // Which slot runs is something that only the board itself knows
+    const int count = m_isLive ? m_liveProfile.limits().configSlots : m_profile.limits().configSlots;
+    if (m_slotStatusLabel) {
+        m_slotStatusLabel->setText(m_isLive ? tr("Running: slot %1 of %2").arg(m_liveProfile.activeSlot()).arg(count)
+                                            : tr("Slots: %1").arg(count));
+    }
+    if (m_switchSlotBtn) m_switchSlotBtn->setVisible(m_isLive && count > 1);
 }
 
 void BoardPanel::hideDiscoveredBanner()
@@ -164,9 +190,8 @@ void BoardPanel::onSaveDiscoveredClicked()
 
 void BoardPanel::onSwitchSlotClicked()
 {
-    int numSlots = m_profile.limits().configSlots;
-    if (numSlots <= 0) numSlots = 2;
-    int active = m_profile.activeSlot();
+    const int numSlots = m_liveProfile.limits().configSlots;
+    const int active = m_liveProfile.activeSlot();
 
     QMenu menu(this);
     for (int i = 0; i < numSlots; ++i) {

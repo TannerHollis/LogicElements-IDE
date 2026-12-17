@@ -128,7 +128,7 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_hardwareToolBar->addWidget(slotLbl);
 
     m_ui->m_slotCombo = new QComboBox(m_ui);
-    m_ui->m_slotCombo->setToolTip("Select target config slot on the microcontroller.\nAuto (Safe Slot) chooses a non-active slot so the running program is not interrupted.");
+    m_ui->m_slotCombo->setToolTip("Select target config slot on the microcontroller.\nAuto (Safe Slot) chooses one that the board isn't running.");
     m_ui->m_slotCombo->addItem("Auto (Safe Slot)", -1);
     m_ui->m_slotCombo->setMinimumWidth(125);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_slotCombo);

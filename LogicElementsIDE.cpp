@@ -205,7 +205,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
         m_terminalOutput,
         m_terminalInput);
 
-    connect(m_hardwareController, &HardwareController::customNodesSyncRequested, this, &LogicElementsIDE::syncCustomNodesFromProfile);
     
     m_projectManager->setContext(m_projectModel, m_serializer, m_consolePanel, m_recentProjectsMenu);
 

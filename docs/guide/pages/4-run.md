@@ -110,9 +110,10 @@ Simulation completed successfully.
 1. Plug in the board.
 2. In the toolbar, choose its port under **Target**. If it isn't there, click the refresh button beside the list.
 3. Click **Connect**. The connection runs at 115,200 baud.
-4. Click **Query Board**.
 
-The board answers with its name and its limits. A banner then offers two buttons:
+The button says **Cancel** until the board answers with its name, its limits, and its slots. Only then does the IDE call it connected. If nothing answers within five seconds, the IDE closes the port again and says so. An Arduino restarts when the port opens, which takes up to two seconds of that.
+
+Then the IDE compares the board with the one in the project. The status bar shows what is on the cable if it isn't the project's board, and the log lists the differences, such as fewer inputs. Connecting doesn't change the project. A banner offers the board in case you want it:
 
 - **Use in Project** makes it the board of this project.
 - **Save to Configs** keeps the profile for other projects.
@@ -125,7 +126,7 @@ The board answers with its name and its limits. A banner then offers two buttons
 |---|---|---|
 | **Target** | The serial port | |
 | **Connect** | Opens and closes the port | |
-| **Query Board** | Asks the board what it is | Yes |
+| **Query Board** | Asks the board again what it is | Yes |
 | **Compile** | Same as [[F7]] | |
 | **Slot** | Where to upload. {p:upload} | Yes |
 | **Upload** | Compiles and uploads | Yes |
@@ -135,24 +136,26 @@ The board answers with its name and its limits. A banner then offers two buttons
 
 # Uploading {#upload}
 
-**Upload** compiles the circuit and sends it to the board.
+**Upload** compiles the circuit and checks it against the board on the cable. A program that needs pins, memory, or features that this board lacks isn't sent. If the board only looks like another one, by its name or its custom elements, the IDE says so, and **Cancel** is the default.
 
 ## Slots
 
-The board keeps several programs, each in its own slot. One of them runs. With **Slot** set to **Auto (Safe Slot)**, the IDE uploads to one that isn't running, so the old program stays where it is.
+The board keeps several programs, one in each slot, and runs one of them. The IDE never sends a program to that slot: in the **Slot** list it is marked **(Running)**. **Auto (Safe Slot)** picks another.
 
-To choose which one runs, open the **Target Board** tab and click **Switch Slot**. To go back to the last version, switch back.
+The program arrives in a hidden slot first. Only when all of it is there, with the right checksum, does the board copy it into your slot. A broken transfer changes nothing.
+
+| Choose | What happens |
+|---|---|
+| **Store Only** | The board keeps running the old program |
+| **Store and Run** | The board switches to the new one at once |
+
+To switch later, or back, click **Switch Slot** in the **Target Board** tab. A board with one slot offers **Replace and Run**: it stops the old program once the new one has arrived.
 
 ===
 
 @slots
 
-| Upload to | Result |
-|---|---|
-| An idle slot | The program in the running slot isn't overwritten |
-| The running slot | The IDE warns you. If you confirm, it stops the circuit and overwrites it |
-
-> When a circuit stops, each output takes the **Safe State** or **Safe Value** from its inspector: off or 0, unless you changed it. Older firmware ignores this, and leaves the outputs as they are. The IDE warns you about it in the console. A safe state doesn't help when the power fails or the board hangs. When a circuit starts, the outputs change at once. Before you upload to the running slot, or press **Run**, stop, or reset, make sure that nothing connected to the board can do harm.
+> When a circuit stops, each output takes the **Safe State** or **Safe Value** from its inspector: off or 0, unless you changed it. Older firmware ignores this, and leaves the outputs as they are. The IDE warns you about it in the console. A safe state doesn't help when the power fails or the board hangs. When a circuit starts, the outputs change at once. Before you choose **Store and Run**, switch slots, or press **Run**, stop, or reset, make sure that nothing connected to the board can do harm.
 
 # Watching it run {#live figure}
 

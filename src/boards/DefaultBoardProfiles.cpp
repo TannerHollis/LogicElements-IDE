@@ -543,6 +543,7 @@ BoardProfile BoardProfile::createDefaultSimulator()
 BoardProfile BoardProfile::createDefaultRPiZero()
 {
     BoardProfile p("RPi_Zero_W_BareMetal");
+    p.setPlatformName("Raspberry Pi Zero W (BCM2835)");
     p.setFirmwareVersion("1.0");
     p.setProtocolVersion(3);
 

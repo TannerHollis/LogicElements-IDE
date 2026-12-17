@@ -74,6 +74,10 @@ public:
     QString name() const { return m_name; }
     void setName(const QString& name) { m_name = name; }
 
+    /** What the firmware of this board calls itself, if the config says so. */
+    QString platformName() const { return m_platformName; }
+    void setPlatformName(const QString& name) { m_platformName = name; }
+
     QString targetArch() const {
         if (m_name.contains("STM32", Qt::CaseInsensitive)) return "STM32";
         if (m_name.contains("RP2040", Qt::CaseInsensitive)) return "RP2040";
@@ -197,6 +201,7 @@ private:
     PinInfo* findPin(const QString& addr);
 
     QString m_name;
+    QString m_platformName;
     QString m_firmwareVersion;
     int m_protocolVersion;
     BoardLimits m_limits;

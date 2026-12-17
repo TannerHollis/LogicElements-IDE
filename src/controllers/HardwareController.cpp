@@ -72,6 +72,7 @@ void HardwareController::updateHardwareToolbarState(bool connected)
 {
     if (m_portCombo) m_portCombo->setEnabled(!connected);
     if (m_queryBoardBtn) m_queryBoardBtn->setEnabled(connected);
+    if (m_slotCombo) m_slotCombo->setEnabled(connected);
     if (m_uploadBtn) m_uploadBtn->setEnabled(connected);
     if (m_runBtn) m_runBtn->setEnabled(connected);
     if (m_stopBtn) m_stopBtn->setEnabled(connected);
@@ -92,7 +93,7 @@ void HardwareController::refreshPorts()
         m_portCombo->addItem("No serial ports");
     } else {
         for (const QString& p : ports) {
-            m_portCombo->addItem(p);
+            m_portCombo->addItem(p, p);
         }
     }
 }
@@ -100,12 +101,12 @@ void HardwareController::refreshPorts()
 void HardwareController::connectOrDisconnect()
 {
     if (!m_comms) return;
-    if (m_comms->isConnected()) {
+    if (m_comms->isPortOpen()) { // also while it waits for an answer
         m_comms->disconnectFromPort();
     } else {
         if (!m_portCombo) return;
-        QString port = m_portCombo->currentText();
-        if (port.isEmpty() || port.contains("No COM")) {
+        const QString port = m_portCombo->currentData().toString();
+        if (port.isEmpty()) {
             if (m_parentWindow) QMessageBox::information(m_parentWindow, "Connect", "No serial port available.");
             return;
         }
@@ -171,54 +172,65 @@ void HardwareController::sendTerminalCommand()
 
 int HardwareController::resolveTargetSlot(int requestedSlot) const
 {
-    int activeSlot = -1;
-    int numSlots = 2;
-    if (m_boardPanel) {
-        activeSlot = m_boardPanel->currentProfile().activeSlot();
-        numSlots = m_boardPanel->currentProfile().limits().configSlots;
-    } else if (m_comms) {
-        activeSlot = m_comms->lastProfile().activeSlot();
-        numSlots = m_comms->lastProfile().limits().configSlots;
-    }
-    if (numSlots <= 0) numSlots = 1;
-
-    if (requestedSlot >= 0) {
-        return requestedSlot;
-    }
-
-    // Auto mode (-1): Select a safe non-running slot if multiple slots exist
-    if (numSlots > 1) {
-        return (activeSlot >= 0) ? ((activeSlot + 1) % numSlots) : 1;
-    }
-    return (activeSlot >= 0) ? activeSlot : 0;
+    if (requestedSlot >= 0) return requestedSlot;
+    return BoardComms::safeSlot(m_comms ? m_comms->lastProfile() : BoardProfile());
 }
 
 bool HardwareController::isTargetSlotRunning(int requestedSlot) const
 {
-    int activeSlot = -1;
-    if (m_boardPanel) {
-        activeSlot = m_boardPanel->currentProfile().activeSlot();
-    } else if (m_comms) {
-        activeSlot = m_comms->lastProfile().activeSlot();
+    // Only the connected board knows which slot runs. The one in the config of the project means nothing.
+    return m_comms && m_comms->isConnected() && resolveTargetSlot(requestedSlot) == m_comms->lastProfile().activeSlot();
+}
+
+void HardwareController::updateBoardStatus()
+{
+    if (!m_boardStatusLabel || !m_boardPanel) return;
+    QString state = tr("Disconnected");
+    if (m_comms && m_comms->isConnected()) {
+        const BoardProfile& connected = m_comms->lastProfile();
+        state = BoardMatch::sameName(m_boardPanel->currentProfile(), connected)
+            ? tr("Connected (%1)").arg(m_comms->currentPortName())
+            : tr("Connected to %1 (%2)").arg(connected.name(), m_comms->currentPortName());
+    } else if (m_comms && m_comms->isPortOpen()) {
+        state = tr("Connecting (%1)...").arg(m_comms->currentPortName());
     }
-    if (activeSlot < 0) return false;
-    return (resolveTargetSlot(requestedSlot) == activeSlot);
+    m_boardStatusLabel->setText(tr("Board: %1 | %2").arg(m_boardPanel->currentProfile().name(), state));
 }
 
 // Note: uploadCircuit() and runSilSimulation() are implemented in HardwareController_Upload.cpp.
+
+void HardwareController::onCommsConnecting(const QString& port)
+{
+    if (m_portCombo) m_portCombo->setEnabled(false);
+    if (m_connectBtn) {
+        m_connectBtn->setText(tr("Cancel"));
+        m_connectBtn->setToolTip(tr("Stop waiting for an answer"));
+    }
+    updateBoardStatus();
+    if (m_consolePanel) m_consolePanel->logInfo(tr("Opened %1. Waiting for the board to answer...").arg(port));
+}
+
+void HardwareController::onNoAnswer(const QString& port)
+{
+    const QString message = tr("Nothing on %1 answered as a LogicElements board.").arg(port);
+    if (m_consolePanel) m_consolePanel->logError(message);
+    if (m_parentWindow && m_parentWindow->isVisible()) {
+        QMessageBox::warning(m_parentWindow, tr("Connect"),
+                             message + tr("\n\nCheck that this is the right port, that the board has power, and that it has the LogicElements firmware."));
+    }
+}
 
 void HardwareController::onCommsConnected(const QString& port)
 {
     updateHardwareToolbarState(true);
     if (m_connectBtn) {
         m_connectBtn->setText("Disconnect");
+        m_connectBtn->setToolTip(tr("Close the connection to the board"));
         const auto& theme = ThemeManager::instance()->currentTheme();
         m_connectBtn->setStyleSheet(QString("background-color: %1; color: %2; border: 1px solid %3; font-weight: bold;")
             .arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.primaryAccent.name()));
     }
-    if (m_boardStatusLabel && m_boardPanel) {
-        m_boardStatusLabel->setText(QString("Board: %1 | Connected (%2)").arg(m_boardPanel->currentProfile().name(), port));
-    }
+    updateBoardStatus();
     if (m_consolePanel) {
         m_consolePanel->logInfo(QString("Connected to target device on %1 @ 115200 baud.").arg(port));
     }
@@ -229,14 +241,14 @@ void HardwareController::onCommsDisconnected()
     updateHardwareToolbarState(false);
     if (m_connectBtn) {
         m_connectBtn->setText("Connect");
+        m_connectBtn->setToolTip(tr("Connect to target microcontroller"));
         m_connectBtn->setStyleSheet("");
     }
     if (m_monitorAction) {
         m_monitorAction->setChecked(false);
     }
-    if (m_boardStatusLabel && m_boardPanel) {
-        m_boardStatusLabel->setText(QString("Board: %1 | Disconnected").arg(m_boardPanel->currentProfile().name()));
-    }
+    if (m_boardPanel) m_boardPanel->clearLiveBoard();
+    updateBoardStatus();
     if (m_consolePanel) {
         m_consolePanel->logInfo("Serial port disconnected.");
     }
@@ -254,7 +266,7 @@ void HardwareController::onCapsReceived(const BoardProfile& profile)
     if (m_boardPanel) {
         m_boardPanel->showDiscoveredBoard(profile);
     }
-    emit customNodesSyncRequested(profile);
+    updateBoardStatus();
 
     // Update target slot selector in Hardware Toolbar
     if (m_slotCombo) {
@@ -264,18 +276,19 @@ void HardwareController::onCapsReceived(const BoardProfile& profile)
         m_slotCombo->addItem("Auto (Safe Slot)", -1);
 
         int numSlots = profile.limits().configSlots;
-        if (numSlots <= 0) numSlots = 2;
+        if (numSlots <= 0) numSlots = 1;
         int active = profile.activeSlot();
 
         for (int i = 0; i < numSlots; ++i) {
             if (i == active) {
-                m_slotCombo->addItem(QString("Slot %1 (Active)").arg(i), i);
+                m_slotCombo->addItem(QString("Slot %1 (Running)").arg(i), i);
+                if (numSlots > 1) m_slotCombo->setItemData(i + 1, 0, Qt::UserRole - 1); // can't be chosen
             } else {
                 m_slotCombo->addItem(QString("Slot %1").arg(i), i);
             }
         }
 
-        int idx = m_slotCombo->findData(currentChoice);
+        int idx = (currentChoice == active && numSlots > 1) ? 0 : m_slotCombo->findData(currentChoice);
         if (idx >= 0) {
             m_slotCombo->setCurrentIndex(idx);
         } else {
@@ -290,6 +303,11 @@ void HardwareController::onCapsReceived(const BoardProfile& profile)
                                 .arg(profile.limits().digitalInputs).arg(profile.limits().digitalOutputs)
                                 .arg(profile.limits().analogInputs).arg(profile.limits().floats)
                                 .arg(profile.activeSlot()));
+        if (m_boardPanel) {
+            for (const QString& difference : BoardMatch::compare(m_boardPanel->currentProfile(), profile).differences) {
+                m_consolePanel->logWarning(difference);
+            }
+        }
     }
 }
 

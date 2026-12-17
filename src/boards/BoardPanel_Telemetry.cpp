@@ -40,7 +40,7 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
 
     int slotSize = lim.slotSizeBytes > 0 ? lim.slotSizeBytes : 1048576;
     if (m_slotBar) {
-        updateByteMeter(m_slotBar, "Flash Program", bytecodeBytes, slotSize, QString("Slot %1").arg(m_profile.activeSlot()));
+        updateByteMeter(m_slotBar, "Flash Program", bytecodeBytes, slotSize);
     }
     updateByteMeter(m_workspaceBar, "RAM Workspace", ramWorkspaceBytes, lim.workspaceBytes);
     if (m_workspaceBar) {

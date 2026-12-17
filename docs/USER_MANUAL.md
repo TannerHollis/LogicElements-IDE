@@ -547,9 +547,11 @@ When you compile a circuit (**Microcontroller → Compile Circuit**, or `F7`), t
 ### USB/UART Virtual COM Port Flashing
 
 1. Connect your target board via USB.
-2. Select your serial port next to **Target** in the toolbar, and click **Connect**.
-3. Click **Microcontroller → Upload to Flash** (`F5`).
-4. The IDE transmits the compiled binary payload using framed **Pulse Protocol** packets verified with an IEEE 802.3 CRC32 checksum.
+2. Select your serial port next to **Target** in the toolbar, and click **Connect**. The IDE calls it connected once the board has answered with its name and limits, and it closes the port again if nothing answers within five seconds.
+3. Click **Microcontroller → Upload to Flash** (`F5`). The IDE compiles, checks the program against the connected board, and asks: **Store Only**, **Store and Run**, or **Cancel**. A program that doesn't fit that board isn't sent.
+4. The program goes to a hidden slot in packets of 64 bytes, each checked with a CRC16, and the board copies it into the chosen slot only after its CRC32 matches. The slot that runs is never overwritten. A board with one slot stops its program just before the copy.
+
+A config can say what the firmware calls its board, in `device.platform_name`, such as `"Raspberry Pi Zero W (BCM2835)"`. The IDE then accepts that name only. Without it, the IDE compares the words of the names, so `Raspberry Pi Pico 2 W RP2350` matches `RP2350 / Raspberry Pi Pico 2 W`.
 
 ### Live Signal Wire Highlighting
 

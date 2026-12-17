@@ -2,11 +2,13 @@
 #include "HardwareController.h"
 #include "CompilationController.h"
 #include "../comms/BoardComms.h"
+#include "../boards/BoardPanel.h"
 #include "../compiler/ElementExpansion.h"
 #include "../panels/ConsolePanel.h"
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QComboBox>
+#include <QtWidgets/QPushButton>
 #include <QtWidgets/QProgressBar>
 #include <QtCore/QProcess>
 #include <QtCore/QDir>
@@ -21,52 +23,33 @@ void HardwareController::uploadCircuit()
     }
 
     if (!m_compilationController) return;
-    m_compilationController->compileCircuit();
-    const QByteArray& binary = m_compilationController->latestBinary();
-    if (binary.isEmpty()) {
+    const CompileResult program = m_compilationController->compileCircuit();
+    const QByteArray& binary = program.binaryData;
+    if (!program.success || binary.isEmpty()) {
         if (m_consolePanel) m_consolePanel->logError("Upload aborted: compile produced no binary.");
         return;
     }
 
-    int targetSlot = -1;
-    if (m_slotCombo) {
-        targetSlot = m_slotCombo->currentData().toInt();
+    const int slot = resolveTargetSlot(m_slotCombo ? m_slotCombo->currentData().toInt() : -1);
+    BoardMatch match = checkProgram(program);
+    if (isTargetSlotRunning(slot) && m_comms->lastProfile().limits().configSlots > 1) {
+        match.problems << tr("The board is running slot %1. Choose another slot.").arg(slot);
+    }
+    if (!match.problems.isEmpty()) {
+        if (m_consolePanel) {
+            for (const QString& problem : match.problems) m_consolePanel->logError(tr("Upload aborted: %1").arg(problem));
+        }
+        if (m_parentWindow && m_parentWindow->isVisible()) {
+            QMessageBox::critical(m_parentWindow, tr("Upload"),
+                                  tr("This program can't go on the connected board.\n\n%1").arg(match.problems.join("\n")));
+        }
+        return;
     }
 
-    // Prevent immediate upload to a slot that is currently running:
-    // Warn the user and require explicit confirmation via OK or Cancel.
-    int resolvedSlot = resolveTargetSlot(targetSlot);
-    if (isTargetSlotRunning(targetSlot)) {
-        if (m_parentWindow) {
-            QMessageBox::StandardButton reply = QMessageBox::warning(
-                m_parentWindow,
-                tr("Warning: Upload to Running Slot"),
-                QString(tr("Slot %1 is currently running on the microcontroller.\n\n"
-                           "Uploading to a running slot will overwrite the active configuration and stop execution.\n\n"
-                           "Click OK to proceed with uploading to Slot %1, or Cancel to abort."))
-                    .arg(resolvedSlot),
-                QMessageBox::Ok | QMessageBox::Cancel,
-                QMessageBox::Cancel
-            );
-            if (reply != QMessageBox::Ok) {
-                if (m_consolePanel) {
-                    m_consolePanel->logWarning(QString(tr("Upload cancelled by user: Slot %1 is currently running.")).arg(resolvedSlot));
-                }
-                return;
-            }
-        } else {
-            // Non-interactive context: prevent immediate upload to running slot without confirmation
-            if (m_consolePanel) {
-                m_consolePanel->logWarning(QString(tr("Upload aborted: Slot %1 is currently running and confirmation is unavailable.")).arg(resolvedSlot));
-            }
-            return;
-        }
-
-        if (m_consolePanel) {
-            m_consolePanel->logInfo(QString(tr("User confirmed upload to running Slot %1. Stopping PLC and uploading...")).arg(resolvedSlot));
-        }
-        m_comms->stopPLC();
-        targetSlot = resolvedSlot;
+    const UploadChoice choice = askHowToUpload(program, slot, match.differences);
+    if (choice == UploadChoice::Cancel) {
+        if (m_consolePanel) m_consolePanel->logInfo(tr("Upload cancelled."));
+        return;
     }
 
     if (m_consolePanel && hasSafeOutputs(binary) && !m_comms->lastProfile().features().safeOutputs) {
@@ -77,7 +60,64 @@ void HardwareController::uploadCircuit()
         m_uploadProgressBar->setValue(0);
         m_uploadProgressBar->setVisible(true);
     }
-    m_comms->uploadProgram(binary, targetSlot);
+    m_comms->uploadProgram(binary, slot, choice == UploadChoice::StoreAndRun);
+}
+
+BoardMatch HardwareController::checkProgram(const CompileResult& program) const
+{
+    const BoardProfile project = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile();
+    BoardProfile connected = m_comms->lastProfile();
+    BoardMatch match = BoardMatch::compare(project, connected);
+    match.checkCustomElements(program, connected);
+    if (program.eventRecorderBytes > 0 && !connected.features().eventRecorder) {
+        match.differences << tr("This board has no event recorder, so it won't record anything.");
+    }
+
+    // The board doesn't say these. The compiler has already checked them against the project's board.
+    BoardLimits limits = connected.limits();
+    limits.dspFilters = project.limits().dspFilters;
+    limits.analogOutputs = project.limits().analogOutputs;
+    limits.nsPerAbstractCycle = project.limits().nsPerAbstractCycle;
+    connected.setLimits(limits);
+    match.problems << m_compilationController->conflictsWith(connected);
+    if (program.binaryData.size() > BoardComms::MAX_UPLOAD_BYTES) {
+        match.problems << tr("The program has %1 bytes. The protocol can transfer %2 at most.")
+                              .arg(program.binaryData.size()).arg(BoardComms::MAX_UPLOAD_BYTES);
+    }
+    return match;
+}
+
+HardwareController::UploadChoice HardwareController::askHowToUpload(const CompileResult& program, int slot, const QStringList& differences)
+{
+    const BoardProfile& board = m_comms->lastProfile();
+    const bool onlySlot = board.limits().configSlots <= 1;
+
+    QMessageBox box(m_parentWindow);
+    box.setObjectName("uploadDialog");
+    box.setWindowTitle(tr("Upload"));
+    box.setIcon(differences.isEmpty() ? QMessageBox::Question : QMessageBox::Warning);
+    box.setText(tr("Upload %1 to %2?").arg(LogicElements::formatBytes(static_cast<int>(program.binaryData.size())), board.name()));
+
+    QString info;
+    if (!differences.isEmpty()) {
+        info = tr("This may be the wrong board:") + "\n";
+        for (const QString& difference : differences) info += QStringLiteral("\u2022 ") + difference + "\n";
+        info += "\n";
+    }
+    info += onlySlot
+        ? tr("This board has only one slot. The upload replaces the program in it. The board stops for a moment, and then runs the new one.")
+        : tr("The program goes to slot %1. The one in slot %2 stays as it is, and the board keeps using it unless you choose Store and Run.").arg(slot).arg(board.activeSlot());
+    info += "\n\n" + tr("When a program starts, the outputs can change at once.");
+    box.setInformativeText(info);
+
+    QPushButton* store = onlySlot ? nullptr : box.addButton(tr("Store Only"), QMessageBox::AcceptRole);
+    QPushButton* run = box.addButton(onlySlot ? tr("Replace and Run") : tr("Store and Run"), QMessageBox::AcceptRole);
+    QPushButton* cancel = box.addButton(QMessageBox::Cancel);
+    box.setDefaultButton(store && differences.isEmpty() ? store : cancel);
+    box.setEscapeButton(cancel);
+    box.exec();
+    if (box.clickedButton() == run) return UploadChoice::StoreAndRun;
+    return store && box.clickedButton() == store ? UploadChoice::Store : UploadChoice::Cancel;
 }
 
 void HardwareController::runSilSimulation()

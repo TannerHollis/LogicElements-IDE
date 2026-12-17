@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/HardwareController.h"
 #include "src/nodes/NodeFactory.h"
 #include "src/nodes/NodeDefaultConfigurator.h"
 #include "src/nodes/NodeBase.h"
@@ -130,9 +131,7 @@ void LogicElementsIDE::useBoard(BoardProfile board)
         m_projectModel->setTargetDevice(board.name());
     }
     if (m_boardPanel) m_boardPanel->setProfile(board);
-    if (m_boardStatusLabel) {
-        m_boardStatusLabel->setText(QString("Board: %1 | %2").arg(board.name(), (m_comms && m_comms->isConnected()) ? "Connected" : "Disconnected"));
-    }
+    if (m_hardwareController) m_hardwareController->updateBoardStatus();
     if (m_propertiesPanel) m_propertiesPanel->setBoardProfile(board);
     if (m_nodePalettePanel) m_nodePalettePanel->setBoardProfile(board);
     syncCustomNodesFromProfile(board);
@@ -229,14 +228,9 @@ void LogicElementsIDE::onCustomNodesReceived(const QList<CustomNodeDefinition>& 
 {
     if (nodes.isEmpty()) return;
 
-    BoardProfile prof = m_boardPanel->currentProfile();
-    int added = 0;
-    for (const auto& def : nodes) {
-        prof.addCustomNode(def);
-        added++;
-    }
-    m_boardPanel->setProfile(prof);
-    syncCustomNodesFromProfile(prof);
-
-    m_consolePanel->logInfo(QString("Hardware discovery: received %1 custom node(s) from target board.").arg(added));
+    // They belong to the board on the cable. The project keeps its own until the user takes over the board.
+    m_boardPanel->updateLiveBoard(m_comms->lastProfile());
+    QStringList names;
+    for (const auto& def : nodes) names << def.displayName;
+    m_consolePanel->logInfo(QString("Custom elements on the connected board: %1").arg(names.join(", ")));
 }

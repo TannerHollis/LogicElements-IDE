@@ -53,6 +53,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
 {
     QJsonObject dev = root["device"].toObject();
     m_name = dev["name"].toString(m_name);
+    m_platformName = dev["platform_name"].toString();
     m_firmwareVersion = dev["firmware_version"].toString("1.0");
     m_protocolVersion = dev["protocol_version"].toInt(1);
 
@@ -238,6 +239,7 @@ QJsonObject BoardProfile::toJson() const
     QJsonObject root;
     QJsonObject dev;
     dev["name"] = m_name;
+    if (!m_platformName.isEmpty()) dev["platform_name"] = m_platformName;
     dev["firmware_version"] = m_firmwareVersion;
     dev["protocol_version"] = m_protocolVersion;
     root["device"] = dev;

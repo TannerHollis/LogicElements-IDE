@@ -19,8 +19,14 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
                 m_capsRetryTimer->stop();
                 const LogicElements::CapsPayload* caps = reinterpret_cast<const LogicElements::CapsPayload*>(payload.constData());
                 BoardProfile prof = BoardProfile::fromCapsPayload(*caps);
+                prof.setCustomNodes(m_lastProfile.customNodes()); // they arrive separately
                 m_lastProfile = prof;
+                const bool first = !m_haveCaps;
                 m_haveCaps = true;
+                if (first) {
+                    if (m_monitoringEnabled) m_telemetryTimer->start();
+                    emit connected(currentPortName());
+                }
                 setActiveChannelCounts(prof.limits().digitalInputs, prof.limits().digitalOutputs, prof.limits().boolRegs);
                 emit capsReceived(prof);
                 // Delay 50ms before requesting custom nodes so packet frames don't collide
@@ -46,6 +52,7 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
                         nodes.append(CustomNodeDefinition::fromJson(doc.object()));
                     }
                 }
+                m_lastProfile.setCustomNodes(nodes);
                 emit customNodesReceived(nodes);
             }
             break;
@@ -115,79 +122,10 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
 
         case LogicElements::CMD_ACK: {
             emit packetAckReceived(cmd, 0);
-
-            if (m_uploadState == UPLOAD_WAITING_BEGIN_ACK) {
-                m_uploadState = UPLOAD_SENDING_CHUNKS;
-                m_uploadOffset = 0;
-            }
-
-            if (m_uploadState == UPLOAD_SENDING_CHUNKS || m_uploadState == UPLOAD_WAITING_CHUNK_ACK) {
-                if (m_uploadOffset < m_uploadBuffer.size()) {
-                    int remaining = m_uploadBuffer.size() - m_uploadOffset;
-                    int chunkSize = qMin(remaining, CHUNK_SIZE);
-
-                    QByteArray chunkPayload;
-                    chunkPayload.resize(2 + chunkSize);
-                    chunkPayload[0] = static_cast<char>(m_uploadOffset & 0xFF);
-                    chunkPayload[1] = static_cast<char>((m_uploadOffset >> 8) & 0xFF);
-                    memcpy(chunkPayload.data() + 2, m_uploadBuffer.constData() + m_uploadOffset, chunkSize);
-
-                    m_uploadOffset += chunkSize;
-                    m_uploadState = UPLOAD_WAITING_CHUNK_ACK;
-
-                    int percent = (m_uploadOffset * 100) / m_uploadBuffer.size();
-                    emit uploadProgress(percent, QString("Uploading: %1 / %2 bytes (%3%)")
-                                                    .arg(m_uploadOffset).arg(m_uploadBuffer.size()).arg(percent));
-
-                    sendPacket(LogicElements::CMD_PROG_CHUNK, ++m_seq,
-                               reinterpret_cast<const quint8*>(chunkPayload.constData()),
-                               static_cast<quint16>(chunkPayload.size()));
-                    m_uploadTimeoutTimer->start();
-                } else {
-                    // All chunks sent -> send CMD_PROG_END
-                    m_uploadState = UPLOAD_WAITING_END_ACK;
-                    emit uploadProgress(100, "Verifying CRC32 and committing to flash...");
-                    sendPacket(LogicElements::CMD_PROG_END, ++m_seq, nullptr, 0);
-                    m_uploadTimeoutTimer->start();
-                }
-            } else if (m_uploadState == UPLOAD_WAITING_END_ACK) {
-                // Program verified & committed to flash slot! Now activate it into the VM
-                m_uploadState = UPLOAD_WAITING_ACTIVATE_ACK;
-                emit uploadProgress(100, QString("Activating config slot %1...").arg(m_uploadTargetSlot));
-                quint8 slotPayload[1] = { m_uploadTargetSlot };
-                sendPacket(LogicElements::CMD_SELECT_SLOT, ++m_seq, slotPayload, 1);
-                m_uploadTimeoutTimer->start(3000);
-            } else if (m_uploadState == UPLOAD_WAITING_ACTIVATE_ACK) {
-                // Slot activated! Now start execution if auto-run requested
-                if (m_uploadAutoRun) {
-                    m_uploadState = UPLOAD_WAITING_START_ACK;
-                    emit uploadProgress(100, "Starting PLC execution...");
-                    quint8 action = 1; // 1 = START
-                    sendPacket(LogicElements::CMD_CONTROL, ++m_seq, &action, 1);
-                    m_uploadTimeoutTimer->start(3000);
-                } else {
-                    m_uploadState = UPLOAD_IDLE;
-                    m_uploadTimeoutTimer->stop();
-                    if (m_wasMonitoringBeforeUpload) {
-                        setLiveMonitoringEnabled(true);
-                    }
-                    emit uploadProgress(100, "Upload completed successfully.");
-                    emit uploadFinished(true, QString("Program uploaded, verified, and committed to slot %1!")
-                                                .arg(m_uploadTargetSlot));
-                    queryCapabilities();
-                }
-            } else if (m_uploadState == UPLOAD_WAITING_START_ACK) {
-                // PLC execution started!
-                m_uploadState = UPLOAD_IDLE;
-                m_uploadTimeoutTimer->stop();
-                if (m_wasMonitoringBeforeUpload) {
-                    setLiveMonitoringEnabled(true);
-                }
-                emit uploadProgress(100, "Program running.");
-                emit uploadFinished(true, QString("Program uploaded, verified, activated (slot %1), and started on microcontroller!")
-                                            .arg(m_uploadTargetSlot));
-                queryCapabilities();
-            } else if (m_pendingSlotActivation >= 0) {
+            // Other commands get an ACK too. It must not move the upload on.
+            if (m_uploadState != UPLOAD_IDLE && seq == m_uploadSeq) {
+                continueUpload();
+            } else if (m_pendingSlotActivation >= 0 && seq == m_slotSeq) {
                 quint8 activated = static_cast<quint8>(m_pendingSlotActivation);
                 m_pendingSlotActivation = -1;
                 emit slotActivated(true, activated, QString("Config slot %1 activated on the microcontroller.").arg(activated));
@@ -197,7 +135,6 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
         }
 
         case LogicElements::CMD_NACK: {
-            m_uploadTimeoutTimer->stop();
             quint8 nackCode = payload.isEmpty() ? 0 : static_cast<quint8>(payload.at(0));
             quint8 subCode = (payload.size() >= 2) ? static_cast<quint8>(payload.at(1)) : 0;
             QString desc = uploadNackDescription(nackCode, subCode);
@@ -205,14 +142,11 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
                 ? QString("NACK %1:%2").arg(nackCode).arg(subCode)
                 : QString("NACK %1").arg(nackCode);
 
-            if (m_uploadState != UPLOAD_IDLE) {
-                m_uploadState = UPLOAD_IDLE;
-                if (m_wasMonitoringBeforeUpload) {
-                    setLiveMonitoringEnabled(true);
-                }
-                emit uploadFinished(false, QString("Microcontroller rejected program (%1): %2.")
-                                            .arg(codeStr).arg(desc));
-            } else if (m_pendingSlotActivation >= 0) {
+            if (m_uploadState == UPLOAD_WAITING_ACTIVATE_ACK && seq == m_uploadSeq) {
+                finishUpload(false, "It refused to switch to that slot.");
+            } else if (m_uploadState != UPLOAD_IDLE && seq == m_uploadSeq) {
+                finishUpload(false, QString("Microcontroller rejected program (%1): %2.").arg(codeStr, desc));
+            } else if (m_pendingSlotActivation >= 0 && seq == m_slotSeq) {
                 quint8 slot = static_cast<quint8>(m_pendingSlotActivation);
                 m_pendingSlotActivation = -1;
                 emit slotActivated(false, slot, QString("Microcontroller rejected slot activation (%1): %2.")

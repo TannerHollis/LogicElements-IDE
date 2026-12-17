@@ -8,6 +8,7 @@
 #include <QtCore/QStandardPaths>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QTimer>
+#include <QtCore/QtEndian>
 #include <QtCore/QThread>
 
 QString BoardComms::cliName()
@@ -187,10 +188,8 @@ void BoardComms::uploadProgramViaThread(const QByteArray& lebinData, const QStri
         autoSelected = false;
     } else {
         autoSelected = true;
-        int cfg = m_haveCaps ? m_lastProfile.limits().configSlots : 0;
-        int act = m_haveCaps ? m_lastProfile.activeSlot() : 0;
-        chosenSlot = (cfg > 1) ? static_cast<quint8>((act + 1) % cfg) : static_cast<quint8>(1);
-        emit uploadProgress(0, QString("Auto-selecting slot %1 (active slot %2)...").arg(chosenSlot).arg(act));
+        chosenSlot = static_cast<quint8>(safeSlot(m_lastProfile));
+        emit uploadProgress(0, QString("Auto-selecting slot %1 (active slot %2)...").arg(chosenSlot).arg(m_lastProfile.activeSlot()));
     }
 
     QThread* worker = QThread::create([this, lebinData, portName, baudRate, chosenSlot, autoSelected, wasConnected, wasMonitoring]() {
@@ -274,7 +273,13 @@ void BoardComms::uploadProgramViaThread(const QByteArray& lebinData, const QStri
     worker->start();
 }
 
-void BoardComms::uploadProgram(const QByteArray& lebinData, int targetSlot)
+int BoardComms::safeSlot(const BoardProfile& board)
+{
+    const int slots_ = board.limits().configSlots;
+    return slots_ > 1 ? (board.activeSlot() + 1) % slots_ : 0;
+}
+
+void BoardComms::uploadProgram(const QByteArray& lebinData, int targetSlot, bool run)
 {
     if (lebinData.isEmpty()) {
         emit uploadFinished(false, "Binary data is empty.");
@@ -291,38 +296,102 @@ void BoardComms::uploadProgram(const QByteArray& lebinData, int targetSlot)
         return;
     }
 
+    if (lebinData.size() > MAX_UPLOAD_BYTES) {
+        emit uploadFinished(false, QString("The program has %1 bytes. The protocol can transfer %2 at most.").arg(lebinData.size()).arg(MAX_UPLOAD_BYTES));
+        return;
+    }
+
     // Pause live telemetry polling while uploading so packets do not interleave
     m_wasMonitoringBeforeUpload = m_monitoringEnabled;
     if (m_wasMonitoringBeforeUpload) {
         m_telemetryTimer->stop();
     }
 
-    // Resolve target slot (Auto selects non-active slot from profile)
-    if (targetSlot >= 0) {
-        m_uploadTargetSlot = static_cast<quint8>(targetSlot);
-    } else {
-        int cfg = m_haveCaps ? m_lastProfile.limits().configSlots : 0;
-        int act = m_haveCaps ? m_lastProfile.activeSlot() : 0;
-        m_uploadTargetSlot = (cfg > 1) ? static_cast<quint8>((act + 1) % cfg) : static_cast<quint8>(1);
-    }
-
+    m_uploadTargetSlot = static_cast<quint8>(targetSlot >= 0 ? targetSlot : safeSlot(m_lastProfile));
     m_uploadBuffer = lebinData;
     m_uploadOffset = 0;
-    m_uploadAutoRun = true;
+    m_uploadRun = run;
+    m_uploadStopFirst = m_lastProfile.limits().configSlots <= 1;
+    m_uploadStopped = false;
 
-    // Send CMD_PROG_BEGIN: [4-byte total size][1-byte target slot]
-    quint8 beginPayload[5];
-    quint32 totalSize = static_cast<quint32>(m_uploadBuffer.size());
-    beginPayload[0] = static_cast<quint8>(totalSize & 0xFF);
-    beginPayload[1] = static_cast<quint8>((totalSize >> 8) & 0xFF);
-    beginPayload[2] = static_cast<quint8>((totalSize >> 16) & 0xFF);
-    beginPayload[3] = static_cast<quint8>((totalSize >> 24) & 0xFF);
-    beginPayload[4] = m_uploadTargetSlot;
-
-    m_uploadState = UPLOAD_WAITING_BEGIN_ACK;
+    // [4-byte total size][1-byte target slot]
+    QByteArray begin(5, 0);
+    qToLittleEndian(static_cast<quint32>(m_uploadBuffer.size()), begin.data());
+    begin[4] = static_cast<char>(m_uploadTargetSlot);
     emit uploadProgress(0, QString("Initiating transfer to slot %1...").arg(m_uploadTargetSlot));
-    sendPacket(LogicElements::CMD_PROG_BEGIN, ++m_seq, beginPayload, 5);
-    m_uploadTimeoutTimer->start(4000);
+    sendUploadStep(UPLOAD_WAITING_BEGIN_ACK, LogicElements::CMD_PROG_BEGIN, begin, 4000);
+}
+
+void BoardComms::sendUploadStep(UploadState next, quint8 cmd, const QByteArray& payload, int timeoutMs)
+{
+    m_uploadState = next;
+    m_uploadSeq = sendRequest(cmd, payload);
+    m_uploadTimeoutTimer->start(timeoutMs);
+}
+
+void BoardComms::continueUpload()
+{
+    switch (m_uploadState) {
+        case UPLOAD_WAITING_BEGIN_ACK:
+        case UPLOAD_WAITING_CHUNK_ACK:
+            if (m_uploadOffset < m_uploadBuffer.size()) {
+                const QByteArray data = m_uploadBuffer.mid(m_uploadOffset, CHUNK_SIZE);
+                QByteArray chunk(2, 0);
+                qToLittleEndian(static_cast<quint16>(m_uploadOffset), chunk.data());
+                m_uploadOffset += data.size();
+                const int percent = (m_uploadOffset * 100) / m_uploadBuffer.size();
+                emit uploadProgress(percent, QString("Uploading: %1 / %2 bytes (%3%)").arg(m_uploadOffset).arg(m_uploadBuffer.size()).arg(percent));
+                sendUploadStep(UPLOAD_WAITING_CHUNK_ACK, LogicElements::CMD_PROG_CHUNK, chunk + data);
+                break;
+            }
+            if (m_uploadStopFirst) {
+                // Everything has arrived. Only now does the program in the only slot have to stop.
+                emit uploadProgress(100, "Stopping the program that this one replaces...");
+                sendUploadStep(UPLOAD_WAITING_STOP_ACK, LogicElements::CMD_CONTROL, QByteArray(1, 2));
+                break;
+            }
+            [[fallthrough]];
+        case UPLOAD_WAITING_STOP_ACK:
+            m_uploadStopped = m_uploadStopFirst;
+            emit uploadProgress(100, "Verifying CRC32 and committing to flash...");
+            sendUploadStep(UPLOAD_WAITING_END_ACK, LogicElements::CMD_PROG_END, {});
+            break;
+        case UPLOAD_WAITING_END_ACK:
+            if (!m_uploadRun) {
+                finishUpload(true, m_uploadStopFirst
+                    ? QString("The program is stored in slot %1. The board is stopped.").arg(m_uploadTargetSlot)
+                    : QString("The program is stored in slot %1. The board still uses slot %2.").arg(m_uploadTargetSlot).arg(m_lastProfile.activeSlot()));
+                break;
+            }
+            emit uploadProgress(100, QString("Activating config slot %1...").arg(m_uploadTargetSlot));
+            sendUploadStep(UPLOAD_WAITING_ACTIVATE_ACK, LogicElements::CMD_SELECT_SLOT, QByteArray(1, static_cast<char>(m_uploadTargetSlot)));
+            break;
+        case UPLOAD_WAITING_ACTIVATE_ACK:
+            emit uploadProgress(100, "Starting PLC execution...");
+            sendUploadStep(UPLOAD_WAITING_START_ACK, LogicElements::CMD_CONTROL, QByteArray(1, 1));
+            break;
+        case UPLOAD_WAITING_START_ACK:
+            m_uploadStopped = false;
+            finishUpload(true, QString("The program is stored in slot %1, and the board is running it.").arg(m_uploadTargetSlot));
+            break;
+        case UPLOAD_IDLE:
+            break;
+    }
+}
+
+void BoardComms::finishUpload(bool success, const QString& message)
+{
+    QString text = message;
+    if (!success && (m_uploadState == UPLOAD_WAITING_ACTIVATE_ACK || m_uploadState == UPLOAD_WAITING_START_ACK)) {
+        text = QString("The program is stored in slot %1, but the board didn't confirm that it runs it. %2").arg(m_uploadTargetSlot).arg(message);
+    }
+    if (!success && (m_uploadStopped || m_uploadState == UPLOAD_WAITING_STOP_ACK)) text += " The board may be stopped. Check it before you leave.";
+    m_uploadState = UPLOAD_IDLE;
+    m_uploadStopped = false;
+    m_uploadTimeoutTimer->stop();
+    if (m_wasMonitoringBeforeUpload) setLiveMonitoringEnabled(true);
+    emit uploadFinished(success, text);
+    if (success) queryCapabilities(); // the active slot may be another one
 }
 
 QString BoardComms::uploadNackDescription(quint8 code, quint8 subCode)
@@ -361,8 +430,7 @@ void BoardComms::activateSlot(quint8 slot)
     }
 
     m_pendingSlotActivation = slot;
-    quint8 payload[1] = { slot };
-    sendPacket(LogicElements::CMD_SELECT_SLOT, ++m_seq, payload, 1);
+    m_slotSeq = sendRequest(LogicElements::CMD_SELECT_SLOT, QByteArray(1, static_cast<char>(slot)));
 }
 
 void BoardComms::activateSlotViaCli(const QString& portName, quint8 slot, quint32 baudRate)
