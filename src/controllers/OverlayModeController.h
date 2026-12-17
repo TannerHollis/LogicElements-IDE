@@ -3,7 +3,7 @@
 #include <QtCore/QObject>
 #include "../Common.h"
 
-class LogicElementsUI;
+class LogicElementsStudio;
 
 /**
  * @brief Controller that manages IDE overlay modes (Normal, SER, Event Recorder Level 1-3),
@@ -14,7 +14,7 @@ class OverlayModeController : public QObject
     Q_OBJECT
 
 public:
-    explicit OverlayModeController(LogicElementsUI* ui, QObject* parent = nullptr);
+    explicit OverlayModeController(LogicElementsStudio* ui, QObject* parent = nullptr);
     ~OverlayModeController() override = default;
 
     OverlayMode currentOverlayMode() const { return m_currentOverlayMode; }
@@ -31,7 +31,7 @@ signals:
     void eventRecorderLevelChanged(int level);
 
 private:
-    LogicElementsUI* m_ui = nullptr;
+    LogicElementsStudio* m_ui = nullptr;
     OverlayMode m_currentOverlayMode = OverlayMode::Normal;
     int m_currentEventRecLevel = 1;
 };

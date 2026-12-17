@@ -1,18 +1,18 @@
 #include "stdafx.h"
-#include "LogicElementsUI.h"
+#include "LogicElementsStudio.h"
 #include "src/controllers/HelpController.h"
 #include "src/panels/PropertiesPanel.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/nodes/NodeBase.h"
 
-void LogicElementsUI::openUserManual()
+void LogicElementsStudio::openUserManual()
 {
     if (m_helpController) {
         m_helpController->openGuide("USER_MANUAL.md");
     }
 }
 
-void LogicElementsUI::openDocumentation()
+void LogicElementsStudio::openDocumentation()
 {
     if (m_helpController) {
         NodeBase* curr = m_propertiesPanel ? m_propertiesPanel->currentNode() : nullptr;
@@ -21,56 +21,56 @@ void LogicElementsUI::openDocumentation()
     }
 }
 
-void LogicElementsUI::openModulesGuide()
+void LogicElementsStudio::openModulesGuide()
 {
     if (m_helpController) {
         m_helpController->openGuide("MODULES_AND_VARIABLES_GUIDE.md");
     }
 }
 
-void LogicElementsUI::openDspProtectionGuide()
+void LogicElementsStudio::openDspProtectionGuide()
 {
     if (m_helpController) {
         m_helpController->openGuide("DSP_AND_PROTECTION_GUIDE.md");
     }
 }
 
-void LogicElementsUI::openCompilerGuide()
+void LogicElementsStudio::openCompilerGuide()
 {
     if (m_helpController) {
         m_helpController->openGuide("COMPILER_GUIDE.md");
     }
 }
 
-void LogicElementsUI::openPlatformGuide()
+void LogicElementsStudio::openPlatformGuide()
 {
     if (m_helpController) {
         m_helpController->openGuide("PLATFORM_GUIDE.md");
     }
 }
 
-void LogicElementsUI::openCustomNodesGuide()
+void LogicElementsStudio::openCustomNodesGuide()
 {
     if (m_helpController) {
         m_helpController->openGuide("CUSTOM_NODES_GUIDE.md");
     }
 }
 
-void LogicElementsUI::openBoardProfilesGuide()
+void LogicElementsStudio::openBoardProfilesGuide()
 {
     if (m_helpController) {
         m_helpController->openGuide("COMMUNICATIONS_BOARD_PROFILES.md");
     }
 }
 
-void LogicElementsUI::openDocsFolder()
+void LogicElementsStudio::openDocsFolder()
 {
     if (m_helpController) {
         m_helpController->openDocsFolder();
     }
 }
 
-void LogicElementsUI::openAboutDialog()
+void LogicElementsStudio::openAboutDialog()
 {
     if (m_helpController) {
         m_helpController->showAboutDialog();

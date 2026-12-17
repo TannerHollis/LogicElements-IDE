@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "LogicElementsUI.h"
+#include "LogicElementsStudio.h"
 #include "src/models/ProjectModel.h"
 #include "src/boards/ProjectSettingsDialog.h"
 #include "src/boards/BoardPanel.h"
@@ -19,7 +19,7 @@
 #include <QtWidgets/QMessageBox>
 #include <QtCore/QTimer>
 
-void LogicElementsUI::exportConfiguration()
+void LogicElementsStudio::exportConfiguration()
 {
     syncProjectModelFromScenes();
     if (m_exportController) {
@@ -27,7 +27,7 @@ void LogicElementsUI::exportConfiguration()
     }
 }
 
-void LogicElementsUI::exportCHeader()
+void LogicElementsStudio::exportCHeader()
 {
     syncProjectModelFromScenes();
     if (m_latestBinary.isEmpty() || m_latestCHeader.isEmpty()) {
@@ -38,7 +38,7 @@ void LogicElementsUI::exportCHeader()
     }
 }
 
-void LogicElementsUI::exportDisassembly()
+void LogicElementsStudio::exportDisassembly()
 {
     if (m_latestBinary.isEmpty()) {
         compileCircuit();
@@ -48,7 +48,7 @@ void LogicElementsUI::exportDisassembly()
     }
 }
 
-void LogicElementsUI::importBinaryProgram(const QString& filePath)
+void LogicElementsStudio::importBinaryProgram(const QString& filePath)
 {
     if (m_exportController) {
         QByteArray data = m_exportController->importBinaryProgram(filePath);
@@ -58,45 +58,45 @@ void LogicElementsUI::importBinaryProgram(const QString& filePath)
     }
 }
 
-void LogicElementsUI::newProject()
+void LogicElementsStudio::newProject()
 {
     if (m_projectManager) {
         m_projectManager->newProject();
     }
 }
 
-void LogicElementsUI::openProject()
+void LogicElementsStudio::openProject()
 {
     if (m_projectManager) {
         m_projectManager->openProject();
     }
 }
 
-bool LogicElementsUI::openProjectFile(const QString& fileName)
+bool LogicElementsStudio::openProjectFile(const QString& fileName)
 {
     return m_projectManager ? m_projectManager->openProjectFile(fileName) : false;
 }
 
-QStringList LogicElementsUI::recentProjects() const
+QStringList LogicElementsStudio::recentProjects() const
 {
     return m_projectManager ? m_projectManager->recentProjects() : QStringList();
 }
 
-void LogicElementsUI::addRecentProject(const QString& filePath)
+void LogicElementsStudio::addRecentProject(const QString& filePath)
 {
     if (m_projectManager) {
         m_projectManager->addRecentProject(filePath);
     }
 }
 
-void LogicElementsUI::clearRecentProjects()
+void LogicElementsStudio::clearRecentProjects()
 {
     if (m_projectManager) {
         m_projectManager->clearRecentProjects();
     }
 }
 
-void LogicElementsUI::updateRecentProjectsMenu()
+void LogicElementsStudio::updateRecentProjectsMenu()
 {
     if (m_projectManager) {
         m_projectManager->updateRecentProjectsMenu([this](const QString& path) {
@@ -105,21 +105,21 @@ void LogicElementsUI::updateRecentProjectsMenu()
     }
 }
 
-bool LogicElementsUI::saveProject()
+bool LogicElementsStudio::saveProject()
 {
     return m_projectManager ? m_projectManager->saveProject() : false;
 }
 
-bool LogicElementsUI::saveProjectAs()
+bool LogicElementsStudio::saveProjectAs()
 {
     return m_projectManager ? m_projectManager->saveProjectAs() : false;
 }
 
-void LogicElementsUI::openProjectSettings()
+void LogicElementsStudio::openProjectSettings()
 {
     syncProjectModelFromScenes();
     ProjectSettingsDialog dlg(m_projectModel, m_boardPanel->currentProfile(), this);
-    connect(&dlg, &ProjectSettingsDialog::queryLiveBoardRequested, this, &LogicElementsUI::onQueryBoardClicked);
+    connect(&dlg, &ProjectSettingsDialog::queryLiveBoardRequested, this, &LogicElementsStudio::onQueryBoardClicked);
     if (dlg.exec() == QDialog::Accepted) {
         if (!dlg.projectName().isEmpty()) {
             m_projectModel->setProjectName(dlg.projectName());
@@ -186,7 +186,7 @@ void LogicElementsUI::openProjectSettings()
     }
 }
 
-void LogicElementsUI::openApplicationOptions(int initialTabIndex)
+void LogicElementsStudio::openApplicationOptions(int initialTabIndex)
 {
     ApplicationOptionsDialog dlg(this);
     if (initialTabIndex >= 0 && dlg.tabWidget() && initialTabIndex < dlg.tabWidget()->count()) {
@@ -213,7 +213,7 @@ void LogicElementsUI::openApplicationOptions(int initialTabIndex)
     }
 }
 
-void LogicElementsUI::setupAutosaveTimer()
+void LogicElementsStudio::setupAutosaveTimer()
 {
     if (!m_autosaveTimer) {
         m_autosaveTimer = new QTimer(this);
@@ -225,14 +225,14 @@ void LogicElementsUI::setupAutosaveTimer()
     }
 }
 
-void LogicElementsUI::performAutosave()
+void LogicElementsStudio::performAutosave()
 {
     if (m_projectManager) {
         m_projectManager->performAutosave();
     }
 }
 
-void LogicElementsUI::loadBoardConfig(const QString& filePath)
+void LogicElementsStudio::loadBoardConfig(const QString& filePath)
 {
     QString file = filePath;
     if (file.isEmpty()) {
@@ -272,12 +272,12 @@ void LogicElementsUI::loadBoardConfig(const QString& filePath)
     }
 }
 
-QString LogicElementsUI::getLastOpenLocation() const
+QString LogicElementsStudio::getLastOpenLocation() const
 {
     return m_projectManager ? m_projectManager->lastOpenLocation() : AppSettings::lastOpenLocation();
 }
 
-void LogicElementsUI::setLastOpenLocation(const QString& path)
+void LogicElementsStudio::setLastOpenLocation(const QString& path)
 {
     if (m_projectManager) {
         m_projectManager->setLastOpenLocation(path);
@@ -286,12 +286,12 @@ void LogicElementsUI::setLastOpenLocation(const QString& path)
     }
 }
 
-QString LogicElementsUI::getLastSaveLocation() const
+QString LogicElementsStudio::getLastSaveLocation() const
 {
     return m_projectManager ? m_projectManager->lastSaveLocation() : AppSettings::lastSaveLocation();
 }
 
-void LogicElementsUI::setLastSaveLocation(const QString& path)
+void LogicElementsStudio::setLastSaveLocation(const QString& path)
 {
     if (m_projectManager) {
         m_projectManager->setLastSaveLocation(path);

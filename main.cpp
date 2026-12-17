@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "LogicElementsUI.h"
+#include "LogicElementsStudio.h"
 #include "src/test/DocScreenshots.h"
 #include "src/test/GuideScreenshots.h"
 #include "src/test/SelfTest.h"
@@ -36,7 +36,7 @@ static LONG WINAPI unhandledCrashFilter(EXCEPTION_POINTERS* ep)
 
     char msg[1024];
     sprintf_s(msg,
-              "LogicElementsUI encountered an unhandled exception:\n\n"
+              "LogicElements Studio encountered an unhandled exception:\n\n"
               "  Exception Code: 0x%08lX\n"
               "  Fault Address:  0x%p\n\n"
               "A crash minidump has been saved to:\n  %s\n\n"
@@ -49,7 +49,7 @@ static LONG WINAPI unhandledCrashFilter(EXCEPTION_POINTERS* ep)
         std::cerr << "\n" << msg << std::endl;
         std::cerr.flush();
     } else {
-        MessageBoxA(NULL, msg, "LogicElementsUI - Crash Detected", MB_OK | MB_ICONERROR);
+        MessageBoxA(NULL, msg, "LogicElements Studio - Crash Detected", MB_OK | MB_ICONERROR);
     }
 
     return EXCEPTION_CONTINUE_SEARCH;
@@ -72,7 +72,7 @@ int main(int argc, char *argv[])
     for (int i = 1; i < argc; ++i) {
         if (QString(argv[i]) == "--test" || QString(argv[i]) == "-t" || QString(argv[i]) == "--self-test") {
             s_isTestMode = true;
-            LogicElementsUI::setAutoLoadLastProject(false);
+            LogicElementsStudio::setAutoLoadLastProject(false);
 #ifdef _WIN32
             HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
             if (!hOut || hOut == INVALID_HANDLE_VALUE || GetFileType(hOut) == FILE_TYPE_UNKNOWN) {
@@ -89,22 +89,23 @@ int main(int argc, char *argv[])
         if (QString(argv[i]) == "--capture-docs" && i + 1 < argc) {
             s_isTestMode = true;
             QApplication app(argc, argv);
-            app.setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
+            app.setWindowIcon(QIcon(":/LogicElementsStudio/resources/icons/app_icon.svg"));
             return LogicElements::captureDocScreenshots(QString::fromLocal8Bit(argv[i + 1]));
         }
         if (QString(argv[i]) == "--capture-guide" && i + 1 < argc) {
             s_isTestMode = true;
             qputenv("QT_SCALE_FACTOR", "2"); // sharp enough to print
             QApplication app(argc, argv);
-            app.setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
+            app.setWindowIcon(QIcon(":/LogicElementsStudio/resources/icons/app_icon.svg"));
             return LogicElements::captureGuideFigures(QString::fromLocal8Bit(argv[i + 1]));
         }
     }
 
     QApplication app(argc, argv);
-    app.setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
+    app.setWindowIcon(QIcon(":/LogicElementsStudio/resources/icons/app_icon.svg"));
+    AppSettings::migrateFromOldName();
     TitleBar::installForDialogs();
-    LogicElementsUI window;
+    LogicElementsStudio window;
 
     // If a project file was provided as command line argument, open it
     for (int i = 1; i < argc; ++i) {

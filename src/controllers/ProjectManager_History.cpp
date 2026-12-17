@@ -18,7 +18,7 @@
 
 QStringList ProjectManager::recentProjects() const
 {
-    QSettings settings("LogicElements", "LogicElementsUI");
+    QSettings settings("LogicElements", "LogicElementsStudio");
     return settings.value("recentProjects").toStringList();
 }
 
@@ -27,7 +27,7 @@ void ProjectManager::addRecentProject(const QString& filePath)
     if (filePath.trimmed().isEmpty()) return;
     QString cleanPath = QDir::cleanPath(QFileInfo(filePath).absoluteFilePath());
 
-    QSettings settings("LogicElements", "LogicElementsUI");
+    QSettings settings("LogicElements", "LogicElementsStudio");
     QStringList files = settings.value("recentProjects").toStringList();
     files.removeAll(cleanPath);
     files.prepend(cleanPath);
@@ -43,7 +43,7 @@ void ProjectManager::addRecentProject(const QString& filePath)
 
 void ProjectManager::clearRecentProjects()
 {
-    QSettings settings("LogicElements", "LogicElementsUI");
+    QSettings settings("LogicElements", "LogicElementsStudio");
     settings.remove("recentProjects");
     settings.remove("lastProject");
     updateRecentProjectsMenu();
@@ -59,7 +59,7 @@ void ProjectManager::updateRecentProjectsMenu(std::function<void(const QString&)
 
     m_recentProjectsMenu->clear();
 
-    QSettings settings("LogicElements", "LogicElementsUI");
+    QSettings settings("LogicElements", "LogicElementsStudio");
     QStringList files = settings.value("recentProjects").toStringList();
 
     if (files.isEmpty()) {

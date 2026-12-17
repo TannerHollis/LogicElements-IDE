@@ -2,7 +2,7 @@
 
 #include <QtCore/QObject>
 
-class LogicElementsUI;
+class LogicElementsStudio;
 
 /**
  * @brief Controller that manages dock widgets creation, panel visibility,
@@ -13,7 +13,7 @@ class DockLayoutManager : public QObject
     Q_OBJECT
 
 public:
-    explicit DockLayoutManager(LogicElementsUI* ui, QObject* parent = nullptr);
+    explicit DockLayoutManager(LogicElementsStudio* ui, QObject* parent = nullptr);
     ~DockLayoutManager() override = default;
 
     void setupDockWidgets();
@@ -34,5 +34,5 @@ public:
     void restoreWindowStateAndGeometry();
 
 private:
-    LogicElementsUI* m_ui = nullptr;
+    LogicElementsStudio* m_ui = nullptr;
 };

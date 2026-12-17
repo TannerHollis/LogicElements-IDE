@@ -119,7 +119,7 @@ QTabBar::tab { padding: 7px 14px; color: @muted; background-color: transparent; 
 QTabBar::tab:closable { padding-right: 28px; }
 QTabBar::tab:hover { color: @text; }
 QTabBar::tab:selected { color: @text; border-bottom-color: @accent; }
-QTabBar::close-button { image: url(:/LogicElementsUI/resources/icons/close.png); subcontrol-position: right; subcontrol-origin: padding; right: 6px; width: 16px; height: 16px; padding: 1px; border-radius: 3px; background-color: transparent; }
+QTabBar::close-button { image: url(:/LogicElementsStudio/resources/icons/close.png); subcontrol-position: right; subcontrol-origin: padding; right: 6px; width: 16px; height: 16px; padding: 1px; border-radius: 3px; background-color: transparent; }
 QTabBar::close-button:hover { background-color: @hover; }
 
 QStatusBar { background-color: @status; color: @onstatus; border-top: 1px solid @border; }
@@ -144,8 +144,8 @@ QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { subcontrol-origin: 
 QAbstractSpinBox::up-button { subcontrol-position: top right; margin: 2px 2px 0 0; }
 QAbstractSpinBox::down-button { subcontrol-position: bottom right; margin: 0 2px 2px 0; }
 QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background-color: @hover; border-radius: 3px; }
-QAbstractSpinBox::up-arrow { image: url(:/LogicElementsUI/resources/icons/chevron_up.svg); width: 10px; height: 10px; }
-QAbstractSpinBox::down-arrow { image: url(:/LogicElementsUI/resources/icons/chevron.svg); width: 10px; height: 10px; }
+QAbstractSpinBox::up-arrow { image: url(:/LogicElementsStudio/resources/icons/chevron_up.svg); width: 10px; height: 10px; }
+QAbstractSpinBox::down-arrow { image: url(:/LogicElementsStudio/resources/icons/chevron.svg); width: 10px; height: 10px; }
 QLineEdit:focus, QAbstractSpinBox:focus { border-color: @accent; }
 QLineEdit:disabled, QAbstractSpinBox:disabled { color: @muted; background-color: @window; }
 QLineEdit[error="true"] { border-color: @error; }
@@ -153,14 +153,14 @@ QComboBox { background-color: @field; color: @text; border: 1px solid @border; b
 QComboBox:focus, QComboBox:on { border-color: @accent; }
 QComboBox:disabled { color: @muted; background-color: @window; }
 QComboBox::drop-down { border: none; width: 20px; }
-QComboBox::down-arrow { image: url(:/LogicElementsUI/resources/icons/chevron.svg); width: 12px; height: 12px; }
+QComboBox::down-arrow { image: url(:/LogicElementsStudio/resources/icons/chevron.svg); width: 12px; height: 12px; }
 QComboBox QAbstractItemView { background-color: @surface; color: @text; border: 1px solid @border; padding: 4px; selection-background-color: @selection; selection-color: @chosen; }
 
 QCheckBox, QRadioButton { color: @text; spacing: 6px; padding: 2px 0; }
 QCheckBox:disabled, QRadioButton:disabled { color: @muted; }
 QCheckBox::indicator, QAbstractItemView::indicator { width: 14px; height: 14px; border: 1px solid @muted; border-radius: 3px; background-color: @field; }
 QCheckBox::indicator:hover { border-color: @accent; }
-QCheckBox::indicator:checked, QAbstractItemView::indicator:checked { background-color: @accent; border-color: @accent; image: url(:/LogicElementsUI/resources/icons/check.svg); }
+QCheckBox::indicator:checked, QAbstractItemView::indicator:checked { background-color: @accent; border-color: @accent; image: url(:/LogicElementsStudio/resources/icons/check.svg); }
 QRadioButton::indicator { width: 14px; height: 14px; border-radius: 8px; border: 1px solid @muted; background-color: @field; }
 QRadioButton::indicator:checked { width: 8px; height: 8px; border: 4px solid @accent; background-color: @field; }
 
@@ -328,5 +328,5 @@ private:
 
 QIcon themedIcon(const QString& name)
 {
-    return QIcon(new ThemedIconEngine(QStringLiteral(":/LogicElementsUI/resources/icons/%1.svg").arg(name)));
+    return QIcon(new ThemedIconEngine(QStringLiteral(":/LogicElementsStudio/resources/icons/%1.svg").arg(name)));
 }

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "LogicElementsUI.h"
+#include "LogicElementsStudio.h"
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
@@ -104,70 +104,70 @@ protected:
 };
 } // anonymous namespace
 
-void LogicElementsUI::createActions()
+void LogicElementsStudio::createActions()
 {
     if (m_menuActionManager) {
         m_menuActionManager->createActions();
     }
 }
 
-void LogicElementsUI::setupFileMenuActions()
+void LogicElementsStudio::setupFileMenuActions()
 {
     if (m_menuActionManager) {
         m_menuActionManager->setupFileMenuActions();
     }
 }
 
-void LogicElementsUI::setupEditMenuActions()
+void LogicElementsStudio::setupEditMenuActions()
 {
     if (m_menuActionManager) {
         m_menuActionManager->setupEditMenuActions();
     }
 }
 
-void LogicElementsUI::setupViewMenuActions()
+void LogicElementsStudio::setupViewMenuActions()
 {
     if (m_menuActionManager) {
         m_menuActionManager->setupViewMenuActions();
     }
 }
 
-void LogicElementsUI::setupMicrocontrollerMenuActions()
+void LogicElementsStudio::setupMicrocontrollerMenuActions()
 {
     if (m_menuActionManager) {
         m_menuActionManager->setupMicrocontrollerMenuActions();
     }
 }
 
-void LogicElementsUI::setupHelpMenuActions()
+void LogicElementsStudio::setupHelpMenuActions()
 {
     if (m_menuActionManager) {
         m_menuActionManager->setupHelpMenuActions();
     }
 }
 
-void LogicElementsUI::setupToolBar()
+void LogicElementsStudio::setupToolBar()
 {
     if (m_toolBarManager) {
         m_toolBarManager->setupToolBar();
     }
 }
 
-void LogicElementsUI::setupHardwareToolBar()
+void LogicElementsStudio::setupHardwareToolBar()
 {
     if (m_toolBarManager) {
         m_toolBarManager->setupHardwareToolBar();
     }
 }
 
-void LogicElementsUI::updateHardwareToolbarState(bool connected)
+void LogicElementsStudio::updateHardwareToolbarState(bool connected)
 {
     if (m_toolBarManager) {
         m_toolBarManager->updateHardwareToolbarState(connected);
     }
 }
 
-void LogicElementsUI::setupDockWidgets()
+void LogicElementsStudio::setupDockWidgets()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->setupDockWidgets();
@@ -188,12 +188,12 @@ void LogicElementsUI::setupDockWidgets()
         "    margin: 0px;"
         "}"
     );
-    connect(m_addTabButton, &QToolButton::clicked, this, &LogicElementsUI::createNewGraph);
+    connect(m_addTabButton, &QToolButton::clicked, this, &LogicElementsStudio::createNewGraph);
 
     if (m_tabWidget->tabBar()) {
         m_tabWidget->tabBar()->installEventFilter(this);
         m_tabWidget->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
-        connect(m_tabWidget->tabBar(), &QTabBar::customContextMenuRequested, this, &LogicElementsUI::onTabBarContextMenu);
+        connect(m_tabWidget->tabBar(), &QTabBar::customContextMenuRequested, this, &LogicElementsStudio::onTabBarContextMenu);
     }
     connect(m_tabWidget, &QTabWidget::currentChanged, this, [this](int) {
         updateAddTabButtonPosition();
@@ -217,81 +217,81 @@ void LogicElementsUI::setupDockWidgets()
     setupAutosaveTimer();
 }
 
-void LogicElementsUI::setupPanelsMenu()
+void LogicElementsStudio::setupPanelsMenu()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->setupPanelsMenu();
     }
 }
 
-void LogicElementsUI::showPropertiesPanel()
+void LogicElementsStudio::showPropertiesPanel()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->showPropertiesPanel();
     }
 }
 
-void LogicElementsUI::showBoardPanel()
+void LogicElementsStudio::showBoardPanel()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->showBoardPanel();
     }
 }
 
-void LogicElementsUI::showVariablePanel()
+void LogicElementsStudio::showVariablePanel()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->showVariablePanel();
     }
 }
 
-void LogicElementsUI::showNodePalette()
+void LogicElementsStudio::showNodePalette()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->showNodePalette();
     }
 }
 
-void LogicElementsUI::showConsolePanel()
+void LogicElementsStudio::showConsolePanel()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->showConsolePanel();
     }
 }
 
-void LogicElementsUI::showDisasmPanel()
+void LogicElementsStudio::showDisasmPanel()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->showDisasmPanel();
     }
 }
 
-void LogicElementsUI::showTerminalPanel()
+void LogicElementsStudio::showTerminalPanel()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->showTerminalPanel();
     }
 }
 
-void LogicElementsUI::resetDockLayout()
+void LogicElementsStudio::resetDockLayout()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->resetDockLayout();
     }
 }
 
-void LogicElementsUI::updateDockActionStates()
+void LogicElementsStudio::updateDockActionStates()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->updateDockActionStates();
     }
 }
 
-void LogicElementsUI::setupStatusBar()
+void LogicElementsStudio::setupStatusBar()
 {
     if (m_toolBarManager) {
         m_toolBarManager->setupStatusBar();
     }
 }
 
-// Note: setupConnections() is implemented in LogicElementsUI_Connections.cpp.
+// Note: setupConnections() is implemented in LogicElementsStudio_Connections.cpp.

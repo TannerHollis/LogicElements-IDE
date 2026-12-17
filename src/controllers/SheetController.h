@@ -11,7 +11,7 @@ class ProjectModel;
 class ConsolePanel;
 class VariablePanel;
 class ModuleDefinition;
-class LogicElementsUI;
+class LogicElementsStudio;
 
 class SheetController : public QObject
 {
@@ -31,7 +31,7 @@ public:
     void closeOtherTabs(int keepIndex);
     void closeTabsToRight(int fromIndex);
     void renameTab(int index);
-    void duplicateTab(int index, LogicElementsUI* ui);
+    void duplicateTab(int index, LogicElementsStudio* ui);
     void updateModuleEditorOverlay(QWidget* tabContainer, ModuleDefinition* module = nullptr);
     void updateAllModuleEditorOverlays();
     void exitModuleEditMode();

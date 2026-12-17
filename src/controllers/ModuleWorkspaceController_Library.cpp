@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "ModuleWorkspaceController.h"
-#include "../../LogicElementsUI.h"
+#include "../../LogicElementsStudio.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
 #include "../panels/ConsolePanel.h"

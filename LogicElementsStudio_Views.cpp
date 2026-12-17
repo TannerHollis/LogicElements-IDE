@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "LogicElementsUI.h"
+#include "LogicElementsStudio.h"
 #include "src/controllers/CompilationController.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
@@ -18,7 +18,7 @@
 #include "src/controllers/OverlayModeController.h"
 #include <QtWidgets/QLabel>
 
-void LogicElementsUI::syncCircuitUsage()
+void LogicElementsStudio::syncCircuitUsage()
 {
     if (!m_boardPanel) return;
 
@@ -79,10 +79,10 @@ void LogicElementsUI::syncCircuitUsage()
     updateAllModuleEditorOverlays();
 }
 
-void LogicElementsUI::setupViewSignals(NodeGraphicsView* view)
+void LogicElementsStudio::setupViewSignals(NodeGraphicsView* view)
 {
     if (!view) return;
-    connect(view, &NodeGraphicsView::lowFpsDetected, this, &LogicElementsUI::onLowFpsDetected);
+    connect(view, &NodeGraphicsView::lowFpsDetected, this, &LogicElementsStudio::onLowFpsDetected);
     view->setHardwareAcceleration(AppSettings::hardwareAccelerationEnabled(), AppSettings::msaaSamples());
     if (auto* sc = qobject_cast<NodeGraphicsScene*>(view->scene())) {
         sc->setGridStyle(AppSettings::gridStyle());
@@ -95,7 +95,7 @@ void LogicElementsUI::setupViewSignals(NodeGraphicsView* view)
     }
 }
 
-void LogicElementsUI::onLowFpsDetected(double fps)
+void LogicElementsStudio::onLowFpsDetected(double fps)
 {
     // Strictly only when hardware acceleration is disabled
     if (AppSettings::hardwareAccelerationEnabled() || AppSettings::suppressLowFpsPrompt() || !AppSettings::lowFpsPromptEnabled()) {
@@ -107,7 +107,7 @@ void LogicElementsUI::onLowFpsDetected(double fps)
     }
 }
 
-QList<NodeGraphicsView*> LogicElementsUI::allGraphicsViews() const
+QList<NodeGraphicsView*> LogicElementsStudio::allGraphicsViews() const
 {
     QList<NodeGraphicsView*> views;
     if (!m_tabWidget) return views;
@@ -126,7 +126,7 @@ QList<NodeGraphicsView*> LogicElementsUI::allGraphicsViews() const
     return views;
 }
 
-void LogicElementsUI::applyHardwareAccelerationToAllViews()
+void LogicElementsStudio::applyHardwareAccelerationToAllViews()
 {
     bool enabled = AppSettings::hardwareAccelerationEnabled();
     int msaa = AppSettings::msaaSamples();
@@ -138,7 +138,7 @@ void LogicElementsUI::applyHardwareAccelerationToAllViews()
     }
 }
 
-void LogicElementsUI::setGridStyle(AppSettings::GridStyle style)
+void LogicElementsStudio::setGridStyle(AppSettings::GridStyle style)
 {
     AppSettings::setGridStyle(style);
     applyGridSettingsToAllViews();
@@ -147,7 +147,7 @@ void LogicElementsUI::setGridStyle(AppSettings::GridStyle style)
     if (m_gridBothAction) m_gridBothAction->setChecked(style == AppSettings::GridStyle::LinesAndPoints);
 }
 
-void LogicElementsUI::applyGridSettingsToAllViews()
+void LogicElementsStudio::applyGridSettingsToAllViews()
 {
     AppSettings::GridStyle style = AppSettings::gridStyle();
     int step = AppSettings::gridStepSize();
@@ -170,70 +170,70 @@ void LogicElementsUI::applyGridSettingsToAllViews()
     }
 }
 
-void LogicElementsUI::zoomIn() { if (m_canvasActionController) m_canvasActionController->zoomIn(m_currentView); }
-void LogicElementsUI::zoomOut() { if (m_canvasActionController) m_canvasActionController->zoomOut(m_currentView); }
-void LogicElementsUI::zoomFit() { if (m_canvasActionController) m_canvasActionController->zoomFit(m_currentView, m_currentScene); }
+void LogicElementsStudio::zoomIn() { if (m_canvasActionController) m_canvasActionController->zoomIn(m_currentView); }
+void LogicElementsStudio::zoomOut() { if (m_canvasActionController) m_canvasActionController->zoomOut(m_currentView); }
+void LogicElementsStudio::zoomFit() { if (m_canvasActionController) m_canvasActionController->zoomFit(m_currentView, m_currentScene); }
 
-void LogicElementsUI::toggleGrid()
+void LogicElementsStudio::toggleGrid()
 {
     if (m_canvasActionController && m_toggleGridAction) {
         m_canvasActionController->setGridVisible(allGraphicsViews(), m_toggleGridAction->isChecked());
     }
 }
 
-void LogicElementsUI::toggleSnapToGrid()
+void LogicElementsStudio::toggleSnapToGrid()
 {
     if (m_canvasActionController && m_toggleSnapAction) {
         m_canvasActionController->setSnapToGrid(allGraphicsViews(), m_toggleSnapAction->isChecked());
     }
 }
 
-void LogicElementsUI::alignLeft()
+void LogicElementsStudio::alignLeft()
 {
     if (m_canvasActionController) m_canvasActionController->alignLeft(m_currentScene);
 }
 
-void LogicElementsUI::alignRight()
+void LogicElementsStudio::alignRight()
 {
     if (m_canvasActionController) m_canvasActionController->alignRight(m_currentScene);
 }
 
-void LogicElementsUI::alignTop()
+void LogicElementsStudio::alignTop()
 {
     if (m_canvasActionController) m_canvasActionController->alignTop(m_currentScene);
 }
 
-void LogicElementsUI::alignBottom()
+void LogicElementsStudio::alignBottom()
 {
     if (m_canvasActionController) m_canvasActionController->alignBottom(m_currentScene);
 }
 
-void LogicElementsUI::alignCenterH()
+void LogicElementsStudio::alignCenterH()
 {
     if (m_canvasActionController) m_canvasActionController->alignCenterH(m_currentScene);
 }
 
-void LogicElementsUI::alignCenterV()
+void LogicElementsStudio::alignCenterV()
 {
     if (m_canvasActionController) m_canvasActionController->alignCenterV(m_currentScene);
 }
 
-void LogicElementsUI::distributeH()
+void LogicElementsStudio::distributeH()
 {
     if (m_canvasActionController) m_canvasActionController->distributeH(m_currentScene);
 }
 
-void LogicElementsUI::distributeV()
+void LogicElementsStudio::distributeV()
 {
     if (m_canvasActionController) m_canvasActionController->distributeV(m_currentScene);
 }
 
-void LogicElementsUI::snapSelectedToGrid()
+void LogicElementsStudio::snapSelectedToGrid()
 {
     if (m_canvasActionController) m_canvasActionController->snapSelectedToGrid(m_currentScene);
 }
 
-void LogicElementsUI::navigateToNode(NodeBase* targetNode)
+void LogicElementsStudio::navigateToNode(NodeBase* targetNode)
 {
     if (!targetNode) return;
 
@@ -278,35 +278,35 @@ void LogicElementsUI::navigateToNode(NodeBase* targetNode)
     }
 }
 
-void LogicElementsUI::setOverlayMode(OverlayMode mode)
+void LogicElementsStudio::setOverlayMode(OverlayMode mode)
 {
     if (m_overlayModeController) {
         m_overlayModeController->setOverlayMode(mode);
     }
 }
 
-void LogicElementsUI::setEventRecorderLevel(int level)
+void LogicElementsStudio::setEventRecorderLevel(int level)
 {
     if (m_overlayModeController) {
         m_overlayModeController->setEventRecorderLevel(level);
     }
 }
 
-void LogicElementsUI::onEventRecLevelComboChanged(int index)
+void LogicElementsStudio::onEventRecLevelComboChanged(int index)
 {
     if (m_overlayModeController) {
         m_overlayModeController->onEventRecLevelComboChanged(index);
     }
 }
 
-void LogicElementsUI::onOverlayModeComboChanged(int index)
+void LogicElementsStudio::onOverlayModeComboChanged(int index)
 {
     if (m_overlayModeController) {
         m_overlayModeController->onOverlayModeComboChanged(index);
     }
 }
 
-void LogicElementsUI::openSerViewer()
+void LogicElementsStudio::openSerViewer()
 {
     if (!m_serViewer) {
         m_serViewer = new LogicElements::SerViewerDialog(this, m_comms, m_projectModel);
@@ -319,7 +319,7 @@ void LogicElementsUI::openSerViewer()
     m_serViewer->activateWindow();
 }
 
-void LogicElementsUI::openEventViewer()
+void LogicElementsStudio::openEventViewer()
 {
     if (!m_eventViewer) {
         m_eventViewer = new LogicElements::EventViewerDialog(this, m_comms, m_projectModel);

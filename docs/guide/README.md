@@ -27,7 +27,7 @@ The list of keys comes from [SHORTCUTS.md](../SHORTCUTS.md) and [HDL_EDITOR.md](
 ## Taking the screenshots again
 
 ```
-LogicElementsUI.exe --capture-guide docs/guide/figures
+LogicElementsStudio.exe --capture-guide docs/guide/figures
 ```
 
 This also writes `elements.json`. To keep your own settings and modules out of the pictures, set `LOGICELEMENTS_USER_DIR` to an empty folder first. The code is in `src/test/GuideScreenshots.cpp`.

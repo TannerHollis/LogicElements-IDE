@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "MenuActionManager.h"
-#include "../../LogicElementsUI.h"
+#include "../../LogicElementsStudio.h"
 #include "ProjectUndoController.h"
 #include "../styles/ThemeManager.h"
 #include <QtWidgets/QMenuBar>
@@ -8,7 +8,7 @@
 #include <QtGui/QAction>
 #include <QtGui/QActionGroup>
 
-MenuActionManager::MenuActionManager(LogicElementsUI* ui, QObject* parent)
+MenuActionManager::MenuActionManager(LogicElementsStudio* ui, QObject* parent)
     : QObject(parent)
     , m_ui(ui)
 {
@@ -29,24 +29,24 @@ void MenuActionManager::setupFileMenuActions()
     m_ui->m_newAction->setIcon(themedIcon("new"));
     m_ui->m_newAction->setShortcut(QKeySequence::New);
     m_ui->m_newAction->setToolTip("New Project (Ctrl+N)");
-    connect(m_ui->m_newAction, &QAction::triggered, m_ui, &LogicElementsUI::newProject);
+    connect(m_ui->m_newAction, &QAction::triggered, m_ui, &LogicElementsStudio::newProject);
     
     m_ui->m_openAction = new QAction("&Open Project...", m_ui);
     m_ui->m_openAction->setIcon(themedIcon("open"));
     m_ui->m_openAction->setShortcut(QKeySequence::Open);
     m_ui->m_openAction->setToolTip("Open Project (Ctrl+O)");
-    connect(m_ui->m_openAction, &QAction::triggered, m_ui, &LogicElementsUI::openProject);
+    connect(m_ui->m_openAction, &QAction::triggered, m_ui, &LogicElementsStudio::openProject);
     
     m_ui->m_saveAction = new QAction("&Save", m_ui);
     m_ui->m_saveAction->setIcon(themedIcon("save"));
     m_ui->m_saveAction->setShortcut(QKeySequence::Save);
     m_ui->m_saveAction->setToolTip("Save Project (Ctrl+S)");
-    connect(m_ui->m_saveAction, &QAction::triggered, m_ui, &LogicElementsUI::saveProject);
+    connect(m_ui->m_saveAction, &QAction::triggered, m_ui, &LogicElementsStudio::saveProject);
     
     m_ui->m_saveAsAction = new QAction("Save &As...", m_ui);
     m_ui->m_saveAsAction->setShortcut(QKeySequence::SaveAs);
     m_ui->m_saveAsAction->setToolTip("Save Project As (Ctrl+Shift+S)");
-    connect(m_ui->m_saveAsAction, &QAction::triggered, m_ui, &LogicElementsUI::saveProjectAs);
+    connect(m_ui->m_saveAsAction, &QAction::triggered, m_ui, &LogicElementsStudio::saveProjectAs);
 
     m_ui->m_loadBoardConfigAction = new QAction("Load &Board Profile (.leconfig)...", m_ui);
     m_ui->m_loadBoardConfigAction->setToolTip("Load a board configuration file (.leconfig) to update pin maps, default aliases, limits, and custom nodes");
@@ -56,33 +56,33 @@ void MenuActionManager::setupFileMenuActions()
     m_ui->m_projectSettingsAction->setIcon(themedIcon("project"));
     m_ui->m_projectSettingsAction->setShortcut(QKeySequence("Ctrl+Alt+S"));
     m_ui->m_projectSettingsAction->setToolTip("Project Settings & Target Microcontroller (Ctrl+Alt+S)");
-    connect(m_ui->m_projectSettingsAction, &QAction::triggered, m_ui, &LogicElementsUI::openProjectSettings);
+    connect(m_ui->m_projectSettingsAction, &QAction::triggered, m_ui, &LogicElementsStudio::openProjectSettings);
     
     m_ui->m_exportAction = new QAction("&Export Circuit JSON...", m_ui);
     m_ui->m_exportAction->setIcon(themedIcon("export"));
-    connect(m_ui->m_exportAction, &QAction::triggered, m_ui, &LogicElementsUI::exportConfiguration);
+    connect(m_ui->m_exportAction, &QAction::triggered, m_ui, &LogicElementsStudio::exportConfiguration);
 
     m_ui->m_exportHeaderAction = new QAction("Export C Embedded &Header (.h)...", m_ui);
-    connect(m_ui->m_exportHeaderAction, &QAction::triggered, m_ui, &LogicElementsUI::exportCHeader);
+    connect(m_ui->m_exportHeaderAction, &QAction::triggered, m_ui, &LogicElementsStudio::exportCHeader);
 
     m_ui->m_exportDisasmAction = new QAction("Export &Disassembly Listing...", m_ui);
-    connect(m_ui->m_exportDisasmAction, &QAction::triggered, m_ui, &LogicElementsUI::exportDisassembly);
+    connect(m_ui->m_exportDisasmAction, &QAction::triggered, m_ui, &LogicElementsStudio::exportDisassembly);
 
     m_ui->m_importBinaryAction = new QAction("&Import Binary Program (.lebin)...", m_ui);
     m_ui->m_importBinaryAction->setToolTip("Import a compiled .lebin binary file to inspect disassembly and flash usage");
     connect(m_ui->m_importBinaryAction, &QAction::triggered, m_ui, [this]() { m_ui->importBinaryProgram(); });
 
     m_ui->m_importCustomNodesAction = new QAction("Import Custom Nodes...", m_ui);
-    connect(m_ui->m_importCustomNodesAction, &QAction::triggered, m_ui, &LogicElementsUI::importCustomNodes);
+    connect(m_ui->m_importCustomNodesAction, &QAction::triggered, m_ui, &LogicElementsStudio::importCustomNodes);
 
     m_ui->m_exportCustomNodesAction = new QAction("Export Board Custom Nodes...", m_ui);
-    connect(m_ui->m_exportCustomNodesAction, &QAction::triggered, m_ui, &LogicElementsUI::exportCustomNodes);
+    connect(m_ui->m_exportCustomNodesAction, &QAction::triggered, m_ui, &LogicElementsStudio::exportCustomNodes);
 
     m_ui->m_optionsAction = new QAction("&Options...", m_ui);
     m_ui->m_optionsAction->setShortcut(QKeySequence("Ctrl+,"));
     m_ui->m_optionsAction->setToolTip("Configure application preferences, autosave, and storage options (Ctrl+,)");
     m_ui->m_optionsAction->setStatusTip("Configure application preferences, autosave, and storage options");
-    connect(m_ui->m_optionsAction, &QAction::triggered, m_ui, &LogicElementsUI::openApplicationOptions);
+    connect(m_ui->m_optionsAction, &QAction::triggered, m_ui, &LogicElementsStudio::openApplicationOptions);
 
     // Populate File menu
     QMenu* fileMenu = m_ui->menuBar()->addMenu("&File");

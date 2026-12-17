@@ -120,19 +120,19 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <QtRcc Include="LogicElementsUI.qrc" />
-    <QtUic Include="LogicElementsUI.ui" />
-    <QtMoc Include="LogicElementsUI.h" />
-    <ResourceCompile Include="LogicElementsUI.rc" />
-    <ClCompile Include="LogicElementsUI.cpp" />
-    <ClCompile Include="LogicElementsUI_Setup.cpp" />
-    <ClCompile Include="LogicElementsUI_Connections.cpp" />
-    <ClCompile Include="LogicElementsUI_Hardware.cpp" />
-    <ClCompile Include="LogicElementsUI_Modules.cpp" />
-    <ClCompile Include="LogicElementsUI_Nodes.cpp" />
-    <ClCompile Include="LogicElementsUI_Views.cpp" />
-    <ClCompile Include="LogicElementsUI_Config.cpp" />
-    <ClCompile Include="LogicElementsUI_Help.cpp" />
+    <QtRcc Include="LogicElementsStudio.qrc" />
+    <QtUic Include="LogicElementsStudio.ui" />
+    <QtMoc Include="LogicElementsStudio.h" />
+    <ResourceCompile Include="LogicElementsStudio.rc" />
+    <ClCompile Include="LogicElementsStudio.cpp" />
+    <ClCompile Include="LogicElementsStudio_Setup.cpp" />
+    <ClCompile Include="LogicElementsStudio_Connections.cpp" />
+    <ClCompile Include="LogicElementsStudio_Hardware.cpp" />
+    <ClCompile Include="LogicElementsStudio_Modules.cpp" />
+    <ClCompile Include="LogicElementsStudio_Nodes.cpp" />
+    <ClCompile Include="LogicElementsStudio_Views.cpp" />
+    <ClCompile Include="LogicElementsStudio_Config.cpp" />
+    <ClCompile Include="LogicElementsStudio_Help.cpp" />
     <ClCompile Include="main.cpp" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="src\Common.h" />

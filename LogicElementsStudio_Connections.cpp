@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "LogicElementsUI.h"
+#include "LogicElementsStudio.h"
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
@@ -37,7 +37,7 @@
 #include <QtGui/QEnterEvent>
 #include <QtGui/QActionGroup>
 
-void LogicElementsUI::setupConnections()
+void LogicElementsStudio::setupConnections()
 {
     // Theme application updates
     connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, [this](const ThemeColors& colors) {
@@ -138,12 +138,12 @@ void LogicElementsUI::setupConnections()
     connect(m_nodePalettePanel, &NodePalettePanel::editModuleRequested, this, [this](ModuleDefinition* module) {
         openModuleEditor(module);
     });
-    connect(m_nodePalettePanel, &NodePalettePanel::deleteModuleRequested, this, &LogicElementsUI::deleteProjectModule);
-    connect(m_nodePalettePanel, &NodePalettePanel::saveModuleToComputerRequested, this, &LogicElementsUI::saveModuleToMyModules);
-    connect(m_nodePalettePanel, &NodePalettePanel::deleteMyModuleRequested, this, &LogicElementsUI::deleteMyModule);
+    connect(m_nodePalettePanel, &NodePalettePanel::deleteModuleRequested, this, &LogicElementsStudio::deleteProjectModule);
+    connect(m_nodePalettePanel, &NodePalettePanel::saveModuleToComputerRequested, this, &LogicElementsStudio::saveModuleToMyModules);
+    connect(m_nodePalettePanel, &NodePalettePanel::deleteMyModuleRequested, this, &LogicElementsStudio::deleteMyModule);
 
     // Board Panel
-    connect(m_boardPanel, &BoardPanel::openProjectSettingsRequested, this, &LogicElementsUI::openProjectSettings);
+    connect(m_boardPanel, &BoardPanel::openProjectSettingsRequested, this, &LogicElementsStudio::openProjectSettings);
     connect(m_boardPanel, &BoardPanel::profileChanged, this, [this](const BoardProfile& prof) {
         if (m_projectModel) {
             m_projectModel->setBoardProfile(prof);
@@ -210,15 +210,15 @@ void LogicElementsUI::setupConnections()
     });
 
     // Comms events
-    connect(m_comms, &BoardComms::connected, this, &LogicElementsUI::onCommsConnected);
-    connect(m_comms, &BoardComms::disconnected, this, &LogicElementsUI::onCommsDisconnected);
-    connect(m_comms, &BoardComms::commsError, this, &LogicElementsUI::onCommsError);
-    connect(m_comms, &BoardComms::capsReceived, this, &LogicElementsUI::onCapsReceived);
-    connect(m_comms, &BoardComms::customNodesReceived, this, &LogicElementsUI::onCustomNodesReceived);
-    connect(m_comms, &BoardComms::uploadProgress, this, &LogicElementsUI::onUploadProgress);
-    connect(m_comms, &BoardComms::uploadFinished, this, &LogicElementsUI::onUploadFinished);
-    connect(m_comms, &BoardComms::processImageUpdated, this, &LogicElementsUI::onProcessImageUpdated);
-    connect(m_comms, &BoardComms::cliOutputReceived, this, &LogicElementsUI::onCliOutputReceived);
+    connect(m_comms, &BoardComms::connected, this, &LogicElementsStudio::onCommsConnected);
+    connect(m_comms, &BoardComms::disconnected, this, &LogicElementsStudio::onCommsDisconnected);
+    connect(m_comms, &BoardComms::commsError, this, &LogicElementsStudio::onCommsError);
+    connect(m_comms, &BoardComms::capsReceived, this, &LogicElementsStudio::onCapsReceived);
+    connect(m_comms, &BoardComms::customNodesReceived, this, &LogicElementsStudio::onCustomNodesReceived);
+    connect(m_comms, &BoardComms::uploadProgress, this, &LogicElementsStudio::onUploadProgress);
+    connect(m_comms, &BoardComms::uploadFinished, this, &LogicElementsStudio::onUploadFinished);
+    connect(m_comms, &BoardComms::processImageUpdated, this, &LogicElementsStudio::onProcessImageUpdated);
+    connect(m_comms, &BoardComms::cliOutputReceived, this, &LogicElementsStudio::onCliOutputReceived);
     connect(m_comms, &BoardComms::slotActivated, this, [this](bool success, quint8 slot, const QString& msg) {
         if (success) {
             m_consolePanel->logInfo(QString("[SLOT] %1").arg(msg));
