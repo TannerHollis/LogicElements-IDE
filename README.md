@@ -89,6 +89,8 @@ msbuild LogicElementsIDE.vcxproj -p:Configuration=Release -p:Platform=x64 -m
 .\x64\Release\LogicElements-IDE.exe
 ```
 
+On Linux, or in WSL, [build it with CMake](docs/BUILD_AND_TEST.md#build-on-linux).
+
 Then choose **File > Open Project**, open `examples/Line_Terminal_Protection.lep`, and follow the [guided tour](docs/GUIDED_TOUR.md).
 
 If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_TEST.md).

@@ -10,28 +10,37 @@
 #include <QtCore/QTimer>
 #include <QtCore/QThread>
 
+QString BoardComms::cliName()
+{
+#ifdef Q_OS_WIN
+    return "le.exe";
+#else
+    return "le";
+#endif
+}
+
 QString BoardComms::findCliExecutable()
 {
     // 1. Check adjacent to current application binary
     QString appDir = QCoreApplication::applicationDirPath();
-    QString candidate = QDir(appDir).filePath("le.exe");
+    QString candidate = QDir(appDir).filePath(cliName());
     if (QFile::exists(candidate)) {
         return QDir::toNativeSeparators(candidate);
     }
 
     // 2. Check candidate build directories relative to application binary
     QStringList relativeCandidates = {
-        "../../LogicElements/build/Release/le.exe",
-        "../../LogicElements/build/Debug/le.exe",
-        "../LogicElements/build/Release/le.exe",
-        "../LogicElements/build/Debug/le.exe",
-        "../../../LogicElements/build/Release/le.exe",
-        "../../../LogicElements/build/Debug/le.exe",
-        "../../build/Release/le.exe",
-        "../../build/Debug/le.exe"
+        "../../LogicElements/build/Release/",
+        "../../LogicElements/build/Debug/",
+        "../LogicElements/build/Release/",
+        "../LogicElements/build/Debug/",
+        "../../../LogicElements/build/Release/",
+        "../../../LogicElements/build/Debug/",
+        "../../build/Release/",
+        "../../build/Debug/"
     };
     for (const QString& rel : relativeCandidates) {
-        QString full = QDir(appDir).filePath(rel);
+        QString full = QDir(appDir).filePath(rel + cliName());
         if (QFile::exists(full)) {
             return QDir::toNativeSeparators(QFileInfo(full).canonicalFilePath());
         }
@@ -43,11 +52,6 @@ QString BoardComms::findCliExecutable()
         return QDir::toNativeSeparators(pathExe);
     }
 
-    pathExe = QStandardPaths::findExecutable("le.exe");
-    if (!pathExe.isEmpty()) {
-        return QDir::toNativeSeparators(pathExe);
-    }
-
     return QString();
 }
 
@@ -55,7 +59,7 @@ void BoardComms::uploadProgramViaCli(const QString& lebinFilePath, const QString
 {
     QString cliPath = findCliExecutable();
     if (cliPath.isEmpty()) {
-        emit uploadFinished(false, "CLI executable 'le.exe' not found.");
+        emit uploadFinished(false, QString("CLI executable '%1' not found.").arg(cliName()));
         return;
     }
 
@@ -76,7 +80,7 @@ void BoardComms::uploadProgramViaCli(const QString& lebinFilePath, const QString
         connect(m_serial, &QSerialPort::errorOccurred, this, &BoardComms::onSerialError);
     }
 
-    emit uploadProgress(0, "Launching le.exe upload...");
+    emit uploadProgress(0, QString("Launching %1 upload...").arg(cliName()));
 
     if (!m_cliProcess) {
         m_cliProcess = new QProcess(this);
@@ -365,7 +369,7 @@ void BoardComms::activateSlotViaCli(const QString& portName, quint8 slot, quint3
 {
     QString cliPath = findCliExecutable();
     if (cliPath.isEmpty()) {
-        emit slotActivated(false, slot, "CLI executable 'le.exe' not found.");
+        emit slotActivated(false, slot, QString("CLI executable '%1' not found.").arg(cliName()));
         return;
     }
 

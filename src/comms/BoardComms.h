@@ -73,6 +73,7 @@ public:
     // Passing an explicit slot is required when the caller knows a safe target; the
     // device rejects the currently active slot (NACK 0x06) and upload no longer
     // auto-runs (activate + start are separate steps).
+    static QString cliName(); // le.exe on Windows, le elsewhere
     static QString findCliExecutable();
     void uploadProgramViaCli(const QString& lebinFilePath, const QString& portName, quint32 baudRate = 115200, int targetSlot = -1);
     void uploadProgramViaThread(const QByteArray& lebinData, const QString& portName, quint32 baudRate = 115200, int targetSlot = -1);

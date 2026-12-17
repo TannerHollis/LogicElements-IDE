@@ -62,10 +62,10 @@ private:
 #define LOG_ERROR(category, message) Logger::instance().logError(category, message)
 
 // Formatted logging macros
-#define LOG_DEBUG_F(category, format, ...) Logger::instance().logDebug(category, QString::asprintf(format, __VA_ARGS__))
-#define LOG_INFO_F(category, format, ...) Logger::instance().logInfo(category, QString::asprintf(format, __VA_ARGS__))
-#define LOG_WARNING_F(category, format, ...) Logger::instance().logWarning(category, QString::asprintf(format, __VA_ARGS__))
-#define LOG_ERROR_F(category, format, ...) Logger::instance().logError(category, QString::asprintf(format, __VA_ARGS__))
+#define LOG_DEBUG_F(category, format, ...) Logger::instance().logDebug(category, QString::asprintf(format, ##__VA_ARGS__))
+#define LOG_INFO_F(category, format, ...) Logger::instance().logInfo(category, QString::asprintf(format, ##__VA_ARGS__))
+#define LOG_WARNING_F(category, format, ...) Logger::instance().logWarning(category, QString::asprintf(format, ##__VA_ARGS__))
+#define LOG_ERROR_F(category, format, ...) Logger::instance().logError(category, QString::asprintf(format, ##__VA_ARGS__))
 
 // Conditional logging (only evaluates arguments if logging is enabled)
 #define LOG_DEBUG_IF(category, condition, message) \

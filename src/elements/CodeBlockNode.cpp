@@ -245,8 +245,8 @@ void CodeBlockNode::rebuildPins()
                 newPinList.append(match);
             } else {
                 NodePin* newPin = new NodePin(desired.name, pType, desired.dataType, this);
-                connect(newPin, &NodePin::pinClicked, this, &NodeBase::onPinClicked);
-                connect(newPin, &NodePin::dataTypeChanged, this, &NodeBase::onPinDataTypeChanged);
+                connect(newPin, &NodePin::pinClicked, this, &CodeBlockNode::onPinClicked);
+                connect(newPin, &NodePin::dataTypeChanged, this, &CodeBlockNode::onPinDataTypeChanged);
                 newPinList.append(newPin);
             }
         }
