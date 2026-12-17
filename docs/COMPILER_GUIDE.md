@@ -227,9 +227,9 @@ The compiler ingests standard circuit JSON containing `name`, `elements`, and `n
 | `DIGITALINPUT` | I/O | None | `out` | `address` (`%I0..%In`) or mapped alias |
 | `DIGITALOUTPUT` | I/O | `in` | None | `address` (`%Q0..%Qn`) or mapped alias, optional `safe_state` |
 | `ANALOGINPUT` | I/O | None | `val` | `channel`, `mode` (`raw`/`float`), `scale_min`, `scale_max` |
-| `BOOLREGISTER` | Storage | `in` | `out` | `address` (`%M0..%Mn`) |
-| `FLOATREGISTER` | Storage | `in` | `out` | `address` (`%R0..%Rn`), optional `units` |
-| `INTREGISTER` | Storage | `in` | `out` | `address` (`0..255`), optional `value` |
+| `BOOLREGISTER` | Storage | `in` | `out` | optional `value`, `alias`, `retentive` |
+| `FLOATREGISTER` | Storage | `in` | `out` | optional `value`, `alias`, `retentive`, `units` |
+| `INTREGISTER` | Storage | `in` | `out` | optional `value`, `alias`, `retentive` |
 | `CONSTANT` | Math | None | `out` | `dataType` (`Boolean`/`Float`/`Integer`), `value` |
 | `AND`, `OR`, `XOR`, `NAND`, `NOR` | Logic | `a`, `b` | `out` | None |
 | `NOT` | Logic | `in` | `out` | None |

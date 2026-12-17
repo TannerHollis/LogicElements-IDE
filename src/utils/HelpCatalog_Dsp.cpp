@@ -79,7 +79,7 @@ void HelpManager::initializeCatalogDsp()
         d.inputs = { {"in", "Float", "Input signal sample"} };
         d.outputs = { {"out", "Float", "Averaged output signal"} };
         d.parameters = {
-            {"window_size", "Integer", "8", "Number of historical samples in the moving average buffer (1..64)"}
+            {"window_size", "Integer", "8", "Number of historical samples in the moving average buffer (1..32)"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
@@ -113,7 +113,7 @@ void HelpManager::initializeCatalogDsp()
         d.inputs = { {"in", "Float", "Input waveform signal sample"} };
         d.outputs = { {"out", "Float", "Calculated true RMS amplitude"} };
         d.parameters = {
-            {"window_size", "Integer", "16", "Sliding window integration buffer length (1..64 samples)"}
+            {"window_size", "Integer", "16", "Sliding window integration buffer length (1..32 samples)"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);

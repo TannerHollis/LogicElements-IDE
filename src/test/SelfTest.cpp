@@ -2607,7 +2607,7 @@ static void testCustomBoardNodesAndReadout()
         }
 
         TEST_ASSERT(foundExtCall, "Compiled bytecode contains OP_BLOCK (0xA0) or OP_EXT_CALL (0x80) instruction");
-        TEST_ASSERT(extModifier == 0x55, "Custom node modifier matches functionId (0x55)");
+        TEST_ASSERT(extModifier == 0x80 + 0x55, "Custom node modifier matches functionId (0x55)");
 
         // Verify C Embedded Header generation includes custom BSP header
         QString cHeader = res.cHeaderCode;
@@ -2616,7 +2616,7 @@ static void testCustomBoardNodesAndReadout()
 
         // Verify Disassembly listing formats custom block instruction
         QString disasm = compiler.disassemble(res.binaryData);
-        TEST_ASSERT(disasm.contains("fn:0x55") && (disasm.contains("BLOCK") || disasm.contains("EXT_CALL")), "Disassembly contains formatted custom call and 'fn:0x55'");
+        TEST_ASSERT(disasm.contains("custom 85") && (disasm.contains("BLOCK") || disasm.contains("EXT_CALL")), "Disassembly contains formatted custom call and 'custom 85'");
 
         factory->unregisterCustomNode(def.typeId);
     }
@@ -2639,7 +2639,7 @@ static void testCustomBoardNodesAndReadout()
         boardDef.typeId = "BOARD_ENCODER";
         boardDef.displayName = "Quadrature Encoder Counter";
         boardDef.category = "Motion";
-        boardDef.functionId = 130;
+        boardDef.functionId = 2;
         customBoardProf.addCustomNode(boardDef);
         proj.setBoardProfile(customBoardProf);
 
@@ -4018,7 +4018,7 @@ static void testComplexElementsProtectionAndMath()
                 foundCAdd = true;
             } else if (t == "COMPLEXREGISTER") {
                 foundCReg = true;
-                TEST_ASSERT(el["address"].toString() == "%C0", "COMPLEXREGISTER JSON has address %C0");
+                TEST_ASSERT(!el.contains("address"), "COMPLEXREGISTER JSON has no address, because the compiler chooses its place");
             }
         }
         TEST_ASSERT(foundDiff87, "Circuit JSON elements contains DIFF_87");
@@ -7497,6 +7497,45 @@ static void testCompilerNames()
     TEST_ASSERT(!read.getPinInfo("%I0").address.isEmpty() && read.getPinInfo("%I0").alias == board.getPinInfo("%I0").alias, "Studio finds its pins again");
 }
 
+static void testLimitsOfCompiler()
+{
+    logMessage("\n=== Everything that Studio offers is within the limits of the compiler ===");
+    CircuitCompiler compiler;
+    const auto profiles = BoardProfile::builtinProfiles();
+    for (const BoardProfile& board : profiles) {
+        for (const CustomNodeDefinition& definition : board.customNodes()) {
+            NodeGraph graph("Custom");
+            graph.addNode(new CustomNode(definition));
+            const CompileResult result = compiler.compile(&graph, board);
+            TEST_ASSERT(result.success, QString("%1 compiles for %2 %3").arg(definition.typeId, board.name(), result.errorMessage));
+        }
+    }
+
+    const auto largest = [&](NodeBase* node, int size) {
+        node->setProperty("window_size", size);
+        NodeGraph graph("Window");
+        graph.addNode(node);
+        return compiler.compile(&graph, BoardProfile::createDefaultSimulator()).success;
+    };
+    TEST_ASSERT(largest(new RmsNode(), 32) && largest(new MovingAvgNode(), 32) && largest(new MedianFilterNode(), 9), "The largest windows compile");
+    TEST_ASSERT(!largest(new RmsNode(), 33) && !largest(new MovingAvgNode(), 33) && !largest(new MedianFilterNode(), 11), "Larger ones are reported");
+
+    // The name of a scaled analog input stands for its pin, also when an old project has an address for each register
+    NodeGraph graph("Names");
+    auto* input = new AnalogInputNode();
+    input->setProperty("alias", "LEVEL");
+    input->setProperty("mode", "scaled");
+    auto* reg = new FloatRegisterNode();
+    reg->setAddress("%R7");
+    reg->setAlias("SAVED");
+    graph.addNode(input);
+    graph.addNode(reg);
+    graph.addConnection(new NodeConnection(input->outputPins()[0], reg->inputPins()[0]));
+    const CompileResult named = compiler.compile(&graph, BoardProfile::createDefaultSimulator());
+    const QString listing = compiler.disassemble(named.binaryData);
+    TEST_ASSERT(named.success && listing.contains("LEVEL") && listing.contains("SAVED"), "Inputs and registers keep their names " + named.errorMessage);
+}
+
 static void testVariableFormulasCompile()
 {
     logMessage("\n=== Variables with formulas reach the compiler as values ===");
@@ -7934,17 +7973,9 @@ static void testRegisterAutoAliasAndTitleEditing()
         TEST_ASSERT(aliasesObj.contains("SYS_OK"), "aliases object contains SYS_OK");
         TEST_ASSERT(aliasesObj["SYS_OK"].toString() == "BREG_ELEM_1", "SYS_OK maps to register element ID BREG_ELEM_1 (not hardcoded %M0)");
 
-        // Verify element JSON itself has "alias": "SYS_OK"
+        // The alias goes out only once, in the aliases object
         QJsonArray elements = root["elements"].toArray();
-        bool foundElAlias = false;
-        for (const auto& ev : elements) {
-            QJsonObject eo = ev.toObject();
-            if (eo["name"].toString() == "BREG_ELEM_1" && eo["alias"].toString() == "SYS_OK") {
-                foundElAlias = true;
-                break;
-            }
-        }
-        TEST_ASSERT(foundElAlias, "Element object declares inline 'alias': 'SYS_OK'");
+        TEST_ASSERT(elements.size() == 1 && !elements[0].toObject().contains("alias"), "The element doesn't repeat its alias");
     }
 }
 
@@ -18020,6 +18051,7 @@ int runSelfTests()
     runSafe("testSafeOutputsRun", testSafeOutputsRun);
     runSafe("testOldNameMigration", testOldNameMigration);
     runSafe("testCompilerNames", testCompilerNames);
+    runSafe("testLimitsOfCompiler", testLimitsOfCompiler);
     runSafe("testVariableFormulasCompile", testVariableFormulasCompile);
     runSafe("testExampleProjectsCompile", testExampleProjectsCompile);
     runSafe("testRecordsFromBoard", testRecordsFromBoard);

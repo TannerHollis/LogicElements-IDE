@@ -84,11 +84,11 @@ void HelpManager::initializeCatalogIo()
         d.displayName = "Bool Register";
         d.category = "Registers & Memory";
         d.standard = "PLC Coil (%M)";
-        d.summary = "Named boolean memory register / internal coil (%M0, %M1, ...)";
+        d.summary = "Named boolean memory register / internal coil";
         d.inputs = { {"in", "Bool", "Input value to store in register"} };
         d.outputs = { {"out", "Bool", "Stored boolean register value"} };
         d.parameters = {
-            {"address", "String", "%M0", "Internal memory bit address"}
+            {"alias", "String", "", "Name of the register. The compiler chooses its place."}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
@@ -100,11 +100,11 @@ void HelpManager::initializeCatalogIo()
         d.displayName = "Float Register";
         d.category = "Registers & Memory";
         d.standard = "PLC Register (%R)";
-        d.summary = "Named float memory register (%R0, %R1, ...)";
+        d.summary = "Named float memory register";
         d.inputs = { {"in", "Float", "Input float value to store in register"} };
         d.outputs = { {"out", "Float", "Stored float register value"} };
         d.parameters = {
-            {"address", "String", "%R0", "Internal float register address"}
+            {"alias", "String", "", "Name of the register. The compiler chooses its place."}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
@@ -265,11 +265,11 @@ void HelpManager::initializeCatalogIo()
         d.displayName = "Int Register";
         d.category = "Registers & Memory";
         d.standard = "PLC Register (%N)";
-        d.summary = "Named integer memory register (%N0, %N1, ...) in the process image";
+        d.summary = "Named integer memory register in the process image";
         d.inputs = { {"in", "Integer", "Integer value to store in register"} };
         d.outputs = { {"out", "Integer", "Stored integer register value"} };
         d.parameters = {
-            {"address", "String", "%N0", "Internal integer register address"}
+            {"alias", "String", "", "Name of the register. The compiler chooses its place."}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
@@ -281,11 +281,11 @@ void HelpManager::initializeCatalogIo()
         d.displayName = "Complex Register";
         d.category = "Registers & Memory";
         d.standard = "PLC Register (%C)";
-        d.summary = "Named complex phasor memory register (%C0, %C1, ...) in the process image";
+        d.summary = "Named complex phasor memory register in the process image";
         d.inputs = { {"in", "Complex Phasor", "Complex phasor value to store"} };
         d.outputs = { {"out", "Complex Phasor", "Stored complex phasor value"} };
         d.parameters = {
-            {"address", "String", "%C0", "Internal complex register address"}
+            {"alias", "String", "", "Name of the register. The compiler chooses its place."}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);

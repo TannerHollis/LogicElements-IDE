@@ -101,16 +101,14 @@ Right-click a gate, an arithmetic element, or a comparison to turn it into anoth
 
 # Addresses and names {#addresses figure}
 
-An input, output, or register has an *address*, such as `%I4`. It says which pin or memory cell the element stands for. Give it a *name* as well, and the sheet shows the name.
+An input or output has an *address*, such as `%I4`. It says which pin the element stands for. Give it a *name* as well, and the sheet shows the name. A register has only a name, because the compiler chooses its place in memory.
 
 | Address | Stands for |
 |---|---|
 | `%I0` … | Digital inputs |
 | `%Q0` … | Digital outputs |
 | `%AIN0` … | Analog inputs |
-| `%M0` … | Boolean registers |
-| `%R0` … | Float registers |
-| `%C0` … | Complex registers |
+| `%AOUT0` … | Analog outputs |
 
 Elements on the same page can't share a name. If they do, compiling stops with *Duplicate Alias Error*, and the message says which ones.
 

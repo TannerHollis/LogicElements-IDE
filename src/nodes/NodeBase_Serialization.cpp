@@ -93,7 +93,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         el["type"] = "COMPLEXREGISTER";
         QString explicitAddr = getProperty("address").toString().trimmed();
         if (!explicitAddr.isEmpty()) {
-            el["address"] = explicitAddr;
             nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
         }
     } else if (type == "ANALOGINPUT" || type == "ANALOG_INPUT") {

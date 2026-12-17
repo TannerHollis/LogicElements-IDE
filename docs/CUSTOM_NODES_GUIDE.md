@@ -86,7 +86,7 @@ Byte:   0           1           2       3       4       5       6       7
 | Field | Size | Description |
 | :--- | :--- | :--- |
 | `opcode` | 1 byte | `0xA0` (`LE_OP_BLOCK`). |
-| `modifier` / `func_id` | 1 byte | Function identifier. Custom-node ids are `>= LE_FUNC_CUSTOM_BASE (0x80)`; the runtime dispatches those to the HAL `ext_call`. |
+| `modifier` / `func_id` | 1 byte | Function identifier. For custom nodes it is `0x80` plus the `function_id`. The runtime takes the `0x80` off again, and passes the number to the HAL `ext_call`. |
 | `in_a` | 2 bytes | Index into the **block-table** (`le_block_desc_t`). The descriptor lists `in_count` inputs then `out_count` outputs as 16-bit process-image addresses. |
 | `in_b` | 2 bytes | Unused for block calls (`LE_ADDR_UNUSED`). |
 | `out` | 2 bytes | Unused for block calls (`LE_ADDR_UNUSED`); outputs are written to the descriptor's output addresses. |
@@ -147,7 +147,7 @@ To make custom nodes available to desktop design tools and the compiler, define 
 - `display_name`: Human-readable label displayed in graphical UI component palettes.
 - `category`: Category group in the UI palette (such as `"Hardware"`, `"Motion"`, `"Sensors"`, or `"DSP"`).
 - `description`: Text describing node behavior and electrical characteristics.
-- `function_id`: Numeric identifier (`1` to `255`) passed directly to `ext_call()` in firmware.
+- `function_id`: Number of the function in the firmware (`0` to `127`) passed directly to `ext_call()` in firmware.
 - `c_header`: Optional C header file (for example, `"board_pwm.h"`). When generating standalone C code via `le_compile -c output.h`, the compiler automatically inserts an `#include` directive for this header.
 - `inputs`: Array of input pin descriptors containing `"name"` and `"type"` (`"bool"`, `"float"`, or `"int"`). Up to two inputs are mapped directly to `in_a` and `in_b`.
 - `outputs`: Array of output pin descriptors containing `"name"` and `"type"`. The primary output maps directly to `out`.
@@ -470,7 +470,7 @@ py tools/compiler/le_compiler.py circuit.json -b my_board.leconfig -o circuit.le
 ### Compiler resolution process
 
 1. **Board matching**: The compiler matches the element `type: "BOARD_PWM"` against the entries in the target `my_board.leconfig`.
-2. **Function ID assignment**: The compiler extracts `func_id` (`1`) and writes it to the instruction's `modifier` byte.
+2. **Function ID assignment**: The compiler takes the `function_id` (`1`), adds `0x80`, and writes the sum to the instruction's `modifier` byte.
 3. **Port mapping**: The compiler maps schematic pin names (`duty`, `enable`, `active`) to the input and output operands `in_a`, `in_b`, and `out`.
 4. **Side effect preservation**: Custom nodes are registered in the intermediate representation as having hardware side effects. This prevents dead code elimination from pruning them, even if their outputs do not drive downstream logic gates.
 5. **Instruction generation**: The compiler emits an `LE_OP_BLOCK` (`0xA0`) call with a custom function id (>= `0x80`) and a block descriptor carrying the node's operands.

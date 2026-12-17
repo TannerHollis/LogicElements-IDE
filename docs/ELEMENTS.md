@@ -108,11 +108,11 @@ A physical digital output pin. Lowers to a `MOVE` from its source.
 ### `BOOLREGISTER`
 A named boolean coil (`%M`). Lowers to a `MOVE`.
 
-- Properties: `address` (`%M0`, ...).
+- Properties: `value`, `alias`, `retentive`. The compiler chooses the place.
 - Input port: `in`. Output port: `out`.
 
 ```json
-{ "name": "B0", "type": "BOOLREGISTER", "address": "%M0" }
+{ "name": "B0", "type": "BOOLREGISTER" }
 ```
 ```
 [0000]  MOVE           DIN[0]       -            -> BOOL[0]
@@ -121,11 +121,11 @@ A named boolean coil (`%M`). Lowers to a `MOVE`.
 ### `FLOATREGISTER`
 A named float register (`%R`). Lowers to a `MOVE_F`.
 
-- Properties: `address` (`%R0`, ...).
+- Properties: `value`, `alias`, `retentive`. The compiler chooses the place.
 - Input port: `in`. Output port: `out`.
 
 ```json
-{ "name": "R0", "type": "FLOATREGISTER", "address": "%R0" }
+{ "name": "R0", "type": "FLOATREGISTER" }
 ```
 ```
 [0000]  MOVE_F         1.0f         -            -> FLOAT[0]
@@ -134,11 +134,11 @@ A named float register (`%R`). Lowers to a `MOVE_F`.
 ### `INTREGISTER`
 A named integer register (`%N`). Lowers to a `MOVE`.
 
-- Properties: `address`.
+- Properties: `value`, `alias`, `retentive`. The compiler chooses the place.
 - Input port: `in`. Output port: `out`.
 
 ```json
-{ "name": "N0", "type": "INTREGISTER", "address": "%N0" }
+{ "name": "N0", "type": "INTREGISTER" }
 ```
 ```
 [0000]  MOVE           DIN[0]       -            -> INT[0]
@@ -789,16 +789,16 @@ so a full tag flow lowers to a single `MOVE`.
 ```
 
 ### `LE_CUSTOM` (variable-arity block)
-A board-defined custom node. Emitted as a **block** with a function id
-`>= LE_FUNC_CUSTOM_BASE (0x80)`, dispatched to the HAL `ext_call`.
+A board-defined custom node. Emitted as a **block** that the runtime dispatches to the
+HAL `ext_call`.
 
-- Properties: `function_id`, `output_type` (`bool` | `float` | `int`).
+- Properties: `function_id` (required, 0 to 127), `output_type` (`bool` | `float` | `int`).
 
 ```json
-{ "name": "X1", "type": "LE_CUSTOM", "function_id": 0x81, "output_type": "bool" }
+{ "name": "X1", "type": "LE_CUSTOM", "function_id": 1, "output_type": "bool" }
 ```
 ```
-[0000]  BLOCK          BLK[0]       fn:0x81      -> 0->1 [- | T_BOOL[0]]
+[0000]  BLOCK          BLK[0]       custom 1     -> 0->1 [- | T_BOOL[0]]
 ```
 
 ---

@@ -74,11 +74,6 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
             el["alpha"] = qBound(0.001, 1.0 - std::exp(-2.0 * 3.141592653589793 * node->getProperty("cutoff_hz").toDouble() / qMax(1, scanRateHz)), 1.0);
         }
 
-        QString nodeAlias = node->getProperty("alias").toString().trimmed();
-        if (!nodeAlias.isEmpty() && nodeAlias.length() <= 7) {
-            el["alias"] = nodeAlias;
-        }
-
         elementsArray.append(el);
     }
 
@@ -186,7 +181,7 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
         if (variablesObj[it.key()].isString() && it->isValid) variablesObj[it.key()] = it->numericValue;
     }
 
-    // Aliases
+    // Aliases. Only pins and registers have a fixed place that a name can stand for.
     QJsonObject aliasesObj;
     for (auto it = aliases.begin(); it != aliases.end(); ++it) {
         QString addr = BoardProfile::normalizeAddressKey(it.key().trimmed());
@@ -218,8 +213,6 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
                 }
                 if (!explicitAddr.isEmpty()) {
                     aliasesObj[al] = BoardProfile::normalizeAddressKey(explicitAddr);
-                } else {
-                    aliasesObj[al] = name;
                 }
             }
         }

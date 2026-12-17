@@ -252,7 +252,7 @@ void PropertiesPanel::populateDspProperties(NodeBase* node)
         updatePlot();
 
         QSpinBox* wszSpin = new QSpinBox();
-        wszSpin->setRange(1, 64);
+        wszSpin->setRange(1, 32);
         wszSpin->setValue(mavg->windowSize());
         connect(wszSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, mavg, updatePlot](int v) {
             if (!m_updating) { mavg->setWindowSize(v); notifyNodeChanged("window_size", v); updatePlot(); }

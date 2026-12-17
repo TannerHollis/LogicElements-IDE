@@ -73,7 +73,7 @@ void CustomNodeEditorDialog::setupUI()
     execLayout->addRow("Custom Opcode:", m_opcodeSpin);
 
     m_fnIdSpin = new QSpinBox(execBox);
-    m_fnIdSpin->setRange(0, 255);
+    m_fnIdSpin->setRange(0, 127);
     m_fnIdSpin->setValue(0);
     execLayout->addRow("Function / Peripheral ID:", m_fnIdSpin);
 
@@ -200,7 +200,7 @@ void CustomNodeEditorDialog::loadFromDefinition()
         m_colorBtn->setStyleSheet(QString("background-color: %1; color: white; font-weight: bold;").arg(m_selectedColor.name()));
     }
     m_opcodeSpin->setValue(m_definition.customOpcode);
-    m_fnIdSpin->setValue(m_definition.functionId);
+    m_fnIdSpin->setValue(m_definition.functionId & 0x7F); // older definitions counted from 128
     m_cFuncEdit->setText(m_definition.cFunction);
     m_cHeaderEdit->setText(m_definition.cHeader);
 
