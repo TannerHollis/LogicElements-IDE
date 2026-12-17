@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "LogicElementsUI.h"
+#include "src/controllers/CompilationController.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/canvas/SceneGraphBinder.h"
@@ -322,6 +323,10 @@ void LogicElementsUI::openEventViewer()
 {
     if (!m_eventViewer) {
         m_eventViewer = new LogicElements::EventViewerDialog(this, m_comms, m_projectModel);
+        m_eventViewer->setNameSource([this](bool compile) {
+            if (compile) compileCircuit();
+            return m_compilationController->recordedLevels();
+        });
     } else {
         m_eventViewer->setBoardComms(m_comms);
         m_eventViewer->setProjectModel(m_projectModel);

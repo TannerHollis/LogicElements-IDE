@@ -656,13 +656,19 @@ struct EventRecLevelConfig
     int rateDiv = 1;          // Decimation divider (1 = full rate, 2 = half rate, etc.)
     int length = 32;          // Total sample buffer capacity
     int preTrigger = 8;       // Pre-trigger samples to capture before event trigger
-    QStringList registers;    // Monitored channels (%I, %Q, %M, %AIN, %R, %C, or node names)
+
+    bool operator==(const EventRecLevelConfig& other) const
+    {
+        return levelId == other.levelId && enabled == other.enabled && rateDiv == other.rateDiv &&
+               length == other.length && preTrigger == other.preTrigger;
+    }
 };
 
 struct EventRecorderConfig
 {
-    bool enabled = false;
-    QString trigger = "%I0";  // Boolean trigger register address or node name
+    bool enabled = false;     // Marks or trigger blocks on the sheets also turn the recorder on
+    bool off = false;         // Switched off in the settings, whatever is on the sheets
+    QString trigger;          // Only used where no trigger block is on the sheets (element name, alias, or address)
     QString triggerEdge = "rising"; // "rising", "falling", "both"
     QList<EventRecLevelConfig> levels;
 
@@ -675,6 +681,13 @@ struct EventRecorderConfig
         levels.append(l2);
         levels.append(l3);
     }
+
+    bool operator==(const EventRecorderConfig& other) const
+    {
+        return enabled == other.enabled && off == other.off && trigger == other.trigger &&
+               triggerEdge == other.triggerEdge && levels == other.levels;
+    }
+    bool operator!=(const EventRecorderConfig& other) const { return !(*this == other); }
 };
 
 struct SerChannelConfig
@@ -804,6 +817,7 @@ namespace LogicElements {
     constexpr quint16 CAP_ANALOG     = (1U << 5);
     constexpr quint16 CAP_DSP        = (1U << 6);
     constexpr quint16 CAP_FPU        = (1U << 7);
+    constexpr quint16 CAP_EVENT_REC  = (1U << 8);
 
     // Register arena bytes calculation (matches runtime le_process_image_regs_len)
     inline quint32 calculateRegisterArenaBytes(quint16 din, quint16 dout, quint16 boolc, quint16 floats, quint16 ints, quint16 cmplx, quint16 ain, quint16 aout = 0)

@@ -161,6 +161,8 @@ A warning doesn't stop the block from compiling. This one says *inferred latch*:
 
 An FIR filter also has a number of taps. More taps cut off more sharply, take more time, and delay the signal more. You can copy its coefficients, or paste your own as a list.
 
+> The compiler doesn't have the FIR filter yet, nor **Scale**. A circuit with one of them reports an *unknown type*.
+
 ===
 
 ![The designer. The curve is the frequency response of the filter.](filter-designer.png)

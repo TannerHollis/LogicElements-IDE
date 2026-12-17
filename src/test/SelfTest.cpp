@@ -41,6 +41,7 @@
 #include "../viewers/WaveformPlotWidget.h"
 #include "../viewers/WaveformCanvas.h"
 #include "../viewers/EventViewerDialog.h"
+#include "SimulatedBoard.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
 #include "../dialogs/ApplicationOptionsDialog.h"
 #include "../dialogs/LowFpsPromptDialog.h"
@@ -995,7 +996,7 @@ static void testEnhancedFeaturesAndMultiSheet()
     CircuitCompiler compiler;
     BoardProfile nucleo = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
     CompileResult res = compiler.compile(&proj, nucleo);
-    TEST_ASSERT(res.success == true, "Multi-sheet project with cross-page tag compiles successfully");
+    TEST_ASSERT(res.success == true, QString("Multi-sheet project with cross-page tag compiles successfully: %1").arg(res.errorMessage));
     TEST_ASSERT(res.dinCount == 1, "1 Digital Input counted across sheets");
     TEST_ASSERT(res.doutCount == 1, "1 Digital Output counted across sheets");
     TEST_ASSERT(res.instructionCount == 1, "Cross-page tag emits 0 overhead instructions (1 MOVE instruction total)");
@@ -3027,8 +3028,10 @@ static void testDspFilterNodesAndCompilation()
         TEST_ASSERT(jsonStr.contains("\"coefficients\""), "Serialized circuit JSON contains FIR coefficients");
 
         CircuitCompiler comp;
+        TEST_ASSERT(comp.compile(&proj, stm32).errorMessage.contains("FIR_FILTER"), "An FIR filter, which the compiler doesn't have, is reported");
+        g->removeNode(firNode);
         CompileResult res = comp.compile(&proj, stm32);
-        TEST_ASSERT(res.success == true, "CircuitCompiler::compile succeeded for circuit containing DSP nodes");
+        TEST_ASSERT(res.success == true, QString("CircuitCompiler::compile succeeded for circuit containing DSP nodes: %1").arg(res.errorMessage));
         TEST_ASSERT(res.disassemblyText.contains("LPF_1P"), "Disassembly contains LPF_1P instruction");
         TEST_ASSERT(res.disassemblyText.contains("RATE_LIMITER"), "Disassembly contains RATE_LIMITER instruction");
         TEST_ASSERT(!res.binaryData.isEmpty(), "Generated binary bytecode is non-empty");
@@ -5326,15 +5329,14 @@ void testVariablePropertyBindings()
     constGraph->setPropertyVariable("value", "MAX_SPEED");
     graph.addNode(constGraph);
 
-    ScaleNode* scaleGraph = new ScaleNode();
-    scaleGraph->setPropertyVariable("in_max", "MAX_SPEED");
-    graph.addNode(scaleGraph);
-
     BoardProfile nucleo = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
     CircuitCompiler compiler;
     CompileResult res = compiler.compile(&graph, nucleo);
-    TEST_ASSERT(res.success, "Circuit with variable-bound properties compiles successfully");
+    TEST_ASSERT(res.success, QString("Circuit with variable-bound properties compiles successfully: %1").arg(res.errorMessage));
 
+    ScaleNode* scaleGraph = new ScaleNode(); // not compiled, because the compiler doesn't have it
+    scaleGraph->setPropertyVariable("in_max", "MAX_SPEED");
+    graph.addNode(scaleGraph);
     QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), nucleo);
     QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonStr.toUtf8());
     QJsonObject json = jsonDoc.object();
@@ -6113,18 +6115,22 @@ static void testSerAndEventRecorderOverlayAndSettings()
         // SER overhead: 20 header + 128 * 16 bytes/record = 2068 bytes
         TEST_ASSERT(serNvram == 20 + (128 * 16), QString("SER 128-event NVRAM footprint is 2068 bytes (got %1)").arg(serNvram));
 
+        // Records are kept in RAM, so they don't count as NVRAM
         recCfg.enabled = true;
-        recCfg.trigger = "B0";
-        recCfg.levels[0].enabled = true;
-        recCfg.levels[0].rateDiv = 1;
         recCfg.levels[0].length = 100;
-        recCfg.levels[0].preTrigger = 20;
-        recCfg.levels[0].registers = QStringList() << "B0" << "F0"; // B0=1byte, F0=4bytes -> row = 8 (time) + 1 + 4 = 13 bytes
         model.setEventRecorderConfig(recCfg);
+        TEST_ASSERT(model.calculateTotalNvramBytes() == serNvram, "Event records don't use NVRAM");
 
-        quint32 totalNvram = model.calculateTotalNvramBytes();
-        // Event rec overhead: 100 header + 100 * 13 = 1400 bytes. Total = 2068 + 1400 = 3468 bytes
-        TEST_ASSERT(totalNvram == serNvram + 100 + (100 * 13), QString("Total NVRAM budget calculated accurately (got %1)").arg(totalNvram));
+        BoolRegisterNode flag;
+        FloatRegisterNode volts;
+        flag.setEventRecLevelEnabled(1, true);
+        volts.setEventRecLevelEnabled(1, true);
+        volts.setEventRecTrigger(true);
+        QList<RecordedLevel> levels = recordedLevels({&flag, &volts}, {}, recCfg);
+        // B=1 byte, F=4 bytes -> row = 8 (time) + 1 + 4 = 13 bytes
+        TEST_ASSERT(levels.size() == 1 && levels[0].sampleBytes() == 100 * 13, "Memory of a level is length times row size");
+        recCfg.off = true;
+        TEST_ASSERT(recordedLevels({&flag, &volts}, {}, recCfg).isEmpty(), "Marks don't count while the recorder is switched off");
     }
 
     // 4. Project Serialization to/from JSON preserving SER and Event Recorder
@@ -6141,7 +6147,6 @@ static void testSerAndEventRecorderOverlayAndSettings()
         recCfg.triggerEdge = "falling";
         recCfg.levels[0].enabled = true;
         recCfg.levels[0].length = 50;
-        recCfg.levels[0].registers = QStringList() << "IN0";
         sourceModel.setEventRecorderConfig(recCfg);
 
         QVariantMap map = sourceModel.toVariantMap();
@@ -6186,8 +6191,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
         l1.rateDiv = 1;
         l1.length = 100;
         l1.preTrigger = 25;
-        l1.registers = QStringList() << "B0";
-        rCfg.levels.append(l1);
+        rCfg.levels = {l1};
 
         BoardProfile testBoard("TestBoard");
         QString jsonStr = CircuitCompiler::graphToJson(nodes, connections, testBoard, "SER_REC_Test", {}, {}, 0, 150, rCfg, sCfg);
@@ -6203,8 +6207,11 @@ static void testSerAndEventRecorderOverlayAndSettings()
         TEST_ASSERT(json.contains("event_recorder"), "Compiled JSON output contains top-level 'event_recorder' object");
         QJsonObject recJson = json["event_recorder"].toObject();
         TEST_ASSERT(recJson["enabled"].toBool() == true, "Compiled JSON event_recorder enabled is true");
-        TEST_ASSERT(recJson["trigger_source"].toString() == "B0", "Compiled JSON trigger_source is B0");
-        TEST_ASSERT(recJson.contains("levels"), "Compiled JSON event_recorder contains multi-rate levels");
+        TEST_ASSERT(recJson["levels"].toArray().size() == 1, "Compiled JSON event_recorder contains the level");
+        QJsonObject level = recJson["levels"].toArray().first().toObject();
+        TEST_ASSERT(level["level"].toInt() == 1 && level["length"].toInt() == 100, "Level has its number and length");
+        TEST_ASSERT(level["trigger"].toString() == bNode->nodeId(), "Trigger goes by element name, not by alias or register");
+        TEST_ASSERT(level["registers"].toArray() == QJsonArray({bNode->nodeId()}), "Signals go by element name");
 
         delete bNode;
     }
@@ -6849,36 +6856,16 @@ static void testEventViewerAndModularGraphs()
     TEST_ASSERT(tab->findChild<QLabel*>("eventNotice") != nullptr, "Tab of a simulated event says so");
     TEST_ASSERT(dlg.events().at(0).title.startsWith("Simulated"), "Title of a simulated event says so");
 
-    // A live trigger: the block is wired to %M3, and %I0 must not fire it
+    // Sessions from older versions: triggers without a waveform, and records without the simulated mark
     {
-        ProjectModel live;
-        auto* graph = new NodeGraph("Live", &live);
-        live.addGraph(graph);
-        auto* output = new BoolRegisterNode();
-        output->setProperty("address", "%M3");
-        auto* block = new EventRecTriggerNode();
-        graph->addNode(output);
-        graph->addNode(block);
-        EventViewerDialog viewer(nullptr, nullptr, &live);
-        TEST_ASSERT(viewer.triggers().isEmpty(), "A trigger block without a wire watches nothing");
-        graph->addConnection(new NodeConnection(output->outputPins().first(), block->inputPins().first()));
-        TEST_ASSERT(viewer.triggers().size() == 1 && viewer.triggers().first().address == "%M3", "Viewer watches the signal wired to the block");
-
-        QByteArray in(2, 0), out(2, 0), bits(16, 0);
-        viewer.onLiveProcessImageReceived(in, out, bits);
-        in[0] = 0x01;
-        viewer.onLiveProcessImageReceived(in, out, bits);
-        TEST_ASSERT(viewer.eventCount() == 0, "Another signal doesn't count as the trigger");
-        bits[0] = 0x08;
-        viewer.onLiveProcessImageReceived(in, out, bits);
-        TEST_ASSERT(viewer.eventCount() == 1, "Live trigger is listed");
-        const RecordedEventData seen = viewer.events().first();
-        TEST_ASSERT(!seen.simulated && seen.signalList.isEmpty(), "Live trigger has no invented waveform");
-        TEST_ASSERT(viewer.eventsListWidget()->item(0)->text().contains("no waveform"), "List says that there is no waveform");
+        RecordedEventData seen;
         TEST_ASSERT(!RecordedEventData::fromJson(seen.toJson()).simulated, "A seen trigger stays one after saving");
         QJsonObject old = seen.toJson();
         old.remove("simulated");
         TEST_ASSERT(RecordedEventData::fromJson(old).simulated, "Sessions from before the mark are taken as simulated");
+        EventViewerDialog viewer;
+        viewer.addEvent(seen);
+        TEST_ASSERT(viewer.eventsListWidget()->item(0)->text().contains("no waveform"), "List says that there is no waveform");
     }
 
     // 8. Test exact session export & import (on-screen view + all unseen signals)
@@ -6914,6 +6901,330 @@ static void testEventViewerAndModularGraphs()
     TEST_ASSERT(dlg.signalsListWidget()->count() >= 3, "Left signal list restored with all signals (including unseen) ready to drag");
 
     QFile::remove(tempExport);
+}
+
+// The compiler rejects names that it doesn't know, so each element has to send only the ones that it has.
+static void testEveryElementCompiles()
+{
+    logMessage("\n=== Every element of the palette compiles, with all pins wired ===");
+    const BoardProfile profile = BoardProfile::createDefaultSimulator();
+    CircuitCompiler compiler;
+    const QStringList notAlone = {"QuadratureEncoder", "PWM_Generator", "CODE_BLOCK", "HDL_BLOCK", "Module", "PortInput", "PortOutput", "REGION", "Tag", "BoolTag", "IntTag", "FloatTag", "ComplexTag"};
+    for (const QString& type : NodeFactory::instance()->getAvailableNodeTypes()) {
+        if (notAlone.contains(type) || profile.hasCustomNode(type)) continue;
+        ProjectModel model;
+        auto* graph = new NodeGraph("Main", &model);
+        model.addGraph(graph);
+        NodeBase* node = NodeFactory::instance()->createNodeWithDefaults(type, profile, &model);
+        if (!node) continue;
+        graph->addNode(node);
+        auto registerFor = [&](DataType data) -> NodeBase* {
+            NodeBase* reg = data == DataType::Float ? static_cast<NodeBase*>(new FloatRegisterNode()) :
+                            data == DataType::Integer ? static_cast<NodeBase*>(new IntRegisterNode()) :
+                            data == DataType::Complex ? static_cast<NodeBase*>(new ComplexRegisterNode()) : new BoolRegisterNode();
+            graph->addNode(reg);
+            return reg;
+        };
+        for (NodePin* pin : node->inputPins()) graph->addConnection(new NodeConnection(registerFor(pin->dataType())->outputPins().first(), pin));
+        for (NodePin* pin : node->outputPins()) graph->addConnection(new NodeConnection(pin, registerFor(pin->dataType())->inputPins().first()));
+        // What the compiler can't do has to end in a message, not in a program that ignores it
+        static const QMap<QString, QString> missing = {
+            {"FIR_FILTER", "unknown type"}, {"SCALE", "unknown type"},
+            {"CTU", "no input 'pv'"}, {"CTD", "no input 'pv'"}, {"CTUD", "no input 'pv'"},
+            {"I2C", "no output 'status'"}, {"SPI", "no output 'status'"}, {"EVENT_REC_TRIG", "no output 'active'"}};
+        const CompileResult result = compiler.compile(&model, profile);
+        if (missing.contains(type)) {
+            TEST_ASSERT(!result.success && result.errorMessage.contains(missing[type]), QString("%1 reports what is missing").arg(type));
+        } else {
+            TEST_ASSERT(result.success, QString("%1 compiles: %2").arg(type, result.errorMessage));
+        }
+    }
+}
+
+static void testVariableFormulasCompile()
+{
+    logMessage("\n=== Variables with formulas reach the compiler as values ===");
+    const BoardProfile profile = BoardProfile::createDefaultSimulator();
+    const QMap<QString, QVariant> variables = {{"HZ", "60"}, {"SCAN", "HZ * 16"}, {"WAIT", "SCAN > 500 ? 2000 : 4000"}, {"BAD", "HZ +* 2"}};
+    const QString json = CircuitCompiler::graphToJson({}, {}, profile, "Test", {}, variables);
+    const QJsonObject sent = QJsonDocument::fromJson(json.toUtf8()).object()["variables"].toObject();
+    TEST_ASSERT(sent["HZ"].toInt() == 60 && sent["SCAN"].toDouble() == 960.0, "Formulas are worked out");
+    TEST_ASSERT(sent["WAIT"].toDouble() == 2000.0, "So are conditions");
+    TEST_ASSERT(sent["BAD"].isString(), "A wrong formula is left for the compiler to report");
+    BoolRegisterNode reg;
+    CircuitCompiler compiler;
+    QMap<QString, QVariant> good = variables;
+    good.remove("BAD");
+    TEST_ASSERT(compiler.compile({&reg}, {}, profile, 2, {}, good).success, "The compiler accepts the values");
+    TEST_ASSERT(compiler.compile({&reg}, {}, profile, 2, {}, variables).errorMessage.contains("HZ +* 2"), "And reports the wrong formula");
+}
+
+static void testExampleProjectsCompile()
+{
+    logMessage("\n=== The example projects compile ===");
+    const QDir source("examples");
+    const QStringList files = source.entryList({"*.lep"});
+    for (const QString& name : files) {
+        ProjectModel model;
+        JsonSerializer serializer;
+        TEST_ASSERT(serializer.loadProjectFromFile(&model, source.filePath(name)), QString("%1 opens").arg(name));
+        CircuitCompiler compiler;
+        const CompileResult result = compiler.compile(&model, model.boardProfile());
+        TEST_ASSERT(result.success, QString("%1 compiles: %2").arg(name, result.errorMessage));
+    }
+}
+
+// Sheet: START latches RUN, COUNT counts scans, and REC TRIG starts a record when RUN switches on.
+static NodeGraph* buildRecordedSheet(ProjectModel& model)
+{
+    auto* graph = new NodeGraph("Main", &model);
+    model.addGraph(graph);
+    auto* start = new DigitalInputNode();
+    start->setProperty("address", "%I0");
+    start->setProperty("alias", "START");
+    auto* other = new DigitalInputNode();
+    other->setProperty("address", "%I1");
+    auto* run = new BoolRegisterNode();
+    run->setAddress("%M9"); // the compiler numbers registers itself, so this isn't where RUN ends up
+    run->setAlias("RUN");
+    auto* spare = new BoolRegisterNode();
+    spare->setAddress("%M3");
+    spare->setAlias("SPARE");
+    auto* block = new EventRecTriggerNode();
+    for (NodeBase* node : QList<NodeBase*>{start, other, run, spare, block}) graph->addNode(node);
+    graph->addConnection(new NodeConnection(start->outputPins().first(), run->inputPins().first()));
+    graph->addConnection(new NodeConnection(other->outputPins().first(), spare->inputPins().first()));
+    graph->addConnection(new NodeConnection(run->outputPins().first(), block->inputPins().first()));
+    run->setEventRecLevelEnabled(1, true);
+    spare->setEventRecLevelEnabled(1, true);
+    run->setEventRecLevelEnabled(2, true);
+
+    EventRecorderConfig config;
+    config.levels[0].length = 40;
+    config.levels[0].preTrigger = 10;
+    config.levels[1].enabled = true;
+    config.levels[1].rateDiv = 4;
+    config.levels[1].length = 8;
+    config.levels[1].preTrigger = 2;
+    model.setEventRecorderConfig(config);
+    return graph;
+}
+
+static void testRecordsFromBoard()
+{
+    logMessage("\n=== Event recorder: from the sheet to the viewer, over the serial protocol ===");
+    const BoardProfile profile = BoardProfile::createDefaultRP2040();
+
+    // 1. Compile
+    ProjectModel model;
+    NodeGraph* graph = buildRecordedSheet(model);
+    CircuitCompiler compiler;
+    CompileResult result = compiler.compile(&model, profile);
+    TEST_ASSERT(result.success, QString("Sheet with a recorder compiles: %1").arg(result.errorMessage));
+    if (!result.success) return;
+    TEST_ASSERT(result.recordedLevels.size() == 2, "Compile result lists both levels");
+    TEST_ASSERT(result.recordedLevels[0].compiled.enabled && result.recordedLevels[1].compiled.enabled, "Both levels have registers");
+    TEST_ASSERT(result.recordedLevels[0].triggerLabel == "RUN", "Trigger is called by its alias");
+    TEST_ASSERT(result.eventRecorderBytes == 40 * 10 + 8 * 9, QString("Samples need 472 bytes (got %1)").arg(result.eventRecorderBytes));
+    TEST_ASSERT(result.eventRecorderBytes == result.recordedLevels[0].sampleBytes() + result.recordedLevels[1].sampleBytes(), "Estimate matches the compiler");
+
+    // 2. Download both records through the viewer
+    BoardComms comms;
+    SimulatedBoard board(comms);
+    EventRecordReader* reader = comms.eventRecords();
+    TEST_ASSERT(board.load(result.binaryData), "Simulated board loads the program");
+    EventViewerDialog viewer(nullptr, &comms, &model);
+    viewer.setPaused(true); // the test polls
+    int compiles = 0;
+    viewer.setNameSource([&](bool compile) {
+        compiles += compile;
+        return result.recordedLevels;
+    });
+    viewer.pollDevice();
+    board.exchange();
+    TEST_ASSERT(reader->board() == EventRecordReader::Board::Ready && reader->levels().size() == 2, "Viewer sees both levels");
+    TEST_ASSERT(viewer.boardState().contains("Level 1: waiting for the trigger"), "Status line says that the board waits");
+    TEST_ASSERT(viewer.eventCount() == 0 && !viewer.armButton()->isEnabled(), "Nothing to read and nothing to arm yet");
+
+    // SPARE changes every other scan, RUN switches on once. Each scan takes 1 ms.
+    auto play = [&]() {
+        for (int i = 0; i < 80; ++i) {
+            board.setInput(0, i >= 30);
+            board.setInput(1, (i / 2) % 2);
+            board.scan();
+        }
+    };
+    play();
+    board.damageReply = 4; // this one has to be asked for again
+    viewer.pollDevice();
+    board.exchange();
+    board.damageReply = 0;
+    TEST_ASSERT(viewer.eventCount() == 0 && reader->progress() >= 0, "A damaged reply stops the download");
+    for (int i = 0; i < 100 && viewer.eventCount() < 2; ++i) {
+        QThread::msleep(10);
+        QCoreApplication::processEvents();
+        board.exchange();
+    }
+    TEST_ASSERT(viewer.eventCount() == 2, QString("Both records arrive after asking again (got %1)").arg(viewer.eventCount()));
+    if (viewer.eventCount() != 2) return;
+
+    const RecordedEventData first = viewer.events().at(0);
+    TEST_ASSERT(!first.simulated && !first.unnamed && first.levelId == 1 && compiles == 0, "Record is real and has names");
+    TEST_ASSERT(first.triggerAlias == "RUN" && first.triggerEdge == "rising", "Record names its trigger");
+    TEST_ASSERT(first.preTriggerSamples == 10 && first.postTriggerSamples == 30, "Record has 10 samples from before the trigger");
+    TEST_ASSERT(first.sampleRateHz == 1000, QString("Sample rate comes from the board's clock (got %1)").arg(first.sampleRateHz));
+    TEST_ASSERT(qAbs(first.timestamp.msecsTo(QDateTime::currentDateTime())) < 60000, "Trigger has a time of day");
+    auto signal = [](const RecordedEventData& ev, const QString& alias) {
+        for (const auto& s : ev.signalList) if (s.alias == alias) return s;
+        return EventSignalData();
+    };
+    const EventSignalData run = signal(first, "RUN"), spare = signal(first, "SPARE");
+    bool runOk = run.values.size() == 40, spareOk = spare.values.size() == 40, timeOk = run.timestampsUs.size() == 40;
+    for (int i = 0; i < 40 && runOk && spareOk && timeOk; ++i) {
+        const int scan = i + 20; // the trigger came in scan 30, after 10 samples
+        runOk = run.values[i] == (scan >= 30 ? 1.0 : 0.0);
+        spareOk = spare.values[i] == ((scan / 2) % 2 ? 1.0 : 0.0);
+        timeOk = run.timestampsUs[i] - first.triggerTimeUs == (scan - 30) * 1000;
+    }
+    TEST_ASSERT(runOk, "Every sample of RUN is what the circuit did");
+    TEST_ASSERT(spareOk, "Every sample of SPARE is what the circuit did");
+    TEST_ASSERT(timeOk, "Samples are 1 ms apart, and the trigger is at 0");
+    const RecordedEventData second = viewer.events().at(1);
+    TEST_ASSERT(second.levelId == 2 && second.sampleRateHz == 250 && second.signalList.size() == 1, "Level 2 is four times slower and has its own signals");
+
+    // 3. The board keeps the record until it is armed
+    viewer.pollDevice();
+    board.exchange();
+    TEST_ASSERT(viewer.eventCount() == 2, "A record is read once");
+    TEST_ASSERT(viewer.boardState().contains("stopped, record read") && viewer.armButton()->isEnabled(), "Viewer offers to arm again");
+    viewer.armButton()->click();
+    board.exchange();
+    TEST_ASSERT(viewer.boardState().contains("Level 2: waiting for the trigger") && !viewer.armButton()->isEnabled(), "Both levels wait again");
+    viewer.autoArmCheck()->setChecked(true);
+    play();
+    viewer.pollDevice();
+    board.exchange();
+    TEST_ASSERT(viewer.eventCount() == 4, QString("The next trigger gives new records (got %1)").arg(viewer.eventCount()));
+    viewer.pollDevice();
+    board.exchange();
+    TEST_ASSERT(reader->levels().size() == 2 && reader->levels()[0].state == LE_EVENT_REC_ARMED, "Viewer arms by itself if asked to");
+    TEST_ASSERT(viewer.boardState().contains("Level 1: waiting"), "Status line follows");
+    viewer.autoArmCheck()->setChecked(false);
+
+    // 4. Live monitoring and other commands share the connection
+    int images = 0, acks = 0;
+    QObject::connect(&comms, &BoardComms::processImageUpdated, &viewer, [&]() { ++images; });
+    QObject::connect(&comms, &BoardComms::packetAckReceived, &viewer, [&]() { ++acks; });
+    play();
+    viewer.pollDevice();
+    comms.requestProcessImage();
+    comms.startPLC();
+    board.exchange();
+    TEST_ASSERT(images == 1 && acks == 1 && viewer.eventCount() == 6, "Other replies reach their own handlers");
+
+    // 5. A project that isn't the one on the board
+    viewer.setNameSource([&](bool compile) {
+        compiles += compile;
+        QList<RecordedLevel> other = result.recordedLevels;
+        for (auto& level : other) level.compiled.channels[0] ^= 1;
+        return other;
+    });
+    viewer.armButton()->click();
+    board.exchange();
+    play();
+    viewer.pollDevice();
+    board.exchange();
+    TEST_ASSERT(viewer.eventCount() == 8 && compiles == 2, "Viewer compiles the project to look for names");
+    const RecordedEventData unnamed = viewer.events().last();
+    TEST_ASSERT(unnamed.unnamed && unnamed.signalList.first().alias.startsWith("%M"), "Signals are called by their registers, not by wrong names");
+    TEST_ASSERT(RecordedEventData::fromJson(unnamed.toJson()).unnamed, "That survives saving");
+    EventTabWidget tab(unnamed);
+    TEST_ASSERT(tab.findChild<QLabel*>("eventNotice") && tab.findChild<QLabel*>("eventNotice")->text().contains("No names"), "Tab says why");
+
+    // 6. A program without a recorder, and firmware without one
+    EventRecorderConfig off = model.eventRecorderConfig();
+    off.off = true;
+    model.setEventRecorderConfig(off);
+    CompileResult plain = compiler.compile(&model, profile);
+    TEST_ASSERT(plain.success && plain.recordedLevels.isEmpty() && plain.eventRecorderBytes == 0, "Switched off, the recorder isn't compiled");
+    TEST_ASSERT(board.load(plain.binaryData), "Simulated board loads the plain program");
+    viewer.pollDevice();
+    board.exchange();
+    TEST_ASSERT(viewer.boardState().contains("doesn't record"), "Viewer says that the program doesn't record");
+    QByteArray asked;
+    comms.setLoopback([&](const QByteArray& packet) { asked = packet; });
+    reader->reset();
+    viewer.pollDevice();
+    TEST_ASSERT(asked.size() > 2, "Viewer asks again after a reset");
+    comms.processIncomingBytes(BoardComms::buildPacket(LE_CMD_NACK, static_cast<quint8>(asked.at(2)), QByteArray(1, '\xFF')));
+    TEST_ASSERT(viewer.boardState().contains("no event recorder"), "Viewer says that the firmware can't record");
+    asked.clear();
+    viewer.pollDevice();
+    TEST_ASSERT(asked.isEmpty(), "Firmware that can't record isn't asked again");
+
+    // 7. Trigger blocks and levels
+    off.off = false;
+    model.setEventRecorderConfig(off);
+    auto* onlySecond = new EventRecTriggerNode();
+    onlySecond->setTargetLevel(2);
+    onlySecond->setTriggerEdge("falling");
+    graph->addNode(onlySecond);
+    graph->addConnection(new NodeConnection(graph->nodes().at(1)->outputPins().first(), onlySecond->inputPins().first()));
+    CompileResult split = compiler.compile(&model, profile);
+    TEST_ASSERT(split.success, QString("Two trigger blocks compile: %1").arg(split.errorMessage));
+    TEST_ASSERT(split.recordedLevels[0].triggerLabel == "RUN" && split.recordedLevels[0].compiled.trigger_edge == LE_SER_EDGE_RISING, "Level 1 keeps the common trigger");
+    TEST_ASSERT(split.recordedLevels[1].compiled.trigger_address == LE_ADDR_MAKE_DIN(1) &&
+                split.recordedLevels[1].compiled.trigger_edge == LE_SER_EDGE_FALLING, "Level 2 uses its own block");
+
+    // 8. Settings survive saving and opening, also more than once
+    JsonSerializer serializer;
+    ProjectModel reopened;
+    TEST_ASSERT(serializer.deserializeProject(&reopened, serializer.serializeProject(&model)), "Project opens again");
+    TEST_ASSERT(reopened.eventRecorderConfig() == model.eventRecorderConfig(), "Recorder settings are the same after opening");
+    const QJsonDocument snapshot = serializer.serializeProject(&reopened);
+    reopened.clearProject();
+    TEST_ASSERT(serializer.deserializeProject(&reopened, snapshot) &&
+                reopened.eventRecorderConfig() == model.eventRecorderConfig(), "And after undo, which opens a copy");
+    CompileResult again = compiler.compile(&reopened, profile);
+    TEST_ASSERT(again.success && again.binaryData == split.binaryData, "The reopened project compiles to the same program");
+
+    // 9. Settings page
+    ProjectSettingsDialog dialog(&model, profile);
+    TEST_ASSERT(dialog.eventRecorderRegistersTable(0)->rowCount() == 2, "Settings list the marked signals");
+    QStringList cells;
+    for (auto* table : dialog.findChildren<QTableWidget*>())
+        for (int r = 0; r < table->rowCount(); ++r)
+            for (int c = 0; c < table->columnCount(); ++c) if (auto* item = table->item(r, c)) cells << item->text();
+    TEST_ASSERT(cells.contains("All Levels") && !cells.contains("Level 0"), "A trigger block without a level counts for all of them");
+    TEST_ASSERT(cells.filter(graph->nodes().at(4)->nodeId()).isEmpty(), "Trigger blocks are listed by title, not by ID");
+    graph->nodes().at(3)->setEventRecLevelEnabled(1, false);
+    dialog.accept();
+    ProjectSettingsDialog after(&model, profile);
+    TEST_ASSERT(after.eventRecorderRegistersTable(0)->rowCount() == 1, "A signal that isn't marked any more is gone");
+    TEST_ASSERT(!model.eventRecorderConfig().off, "Opening the settings doesn't switch the recorder off");
+    QCheckBox* enable = nullptr;
+    for (auto* box : after.findChildren<QCheckBox*>()) if (box->text().startsWith("Enable Event Recorder")) enable = box;
+    TEST_ASSERT(enable && enable->isChecked(), "Marks count as switched on");
+    if (enable) enable->setChecked(false);
+    after.accept();
+    TEST_ASSERT(model.eventRecorderConfig().off && compiler.compile(&model, profile).recordedLevels.isEmpty(), "The check box switches it off");
+
+    // 10. Complex and integer registers
+    BoardRecord record;
+    record.status.sample_count = 1;
+    record.status.channel_count = 2;
+    record.status.row_bytes = 8 + 8 + 4;
+    record.status.channels[0] = LE_ADDR_MAKE_CMPLX(2);
+    record.status.channels[1] = LogicElements::ADDR_MAKE_INT_REG(5000);
+    record.rows = QByteArray(20, 0);
+    const float parts[2] = {1.5f, -2.0f};
+    const qint32 count = 16777217; // doesn't fit a float
+    memcpy(record.rows.data() + 8, parts, 8);
+    memcpy(record.rows.data() + 16, &count, 4);
+    const RecordedEventData mixed = EventViewerDialog::eventFromRecord(record, nullptr);
+    TEST_ASSERT(mixed.signalList.size() == 3 && mixed.signalList[0].address == "%C2.re" && mixed.signalList[0].values.first() == 1.5 &&
+                mixed.signalList[1].address == "%C2.im" && mixed.signalList[1].values.first() == -2.0, "A complex register gives two signals");
+    TEST_ASSERT(mixed.signalList[2].address == "%N5000" && mixed.signalList[2].values.first() == 16777217.0, "Integers keep every digit");
 }
 
 static void testRegisterAutoAliasAndTitleEditing()
@@ -14085,11 +14396,8 @@ static void testArchitecturalDecompositionPhase5()
         erCfg.enabled = true;
         erCfg.trigger = "%I0";
         erCfg.triggerEdge = "rising";
-        erCfg.levels[0].registers = QStringList() << "%I0" << "%Q0";
         project.setEventRecorderConfig(erCfg);
-        // Level 1: rowSize = 8 (time_us) + 1 (%I0) + 1 (%Q0) = 10. length = 32. 32 * 10 = 320. Header = 100. eventRecBytes = 420.
-        // Total = 37 + 1044 + 420 = 1501
-        TEST_ASSERT(project.calculateTotalNvramBytes() == 1501, "calculateTotalNvramBytes accounts for EventRecorder level 1 buffer footprint");
+        TEST_ASSERT(project.calculateTotalNvramBytes() == (37 + 1044), "Event records are kept in RAM, not in NVRAM");
 
         // Verify toVariantMap serialization
         QVariantMap map = project.toVariantMap();
@@ -15491,7 +15799,7 @@ static void testArchitecturalDecompositionPhase11()
         TEST_ASSERT(erPage.serRegistersTable() != nullptr, "SER registers table exists");
 
         // Verify budget calculation runs
-        erPage.updateNvramBudgetPreview(&model, profile);
+        erPage.updateMemoryBudget(&model, profile);
         QLabel* budgetLbl = erPage.findChild<QLabel*>();
         TEST_ASSERT(budgetLbl != nullptr, "NVRAM budget preview label found");
 
@@ -17149,6 +17457,10 @@ int runSelfTests()
     runSafe("testWindowGeometryAndRecentProjects", testWindowGeometryAndRecentProjects);
     runSafe("testSerViewerAndSessionPersistence", testSerViewerAndSessionPersistence);
     runSafe("testEventViewerAndModularGraphs", testEventViewerAndModularGraphs);
+    runSafe("testEveryElementCompiles", testEveryElementCompiles);
+    runSafe("testVariableFormulasCompile", testVariableFormulasCompile);
+    runSafe("testExampleProjectsCompile", testExampleProjectsCompile);
+    runSafe("testRecordsFromBoard", testRecordsFromBoard);
     runSafe("testRegisterAutoAliasAndTitleEditing", testRegisterAutoAliasAndTitleEditing);
     runSafe("testCombinatorialFeedbackLogic", testCombinatorialFeedbackLogic);
     runSafe("testCustomNodeLoadingFromProjectAndBoardConfig", testCustomNodeLoadingFromProjectAndBoardConfig);

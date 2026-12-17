@@ -4,6 +4,7 @@
 |---|---|---|
 | Two pins don't connect | Their types differ, or both are inputs or both outputs | Compare their colors and shapes. {p:wires} |
 | Nothing can be moved or deleted | A recording layer is on | Set **Layer** to **Normal View** |
+| The waveform viewer stays empty | No marked signal, no trigger, or old firmware. Its bottom line says which | Upload again, or flash the board. {p:recorder} |
 | *Duplicate Alias Error* | Two elements have the same name | Rename one. The message says which |
 | *Circular module dependency* | A module contains itself, maybe through another one | Take it out of the inner module |
 | *Module instance … is missing its module definition* | The project has lost a module | Delete the element, or add the module again |

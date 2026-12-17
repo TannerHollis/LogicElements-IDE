@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "BoardComms.h"
+#include "EventRecordReader.h"
 #include <QtCore/QDebug>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
@@ -11,6 +12,7 @@
 BoardComms::BoardComms(QObject* parent)
     : QObject(parent)
     , m_serial(new QSerialPort(this))
+    , m_eventRecords(new EventRecordReader(this))
     , m_telemetryTimer(new QTimer(this))
     , m_uploadTimeoutTimer(new QTimer(this))
     , m_stabilizeTimer(new QTimer(this))
@@ -45,6 +47,9 @@ BoardComms::BoardComms(QObject* parent)
 
     m_capsRetryTimer->setInterval(350);
     connect(m_capsRetryTimer, &QTimer::timeout, this, &BoardComms::onCapsRetryTimeout);
+
+    connect(this, &BoardComms::connected, m_eventRecords, &EventRecordReader::reset);
+    connect(this, &BoardComms::disconnected, m_eventRecords, &EventRecordReader::reset);
 }
 
 BoardComms::~BoardComms()
@@ -147,7 +152,7 @@ void BoardComms::disconnectFromPort()
 
 bool BoardComms::isConnected() const
 {
-    return m_serial && m_serial->isOpen();
+    return m_loopback || (m_serial && m_serial->isOpen());
 }
 
 QString BoardComms::currentPortName() const
@@ -191,7 +196,15 @@ void BoardComms::sendPacket(quint8 cmd, quint8 seq, const quint8* payload, quint
 {
     if (!isConnected()) return;
     QByteArray p = buildPacket(cmd, seq, QByteArray(reinterpret_cast<const char*>(payload), len));
-    m_serial->write(p);
+    if (m_loopback) m_loopback(p);
+    else m_serial->write(p);
+}
+
+quint8 BoardComms::sendRequest(quint8 cmd, const QByteArray& payload)
+{
+    const quint8 seq = ++m_seq;
+    sendPacket(cmd, seq, reinterpret_cast<const quint8*>(payload.constData()), static_cast<quint16>(payload.size()));
+    return seq;
 }
 
 void BoardComms::ping()

@@ -2,13 +2,6 @@
 #include "EventViewerDialog.h"
 #include "../comms/BoardComms.h"
 #include "../models/ProjectModel.h"
-#include "../models/NodeGraph.h"
-#include "../nodes/NodeBase.h"
-#include "../nodes/NodePin.h"
-#include "../nodes/NodeConnection.h"
-#include "../elements/LogicNodes.h"
-#include <QtCore/QRegularExpression>
-#include <QtCore/QUuid>
 
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
@@ -58,73 +51,10 @@ EventViewerDialog::~EventViewerDialog()
     }
 }
 
-void EventViewerDialog::setBoardComms(BoardComms* comms)
-{
-    if (m_comms) {
-        disconnect(m_comms, &BoardComms::processImageUpdated, this, &EventViewerDialog::onLiveProcessImageReceived);
-    }
-    m_comms = comms;
-    if (m_comms) {
-        connect(m_comms, &BoardComms::processImageUpdated, this, &EventViewerDialog::onLiveProcessImageReceived);
-    }
-    updateStatusBar();
-}
-
 void EventViewerDialog::setProjectModel(ProjectModel* model)
 {
     m_projectModel = model;
     updateStatusBar();
-}
-
-QString EventViewerDialog::aliasOf(const QString& address) const
-{
-    const QString alias = m_projectModel ? m_projectModel->pinAliases().value(address) : QString();
-    return alias.isEmpty() ? address : alias;
-}
-
-QList<EventViewerDialog::Trigger> EventViewerDialog::triggers() const
-{
-    QList<Trigger> found;
-    if (!m_projectModel) return found;
-
-    for (NodeGraph* graph : m_projectModel->graphs()) {
-        if (!graph) continue;
-        for (NodeBase* node : graph->nodes()) {
-            auto* block = qobject_cast<EventRecTriggerNode*>(node);
-            if (!block) continue;
-            for (NodeConnection* wire : graph->connections()) {
-                if (!wire || !wire->startPin() || !wire->endPin()) continue;
-                NodePin* in = wire->startPin()->pinType() == PinType::Input ? wire->startPin() : wire->endPin();
-                NodePin* out = in == wire->startPin() ? wire->endPin() : wire->startPin();
-                auto* source = dynamic_cast<NodeBase*>(out->parentItem());
-                if (in->parentItem() != block || !source) continue;
-
-                const QString address = source->getProperty("address").toString().trimmed();
-                static const QRegularExpression readable("^%[IQM]\\d+$");
-                found.append({readable.match(address).hasMatch() ? address : QString(), block->triggerEdge()});
-            }
-        }
-    }
-    // Projects without a trigger block can still carry a trigger in their settings
-    const auto& config = m_projectModel->eventRecorderConfig();
-    if (found.isEmpty() && config.enabled) found.append({config.trigger, config.triggerEdge});
-    return found;
-}
-
-void EventViewerDialog::addSeenTrigger(const Trigger& trigger)
-{
-    RecordedEventData ev;
-    ev.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    ev.timestamp = QDateTime::currentDateTime();
-    ev.triggerTimeUs = ev.timestamp.toMSecsSinceEpoch() * 1000;
-    ev.triggerAddress = trigger.address;
-    ev.triggerAlias = aliasOf(trigger.address);
-    ev.triggerEdge = trigger.edge;
-    ev.sampleRateHz = 0;
-    ev.preTriggerSamples = 0;
-    ev.postTriggerSamples = 0;
-    ev.title = QString("Trigger #%1: %2").arg(m_eventCounter++).arg(ev.triggerAlias);
-    addEvent(ev);
 }
 
 void EventViewerDialog::setupUi()
@@ -163,17 +93,23 @@ void EventViewerDialog::setupUi()
     topBar->addWidget(m_pauseBtn);
 
     m_pollNowBtn = new QPushButton("Poll Now", this);
-    m_pollNowBtn->setToolTip("Ask the board for its state once");
+    m_pollNowBtn->setToolTip("Ask the board for new records now");
     connect(m_pollNowBtn, &QPushButton::clicked, this, &EventViewerDialog::pollDevice);
     topBar->addWidget(m_pollNowBtn);
 
-    m_armBtn = new QPushButton("Arm Capture", this);
-    m_armBtn->setToolTip("Watch for the next trigger");
-    connect(m_armBtn, &QPushButton::clicked, this, [this]() {
-        m_isArmed = true;
-        updateStatusBar();
-    });
+    m_armBtn = new QPushButton("Arm Again", this);
+    m_armBtn->setToolTip("Let the board drop the records that were read, and wait for the next trigger");
+    connect(m_armBtn, &QPushButton::clicked, this, &EventViewerDialog::onArmClicked);
     topBar->addWidget(m_armBtn);
+
+    m_autoArmCheck = new QCheckBox("Arm automatically", this);
+    m_autoArmCheck->setToolTip("Arm again as soon as a record was read");
+    connect(m_autoArmCheck, &QCheckBox::toggled, this, [this](bool on) {
+        if (!m_comms) return;
+        m_comms->eventRecords()->setAutoArm(on);
+        if (on) onArmClicked();
+    });
+    topBar->addWidget(m_autoArmCheck);
 
     m_simEventBtn = new QPushButton("Simulate Trigger", this);
     m_simEventBtn->setToolTip("Add a record with made-up values, to try out the graphs");
@@ -269,7 +205,7 @@ void EventViewerDialog::setupUi()
 
     // Bottom Stats Bar
     auto* bottomBar = new QHBoxLayout();
-    m_statsLabel = new QLabel("Events: 0 captured | State: Armed", this);
+    m_statsLabel = new QLabel(this);
     m_statsLabel->setProperty("role", "muted");
     bottomBar->addWidget(m_statsLabel);
     bottomBar->addStretch();
@@ -339,89 +275,6 @@ void EventViewerDialog::onTogglePauseClicked()
     setPaused(!m_isPaused);
 }
 
-void EventViewerDialog::pollDevice()
-{
-    if (m_isOffline) return;
-    updateStatusBar();
-
-    if (m_comms && m_comms->isConnected()) {
-        m_comms->requestProcessImage();
-    }
-}
-
-void EventViewerDialog::onLiveProcessImageReceived(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs)
-{
-    if (m_isOffline || (din.isEmpty() && dout.isEmpty() && boolRegs.isEmpty())) return;
-
-    int dinCount = m_projectModel ? m_projectModel->boardProfile().limits().digitalInputs : 16;
-    int doutCount = m_projectModel ? m_projectModel->boardProfile().limits().digitalOutputs : 16;
-    int boolCount = m_projectModel ? m_projectModel->boardProfile().limits().boolRegs : 128;
-    if (dinCount <= 0) dinCount = 16;
-    if (doutCount <= 0) doutCount = 16;
-    if (boolCount <= 0) boolCount = 128;
-
-    QByteArray curDin = din;
-    QByteArray curDout = dout;
-    QByteArray curBool = boolRegs;
-
-    // Backward compatibility: if only 1 combined array was passed (e.g. from unit tests)
-    if (curDout.isEmpty() && curBool.isEmpty() && !curDin.isEmpty()) {
-        int dinBytes = (dinCount + 7) / 8;
-        int doutBytes = (doutCount + 7) / 8;
-        int boolBytes = (boolCount + 7) / 8;
-
-        QByteArray splitDin(dinBytes, 0);
-        QByteArray splitDout(doutBytes, 0);
-        QByteArray splitBool(boolBytes, 0);
-
-        auto getBit = [&](int bitIdx) -> bool {
-            if (bitIdx < 0 || bitIdx >= curDin.size() * 8) return false;
-            return (curDin.at(bitIdx >> 3) & (1U << (bitIdx & 7))) != 0;
-        };
-        auto setBit = [](QByteArray& ba, int bitIdx, bool val) {
-            if (val) ba[bitIdx >> 3] = static_cast<char>(ba[bitIdx >> 3] | (1U << (bitIdx & 7)));
-            else     ba[bitIdx >> 3] = static_cast<char>(ba[bitIdx >> 3] & ~(1U << (bitIdx & 7)));
-        };
-
-        for (int i = 0; i < dinCount; ++i) setBit(splitDin, i, getBit(i));
-        for (int i = 0; i < doutCount; ++i) setBit(splitDout, i, getBit(dinCount + i));
-        for (int i = 0; i < boolCount; ++i) setBit(splitBool, i, getBit(dinCount + doutCount + i));
-
-        curDin = splitDin;
-        curDout = splitDout;
-        curBool = splitBool;
-    }
-
-    if (m_isArmed) {
-        auto bitOf = [](const QByteArray& bytes, int bit) { return (bytes.at(bit / 8) & (1 << (bit % 8))) != 0; };
-        for (const Trigger& trigger : triggers()) {
-            const QByteArray* before = nullptr;
-            const QByteArray* now = nullptr;
-            if (trigger.address.startsWith("%I")) { before = &m_prevDin; now = &curDin; }
-            else if (trigger.address.startsWith("%Q")) { before = &m_prevDout; now = &curDout; }
-            else if (trigger.address.startsWith("%M")) { before = &m_prevBoolRegs; now = &curBool; }
-            else continue;
-
-            bool isNumber = false;
-            const int bit = trigger.address.mid(2).toInt(&isNumber);
-            if (!isNumber || bit < 0 || bit / 8 >= before->size() || bit / 8 >= now->size()) continue;
-
-            const bool was = bitOf(*before, bit);
-            const bool is = bitOf(*now, bit);
-            if (was == is || (trigger.edge == "rising" && !is) || (trigger.edge == "falling" && is)) continue;
-
-            m_isArmed = false;
-            addSeenTrigger(trigger);
-            break;
-        }
-    }
-
-    m_prevDin = curDin;
-    m_prevDout = curDout;
-    m_prevBoolRegs = curBool;
-    m_prevImage = din;
-}
-
 void EventViewerDialog::addEvent(const RecordedEventData& eventData)
 {
     m_events.append(eventData);
@@ -438,6 +291,7 @@ void EventViewerDialog::addEvent(const RecordedEventData& eventData)
 
 void EventViewerDialog::clearEvents()
 {
+    if (m_comms) m_comms->eventRecords()->forget();
     m_events.clear();
     m_eventTabs->clear();
     m_eventsList->clear();
@@ -477,7 +331,7 @@ void EventViewerDialog::updateSignalsListUI(const RecordedEventData& ev)
     for (const auto& sig : ev.signalList) {
         auto* item = new QListWidgetItem(m_signalsList);
         QString typeBadge = sig.isDigital ? "[Digital]" : "[Analog]";
-        QString disp = sig.alias.isEmpty() ? QString("%1 %2").arg(typeBadge, sig.address) : QString("%1 %2 (%3)").arg(typeBadge, sig.alias, sig.address);
+        QString disp = (sig.alias.isEmpty() || sig.alias == sig.address) ? QString("%1 %2").arg(typeBadge, sig.address) : QString("%1 %2 (%3)").arg(typeBadge, sig.alias, sig.address);
         item->setText(disp);
         item->setData(Qt::UserRole, sig.address);
         item->setToolTip(QString("Address: %1 | Type: %2 | Samples: %3").arg(sig.address, sig.isDigital ? "Digital" : "Analog").arg(sig.values.size()));
@@ -559,30 +413,21 @@ void EventViewerDialog::updateStatusBar()
             );
         } else {
             bool connected = m_comms && m_comms->isConnected();
-            m_statusBadge->setText(connected ? QString("Live (%1)").arg(m_comms->currentPortName()) : "Live (Ready)");
+            const QString port = connected ? m_comms->currentPortName() : QString();
+            m_statusBadge->setText(!connected ? QString("Not connected") : port.isEmpty() ? QString("Live") : QString("Live (%1)").arg(port));
             m_statusBadge->setStyleSheet(
                 QString("background-color: %1; color: #FFFFFF; font-weight: bold; padding: 4px 10px; border-radius: 3px; font-size: 11px;")
-                .arg(connected ? "#0E639C" : "#2E7D32")
+                .arg(connected ? "#2E7D32" : "#6C757D")
             );
         }
     }
 
     if (m_statsLabel) {
         QString pollState = m_isOffline ? "Offline" : (m_isPaused ? "Paused" : QString("%1 ms").arg(pollingIntervalMs()));
-        QString watching;
-        const QList<Trigger> all = triggers();
-        if (all.isEmpty()) {
-            watching = "No trigger in the project";
-        } else if (!m_isArmed) {
-            watching = "Triggered, click Arm Capture to watch again";
-        } else {
-            QStringList names;
-            for (const Trigger& t : all) {
-                names << (t.address.isEmpty() ? QString("a signal that can't be polled") : QString("%1 (%2)").arg(aliasOf(t.address), t.edge));
-            }
-            watching = "Watching " + names.join(", ");
-        }
-        m_statsLabel->setText(QString("Events: %1 | %2 | Polling: %3").arg(m_events.size()).arg(watching, pollState));
+        m_statsLabel->setText(QString("Events: %1 | %2 | Polling: %3").arg(m_events.size()).arg(m_isOffline ? tr("Saved session") : boardState(), pollState));
+    }
+    if (m_armBtn) {
+        m_armBtn->setEnabled(!m_isOffline && m_comms && m_comms->isConnected() && m_comms->eventRecords()->canArm());
     }
 }
 
@@ -591,7 +436,8 @@ void EventViewerDialog::closeEvent(QCloseEvent* event)
     QDialog::closeEvent(event);
 }
 
-// Note: triggerSimulatedEvent(), exportSession(), importSession(),
+// Note: everything that talks to the board is implemented in EventViewerDialog_Board.cpp.
+// triggerSimulatedEvent(), exportSession(), importSession(),
 // onExportClicked(), and onImportClicked() are implemented in EventViewerDialog_Session.cpp.
 
 } // namespace LogicElements

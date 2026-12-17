@@ -3,6 +3,7 @@
 #include <QtWidgets/QDialog>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QListWidget>
+#include <QtWidgets/QCheckBox>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QLabel>
@@ -14,6 +15,9 @@
 #include <QtCore/QJsonObject>
 #include "WaveformPlotWidget.h"
 #include "EventTabWidget.h"
+#include "../comms/EventRecordReader.h"
+#include "../compiler/RecordedLevel.h"
+#include <functional>
 
 class BoardComms;
 class ProjectModel;
@@ -60,12 +64,15 @@ public:
     // Adds a record with made-up values for the channels of the project, marked as simulated
     void triggerSimulatedEvent();
 
-    struct Trigger {
-        QString address; // empty if the signal has no address that polling can read
-        QString edge;    // "rising", "falling", "both"
-    };
-    // The signals wired to the Event Recorder Trigger blocks of the project
-    QList<Trigger> triggers() const;
+    // Where to look up the names of recorded signals. With true, it may compile the project first.
+    void setNameSource(std::function<QList<RecordedLevel>(bool compile)> source) { m_nameSource = std::move(source); }
+
+    // Without names, signals are called by their registers
+    static RecordedEventData eventFromRecord(const BoardRecord& record, const RecordedLevel* names);
+
+    QString boardState() const;
+    QPushButton* armButton() const { return m_armBtn; }
+    QCheckBox* autoArmCheck() const { return m_autoArmCheck; }
 
 signals:
     void sessionExported(const QString& filePath);
@@ -79,7 +86,8 @@ public slots:
     void onRateChanged(int index);
     void onEventSelected();
     void onAddSelectedSignalToActivePlot();
-    void onLiveProcessImageReceived(const QByteArray& din, const QByteArray& dout = QByteArray(), const QByteArray& boolRegs = QByteArray());
+    void onArmClicked();
+    void onRecordRead(const BoardRecord& record);
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -87,8 +95,6 @@ protected:
 private:
     void setupUi();
     void updateStatusBar();
-    void addSeenTrigger(const Trigger& trigger);
-    QString aliasOf(const QString& address) const;
     void updateEventsListUI();
     void updateSignalsListUI(const RecordedEventData& ev);
     EventTabWidget* tabWidgetForEventId(const QString& eventId) const;
@@ -104,12 +110,8 @@ private:
     QList<RecordedEventData> m_events;
     int m_eventCounter = 1;
 
-    // Previous telemetry state for trigger detection
-    QByteArray m_prevImage;
-    QByteArray m_prevDin;
-    QByteArray m_prevDout;
-    QByteArray m_prevBoolRegs;
-    bool m_isArmed = true;
+    std::function<QList<RecordedLevel>(bool)> m_nameSource;
+    QString m_readError;
 
     // UI Widgets
     QLabel* m_statusBadge = nullptr;
@@ -117,6 +119,7 @@ private:
     QPushButton* m_pauseBtn = nullptr;
     QPushButton* m_pollNowBtn = nullptr;
     QPushButton* m_armBtn = nullptr;
+    QCheckBox* m_autoArmCheck = nullptr;
     QPushButton* m_simEventBtn = nullptr;
     QPushButton* m_exportBtn = nullptr;
     QPushButton* m_importBtn = nullptr;

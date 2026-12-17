@@ -1,6 +1,6 @@
 # Choosing what to record {#overlay figure}
 
-Studio has settings for two records. The *sequence of events* (SER) is a list of signals that switched. The *event recorder* keeps a short stretch of values around a trigger. For both, you mark the signals on the sheet.
+The *event recorder* runs on the board. It keeps a short stretch of values around a trigger, one sample per scan if you like. The *sequence of events* (SER) is a list of signals that switched. For both, you mark the signals on the sheet.
 
 1. Set **Layer** in the toolbar to **SER Overlay** or to one of the **Event Recorder** levels.
 2. Click the elements to record. Those that can't be recorded are dimmed.
@@ -19,11 +19,13 @@ A right-click in the normal view does it too: **SER: Monitored Channel** and **E
 | SER | Digital inputs and outputs, Boolean registers | Rising, falling, both, off |
 | Event recorder | Registers | On, off |
 
-The event recorder has three levels. Each has its own signals, its own speed, and its own length, so that one can catch a fast fault and another the slow minutes around it.
+The event recorder has three levels. Each has its own signals, up to 16, its own speed, and its own length, so that one can catch a fast fault and another the slow minutes around it.
+
+To record a pin, wire it to a register and mark that.
 
 # Setting up the recorder {#recorder figure}
 
-**Project Settings > Event Recorder & SER** sets, for each level:
+**Project Settings > Event Recorder & SER** sets, for each level that is enabled:
 
 - **Decimation**: record every scan, every second scan, and so on.
 - **Capacity**: how many samples one record holds.
@@ -31,15 +33,17 @@ The event recorder has three levels. Each has its own signals, its own speed, an
 
 At 960 scans a second, 32 samples cover 33 ms. With a decimation of 4, four times that.
 
-A record needs something to start it. Place an **Event Recorder Trigger** and wire a Boolean signal to it, for instance the trip of a relay.
+A record needs something to start it. Place an **Event Recorder Trigger** and wire a Boolean signal to it, for instance the trip of a relay. It starts all levels, unless you give it one of them.
 
-**NVRAM Budget** shows whether all of it fits the memory of the board.
+Then compile and upload. From there on the board records by itself, whether Studio is connected or not.
 
-> These settings are saved in the project, but the board doesn't record by them yet. The compiler leaves out the signals and the trigger, and the supplied board ports don't run the recorder.
+**Memory Budget** shows whether all of it fits the board. Records are kept in RAM, so they are gone when the board loses power, restarts, or gets a new program.
+
+To leave the recorder out of the program, clear **Enable Event Recorder**. Your marks stay.
 
 ===
 
-![The settings of the recorder. This circuit has no trigger yet, and the page says so.](settings-recorder.png)
+![Level 1 records three signals when TRIP switches on. A third of each record comes from before that.](settings-recorder.png)
 
 # The sequence of events {#ser figure}
 
@@ -59,16 +63,24 @@ That is good enough to see what an operator did. It isn't good enough to find ou
 
 # The waveform viewer {#waveforms figure}
 
-[[Ctrl+Shift+E]] opens it. While a board is connected, it watches the signal that is wired to your **Event Recorder Trigger**, and lists the time when it changed. The line at the bottom says what it watches.
+[[Ctrl+Shift+E]] opens it. While a board is connected, the viewer asks it for new records and downloads them. The line at the bottom says what each level is doing.
 
-It can watch digital inputs, digital outputs, and Boolean registers that have an address. It notes one trigger, then waits until you click **Arm Capture**.
+Samples are taken by the board in step with its scans, and timed by its clock. The time of day in the list is worked out from the clock of your computer.
 
-> Studio can't read waveforms from a board yet. A trigger is listed with its time, by the clock of your computer, and *no waveform*.
+## After a record
+
+A level stops when its record is full, and the board keeps that record. Click **Arm Again** to make the level wait for the next trigger. That discards the record on the board, so it is possible only after Studio has read it. With **Arm automatically**, Studio does it for you.
+
+===
+
+![A motor that draws too much. The red line is the moment of the trigger.](event-viewer.png)
+
+## Names
+
+The board knows registers, not names. Studio takes the names from your project, if it compiles to the same recorder as the program on the board. If not, the signals are called by their registers, such as `%M3`, and the tab says so. Open the project that you uploaded.
+
+## Trying it without a board
 
 **Simulate Trigger** adds a record with made-up values, so that you can try out the graphs. It is marked as simulated in the list, in its tab, and in the files you save. Drag a signal onto a graph, or click **+ Add Graph Display** for another one.
 
 **Export Session** saves the list with its graphs.
-
-===
-
-![A simulated record. The red line is the moment of the trigger.](event-viewer.png)

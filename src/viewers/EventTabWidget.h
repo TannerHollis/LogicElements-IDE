@@ -26,8 +26,9 @@ struct RecordedEventData {
     int sampleRateHz = 1000;
     int preTriggerSamples = 8;
     int postTriggerSamples = 24;
-    QList<EventSignalData> signalList; // empty for a trigger that was only seen while polling
+    QList<EventSignalData> signalList; // empty for a trigger that an older version of Studio saw while polling
     bool simulated = false;            // the values were made up by Simulate Trigger
+    bool unnamed = false;              // no project matched the board, so signals are called by their registers
 
     bool hasWaveform() const { return !signalList.isEmpty(); }
 

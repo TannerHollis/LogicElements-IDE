@@ -1,9 +1,11 @@
 #include "stdafx.h"
 #include "GuideScreenshots.h"
+#include "SimulatedBoard.h"
 #include "../../LogicElementsUI.h"
 #include "../boards/CustomNodeEditorDialog.h"
 #include "../boards/ProjectSettingsDialog.h"
 #include "../canvas/ConnectionManager.h"
+#include "../controllers/CompilationController.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/NodeGraphicsView.h"
 #include "../dialogs/ApplicationOptionsDialog.h"
@@ -27,6 +29,7 @@
 #include "../viewers/SerViewerDialog.h"
 #include "../viewers/WaveformPlotWidget.h"
 #include "../widgets/TitleBar.h"
+#include <cmath>
 #include <iostream>
 
 namespace LogicElements {
@@ -292,7 +295,6 @@ int captureGuideFigures(const QString& folder)
                 const char* file = name == "Project Metadata"       ? "settings-metadata"
                                    : name == "Target Hardware"      ? "settings-target"
                                    : name == "Digital Inputs"       ? "settings-inputs"
-                                   : name == "Event Recorder & SER" ? "settings-recorder"
                                                                     : nullptr;
                 if (!file) continue;
                 settings.categoryTree()->setCurrentItem(*it);
@@ -565,21 +567,81 @@ int captureGuideFigures(const QString& folder)
             }
             camera.shoot(&viewer, "ser-viewer");
         }
-        {
-            EventViewerDialog viewer(&window, nullptr, window.projectModel());
-            viewer.resize(1100, 620);
-            showHidden(viewer);
-            viewer.triggerSimulatedEvent();
-            settle(300);
-            if (auto* tab = qobject_cast<EventTabWidget*>(viewer.eventTabWidget()->currentWidget())) {
-                auto* digital = tab->activePlot();
-                auto* analog = tab->addGraphPlot();
-                for (const char* a : {"%I0", "%Q0"}) digital->addSignal(a);
-                analog->addSignal("%AIN0");
-            } else camera.fail("event-viewer tab");
-            settle(300);
-            camera.shoot(&viewer, "event-viewer");
+        window.projectModel()->setModified(false);
+        window.hide();
+    }
+    { // A motor that draws too much current, recorded by a simulated board
+        LogicElementsUI window;
+        window.resize(1360, 800);
+        showHidden(window);
+        freshSheet(window, "Motor");
+        Sheet sheet(window);
+        auto* input = sheet.add("AnalogInput", {0, 0}, {{"channel", 0}, {"mode", "float"}, {"raw_max", 4000.0}, {"scale_max", 20.0}});
+        auto* amps = sheet.add("FloatRegister", {220, 0}, {{"address", "%R0"}});
+        auto* limit = sheet.add("Constant", {220, 120}, {{"dataType", "Float"}, {"value", 12.0}});
+        auto* over = sheet.add("CMP_GT", {440, 40});
+        auto* trip = sheet.add("BoolRegister", {640, 40}, {{"address", "%M0"}});
+        auto* trigger = sheet.add("EVENT_REC_TRIG", {860, 0});
+        auto* invert = sheet.add("NOT", {860, 120});
+        auto* run = sheet.add("BoolRegister", {1040, 120}, {{"address", "%M1"}});
+        auto* motor = sheet.add("DigitalOutput", {1260, 120}, {{"address", "%Q4"}, {"alias", "MOTOR"}});
+        struct { NodeBase* node; const char* alias; } registers[] = {{amps, "AMPS"}, {trip, "TRIP"}, {run, "RUN"}};
+        for (const auto& r : registers) {
+            if (!r.node) continue;
+            r.node->setProperty("alias", r.alias);
+            r.node->syncConfiguration();
+            r.node->setEventRecLevelEnabled(1, true);
         }
+        if (auto* constant = qobject_cast<ConstantNode*>(limit)) constant->syncConfiguration();
+        sheet.wire(input, 0, amps, 0);
+        sheet.wire(amps, 0, over, 0);
+        sheet.wire(limit, 0, over, 1);
+        sheet.wire(over, 0, trip, 0);
+        sheet.wire(trip, 0, trigger, 0);
+        sheet.wire(trip, 0, invert, 0);
+        sheet.wire(invert, 0, run, 0);
+        sheet.wire(run, 0, motor, 0);
+        EventRecorderConfig config;
+        config.levels[0].length = 96;
+        config.levels[0].preTrigger = 32;
+        window.projectModel()->setEventRecorderConfig(config);
+
+        ProjectSettingsDialog settings(window.projectModel(), window.projectModel()->boardProfile(), &window);
+        settings.resize(980, 640);
+        showHidden(settings);
+        for (QTreeWidgetItemIterator it(settings.categoryTree()); *it; ++it) {
+            if ((*it)->text(0) == "Event Recorder & SER") settings.categoryTree()->setCurrentItem(*it);
+        }
+        camera.shoot(&settings, "settings-recorder");
+        settings.hide();
+
+        window.compileCircuit();
+        BoardComms comms;
+        SimulatedBoard board(comms);
+        EventViewerDialog viewer(&window, &comms, window.projectModel());
+        viewer.setNameSource([&](bool) { return window.compilationController()->recordedLevels(); });
+        viewer.resize(1100, 620);
+        showHidden(viewer);
+        if (!board.load(window.compilationController()->latestBinary())) camera.fail("event-viewer program");
+        for (int i = 0; i < 200; ++i) {
+            const double t = i / 1000.0;
+            const double load = 8.0 + (i > 60 ? 6.0 * (1.0 - std::exp(-(i - 60) / 25.0)) : 0.0);
+            board.setAnalog(0, static_cast<float>(200.0 * (load + 0.4 * std::sin(2 * 3.14159265 * 60 * t))));
+            board.scan();
+        }
+        viewer.pollDevice();
+        board.exchange();
+        settle(300);
+        auto* tab = qobject_cast<EventTabWidget*>(viewer.eventTabWidget()->currentWidget());
+        if (tab && viewer.eventCount() == 1 && !viewer.events().first().unnamed) {
+            auto* digital = tab->activePlot();
+            auto* analog = tab->addGraphPlot();
+            for (const auto& signal : tab->eventData().signalList) (signal.isDigital ? digital : analog)->addSignal(signal.address);
+        } else {
+            camera.fail("event-viewer record");
+        }
+        settle(300);
+        camera.shoot(&viewer, "event-viewer");
         window.projectModel()->setModified(false);
         window.hide();
     }

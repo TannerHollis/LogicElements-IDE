@@ -55,7 +55,7 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
     updateByteMeter(m_nvramBar, "Slot NVRAM", nvramBytesUsed, nvramLimit);
     if (m_nvramBar) {
         double nvPct = nvramLimit > 0 ? (((double)nvramBytesUsed / (double)nvramLimit) * 100.0) : 0.0;
-        m_nvramBar->setToolTip(QString("Slot NVRAM Partition: %1 / %2 (%3%)\nUsed by retentive registers, SER circular event log, and Event Recorder oscillography.")
+        m_nvramBar->setToolTip(QString("Slot NVRAM Partition: %1 / %2 (%3%)\nUsed by retentive registers and the SER circular event log.")
                                .arg(LogicElements::formatBytes(nvramBytesUsed))
                                .arg(LogicElements::formatBytes(nvramLimit))
                                .arg(QString::number(nvPct, 'f', 1)));

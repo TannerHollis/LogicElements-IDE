@@ -74,9 +74,10 @@ QJsonDocument JsonSerializer::serializeProject(const ProjectModel* project)
 
     // Serialize Event Recorder config
     const auto& er = project->eventRecorderConfig();
-    if (er.enabled) {
+    if (er != EventRecorderConfig()) {
         QJsonObject erObj;
-        erObj["enabled"] = true;
+        erObj["enabled"] = er.enabled;
+        erObj["off"] = er.off;
         erObj["trigger"] = er.trigger;
         erObj["trigger_edge"] = er.triggerEdge;
         QJsonArray lvlsArr;
@@ -87,9 +88,6 @@ QJsonDocument JsonSerializer::serializeProject(const ProjectModel* project)
             lvlObj["rate_div"] = lvl.rateDiv;
             lvlObj["length"] = lvl.length;
             lvlObj["pre_trigger"] = lvl.preTrigger;
-            QJsonArray regArr;
-            for (const QString& r : lvl.registers) regArr.append(r);
-            lvlObj["registers"] = regArr;
             lvlsArr.append(lvlObj);
         }
         erObj["levels"] = lvlsArr;
@@ -273,13 +271,15 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
     }
 
     // Deserialize Event Recorder config
-    if (rootObject.contains("event_recorder") && rootObject["event_recorder"].isObject()) {
+    EventRecorderConfig er;
+    if (rootObject["event_recorder"].isObject()) {
         QJsonObject erObj = rootObject["event_recorder"].toObject();
-        EventRecorderConfig er;
+        er.off = erObj.value("off").toBool();
         er.enabled = erObj.value("enabled").toBool(true);
-        er.trigger = erObj.value("trigger").toString("%I0");
+        er.trigger = erObj.value("trigger").toString();
         er.triggerEdge = erObj.value("trigger_edge").toString("rising");
-        if (erObj.contains("levels") && erObj["levels"].isArray()) {
+        if (erObj["levels"].isArray()) {
+            er.levels.clear();
             for (const auto& v : erObj["levels"].toArray()) {
                 if (v.isObject()) {
                     QJsonObject lo = v.toObject();
@@ -289,17 +289,12 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
                     lvl.rateDiv = lo.value("rate_div").toInt(1);
                     lvl.length = lo.value("length").toInt(32);
                     lvl.preTrigger = lo.value("pre_trigger").toInt(8);
-                    if (lo.contains("registers") && lo["registers"].isArray()) {
-                        for (const auto& rv : lo["registers"].toArray()) {
-                            lvl.registers.append(rv.toString());
-                        }
-                    }
                     er.levels.append(lvl);
                 }
             }
         }
-        project->setEventRecorderConfig(er);
     }
+    project->setEventRecorderConfig(er);
 
     // Deserialize SER config
     if (rootObject.contains("ser") && rootObject["ser"].isObject()) {

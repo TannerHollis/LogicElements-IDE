@@ -226,7 +226,7 @@ void ProjectSettingsDialog::setupUI()
     // Event recorder budget signal
     connect(m_eventRecorderPage, &EventRecorderPage::budgetChanged, this, [this]() {
         if (m_eventRecorderPage) {
-            m_eventRecorderPage->updateNvramBudgetPreview(m_projectModel, m_profile);
+            m_eventRecorderPage->updateMemoryBudget(m_projectModel, m_profile);
         }
     });
 }

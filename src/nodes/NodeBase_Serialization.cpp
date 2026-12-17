@@ -13,6 +13,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
                                QMap<NodeBase*, QString>& nodeAddresses,
                                int& autoDinIdx, int& autoDoutIdx) const
 {
+    // The compiler rejects names that it doesn't know, so only those that it has may go out.
     QString type = m_nodeType.toUpper();
     QString name = !nodeId().isEmpty() ? nodeId() : title();
 
@@ -41,9 +42,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         }
         el["address"] = explicitAddr;
         nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
-        if (getProperty("inverted").isValid()) {
-            el["inverted"] = getProperty("inverted").toBool();
-        }
     } else if (type == "DIGITALOUTPUT" || type == "OUTPUT") {
         el["type"] = "DIGITALOUTPUT";
         QString explicitAddr = getProperty("address").toString().trimmed();
@@ -59,9 +57,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         }
         el["address"] = explicitAddr;
         nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
-        if (getProperty("safeState").isValid()) {
-            el["safe_state"] = getProperty("safeState").toInt();
-        }
     } else if (type == "BOOLREGISTER") {
         el["type"] = "BOOLREGISTER";
         QString explicitAddr = getProperty("address").toString().trimmed();
@@ -91,9 +86,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         }
         if (getProperty("initialValue").isValid()) {
             el["value"] = getProperty("initialValue").toDouble();
-        }
-        if (getProperty("units").isValid()) {
-            el["units"] = getProperty("units").toString();
         }
     } else if (type == "COMPLEXREGISTER") {
         el["type"] = "COMPLEXREGISTER";
@@ -126,8 +118,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         }
     } else if (type == "ANALOGOUTPUT" || type == "ANALOG_OUTPUT" || type == "AOUT") {
         el["type"] = "ANALOGOUTPUT";
-        int ch = getProperty("channel").toInt();
-        el["channel"] = ch;
+        int ch = getProperty("channel").toInt(); // only for the address, since that can also be the name of a pin
         QString explicitAddr = getProperty("address").toString().trimmed();
         if (explicitAddr.isEmpty()) {
             explicitAddr = board.resolvePinAlias(name);
@@ -141,9 +132,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         }
         el["address"] = explicitAddr;
         nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
-        if (getProperty("safe_value").isValid()) {
-            el["safe_value"] = getProperty("safe_value").toDouble();
-        }
     } else if (type == "CONSTANT") {
         el["type"] = "CONSTANT";
         DataType dt = DataType::Boolean;
@@ -207,6 +195,10 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
             }
             el["value"] = b;
         }
+    } else if (type == "EVENT_REC_TRIG") {
+        el["type"] = type;
+        el["target_level"] = getProperty("target_level").toInt();
+        el["trigger_edge"] = getProperty("trigger_edge").toString().toLower();
     } else if (type == "LATCH" || type == "LE_LATCH") {
         el["type"] = "LATCH";
         el["dominant"] = getProperty("dominant").toString();
@@ -244,7 +236,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         if (!p.isValid()) p = getProperty("presetValue");
         el["preset"] = p.isValid() ? p.toInt() : 10;
     } else if (type.contains("TAG")) {
-        el["type"] = type;
+        el["type"] = "TAG"; // also for BoolTag and the other typed ones
         el["direction"] = getProperty("direction").toString().toLower();
         QString tagNm = getProperty("tag_name").toString().trimmed();
         el["tag_name"] = tagNm.isEmpty() ? name : tagNm;
@@ -260,13 +252,11 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         QVariant vb2 = getProperty("b2");
         QVariant va1 = getProperty("a1");
         QVariant va2 = getProperty("a2");
-        QVariant vft = getProperty("filter_type");
         el["b0"] = vb0.isValid() ? vb0.toDouble() : 0.25;
         el["b1"] = vb1.isValid() ? vb1.toDouble() : 0.5;
         el["b2"] = vb2.isValid() ? vb2.toDouble() : 0.25;
         el["a1"] = va1.isValid() ? va1.toDouble() : 0.0;
         el["a2"] = va2.isValid() ? va2.toDouble() : 0.0;
-        el["filter_type"] = vft.isValid() ? vft.toString() : QString("Lowpass");
     } else if (type == "FIR_FILTER" || type == "LE_FIR_FILTER") {
         el["type"] = "FIR_FILTER";
         QVariant vtaps = getProperty("taps");
@@ -340,11 +330,8 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
                         ptsArr.append(pt);
                     }
                 }
-                if (!ptsArr.isEmpty()) el["points"] = ptsArr;
-                else el["points_str"] = ptStr;
             } else if (vp.canConvert<QVariantList>()) {
                 ptsArr = QJsonArray::fromVariantList(vp.toList());
-                el["points"] = ptsArr;
             }
             QJsonArray xArr, yArr;
             for (const auto& item : ptsArr) {
@@ -377,8 +364,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         double lim = vlim.isValid() ? vlim.toDouble() : 0.0;
         el["time_base_sec"] = tb;
         el["scale_factor"] = sc;
-        el["time_base"] = tb;
-        el["scale"] = sc;
         el["max_limit"] = lim;
     } else if (type == "MIN_MAX_HOLD" || type == "LE_MIN_MAX_HOLD") {
         el["type"] = "MIN_MAX_HOLD";
@@ -465,11 +450,8 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         if (getProperty("param_a").isValid()) el["curve_a"] = getProperty("param_a").toDouble();
         if (getProperty("param_b").isValid()) el["curve_b"] = getProperty("param_b").toDouble();
         if (getProperty("param_p").isValid()) el["curve_p"] = getProperty("param_p").toDouble();
-        if (getProperty("reset_time_s").isValid()) el["reset_time_s"] = getProperty("reset_time_s").toDouble();
     } else if (type == "CLAMP" || type == "LE_CLAMP") {
         el["type"] = "CLAMP";
-        if (getProperty("min_val").isValid()) el["min"] = getProperty("min_val").toDouble();
-        if (getProperty("max_val").isValid()) el["max"] = getProperty("max_val").toDouble();
     } else if (type == "SCALE" || type == "LE_SCALE") {
         el["type"] = "SCALE";
         if (getProperty("in_min").isValid()) el["in_min"] = getProperty("in_min").toDouble();

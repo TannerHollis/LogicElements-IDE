@@ -573,8 +573,9 @@ You can mark signals as **SER Channels** in the project. The board doesn't recor
 ### Waveform Analysis with EventViewer
 
 Open via **Microcontroller → Event Recorder (Oscillography) Viewer**:
-- While a board is connected, the viewer lists when the signal wired to your **Event Recorder Trigger** changed.
-- Studio can't read waveforms from a board yet, so these entries have none.
+- Mark registers for one of the three **Event Recorder** levels, wire an **Event Recorder Trigger**, and upload. The board then records by itself and keeps each record in RAM.
+- While a board is connected, the viewer downloads new records and shows them with the names from your project.
+- **Arm Again** makes the levels wait for the next trigger. **Arm automatically** does that after each download.
 - **Simulate Trigger** adds a record with made-up values, marked as simulated, to try out the graphs.
 
 ---

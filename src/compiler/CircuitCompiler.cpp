@@ -204,6 +204,8 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
     }
 
     CompileResult result = compileJson(circuitJson, boardJson, optLevel, optsToUse);
+    result.recordedLevels = recordedLevels(effectiveNodes, effectiveConnections, eventRecCfg, aliases);
+    readCompiledLevels(result.binaryData, result.recordedLevels);
     cleanupAllocated();
     return result;
 }
@@ -338,7 +340,9 @@ CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QSt
                            static_cast<size_t>(result.binaryData.size()), &hdr) == LE_OK) {
         result.stateImageBytes = hdr.state_img_len;
     }
-    result.totalRamWorkspaceBytes = result.registerArenaBytes + result.stateImageBytes;
+    QList<RecordedLevel> none;
+    result.eventRecorderBytes = readCompiledLevels(result.binaryData, none);
+    result.totalRamWorkspaceBytes = result.registerArenaBytes + result.stateImageBytes + result.eventRecorderBytes;
 
     le_compile_result_free(&res);
     return result;

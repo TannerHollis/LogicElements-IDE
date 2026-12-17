@@ -19,7 +19,7 @@ struct EventSignalData {
     QString alias;          // e.g. "ESTOP"
     bool isDigital = true;
     QVector<qint64> timestampsUs;
-    QVector<float> values;
+    QVector<double> values; // an integer register doesn't fit a float
 
     QJsonObject toJson() const;
     static EventSignalData fromJson(const QJsonObject& obj);

@@ -16,7 +16,7 @@ EventRecorderPage::EventRecorderPage(QWidget* parent)
     , m_eventRecEnableCheck(nullptr)
     , m_eventRecTriggerStatusLabel(nullptr)
     , m_eventRecTriggerTable(nullptr)
-    , m_nvramBudgetLabel(nullptr)
+    , m_memoryBudgetLabel(nullptr)
     , m_serEnableCheck(nullptr)
     , m_serCapacitySpin(nullptr)
     , m_serRegistersTable(nullptr)
@@ -122,6 +122,11 @@ void EventRecorderPage::setupUI()
         hintLabel->setProperty("role", "muted");
         lvlVBox->addWidget(hintLabel);
 
+        // At least one sample has to come after the trigger
+        auto limitPreTrigger = [this, l]() { m_levelPreTriggerSpin[l]->setMaximum(m_levelLengthSpin[l]->value() - 1); };
+        connect(m_levelLengthSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, limitPreTrigger);
+        limitPreTrigger();
+
         connect(m_levelRateDivSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
         connect(m_levelLengthSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
         connect(m_levelPreTriggerSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
@@ -179,21 +184,21 @@ void EventRecorderPage::setupUI()
     serLayout->addWidget(serGroup, 1);
     recSubTabs->addTab(serSubTab, "Sequence of Events (SER)");
 
-    // 3. NVRAM Storage Budget Sub-Tab
+    // 3. Memory Budget Sub-Tab
     QWidget* budgetSubTab = new QWidget(recSubTabs);
     QVBoxLayout* budgetLayout = new QVBoxLayout(budgetSubTab);
     budgetLayout->setSpacing(8);
     budgetLayout->setContentsMargins(8, 8, 8, 8);
 
-    QGroupBox* budgetGroup = new QGroupBox("Hardware NVRAM Allocation && Budget Preview", budgetSubTab);
+    QGroupBox* budgetGroup = new QGroupBox("Memory for records and lists", budgetSubTab);
     QVBoxLayout* bLayout = new QVBoxLayout(budgetGroup);
-    m_nvramBudgetLabel = new QLabel(budgetGroup);
-    m_nvramBudgetLabel->setWordWrap(true);
-    m_nvramBudgetLabel->setStyleSheet("padding: 8px; font-family: monospace; font-size: 11px;");
-    bLayout->addWidget(m_nvramBudgetLabel);
+    m_memoryBudgetLabel = new QLabel(budgetGroup);
+    m_memoryBudgetLabel->setWordWrap(true);
+    m_memoryBudgetLabel->setStyleSheet("padding: 8px; font-family: monospace; font-size: 11px;");
+    bLayout->addWidget(m_memoryBudgetLabel);
     budgetLayout->addWidget(budgetGroup);
     budgetLayout->addStretch();
-    recSubTabs->addTab(budgetSubTab, "NVRAM Budget");
+    recSubTabs->addTab(budgetSubTab, "Memory Budget");
 
     tabLayout->addWidget(recSubTabs);
     connect(m_eventRecEnableCheck, &QCheckBox::toggled, this, &EventRecorderPage::budgetChanged);

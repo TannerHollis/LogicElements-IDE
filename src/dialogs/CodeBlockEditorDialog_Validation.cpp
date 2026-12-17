@@ -113,10 +113,10 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
                 drv["address"] = QString("%%I%1").arg(drvIdx);
             } else if (typeStr.contains("int")) {
                 drv["type"] = "INTREGISTER";
-                drv["initialValue"] = 0;
+                drv["value"] = 0;
             } else if (typeStr.contains("complex")) {
                 drv["type"] = "COMPLEXREGISTER";
-                drv["initialValue"] = 0.0;
+                drv["value"] = 0.0;
             } else {
                 drv["type"] = "ANALOGINPUT";
                 drv["channel"] = drvIdx;

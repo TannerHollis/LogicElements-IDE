@@ -39,6 +39,9 @@ public:
 
     const QString& latestCHeader() const { return m_latestCHeader; }
     void setLatestCHeader(const QString& hdr) { m_latestCHeader = hdr; }
+    // What the programs compiled in this session record, newest first
+    const QList<RecordedLevel>& recordedLevels() const { return m_recordedLevels; }
+
     void clearLatestCHeader() { m_latestCHeader.clear(); }
 
 signals:
@@ -57,4 +60,5 @@ private:
 
     QByteArray m_latestBinary;
     QString m_latestCHeader;
+    QList<RecordedLevel> m_recordedLevels;
 };
