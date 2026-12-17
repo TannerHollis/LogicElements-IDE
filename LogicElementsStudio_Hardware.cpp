@@ -1,9 +1,9 @@
 #include "stdafx.h"
-#include "LogicElementsUI.h"
+#include "LogicElementsStudio.h"
 #include "src/controllers/CompilationController.h"
 #include "src/controllers/HardwareController.h"
 
-void LogicElementsUI::compileCircuit()
+void LogicElementsStudio::compileCircuit()
 {
     if (m_compilationController) {
         CompileResult res = m_compilationController->compileCircuit();
@@ -12,119 +12,119 @@ void LogicElementsUI::compileCircuit()
     }
 }
 
-void LogicElementsUI::uploadCircuit()
+void LogicElementsStudio::uploadCircuit()
 {
     if (m_hardwareController) {
         m_hardwareController->uploadCircuit();
     }
 }
 
-void LogicElementsUI::onRefreshPortsClicked()
+void LogicElementsStudio::onRefreshPortsClicked()
 {
     if (m_hardwareController) {
         m_hardwareController->refreshPorts();
     }
 }
 
-void LogicElementsUI::onConnectClicked()
+void LogicElementsStudio::onConnectClicked()
 {
     if (m_hardwareController) {
         m_hardwareController->connectOrDisconnect();
     }
 }
 
-void LogicElementsUI::onQueryBoardClicked()
+void LogicElementsStudio::onQueryBoardClicked()
 {
     if (m_hardwareController) {
         m_hardwareController->queryBoard();
     }
 }
 
-void LogicElementsUI::onRunClicked()
+void LogicElementsStudio::onRunClicked()
 {
     if (m_hardwareController) {
         m_hardwareController->runPLC();
     }
 }
 
-void LogicElementsUI::onStopClicked()
+void LogicElementsStudio::onStopClicked()
 {
     if (m_hardwareController) {
         m_hardwareController->stopPLC();
     }
 }
 
-void LogicElementsUI::onResetClicked()
+void LogicElementsStudio::onResetClicked()
 {
     if (m_hardwareController) {
         m_hardwareController->resetPLC();
     }
 }
 
-void LogicElementsUI::onToggleLiveMonitoring(bool checked)
+void LogicElementsStudio::onToggleLiveMonitoring(bool checked)
 {
     if (m_hardwareController) {
         m_hardwareController->toggleLiveMonitoring(checked);
     }
 }
 
-void LogicElementsUI::onSendTerminalCommand()
+void LogicElementsStudio::onSendTerminalCommand()
 {
     if (m_hardwareController) {
         m_hardwareController->sendTerminalCommand();
     }
 }
 
-void LogicElementsUI::runSilSimulation()
+void LogicElementsStudio::runSilSimulation()
 {
     if (m_hardwareController) {
         m_hardwareController->runSilSimulation();
     }
 }
 
-void LogicElementsUI::onCommsConnected(const QString& port)
+void LogicElementsStudio::onCommsConnected(const QString& port)
 {
     if (m_hardwareController) {
         m_hardwareController->onCommsConnected(port);
     }
 }
 
-void LogicElementsUI::onCommsDisconnected()
+void LogicElementsStudio::onCommsDisconnected()
 {
     if (m_hardwareController) {
         m_hardwareController->onCommsDisconnected();
     }
 }
 
-void LogicElementsUI::onCommsError(const QString& error)
+void LogicElementsStudio::onCommsError(const QString& error)
 {
     if (m_hardwareController) {
         m_hardwareController->onCommsError(error);
     }
 }
 
-void LogicElementsUI::onCapsReceived(const BoardProfile& profile)
+void LogicElementsStudio::onCapsReceived(const BoardProfile& profile)
 {
     if (m_hardwareController) {
         m_hardwareController->onCapsReceived(profile);
     }
 }
 
-void LogicElementsUI::onUploadProgress(int percent, const QString& message)
+void LogicElementsStudio::onUploadProgress(int percent, const QString& message)
 {
     if (m_hardwareController) {
         m_hardwareController->onUploadProgress(percent, message);
     }
 }
 
-void LogicElementsUI::onUploadFinished(bool success, const QString& message)
+void LogicElementsStudio::onUploadFinished(bool success, const QString& message)
 {
     if (m_hardwareController) {
         m_hardwareController->onUploadFinished(success, message);
     }
 }
 
-void LogicElementsUI::onProcessImageUpdated(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs)
+void LogicElementsStudio::onProcessImageUpdated(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs)
 {
     if (m_hardwareController) {
         m_hardwareController->setCurrentScene(m_currentScene);
@@ -132,7 +132,7 @@ void LogicElementsUI::onProcessImageUpdated(const QByteArray& din, const QByteAr
     }
 }
 
-void LogicElementsUI::onCliOutputReceived(const QString& text)
+void LogicElementsStudio::onCliOutputReceived(const QString& text)
 {
     if (m_hardwareController) {
         m_hardwareController->onCliOutputReceived(text);

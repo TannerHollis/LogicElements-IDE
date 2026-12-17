@@ -1,4 +1,4 @@
-/* Logic Elements UI Dark Theme */
+/* LogicElements Studio Dark Theme */
 
 QMainWindow {
     background-color: #2b2b2b;
@@ -132,8 +132,8 @@ QDockWidget {
     background-color: #2b2b2b;
     color: #ffffff;
     border: 1px solid #555555;
-    titlebar-close-icon: url(:/LogicElementsUI/resources/icons/close.svg);
-    titlebar-normal-icon: url(:/LogicElementsUI/resources/icons/float.svg);
+    titlebar-close-icon: url(:/LogicElementsStudio/resources/icons/close.svg);
+    titlebar-normal-icon: url(:/LogicElementsStudio/resources/icons/float.svg);
 }
 
 QDockWidget::title {
@@ -194,7 +194,7 @@ QTabBar::tab:hover:!selected {
 }
 
 QTabBar::close-button {
-    image: url(:/LogicElementsUI/resources/icons/close.png);
+    image: url(:/LogicElementsStudio/resources/icons/close.png);
     subcontrol-position: right;
     subcontrol-origin: padding;
     right: 6px;
@@ -206,12 +206,12 @@ QTabBar::close-button {
 }
 
 QTabBar::close-button:hover {
-    image: url(:/LogicElementsUI/resources/icons/close_white.png);
+    image: url(:/LogicElementsStudio/resources/icons/close_white.png);
     background-color: rgba(255, 255, 255, 0.15);
 }
 
 QTabBar::close-button:pressed {
-    image: url(:/LogicElementsUI/resources/icons/close_white.png);
+    image: url(:/LogicElementsStudio/resources/icons/close_white.png);
     background-color: rgba(255, 255, 255, 0.25);
 }
 

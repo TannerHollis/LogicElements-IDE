@@ -1,5 +1,5 @@
 <RCC>
-    <qresource prefix="LogicElementsUI">
+    <qresource prefix="LogicElementsStudio">
         <file>resources/styles/dark_theme.qss</file>
         
         <!-- Toolbar Action Icons -->

@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "ProjectUndoController.h"
-#include "../../LogicElementsUI.h"
+#include "../../LogicElementsStudio.h"
 #include "../canvas/NodeGraphicsView.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/SceneGraphBinder.h"
@@ -57,7 +57,7 @@ private:
     bool m_isFirstRedo;
 };
 
-ProjectUndoController::ProjectUndoController(LogicElementsUI* ui, QObject* parent)
+ProjectUndoController::ProjectUndoController(LogicElementsStudio* ui, QObject* parent)
     : QObject(parent ? parent : ui)
     , m_ui(ui)
 {

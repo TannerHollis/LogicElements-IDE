@@ -85,8 +85,8 @@ You need Windows, Visual Studio with C++ (v145 toolset), and Qt 6.9 with the [Qt
 Open a developer PowerShell in the folder of the repository, and run the following commands:
 
 ```powershell
-msbuild LogicElementsUI.vcxproj -p:Configuration=Release -p:Platform=x64 -m
-.\x64\Release\LogicElementsUI.exe
+msbuild LogicElementsStudio.vcxproj -p:Configuration=Release -p:Platform=x64 -m
+.\x64\Release\LogicElementsStudio.exe
 ```
 
 Then choose **File > Open Project**, open `examples/Line_Terminal_Protection.lep`, and follow the [guided tour](docs/GUIDED_TOUR.md).

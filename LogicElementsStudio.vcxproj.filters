@@ -56,40 +56,40 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <QtRcc Include="LogicElementsUI.qrc">
+    <QtRcc Include="LogicElementsStudio.qrc">
       <Filter>Resource Files</Filter>
     </QtRcc>
-    <QtUic Include="LogicElementsUI.ui">
+    <QtUic Include="LogicElementsStudio.ui">
       <Filter>Form Files</Filter>
     </QtUic>
-    <QtMoc Include="LogicElementsUI.h">
+    <QtMoc Include="LogicElementsStudio.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <ClCompile Include="LogicElementsUI.cpp">
+    <ClCompile Include="LogicElementsStudio.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsUI_Setup.cpp">
+    <ClCompile Include="LogicElementsStudio_Setup.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsUI_Connections.cpp">
+    <ClCompile Include="LogicElementsStudio_Connections.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsUI_Hardware.cpp">
+    <ClCompile Include="LogicElementsStudio_Hardware.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsUI_Modules.cpp">
+    <ClCompile Include="LogicElementsStudio_Modules.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsUI_Nodes.cpp">
+    <ClCompile Include="LogicElementsStudio_Nodes.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsUI_Views.cpp">
+    <ClCompile Include="LogicElementsStudio_Views.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsUI_Config.cpp">
+    <ClCompile Include="LogicElementsStudio_Config.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsUI_Help.cpp">
+    <ClCompile Include="LogicElementsStudio_Help.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClInclude Include="stdafx.h">
@@ -1004,7 +1004,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="LogicElementsUI.rc">
+    <ResourceCompile Include="LogicElementsStudio.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>

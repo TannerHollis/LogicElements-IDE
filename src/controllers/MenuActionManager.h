@@ -2,7 +2,7 @@
 
 #include <QtCore/QObject>
 
-class LogicElementsUI;
+class LogicElementsStudio;
 
 /**
  * @brief Controller that manages menu creation, actions setup, shortcuts,
@@ -13,7 +13,7 @@ class MenuActionManager : public QObject
     Q_OBJECT
 
 public:
-    explicit MenuActionManager(LogicElementsUI* ui, QObject* parent = nullptr);
+    explicit MenuActionManager(LogicElementsStudio* ui, QObject* parent = nullptr);
     ~MenuActionManager() override = default;
 
     void createActions();
@@ -24,5 +24,5 @@ public:
     void setupHelpMenuActions();
 
 private:
-    LogicElementsUI* m_ui = nullptr;
+    LogicElementsStudio* m_ui = nullptr;
 };

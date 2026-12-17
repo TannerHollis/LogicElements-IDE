@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "LogicElementsUI.h"
+#include "LogicElementsStudio.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/canvas/SceneGraphBinder.h"
@@ -69,19 +69,19 @@
 #include <QtCore/QTimer>
 
 
-bool LogicElementsUI::s_autoLoadLastProject = true;
+bool LogicElementsStudio::s_autoLoadLastProject = true;
 
-void LogicElementsUI::setAutoLoadLastProject(bool enable)
+void LogicElementsStudio::setAutoLoadLastProject(bool enable)
 {
     s_autoLoadLastProject = enable;
 }
 
-bool LogicElementsUI::autoLoadLastProject()
+bool LogicElementsStudio::autoLoadLastProject()
 {
     return s_autoLoadLastProject;
 }
 
-LogicElementsUI::LogicElementsUI(QWidget *parent)
+LogicElementsStudio::LogicElementsStudio(QWidget *parent)
     : StudioWindow(parent)
     , m_tabWidget(nullptr)
     , m_currentView(nullptr)
@@ -138,7 +138,7 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     ui.setupUi(this);
     
     setWindowTitle("LogicElements IDE - Microcontroller PLC Studio");
-    setWindowIcon(QIcon(":/LogicElementsUI/resources/icons/app_icon.svg"));
+    setWindowIcon(QIcon(":/LogicElementsStudio/resources/icons/app_icon.svg"));
     resize(1400, 900);
     
     // Core models & engines
@@ -205,7 +205,7 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
         m_terminalOutput,
         m_terminalInput);
 
-    connect(m_hardwareController, &HardwareController::customNodesSyncRequested, this, &LogicElementsUI::syncCustomNodesFromProfile);
+    connect(m_hardwareController, &HardwareController::customNodesSyncRequested, this, &LogicElementsStudio::syncCustomNodesFromProfile);
     
     m_projectManager->setContext(m_projectModel, m_serializer, m_consolePanel, m_recentProjectsMenu);
 
@@ -231,7 +231,7 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     bool projectLoaded = false;
     bool isTestRun = qApp && (qApp->arguments().contains("--test") || qApp->arguments().contains("-t") || qApp->arguments().contains("--self-test"));
     if (s_autoLoadLastProject && !isTestRun) {
-        QSettings settings("LogicElements", "LogicElementsUI");
+        QSettings settings("LogicElements", "LogicElementsStudio");
         QString lastProject = settings.value("lastProject").toString();
         if (!lastProject.isEmpty() && QFile::exists(lastProject)) {
             projectLoaded = openProjectFile(lastProject);
@@ -253,7 +253,7 @@ LogicElementsUI::LogicElementsUI(QWidget *parent)
     updateAddTabButtonPosition();
 }
 
-LogicElementsUI::~LogicElementsUI()
+LogicElementsStudio::~LogicElementsStudio()
 {
     if (m_serViewer) {
         delete m_serViewer;
@@ -281,12 +281,12 @@ LogicElementsUI::~LogicElementsUI()
     m_compiler = nullptr;
 }
 
-bool LogicElementsUI::maybeSave()
+bool LogicElementsStudio::maybeSave()
 {
     return m_projectManager ? m_projectManager->maybeSave() : true;
 }
 
-void LogicElementsUI::closeEvent(QCloseEvent* event)
+void LogicElementsStudio::closeEvent(QCloseEvent* event)
 {
     if (!maybeSave()) {
         event->ignore();
@@ -309,7 +309,7 @@ void LogicElementsUI::closeEvent(QCloseEvent* event)
     StudioWindow::closeEvent(event);
 }
 
-void LogicElementsUI::resizeEvent(QResizeEvent* event)
+void LogicElementsStudio::resizeEvent(QResizeEvent* event)
 {
     StudioWindow::resizeEvent(event);
     static bool inResize = false;
@@ -324,7 +324,7 @@ void LogicElementsUI::resizeEvent(QResizeEvent* event)
     inResize = false;
 }
 
-void LogicElementsUI::keyPressEvent(QKeyEvent* event)
+void LogicElementsStudio::keyPressEvent(QKeyEvent* event)
 {
     if (event->key() == Qt::Key_F1) {
         openDocumentation();
@@ -334,14 +334,14 @@ void LogicElementsUI::keyPressEvent(QKeyEvent* event)
     StudioWindow::keyPressEvent(event);
 }
 
-bool LogicElementsUI::eventFilter(QObject* watched, QEvent* event)
+bool LogicElementsStudio::eventFilter(QObject* watched, QEvent* event)
 {
     if (m_tabWidget && watched == m_tabWidget->tabBar()) {
         if (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest ||
             event->type() == QEvent::Show || event->type() == QEvent::Move ||
             event->type() == QEvent::ChildAdded || event->type() == QEvent::ChildRemoved) {
             updateAddTabButtonPosition();
-            QTimer::singleShot(0, this, &LogicElementsUI::updateAddTabButtonPosition);
+            QTimer::singleShot(0, this, &LogicElementsStudio::updateAddTabButtonPosition);
         }
     }
     if (watched && (event->type() == QEvent::Resize || event->type() == QEvent::Paint ||
@@ -356,7 +356,7 @@ bool LogicElementsUI::eventFilter(QObject* watched, QEvent* event)
     return StudioWindow::eventFilter(watched, event);
 }
 
-void LogicElementsUI::updateAddTabButtonPosition()
+void LogicElementsStudio::updateAddTabButtonPosition()
 {
     if (!m_tabWidget || !m_addTabButton) return;
     QTabBar* bar = m_tabWidget->tabBar();
@@ -389,9 +389,9 @@ void LogicElementsUI::updateAddTabButtonPosition()
 // Note: Help guide launchers, contextual documentation routing, and About dialog handling
 // (openUserManual, openDocumentation, openModulesGuide, openDspProtectionGuide, openCompilerGuide,
 // openPlatformGuide, openCustomNodesGuide, openBoardProfilesGuide, openDocsFolder, openAboutDialog)
-// have been decomposed into LogicElementsUI_Help.cpp.
+// have been decomposed into LogicElementsStudio_Help.cpp.
 
-void LogicElementsUI::createNewGraph()
+void LogicElementsStudio::createNewGraph()
 {
     QString graphName = QString("Circuit %1").arg(m_projectModel->graphs().size() + 1);
     NodeGraph* graph = new NodeGraph(graphName, m_projectModel);
@@ -412,7 +412,7 @@ void LogicElementsUI::createNewGraph()
     m_consolePanel->logInfo(QString("Created circuit tab: %1").arg(graphName));
 }
 
-void LogicElementsUI::openGraph(const QString& graphName)
+void LogicElementsStudio::openGraph(const QString& graphName)
 {
     for (int i = 0; i < m_tabWidget->count(); ++i) {
         if (m_tabWidget->tabText(i) == graphName) {
@@ -422,85 +422,85 @@ void LogicElementsUI::openGraph(const QString& graphName)
     }
 }
 
-// Note: syncCircuitUsage() is implemented in LogicElementsUI_Views.cpp.
+// Note: syncCircuitUsage() is implemented in LogicElementsStudio_Views.cpp.
 
-void LogicElementsUI::syncProjectModelFromScenes()
+void LogicElementsStudio::syncProjectModelFromScenes()
 {
     SceneGraphBinder::syncProjectModelFromScenes(m_tabWidget, m_projectModel);
 }
 
-void LogicElementsUI::saveWindowStateAndGeometry()
+void LogicElementsStudio::saveWindowStateAndGeometry()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->saveWindowStateAndGeometry();
     }
 }
 
-void LogicElementsUI::restoreWindowStateAndGeometry()
+void LogicElementsStudio::restoreWindowStateAndGeometry()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->restoreWindowStateAndGeometry();
     }
 }
 
-QJsonObject LogicElementsUI::captureProjectSnapshot()
+QJsonObject LogicElementsStudio::captureProjectSnapshot()
 {
     return m_projectUndoController ? m_projectUndoController->captureProjectSnapshot() : QJsonObject();
 }
 
-void LogicElementsUI::restoreProjectSnapshot(const QJsonObject& snapshot)
+void LogicElementsStudio::restoreProjectSnapshot(const QJsonObject& snapshot)
 {
     if (m_projectUndoController) {
         m_projectUndoController->restoreProjectSnapshot(snapshot);
     }
 }
 
-void LogicElementsUI::recordUndoPreState()
+void LogicElementsStudio::recordUndoPreState()
 {
     if (m_projectUndoController) {
         m_projectUndoController->recordUndoPreState();
     }
 }
 
-void LogicElementsUI::commitUndoPostState(const QString& actionName)
+void LogicElementsStudio::commitUndoPostState(const QString& actionName)
 {
     if (m_projectUndoController) {
         m_projectUndoController->commitUndoPostState(actionName);
     }
 }
 
-void LogicElementsUI::undo()
+void LogicElementsStudio::undo()
 {
     if (m_projectUndoController) {
         m_projectUndoController->undo();
     }
 }
 
-void LogicElementsUI::redo()
+void LogicElementsStudio::redo()
 {
     if (m_projectUndoController) {
         m_projectUndoController->redo();
     }
 }
 
-void LogicElementsUI::updateWindowTitle()
+void LogicElementsStudio::updateWindowTitle()
 {
     setWindowTitle(QString("LogicElements IDE - %1").arg(m_projectModel->projectName()));
 }
 
-void LogicElementsUI::applyDarkTheme()
+void LogicElementsStudio::applyDarkTheme()
 {
     QString themeId = AppSettings::currentThemeId();
     ThemeManager::instance()->applyTheme(themeId, this);
 }
 
 // Note: Project options, settings dialog, board configuration loading, autosave timer,
-// and export/import pipeline dispatch are implemented in LogicElementsUI_Config.cpp.
+// and export/import pipeline dispatch are implemented in LogicElementsStudio_Config.cpp.
 
-// Note: Canvas navigation, alignment, tag navigation, and overlay modes are implemented in LogicElementsUI_Views.cpp.
+// Note: Canvas navigation, alignment, tag navigation, and overlay modes are implemented in LogicElementsStudio_Views.cpp.
 
-// Note: Circuit compilation, firmware flashing, telemetry, live monitoring, and SIL are implemented in LogicElementsUI_Hardware.cpp.
+// Note: Circuit compilation, firmware flashing, telemetry, live monitoring, and SIL are implemented in LogicElementsStudio_Hardware.cpp.
 
-// Note: Subcircuit extraction, module instances, overlays, and module tabs are implemented in LogicElementsUI_Modules.cpp.
+// Note: Subcircuit extraction, module instances, overlays, and module tabs are implemented in LogicElementsStudio_Modules.cpp.
 
-// Note: Node canvas placement, pin alias sync, and custom node registration are implemented in LogicElementsUI_Nodes.cpp.
+// Note: Node canvas placement, pin alias sync, and custom node registration are implemented in LogicElementsStudio_Nodes.cpp.

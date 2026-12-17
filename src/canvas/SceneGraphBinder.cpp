@@ -9,11 +9,11 @@
 #include "../nodes/NodeConnection.h"
 #include "../modules/ModuleNode.h"
 #include "../panels/PropertiesPanel.h"
-#include "../../LogicElementsUI.h"
+#include "../../LogicElementsStudio.h"
 #include <QtGui/QAction>
 #include <QtWidgets/QTabWidget>
 
-NodeGraphicsView* SceneGraphBinder::createViewForGraph(NodeGraph* graph, LogicElementsUI* ui)
+NodeGraphicsView* SceneGraphBinder::createViewForGraph(NodeGraph* graph, LogicElementsStudio* ui)
 {
     if (!graph || !ui) return nullptr;
 
@@ -27,7 +27,7 @@ NodeGraphicsView* SceneGraphBinder::createViewForGraph(NodeGraph* graph, LogicEl
     }
     scene->setOverlayMode(ui->m_currentOverlayMode);
 
-    QObject::connect(scene, &NodeGraphicsScene::navigateToNodeRequested, ui, &LogicElementsUI::navigateToNode);
+    QObject::connect(scene, &NodeGraphicsScene::navigateToNodeRequested, ui, &LogicElementsStudio::navigateToNode);
 
     NodeGraphicsView* view = new NodeGraphicsView(scene, ui);
     ui->setupViewSignals(view);
@@ -78,7 +78,7 @@ NodeGraphicsView* SceneGraphBinder::createViewForGraph(NodeGraph* graph, LogicEl
             graph->removeConnection(connection);
         }
     });
-    QObject::connect(scene, &NodeGraphicsScene::createModuleRequested, ui, &LogicElementsUI::createModuleFromSelection);
+    QObject::connect(scene, &NodeGraphicsScene::createModuleRequested, ui, &LogicElementsStudio::createModuleFromSelection);
     QObject::connect(scene, &NodeGraphicsScene::nodesPasted, ui, [ui, graph](const QList<NodeBase*>& pasted) {
         for (NodeBase* node : pasted) {
             if (graph) {
@@ -90,8 +90,8 @@ NodeGraphicsView* SceneGraphBinder::createViewForGraph(NodeGraph* graph, LogicEl
         }
         ui->syncCircuitUsage();
     });
-    QObject::connect(scene, &NodeGraphicsScene::beforeStateModified, ui, &LogicElementsUI::recordUndoPreState);
-    QObject::connect(scene, &NodeGraphicsScene::stateModified, ui, &LogicElementsUI::commitUndoPostState);
+    QObject::connect(scene, &NodeGraphicsScene::beforeStateModified, ui, &LogicElementsStudio::recordUndoPreState);
+    QObject::connect(scene, &NodeGraphicsScene::stateModified, ui, &LogicElementsStudio::commitUndoPostState);
 
     view->setProperty("nodeGraph", QVariant::fromValue(reinterpret_cast<quintptr>(graph)));
     return view;
