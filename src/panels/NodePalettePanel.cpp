@@ -197,7 +197,7 @@ void NodePalettePanel::setupUI()
             connect(refreshAct, &QAction::triggered, this, []() {
                 ModuleManager::instance()->reloadAllModules();
             });
-            QAction* openFolderAct = menu.addAction("Open 'My Modules' Folder in Explorer");
+            QAction* openFolderAct = menu.addAction("Open 'My Modules' Folder");
             connect(openFolderAct, &QAction::triggered, this, []() {
                 QDesktopServices::openUrl(QUrl::fromLocalFile(AppSettings::modulesDirectory()));
             });
@@ -214,7 +214,7 @@ void NodePalettePanel::setupUI()
                     ModuleManager::instance()->reloadAllModules();
                 });
                 menu.addSeparator();
-                QAction* openFolderAct = menu.addAction("Open 'My Modules' Folder in Explorer");
+                QAction* openFolderAct = menu.addAction("Open 'My Modules' Folder");
                 connect(openFolderAct, &QAction::triggered, this, []() {
                     QDesktopServices::openUrl(QUrl::fromLocalFile(AppSettings::modulesDirectory()));
                 });

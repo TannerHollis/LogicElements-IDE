@@ -526,7 +526,7 @@ Target board capabilities are defined in clean JSON `.leconfig` files specifying
 
 # 10. The Canonical Compiler & Optimization Engine
 
-LogicElements IDE routes 100% of circuit builds through the canonical C++17 `le_compiler_static.lib` engine.
+LogicElements IDE routes 100% of circuit builds through the canonical C++17 `le_compiler_static` engine.
 
 ### Optimization Levels
 

@@ -2,6 +2,8 @@
 
 Start with the tour, and look up the rest when you need it. You can also read these pages in the program: choose **Help**, or press **F1**.
 
+The program runs on Windows and Linux, and the pages are for both. Where a command starts with `python`, most Linux systems need `python3`.
+
 ## Start here
 
 | Page | What it covers |

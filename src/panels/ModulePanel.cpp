@@ -300,7 +300,7 @@ void ModulePanel::onModuleContextMenu(const QPoint& pos)
         ModuleManager::instance()->reloadAllModules();
     });
 
-    QAction* openFolderAction = contextMenu.addAction("Open Modules Folder in Explorer");
+    QAction* openFolderAction = contextMenu.addAction("Open Modules Folder");
     connect(openFolderAction, &QAction::triggered, this, []() {
         QDesktopServices::openUrl(QUrl::fromLocalFile(AppSettings::modulesDirectory()));
     });

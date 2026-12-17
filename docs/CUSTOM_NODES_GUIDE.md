@@ -403,7 +403,8 @@ HOST                                      TARGET MCU
 Use the included `le_board.py` utility to query a target device and generate a `.leconfig` file automatically:
 
 ```bash
-py tools/compiler/le_board.py --port COM3 --query-nodes --output my_board.leconfig
+# On Linux, the port is called /dev/ttyACM0 or /dev/ttyUSB0
+python tools/compiler/le_board.py --port COM3 --query-nodes --output my_board.leconfig
 ```
 
 ---
@@ -464,7 +465,7 @@ Invoke the optimizing compiler by specifying the target board profile:
 le_compile circuit.json -b my_board.leconfig -o circuit.lebin --stats
 
 # Or using the Python compiler CLI:
-py tools/compiler/le_compiler.py circuit.json -b my_board.leconfig -o circuit.lebin
+python tools/compiler/le_compiler.py circuit.json -b my_board.leconfig -o circuit.lebin
 ```
 
 ### Compiler resolution process

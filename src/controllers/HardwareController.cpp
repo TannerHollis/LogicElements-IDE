@@ -84,12 +84,12 @@ void HardwareController::refreshPorts()
     if (!m_portCombo) return;
     m_portCombo->clear();
     if (qApp && (qApp->arguments().contains("--test") || qApp->arguments().contains("-t") || qApp->arguments().contains("--self-test"))) {
-        m_portCombo->addItem("No COM ports");
+        m_portCombo->addItem("No serial ports");
         return;
     }
     QStringList ports = BoardComms::availablePorts();
     if (ports.isEmpty()) {
-        m_portCombo->addItem("No COM ports");
+        m_portCombo->addItem("No serial ports");
     } else {
         for (const QString& p : ports) {
             m_portCombo->addItem(p);

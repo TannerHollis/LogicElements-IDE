@@ -80,16 +80,22 @@ The editor completes names, shows the arguments of a function, and compiles as y
 
 ## Get started
 
-You need Windows, Visual Studio with C++ (v145 toolset), and Qt 6.9 with the [Qt Visual Studio Tools](https://doc.qt.io/qtvstools/). You also need the [LogicElements](https://github.com/TannerHollis/LogicElements) compiler in a folder next to this one, built for Release.
+LogicElements IDE runs on Windows and Linux. You need a C++17 compiler and Qt 6.9, and the [LogicElements](https://github.com/TannerHollis/LogicElements) compiler in a folder next to this one. [Build and test](docs/BUILD_AND_TEST.md) lists everything in detail.
 
-Open a developer PowerShell in the folder of the repository, and run the following commands:
+**Windows**, in a developer PowerShell, after building LogicElements for Release:
 
 ```powershell
 msbuild LogicElementsIDE.vcxproj -p:Configuration=Release -p:Platform=x64 -m
 .\x64\Release\LogicElements-IDE.exe
 ```
 
-On Linux, or in WSL, [build it with CMake](docs/BUILD_AND_TEST.md#build-on-linux).
+**Linux**, which builds LogicElements along with it:
+
+```bash
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=~/Qt/6.9.0/gcc_64
+cmake --build build
+./build/LogicElements-IDE
+```
 
 Then choose **File > Open Project**, open `examples/Line_Terminal_Protection.lep`, and follow the [guided tour](docs/GUIDED_TOUR.md).
 
