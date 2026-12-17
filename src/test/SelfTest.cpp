@@ -17958,17 +17958,16 @@ static void testTitleBars()
     window.setCentralWidget(new QWidget);
     window.setWindowTitle("Example");
     window.resize(800, 500);
-#ifdef Q_OS_WIN
+    if (!window.titleBar()) {
+        TEST_ASSERT(window.menuBar()->actions().size() == 1, "If the system draws the title bar, the menus are below it");
+        return;
+    }
     TEST_ASSERT(window.titleBar()->menus() == window.menuBar(), "The menus are in the title bar");
     TEST_ASSERT(window.titleBar()->isAncestorOf(window.menuBar()), "and stay there");
-#else
-    TEST_ASSERT(!window.titleBar() && window.menuBar()->actions().size() == 1, "Elsewhere, the system draws the title bar, and the menus are below it");
-#endif
     window.ensurePolished();
     window.setAttribute(Qt::WA_DontShowOnScreen);
     window.show();
     QCoreApplication::processEvents();
-#ifdef Q_OS_WIN
     const int middle = TitleBar::Height / 2;
     const int right = window.titleBar()->width();
     TEST_ASSERT(window.titleBar()->height() == TitleBar::Height, "The title bar has its height");
@@ -17976,6 +17975,27 @@ static void testTitleBars()
     TEST_ASSERT(window.titleBar()->partAt({right / 2, middle}) == TitleBar::Part::Empty, "The window can be moved by the middle");
     TEST_ASSERT(window.titleBar()->partAt({right - 10, middle}) == TitleBar::Part::Control, "The buttons are at the right");
     TEST_ASSERT(window.titleBar()->maximizeButton() != nullptr, "A window can be maximized");
+
+    const auto edges = window.findChildren<ResizeEdge*>(QString(), Qt::FindDirectChildrenOnly);
+#ifdef Q_OS_LINUX
+    TEST_ASSERT(window.windowFlags().testFlag(Qt::FramelessWindowHint) && edges.size() == 8, "On Linux, the window has edges of its own");
+    QRegion covered;
+    for (const ResizeEdge* edge : edges) covered += edge->geometry();
+    TEST_ASSERT(covered.contains(QPoint(0, 250)) && covered.contains(QPoint(799, 499)) && !covered.contains(QPoint(400, 250)), "They are at its border");
+    window.setMaximized(true);
+    QCoreApplication::processEvents();
+    TEST_ASSERT(std::none_of(edges.begin(), edges.end(), [](const ResizeEdge* edge) { return edge->isVisible(); }), "A maximized window has none");
+    const QPointF onBar(window.titleBar()->width() / 2, middle);
+    QMouseEvent twice(QEvent::MouseButtonDblClick, onBar, window.titleBar()->mapToGlobal(onBar), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(window.titleBar(), &twice);
+    QCoreApplication::processEvents();
+    TEST_ASSERT(!window.isMaximized() && edges.first()->isVisible(), "A double click on the bar restores it");
+    const bool before = AppSettings::systemTitleBar();
+    AppSettings::setSystemTitleBar(true);
+    TEST_ASSERT(AppSettings::systemTitleBar() && TitleBar::replacesLinuxFrame(), "The option waits for the next start");
+    AppSettings::setSystemTitleBar(before);
+#else
+    TEST_ASSERT(edges.isEmpty(), "Windows needs no edges");
 #endif
     const QByteArray place = window.savePlace();
     IdeWindow other;

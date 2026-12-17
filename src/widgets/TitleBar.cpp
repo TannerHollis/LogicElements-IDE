@@ -4,9 +4,12 @@
 #include <QtCore/QAbstractNativeEventFilter>
 #include <QtCore/QEvent>
 #include <QtCore/QTimer>
+#include <QtGui/QMouseEvent>
 #include <QtGui/QPainter>
+#include <QtGui/QWindow>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QHBoxLayout>
+#include <QtWidgets/QMenu>
 #include <QtWidgets/QMenuBar>
 #include <algorithm>
 
@@ -29,6 +32,9 @@ constexpr int kIcon = 16;
 constexpr int kEdge = 5; // where the mouse resizes the window
 
 bool nativeWindows() { return QGuiApplication::platformName() == QLatin1String("windows"); }
+
+/// Windows of this program have no frame from the system.
+bool withoutFrame() { return nativeWindows() || TitleBar::replacesLinuxFrame(); }
 
 bool canMaximize(const QWidget* w) { return w->windowFlags().testFlag(Qt::WindowMaximizeButtonHint); }
 
@@ -169,6 +175,130 @@ void TitleBar::paintEvent(QPaintEvent*)
     p.drawText(QRect(x, 0, wide + 2, height() - 1), Qt::AlignLeft | Qt::AlignVCenter, title);
 }
 
+bool TitleBar::replacesLinuxFrame()
+{
+#ifdef Q_OS_LINUX
+    static const bool replaces = !AppSettings::systemTitleBar(); // the same for all windows until the next start
+    return replaces;
+#else
+    return false;
+#endif
+}
+
+void TitleBar::mousePressEvent(QMouseEvent* event)
+{
+    if (!replacesLinuxFrame()) return QWidget::mousePressEvent(event);
+    const Part part = partAt(event->pos());
+    m_mayMove = part == Part::Empty && event->button() == Qt::LeftButton;
+    m_pressedAt = event->pos();
+    if (part == Part::Icon || (part == Part::Empty && event->button() == Qt::RightButton)) showWindowMenu(event->globalPosition().toPoint());
+}
+
+void TitleBar::mouseMoveEvent(QMouseEvent* event)
+{
+    // Not at once, because the system then keeps the mouse, and there would be no double click.
+    if (!m_mayMove || (event->pos() - m_pressedAt).manhattanLength() < QApplication::startDragDistance()) return;
+    m_mayMove = false;
+    if (QWindow* handle = window()->windowHandle()) handle->startSystemMove();
+}
+
+void TitleBar::mouseReleaseEvent(QMouseEvent*) { m_mayMove = false; }
+
+void TitleBar::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    m_mayMove = false;
+    if (replacesLinuxFrame() && m_maximize && event->button() == Qt::LeftButton && partAt(event->pos()) == Part::Empty) m_maximize->click();
+}
+
+void TitleBar::showWindowMenu(const QPoint& globalPos)
+{
+    QMenu menu(this);
+    if (m_maximize) {
+        connect(menu.addAction(tr("Minimize")), &QAction::triggered, m_minimize, &QAbstractButton::click);
+        connect(menu.addAction(window()->isMaximized() ? tr("Restore") : tr("Maximize")), &QAction::triggered, m_maximize, &QAbstractButton::click);
+        menu.addSeparator();
+    }
+    QAction* close = menu.addAction(tr("Close"));
+    if (menu.exec(globalPos) == close) m_close->click(); // may delete the window, so it comes last
+}
+
+// --- Edges on Linux ---------------------------------------------------------
+
+ResizeEdge::ResizeEdge(QWidget* window, Qt::Edges edges)
+    : QWidget(window)
+    , m_edges(edges)
+{
+    window->installEventFilter(this);
+    place();
+}
+
+void ResizeEdge::addTo(QWidget* window)
+{
+    for (const Qt::Edges edges : {Qt::Edges(Qt::TopEdge), Qt::Edges(Qt::BottomEdge), Qt::Edges(Qt::LeftEdge), Qt::Edges(Qt::RightEdge),
+                                  Qt::TopEdge | Qt::LeftEdge, Qt::BottomEdge | Qt::RightEdge, Qt::TopEdge | Qt::RightEdge,
+                                  Qt::BottomEdge | Qt::LeftEdge}) {
+        new ResizeEdge(window, edges);
+    }
+}
+
+void ResizeEdge::place()
+{
+    constexpr int corner = 2 * kEdge;
+    const QWidget* w = parentWidget();
+    const bool left = m_edges & Qt::LeftEdge, right = m_edges & Qt::RightEdge, top = m_edges & Qt::TopEdge, bottom = m_edges & Qt::BottomEdge;
+    const bool upright = left || right, level = top || bottom;
+    if (upright && level) {
+        setGeometry(left ? 0 : w->width() - corner, top ? 0 : w->height() - corner, corner, corner);
+        // Only an L, so that it doesn't cover a button in the corner
+        setMask(QRegion(rect()) - QRegion(left ? kEdge : 0, top ? kEdge : 0, corner - kEdge, corner - kEdge));
+    } else if (upright) {
+        setGeometry(left ? 0 : w->width() - kEdge, corner, kEdge, w->height() - 2 * corner);
+    } else {
+        setGeometry(corner, top ? 0 : w->height() - kEdge, w->width() - 2 * corner, kEdge);
+    }
+
+    const bool fixed = w->minimumSize() == w->maximumSize();
+    setAttribute(Qt::WA_TransparentForMouseEvents, fixed);
+    if (fixed) unsetCursor();
+    else setCursor(!level ? Qt::SizeHorCursor : !upright ? Qt::SizeVerCursor : left == top ? Qt::SizeFDiagCursor : Qt::SizeBDiagCursor);
+    setVisible(!(w->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen)));
+    raise();
+}
+
+bool ResizeEdge::eventFilter(QObject* watched, QEvent* event)
+{
+    switch (event->type()) {
+    case QEvent::Resize:
+    case QEvent::Show:
+    case QEvent::WindowStateChange:
+        place();
+        break;
+    case QEvent::ChildAdded: // such as a panel that comes back into the window, which would cover the edge
+        QTimer::singleShot(0, this, &ResizeEdge::raise);
+        break;
+    default:
+        break;
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void ResizeEdge::paintEvent(QPaintEvent*)
+{
+    // The line that a frame of the system would have
+    QPainter p(this);
+    const QColor line = ThemeManager::instance()->currentTheme().borderColor;
+    if (m_edges & Qt::TopEdge) p.fillRect(0, 0, width(), 1, line);
+    if (m_edges & Qt::BottomEdge) p.fillRect(0, height() - 1, width(), 1, line);
+    if (m_edges & Qt::LeftEdge) p.fillRect(0, 0, 1, height(), line);
+    if (m_edges & Qt::RightEdge) p.fillRect(width() - 1, 0, 1, height(), line);
+}
+
+void ResizeEdge::mousePressEvent(QMouseEvent* event)
+{
+    if (event->button() != Qt::LeftButton) return;
+    if (QWindow* handle = window()->windowHandle()) handle->startSystemResize(m_edges);
+}
+
 // --- The window under the bar -----------------------------------------------
 
 #ifdef Q_OS_WIN
@@ -280,14 +410,20 @@ IdeWindow::IdeWindow(QWidget* parent)
     : QMainWindow(parent)
 {
 #ifdef Q_OS_WIN
-    if (nativeWindows()) setWindowFlag(Qt::FramelessWindowHint);
+    const bool ownBar = true;
+#else
+    const bool ownBar = TitleBar::replacesLinuxFrame();
+#endif
+    if (!ownBar) {
+        m_menus = QMainWindow::menuBar();
+        return;
+    }
+    if (withoutFrame()) setWindowFlag(Qt::FramelessWindowHint);
     m_bar = new TitleBar(this, TitleBar::Kind::Window);
     m_menus = m_bar->menus();
     setMenuWidget(m_bar);
     connect(m_bar->maximizeButton(), &QAbstractButton::clicked, this, [this] { setMaximized(!isMaximized()); });
-#else
-    m_menus = QMainWindow::menuBar();
-#endif
+    if (TitleBar::replacesLinuxFrame()) ResizeEdge::addTo(this);
 }
 
 void IdeWindow::setMaximized(bool on)
@@ -383,9 +519,10 @@ bool IdeWindow::nativeEvent(const QByteArray& type, void* message, qintptr* resu
 
 // --- Dialogs ----------------------------------------------------------------
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
 namespace {
 
+#ifdef Q_OS_WIN
 void colorFrame(const QWidget* window)
 {
     if (!window->internalWinId()) return;
@@ -400,40 +537,60 @@ void colorFrame(const QWidget* window)
     set(DWMWA_CAPTION_COLOR, t.surfaceBg);
     set(DWMWA_TEXT_COLOR, t.textPrimary);
 }
+#endif
 
 TitleBar* barOf(const QWidget* dialog) { return dialog->findChild<TitleBar*>(QString(), Qt::FindDirectChildrenOnly); }
 
 /// Watches every window of the program, because Qt makes some itself, such as message boxes.
-class DialogFrames : public QObject, public QAbstractNativeEventFilter
+class DialogFrames : public QObject
+#ifdef Q_OS_WIN
+    , public QAbstractNativeEventFilter
+#endif
 {
 public:
     using QObject::QObject;
 
     bool eventFilter(QObject* object, QEvent* event) override
     {
+#ifdef Q_OS_LINUX
+        if (event->type() == QEvent::Expose && object->isWindowType()) {
+            if (QWidget* shown = QWidget::find(static_cast<QWindow*>(object)->winId())) keepPlace(shown);
+        }
+#endif
         if (!object->isWidgetType()) return false;
         auto* w = static_cast<QWidget*>(object);
         if (!w->isWindow()) return false;
         const bool dialog = w->windowType() == Qt::Dialog;
         switch (event->type()) {
         case QEvent::WindowTitleChange:
-            // The first time, it has no window of Windows yet. It can only lose its frame then.
-            if (dialog && nativeWindows() && !w->testAttribute(Qt::WA_WState_Created)) w->setWindowFlag(Qt::FramelessWindowHint);
+            // The first time, it has no window of the system yet. It can only lose its frame then.
+            if (dialog && withoutFrame() && !w->testAttribute(Qt::WA_WState_Created)) w->setWindowFlag(Qt::FramelessWindowHint);
             [[fallthrough]];
         case QEvent::WindowActivate:
         case QEvent::WindowDeactivate:
         case QEvent::WindowStateChange:
+#ifdef Q_OS_LINUX
+            if (event->type() == QEvent::WindowStateChange) w->setProperty(kNew, false);
+            keepPlace(w);
+#endif
             if (TitleBar* bar = dialog ? barOf(w) : nullptr) bar->refresh();
             break;
+#ifdef Q_OS_WIN
         case QEvent::WinIdChange:
             if (dialog && ours(w) && w->internalWinId()) keepNative(reinterpret_cast<HWND>(w->internalWinId()), canMaximize(w));
             break;
+#endif
         case QEvent::Polish: // before it gets its size
             if (dialog) addBar(w);
             break;
         case QEvent::Show:
             if (dialog) addBar(w);
+#ifdef Q_OS_LINUX
+            w->setProperty(kNew, !(w->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen)));
+#endif
+#ifdef Q_OS_WIN
             if (nativeWindows()) colorFrame(w);
+#endif
             break;
         default:
             break;
@@ -441,6 +598,7 @@ public:
         return false;
     }
 
+#ifdef Q_OS_WIN
     bool nativeEventFilter(const QByteArray&, void* message, qintptr* result) override
     {
         const MSG* m = static_cast<MSG*>(message);
@@ -460,21 +618,44 @@ public:
         const QWidget* w = QWidget::find(reinterpret_cast<WId>(m->hwnd));
         return w && w->isWindow() && w->windowType() == Qt::Dialog && ours(w) && answer(*w, barOf(w), m, result);
     }
+#endif
 
 private:
-    static bool ours(const QWidget* w) { return nativeWindows() && w->windowFlags().testFlag(Qt::FramelessWindowHint); }
+    static bool ours(const QWidget* w) { return withoutFrame() && w->windowFlags().testFlag(Qt::FramelessWindowHint); }
+
+#ifdef Q_OS_LINUX
+    /// Set from when a window is shown until it has its place.
+    static constexpr const char* kNew = "leNewWindow";
+
+    /// On X11, Qt can take a new window without a frame to be at 0, 0, wherever it is. Moving it and opening lists in it would then
+    /// start from there. Only for new windows, because one that is being maximized or restored is at 0, 0 for a moment too.
+    static void keepPlace(QWidget* w)
+    {
+        if (!w->property(kNew).toBool() || QGuiApplication::platformName() != QLatin1String("xcb") || !w->isWindow() || !ours(w)) return;
+        if (w->windowType() != Qt::Dialog && w->windowType() != Qt::Window) return;
+        QWindow* handle = w->windowHandle();
+        if (!handle || !handle->position().isNull() || w->pos().isNull()) return;
+        w->setProperty(kNew, false);
+        handle->setPosition(w->pos());
+    }
+#endif
 
     static void addBar(QWidget* w)
     {
-        // The dialogs for files belong to Windows.
-        if (!w->layout() || w->layout()->menuBar() || w->testAttribute(Qt::WA_DontShowOnScreen) || (nativeWindows() && !ours(w))) return;
+        // The dialogs for files belong to the system.
+        if (!w->layout() || w->layout()->menuBar() || w->testAttribute(Qt::WA_DontShowOnScreen) || (withoutFrame() && !ours(w))) return;
         auto* bar = new TitleBar(w, TitleBar::Kind::Dialog);
         w->layout()->setMenuBar(bar);
         if (bar->maximizeButton()) {
             connect(bar->maximizeButton(), &QAbstractButton::clicked, w, [w] {
+#ifdef Q_OS_WIN
                 if (nativeWindows()) showNative(w, w->isMaximized() ? SW_RESTORE : SW_MAXIMIZE);
+#else
+                w->setWindowState(w->windowState() ^ Qt::WindowMaximized);
+#endif
             });
         }
+        if (TitleBar::replacesLinuxFrame()) ResizeEdge::addTo(w);
         if (w->testAttribute(Qt::WA_Resized)) w->resize(w->width(), w->height() + TitleBar::Height); // it asked for that much below the bar
     }
 };
@@ -484,16 +665,21 @@ private:
 
 void TitleBar::installForDialogs()
 {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
     static bool installed = false;
     if (installed || !qApp) return;
+#ifdef Q_OS_LINUX
+    if (!replacesLinuxFrame()) return;
+#endif
     installed = true;
     auto* frames = new DialogFrames(qApp);
     qApp->installEventFilter(frames);
+#ifdef Q_OS_WIN
     if (!nativeWindows()) return;
     qApp->installNativeEventFilter(frames);
     QObject::connect(ThemeManager::instance(), &ThemeManager::themeChanged, qApp, [] {
         for (const QWidget* w : QApplication::topLevelWidgets()) colorFrame(w);
     });
+#endif
 #endif
 }

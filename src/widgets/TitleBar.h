@@ -60,25 +60,60 @@ public:
     /// What is at a point of the bar. The window can be moved by its empty parts.
     Part partAt(const QPoint& at) const;
 
+    /// Whether this program draws the frames on Linux. The options can leave that to the system, from the next start on.
+    static bool replacesLinuxFrame();
+
     /// Give every dialog and message box such a bar from now on. Title bars that Windows still draws, as for a floating panel,
     /// get the colors of the theme, which needs Windows 11.
     static void installForDialogs();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+    // Windows handles the mouse itself. These are for Linux.
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
 
 private:
+    void showWindowMenu(const QPoint& globalPos);
     QRect iconArea() const;
 
     QMenuBar* m_menus{nullptr};
     CaptionButton* m_minimize{nullptr};
     CaptionButton* m_maximize{nullptr};
     CaptionButton* m_close{nullptr};
+    QPoint m_pressedAt;
+    bool m_mayMove{false};
+};
+
+/**
+ * @class ResizeEdge
+ * @brief A side or corner of a window without a frame on Linux. The system resizes the window from here.
+ */
+class ResizeEdge : public QWidget
+{
+    Q_OBJECT
+
+public:
+    /// Put edges around a window. They go away while it is maximized, and don't react if its size is fixed.
+    static void addTo(QWidget* window);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
+    ResizeEdge(QWidget* window, Qt::Edges edges);
+    void place();
+
+    Qt::Edges m_edges;
 };
 
 /**
  * @class IdeWindow
- * @brief A main window with a TitleBar in place of the one from Windows, which still moves, resizes, snaps, and shadows it.
+ * @brief A main window with a TitleBar in place of the one from the system, which still moves and resizes it.
  */
 class IdeWindow : public QMainWindow
 {

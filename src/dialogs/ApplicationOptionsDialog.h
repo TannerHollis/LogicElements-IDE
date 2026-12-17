@@ -120,6 +120,7 @@ private:
     QLabel* m_modulesPathLabel;
     QPushButton* m_openUserDataBtn;
     QCheckBox* m_autoLoadLastProjectCheck;
+    QCheckBox* m_systemTitleBarCheck{nullptr}; // only on Linux
     QSpinBox* m_undoLimitSpin;
 
     // Canvas & Appearance controls

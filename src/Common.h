@@ -383,6 +383,17 @@ public:
     }
 
     // Autosave settings
+    /** On Linux: leave the title bars to the system. */
+    static bool systemTitleBar()
+    {
+        return value("ui/systemTitleBar", false).toBool();
+    }
+
+    static void setSystemTitleBar(bool on)
+    {
+        setValue("ui/systemTitleBar", on);
+    }
+
     static bool autosaveEnabled()
     {
         return value("autosave/enabled", true).toBool();
