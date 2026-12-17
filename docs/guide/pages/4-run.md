@@ -2,15 +2,15 @@
 
 A *board profile* tells the IDE what the hardware has: its pins, memory, speed, and the features built into its firmware. Choose one before you get far, because the pins that you can pick depend on it.
 
-A new project asks for the board first. {p:new} To change it later, open **File > Project Settings > Target Hardware**. Profiles for several boards are built in.
+A new project asks for the board first. {p:new} The project keeps a copy of the profile, so whoever opens it gets the right board.
 
-For another board, load its `.leconfig` file. If the board is connected, you can skip this and ask it instead. {p:connect}
+To change it, choose **Microcontroller > Change Board**. It opens **Project Settings > Target Hardware**. Pick a built-in or saved profile, **Load Profile** for a `.leconfig` file, or **Read from Board** for the one on the cable. {p:connect}
 
-The project keeps a copy of the profile, so whoever opens it gets the right board.
+Before anything changes, a box lists what the circuit uses that the new board lacks, such as pins or custom elements, and how the boards differ. **Keep** goes back. **Apply and Close** asks once more, then clears the compiled program and lists in the log what to fix.
 
 ===
 
-![The example project comes with a profile of its own, for an STM32H743.](settings-target.png){crop=68}
+![The example, made for an STM32H743, on the smaller F401: its program is too big for a slot there.](change-board.png){crop=68}
 
 |  | STM32F401RE Nucleo | STM32F746 Discovery |
 |---|---|---|
@@ -115,7 +115,7 @@ The button says **Cancel** until the board answers with its name, its limits, an
 
 Then the IDE compares the board with the one in the project. The status bar shows what is on the cable if it isn't the project's board, and the log lists the differences, such as fewer inputs. Connecting doesn't change the project. A banner offers the board in case you want it:
 
-- **Use in Project** makes it the board of this project.
+- **Use in Project** opens **Target Hardware** with it, to review the change. {p:board}
 - **Save to Configs** keeps the profile for other projects.
 
 > Only one program can use a serial port. Close other terminals first.

@@ -5,6 +5,9 @@
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QGroupBox>
+#include <QtGui/QTextDocument>
+#include <QtGui/QResizeEvent>
+#include <QtCore/QtMath>
 
 TargetBoardPage::TargetBoardPage(const BoardProfile& currentProfile, QWidget* parent)
     : QWidget(parent)
@@ -48,11 +51,28 @@ void TargetBoardPage::setupUI()
     QHBoxLayout* actionsRow = new QHBoxLayout();
     m_loadBtn = new QPushButton("Load Profile (.leconfig)...", boardGroup);
     m_saveBtn = new QPushButton("Export Profile...", boardGroup);
-    m_queryLiveBtn = new QPushButton("Query Live MCU", boardGroup);
+    m_queryLiveBtn = new QPushButton("Read from Board", boardGroup);
+    m_queryLiveBtn->setToolTip("Ask the connected board what it is, and offer it here");
     actionsRow->addWidget(m_loadBtn);
     actionsRow->addWidget(m_saveBtn);
     actionsRow->addWidget(m_queryLiveBtn);
     boardLayout->addLayout(actionsRow);
+
+    m_reviewBox = new QGroupBox("Changing the Board", boardGroup);
+    m_reviewBox->setObjectName("boardChangeReview");
+    QVBoxLayout* reviewLayout = new QVBoxLayout(m_reviewBox);
+    m_reviewLabel = new QLabel(m_reviewBox);
+    m_reviewLabel->setWordWrap(true);
+    m_reviewLabel->setTextFormat(Qt::RichText);
+    m_reviewLabel->installEventFilter(this);
+    reviewLayout->addWidget(m_reviewLabel);
+    QHBoxLayout* keepRow = new QHBoxLayout();
+    m_keepBtn = new QPushButton(m_reviewBox);
+    keepRow->addWidget(m_keepBtn);
+    keepRow->addStretch();
+    reviewLayout->addLayout(keepRow);
+    m_reviewBox->setVisible(false);
+    boardLayout->addWidget(m_reviewBox);
 
     QGroupBox* specBox = new QGroupBox("Hardware Limits && Capabilities (Set by Board Designer)", boardGroup);
     QFormLayout* specLayout = new QFormLayout(specBox);
@@ -93,6 +113,54 @@ void TargetBoardPage::setupUI()
     connect(m_loadBtn, &QPushButton::clicked, this, &TargetBoardPage::loadProfileClicked);
     connect(m_saveBtn, &QPushButton::clicked, this, &TargetBoardPage::saveProfileClicked);
     connect(m_queryLiveBtn, &QPushButton::clicked, this, &TargetBoardPage::queryLiveClicked);
+    connect(m_keepBtn, &QPushButton::clicked, this, &TargetBoardPage::keepClicked);
+}
+
+bool TargetBoardPage::eventFilter(QObject* watched, QEvent* event)
+{
+    // In a scroll area, a label that wraps is given too little height, and its last line is cut off
+    if (watched == m_reviewLabel && event->type() == QEvent::Resize) {
+        QTextDocument doc;
+        doc.setDefaultFont(m_reviewLabel->font());
+        doc.setHtml(m_reviewLabel->text());
+        doc.setTextWidth(m_reviewLabel->contentsRect().width());
+        const int height = qCeil(doc.size().height()) + m_reviewLabel->contentsMargins().top() + m_reviewLabel->contentsMargins().bottom();
+        if (height != m_reviewLabel->minimumHeight()) m_reviewLabel->setMinimumHeight(height);
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void TargetBoardPage::setExtraBoard(const QString& kind, const QString& name)
+{
+    const QString text = kind == "live" ? QString("On the cable: %1").arg(name) : QString("From a file: %1").arg(name);
+    m_boardCombo->blockSignals(true);
+    const int index = m_boardCombo->findData(kind);
+    if (index >= 0) m_boardCombo->setItemText(index, text);
+    else m_boardCombo->insertItem(0, text, kind);
+    m_boardCombo->blockSignals(false);
+}
+
+void TargetBoardPage::selectData(const QString& data)
+{
+    const int index = m_boardCombo->findData(data);
+    if (index < 0) return;
+    m_boardCombo->blockSignals(true);
+    m_boardCombo->setCurrentIndex(index);
+    m_boardCombo->blockSignals(false);
+}
+
+void TargetBoardPage::showReview(const QString& html, const QString& projectBoard)
+{
+    m_reviewLabel->setText(html);
+    QResizeEvent resize(m_reviewLabel->size(), m_reviewLabel->size());
+    eventFilter(m_reviewLabel, &resize); // the height for this text
+    m_keepBtn->setText(QString("Keep %1").arg(projectBoard));
+    m_reviewBox->setVisible(true);
+}
+
+void TargetBoardPage::hideReview()
+{
+    m_reviewBox->setVisible(false);
 }
 
 void TargetBoardPage::initProfiles(const BoardProfile& currentProfile)
@@ -112,7 +180,7 @@ void TargetBoardPage::initProfiles(const BoardProfile& currentProfile)
         m_boardCombo->addItem(it.key(), QString("builtin:%1").arg(it.key()));
     }
 
-    m_boardCombo->addItem("Custom (Project Embedded)", "custom");
+    m_boardCombo->addItem(QString("This project's board: %1").arg(currentProfile.name()), "custom");
 
     QString curName = currentProfile.name().trimmed();
     bool selected = false;

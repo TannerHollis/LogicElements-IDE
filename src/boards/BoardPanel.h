@@ -64,7 +64,8 @@ public:
     QSize minimumSizeHint() const override { return QSize(180, 100); }
 
 signals:
-    void profileChanged(const BoardProfile& profile);
+    /** The user wants the board on the cable for the project. Project Settings shows what that means. */
+    void changeBoardRequested(const BoardProfile& board);
     void openProjectSettingsRequested();
     void queryTimingRequested();
     void userConfigSaved(const QString& name, const QString& path);

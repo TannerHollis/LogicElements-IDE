@@ -145,13 +145,8 @@ void LogicElementsIDE::setupConnections()
 
     // Board Panel
     connect(m_boardPanel, &BoardPanel::openProjectSettingsRequested, this, &LogicElementsIDE::openProjectSettings);
-    connect(m_boardPanel, &BoardPanel::profileChanged, this, [this](const BoardProfile& prof) {
-        useBoard(prof);
-        if (m_projectModel) m_projectModel->setModified(true);
-        updateWindowTitle();
-        if (m_consolePanel) {
-            m_consolePanel->logInfo(QString("Target microcontroller profile set to: %1 (%2)").arg(prof.name(), prof.targetArch()));
-        }
+    connect(m_boardPanel, &BoardPanel::changeBoardRequested, this, [this](const BoardProfile& board) {
+        changeBoard(&board, "live");
     });
     connect(m_boardPanel, &BoardPanel::userConfigSaved, this, [this](const QString& name, const QString& path) {
         if (m_consolePanel) {

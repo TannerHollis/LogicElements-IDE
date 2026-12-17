@@ -1,5 +1,8 @@
 #pragma once
 
+#include "BoardChange.h"
+#include <functional>
+
 #include "../Common.h"
 #include "BoardProfile.h"
 #include <QtWidgets/QDialog>
@@ -29,6 +32,19 @@ public:
     ~ProjectSettingsDialog() override = default;
 
     BoardProfile selectedProfile() const { return m_profile; }
+    /** The board on the Target Hardware page isn't the one that the project had. */
+    bool boardChanged() const;
+    /** What changing to the selected board means for this project */
+    const BoardChange& boardChange() const { return m_change; }
+    /** Works out what a board change means for the circuit. Without it, only the boards are compared. */
+    void setReviewer(std::function<BoardChange(const BoardProfile&)> reviewer);
+    /** Offers a board from the cable or a file, selected, for the user to review and apply */
+    void proposeBoard(const BoardProfile& board, const QString& kind);
+    /** The board that is connected, or none */
+    void setLiveBoard(const BoardProfile& board);
+    void setBoardConnected(bool connected);
+    void showTargetHardware();
+    TargetBoardPage* targetBoardPage() const { return m_targetBoardPage; }
     /// The names and times that the project gives to pins, including pins that only its former board has
     QMap<QString, QString> nameOverrides() const;
     QMap<QString, int> debounceOverrides() const;
@@ -84,9 +100,18 @@ private:
     void savePinPages();
     /// Change to another board. The names that the project gives to pins stay.
     void useBoard(const BoardProfile& board);
+    void updateReview();
+    bool confirmBoardChange();
 
     ProjectModel* m_projectModel;
     BoardProfile m_profile;
+    BoardProfile m_projectBoard; // what the project had when the dialog opened
+    BoardProfile m_liveBoard;
+    BoardProfile m_fileBoard;
+    BoardChange m_change;
+    bool m_switched = false; // the user picked a board on the Target Hardware page
+    std::function<BoardChange(const BoardProfile&)> m_reviewer;
+    QTreeWidgetItem* m_targetItem = nullptr;
     QMap<QString, QString> m_otherNames; // for pins that this board doesn't have
     QMap<QString, int> m_otherDebounces;
 

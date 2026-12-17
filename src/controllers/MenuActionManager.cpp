@@ -48,9 +48,9 @@ void MenuActionManager::setupFileMenuActions()
     m_ui->m_saveAsAction->setToolTip("Save Project As (Ctrl+Shift+S)");
     connect(m_ui->m_saveAsAction, &QAction::triggered, m_ui, &LogicElementsIDE::saveProjectAs);
 
-    m_ui->m_loadBoardConfigAction = new QAction("Load &Board Profile (.leconfig)...", m_ui);
-    m_ui->m_loadBoardConfigAction->setToolTip("Load a board configuration file (.leconfig) to update pin maps, default aliases, limits, and custom nodes");
-    connect(m_ui->m_loadBoardConfigAction, &QAction::triggered, m_ui, [this]() { m_ui->loadBoardConfig(); });
+    m_ui->m_loadBoardConfigAction = new QAction("Change &Board...", m_ui);
+    m_ui->m_loadBoardConfigAction->setToolTip("Choose another board for this project, and see what that means for the circuit");
+    connect(m_ui->m_loadBoardConfigAction, &QAction::triggered, m_ui, [this]() { m_ui->changeBoard(nullptr, "page"); });
 
     m_ui->m_projectSettingsAction = new QAction("&Project Settings...", m_ui);
     m_ui->m_projectSettingsAction->setIcon(themedIcon("project"));

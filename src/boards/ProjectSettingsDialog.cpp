@@ -13,11 +13,13 @@
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPushButton>
+#include <QtWidgets/QTreeWidget>
 
 ProjectSettingsDialog::ProjectSettingsDialog(ProjectModel* model, const BoardProfile& currentProfile, QWidget* parent)
     : QDialog(parent)
     , m_projectModel(model)
     , m_profile(currentProfile)
+    , m_projectBoard(currentProfile)
     , m_splitter(nullptr)
     , m_filterEdit(nullptr)
     , m_categoryTree(nullptr)
@@ -136,6 +138,7 @@ void ProjectSettingsDialog::setupUI()
     metaItem->setData(0, Qt::UserRole, 0);
 
     QTreeWidgetItem* targetItem = new QTreeWidgetItem(projCat, QStringList() << "Target Hardware");
+    m_targetItem = targetItem;
     targetItem->setData(0, Qt::UserRole, 1);
 
     QTreeWidgetItem* ioCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Board I/O");
@@ -220,6 +223,12 @@ void ProjectSettingsDialog::setupUI()
     connect(m_targetBoardPage, &TargetBoardPage::loadProfileClicked, this, &ProjectSettingsDialog::onLoadProfileClicked);
     connect(m_targetBoardPage, &TargetBoardPage::saveProfileClicked, this, &ProjectSettingsDialog::onSaveProfileClicked);
     connect(m_targetBoardPage, &TargetBoardPage::queryLiveClicked, this, &ProjectSettingsDialog::onQueryLiveClicked);
+    connect(m_targetBoardPage, &TargetBoardPage::keepClicked, this, [this] {
+        m_targetBoardPage->selectData("custom");
+        useBoard(m_projectBoard);
+        m_switched = false;
+        updateReview();
+    });
 
     // Custom Nodes signals
     connect(m_customNodesPage, &CustomNodesPage::addNodeClicked, this, &ProjectSettingsDialog::onAddCustomNodeClicked);
@@ -245,7 +254,93 @@ void ProjectSettingsDialog::setupUI()
 void ProjectSettingsDialog::accept()
 {
     saveAllPages();
+    if (boardChanged() && !confirmBoardChange()) {
+        showTargetHardware();
+        return;
+    }
     QDialog::accept();
+}
+
+bool ProjectSettingsDialog::boardChanged() const
+{
+    // Saving the pin pages alters the profile too, so only a board that was picked counts
+    return m_switched && !BoardChange::sameBoard(m_projectBoard, m_profile);
+}
+
+void ProjectSettingsDialog::setReviewer(std::function<BoardChange(const BoardProfile&)> reviewer)
+{
+    m_reviewer = std::move(reviewer);
+    updateReview();
+}
+
+void ProjectSettingsDialog::updateReview()
+{
+    if (!m_targetBoardPage) return;
+    if (!boardChanged()) {
+        m_change = {};
+        m_targetBoardPage->hideReview();
+        return;
+    }
+    m_change = m_reviewer ? m_reviewer(m_profile) : BoardChange::compare(m_projectBoard, m_profile);
+    m_targetBoardPage->showReview(m_change.toHtml(m_projectBoard.name(), m_profile.name()), m_projectBoard.name());
+}
+
+bool ProjectSettingsDialog::confirmBoardChange()
+{
+    // Title and text after the parent: a title in the constructor comes before the frame is replaced
+    QMessageBox box(this);
+    box.setObjectName("changeBoardDialog");
+    box.setIcon(QMessageBox::Question);
+    box.setWindowTitle("Change the Board");
+    box.setText(m_projectBoard.name() == m_profile.name()
+                    ? QString("Replace the profile of %1 with another one of the same name?").arg(m_profile.name())
+                    : QString("Change the board of this project from %1 to %2?").arg(m_projectBoard.name(), m_profile.name()));
+    QStringList details;
+    if (!m_change.problems.isEmpty()) {
+        details << QString("The circuit doesn't fit on it yet (%1). The log lists what to change.")
+                       .arg(m_change.problems.size() == 1 ? QString("1 problem") : QString("%1 problems").arg(m_change.problems.size()));
+    }
+    details << m_change.resets;
+    box.setInformativeText(details.join("\n\n"));
+    QPushButton* change = box.addButton("Change Board", QMessageBox::AcceptRole);
+    box.addButton(QMessageBox::Cancel);
+    box.setDefaultButton(change);
+    box.exec();
+    return box.clickedButton() == change;
+}
+
+void ProjectSettingsDialog::proposeBoard(const BoardProfile& board, const QString& kind)
+{
+    if (kind == "live") {
+        setLiveBoard(board);
+    } else {
+        m_fileBoard = board;
+        m_targetBoardPage->setExtraBoard("file", board.name());
+    }
+    m_targetBoardPage->selectData(kind);
+    m_switched = true;
+    useBoard(board);
+    showTargetHardware();
+}
+
+void ProjectSettingsDialog::setLiveBoard(const BoardProfile& board)
+{
+    if (board.name().isEmpty()) return;
+    m_liveBoard = board;
+    m_targetBoardPage->setExtraBoard("live", board.name());
+}
+
+void ProjectSettingsDialog::setBoardConnected(bool connected)
+{
+    if (!m_targetBoardPage) return;
+    m_targetBoardPage->queryLiveButton()->setEnabled(connected);
+    m_targetBoardPage->queryLiveButton()->setToolTip(connected ? "Ask the connected board what it is, and offer it here"
+                                                               : "Connect a board first");
+}
+
+void ProjectSettingsDialog::showTargetHardware()
+{
+    if (m_targetItem) m_categoryTree->setCurrentItem(m_targetItem);
 }
 
 void ProjectSettingsDialog::onApplyClicked()

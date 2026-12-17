@@ -35,6 +35,8 @@ public:
 
     /** Why the last compiled program can't run on this board. Empty if it can. */
     QStringList conflictsWith(const BoardProfile& board) const;
+    /** Compiles the sheets for another board, without telling anyone, and says why they don't fit there. */
+    QStringList checkBoard(const BoardProfile& board) const;
 
     const QByteArray& latestBinary() const { return m_latestBinary; }
     void setLatestBinary(const QByteArray& bin) { m_latestBinary = bin; }
@@ -69,6 +71,11 @@ private:
         int dspFilters = 0;
     };
     UsedFeatures m_usedFeatures;
+
+    void collectSheets(QList<NodeBase*>& nodes, QList<NodeConnection*>& connections) const;
+    CompileResult compileFor(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections, const BoardProfile& board) const;
+    static UsedFeatures usedFeaturesOf(const QList<NodeBase*>& nodes, const CompileResult& res);
+    static QStringList conflicts(const CompileResult& res, const UsedFeatures& used, const BoardProfile& board);
     CompileResult m_latestResult;
     QByteArray m_latestBinary;
     QString m_latestCHeader;

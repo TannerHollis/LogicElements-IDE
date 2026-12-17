@@ -31,6 +31,7 @@
 #include "src/serialization/JsonSerializer.h"
 #include "src/boards/BoardPanel.h"
 #include "src/boards/BoardProfile.h"
+#include "src/boards/BoardChange.h"
 #include "src/compiler/CircuitCompiler.h"
 #include "src/comms/BoardComms.h"
 #include "src/panels/VariablePanel.h"
@@ -40,6 +41,7 @@ class ModuleDefinition;
 class PerformanceBannerWidget;
 class InteractiveDisassemblyViewer;
 class CompilationController;
+class ProjectSettingsDialog;
 class HardwareController;
 class ProjectManager;
 class ExportController;
@@ -89,6 +91,18 @@ public:
     ConsolePanel* consolePanel() const { return m_consolePanel; }
     BoardPanel* boardPanel() const { return m_boardPanel; }
     BoardComms* comms() const { return m_comms; }
+    /**
+     * Project Settings, with the board review. The only way to change the board of a project.
+     * A proposed board comes from the cable ("live") or a file ("file"). Without one, "page" opens Target Hardware.
+     */
+    void changeBoard(const BoardProfile* proposed = nullptr, const QString& kind = QString());
+    /// Make this the board of the project, with the names that the project gives its pins, and tell every panel.
+    /// Without asking: changeBoard is the way for the user.
+    void useBoard(BoardProfile board);
+    /** What changing to this board means for the circuit */
+    BoardChange reviewBoardChange(const BoardProfile& to);
+    /** Open while the board is being changed, for tests */
+    ProjectSettingsDialog* changeBoardDialog() const { return m_changeBoardDialog; }
     QTabWidget* tabWidget() const { return m_tabWidget; }
     ProjectModel* projectModel() const { return m_projectModel; }
     QTabWidget* rightTabWidget() const { return m_rightTabWidget; }
@@ -312,8 +326,6 @@ private:
     bool maybeSave();
     void syncCustomNodesFromProfile(const BoardProfile& profile);
     void synchronizeAllNodeAliases(const BoardProfile& prof);
-    /// Make this the board of the project, with the names that the project gives its pins, and tell every panel.
-    void useBoard(BoardProfile board);
     void openGraph(const QString& graphName);
     void createNodeAtPosition(const QString& nodeType, const QPointF& position);
     void createModuleInstance(ModuleDefinition* module, const QPointF& position);
@@ -478,6 +490,7 @@ private:
     // Cache of latest compiled bytecode
     QByteArray m_latestBinary;
     bool m_startedEmpty = false;
+    ProjectSettingsDialog* m_changeBoardDialog = nullptr;
     QString m_latestCHeader;
 
     // Recent projects

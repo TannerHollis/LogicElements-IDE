@@ -161,6 +161,19 @@ The LogicElements IDE interface is arranged to maximize visual productivity and 
 
 A new project starts clean: the compiled program and the timing of the last project are gone. Author and customer can be changed later in **Project Settings > Project Metadata**.
 
+### Changing the Board
+
+The board of a project changes in one place: **Project Settings > Target Hardware**. **Microcontroller > Change Board**, **File > Change Board**, and **Use in Project** on the banner of a connected board all open that page. Nothing switches the board without it.
+
+1. Pick a built-in or saved profile, **Load Profile (.leconfig)**, or **Read from Board** for the board on the cable.
+2. The **Changing the Board** box shows what that means. It compiles the circuit for the new board without telling anyone, and lists:
+   - what doesn't fit: pins that the new board lacks, custom elements that it doesn't have, and limits that the circuit exceeds there;
+   - what differs: fewer inputs or slots, less memory, a slower board, missing firmware features;
+   - what applying does: the compiled program and the timing are cleared.
+3. **Keep** returns to the project's board. **Apply and Close** asks once more, then changes the board and lists the problems in the System Log.
+
+The names that the project gives to pins stay, also for pins that the new board doesn't have, so going back restores them.
+
 ### Visual Canvas & Navigation
 
 - **Pan Canvas**: Click and hold the **Middle Mouse Button** (or hold **Spacebar + Left Click**) and drag across the canvas.

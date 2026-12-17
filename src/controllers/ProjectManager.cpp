@@ -102,7 +102,7 @@ void ProjectManager::newProject()
         m_ui->m_consolePanel->clear();
     }
     m_ui->m_projectModel->newProject();
-    forgetResults();
+    clearResults();
     if (m_ui->m_boardPanel) {
         m_ui->useBoard(m_ui->m_boardPanel->currentProfile().withoutOverrides()); // the old project may have named its pins
     }
@@ -119,7 +119,7 @@ void ProjectManager::newProject()
     m_ui->m_consolePanel->logInfo("New project created.");
 }
 
-void ProjectManager::forgetResults()
+void ProjectManager::clearResults()
 {
     // Nothing of the last project may be uploaded or shown as this one's
     m_ui->m_latestBinary.clear();
@@ -139,7 +139,7 @@ bool ProjectManager::createProject(const NewProjectSpec& spec)
         const QStringList recent = recentProjects(); // a template is not something that the user worked on
         if (openProjectFile(spec.templatePath)) {
             QSettings("LogicElements", "LogicElementsIDE").setValue("recentProjects", recent);
-            forgetResults();
+            clearResults();
             const QString madeFor = m_projectModel->boardProfile().name();
             if (!madeFor.isEmpty() && madeFor != spec.board.name() && m_consolePanel) {
                 m_consolePanel->logWarning(QString("%1 was made for %2. Check its pins and elements on %3.")
