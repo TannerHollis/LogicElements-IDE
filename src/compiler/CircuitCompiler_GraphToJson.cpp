@@ -62,11 +62,6 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
             el["alias"] = nodeAlias;
         }
 
-        if (node->isSerEnabled()) {
-            el["ser"] = true;
-            el["ser_trigger"] = node->serTrigger();
-        }
-
         elementsArray.append(el);
     }
 
@@ -90,7 +85,8 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
             QJsonObject netObj;
             QJsonObject outObj;
             outObj["name"] = srcName;
-            outObj["port"] = outPin->name().toLower();
+            // The pin of an analog input is called Val on the sheet
+            outObj["port"] = srcNode->nodeType().compare("AnalogInput", Qt::CaseInsensitive) == 0 ? QString("out") : outPin->name().toLower();
             netObj["output"] = outObj;
 
             QJsonArray inArray;
@@ -162,6 +158,15 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
                 }
             }
         }
+    }
+
+    // Formulas go out as values, because the compiler doesn't know conditions like "A > 5 ? 1 : 2".
+    // One that Studio can't work out goes as it is, so that the compiler reports it.
+    QMap<QString, QString> formulas;
+    for (auto it = variablesObj.constBegin(); it != variablesObj.constEnd(); ++it) formulas[it.key()] = it.value().toVariant().toString();
+    const auto values = VariableEvaluator::evaluateAll(formulas);
+    for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
+        if (variablesObj[it.key()].isString() && it->isValid) variablesObj[it.key()] = it->numericValue;
     }
 
     // Aliases

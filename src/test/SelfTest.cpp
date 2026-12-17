@@ -996,7 +996,7 @@ static void testEnhancedFeaturesAndMultiSheet()
     CircuitCompiler compiler;
     BoardProfile nucleo = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
     CompileResult res = compiler.compile(&proj, nucleo);
-    TEST_ASSERT(res.success == true, "Multi-sheet project with cross-page tag compiles successfully");
+    TEST_ASSERT(res.success == true, QString("Multi-sheet project with cross-page tag compiles successfully: %1").arg(res.errorMessage));
     TEST_ASSERT(res.dinCount == 1, "1 Digital Input counted across sheets");
     TEST_ASSERT(res.doutCount == 1, "1 Digital Output counted across sheets");
     TEST_ASSERT(res.instructionCount == 1, "Cross-page tag emits 0 overhead instructions (1 MOVE instruction total)");
@@ -3028,8 +3028,10 @@ static void testDspFilterNodesAndCompilation()
         TEST_ASSERT(jsonStr.contains("\"coefficients\""), "Serialized circuit JSON contains FIR coefficients");
 
         CircuitCompiler comp;
+        TEST_ASSERT(comp.compile(&proj, stm32).errorMessage.contains("FIR_FILTER"), "An FIR filter, which the compiler doesn't have, is reported");
+        g->removeNode(firNode);
         CompileResult res = comp.compile(&proj, stm32);
-        TEST_ASSERT(res.success == true, "CircuitCompiler::compile succeeded for circuit containing DSP nodes");
+        TEST_ASSERT(res.success == true, QString("CircuitCompiler::compile succeeded for circuit containing DSP nodes: %1").arg(res.errorMessage));
         TEST_ASSERT(res.disassemblyText.contains("LPF_1P"), "Disassembly contains LPF_1P instruction");
         TEST_ASSERT(res.disassemblyText.contains("RATE_LIMITER"), "Disassembly contains RATE_LIMITER instruction");
         TEST_ASSERT(!res.binaryData.isEmpty(), "Generated binary bytecode is non-empty");
@@ -5327,15 +5329,14 @@ void testVariablePropertyBindings()
     constGraph->setPropertyVariable("value", "MAX_SPEED");
     graph.addNode(constGraph);
 
-    ScaleNode* scaleGraph = new ScaleNode();
-    scaleGraph->setPropertyVariable("in_max", "MAX_SPEED");
-    graph.addNode(scaleGraph);
-
     BoardProfile nucleo = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
     CircuitCompiler compiler;
     CompileResult res = compiler.compile(&graph, nucleo);
-    TEST_ASSERT(res.success, "Circuit with variable-bound properties compiles successfully");
+    TEST_ASSERT(res.success, QString("Circuit with variable-bound properties compiles successfully: %1").arg(res.errorMessage));
 
+    ScaleNode* scaleGraph = new ScaleNode(); // not compiled, because the compiler doesn't have it
+    scaleGraph->setPropertyVariable("in_max", "MAX_SPEED");
+    graph.addNode(scaleGraph);
     QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), nucleo);
     QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonStr.toUtf8());
     QJsonObject json = jsonDoc.object();
@@ -6900,6 +6901,77 @@ static void testEventViewerAndModularGraphs()
     TEST_ASSERT(dlg.signalsListWidget()->count() >= 3, "Left signal list restored with all signals (including unseen) ready to drag");
 
     QFile::remove(tempExport);
+}
+
+// The compiler rejects names that it doesn't know, so each element has to send only the ones that it has.
+static void testEveryElementCompiles()
+{
+    logMessage("\n=== Every element of the palette compiles, with all pins wired ===");
+    const BoardProfile profile = BoardProfile::createDefaultSimulator();
+    CircuitCompiler compiler;
+    const QStringList notAlone = {"QuadratureEncoder", "PWM_Generator", "CODE_BLOCK", "HDL_BLOCK", "Module", "PortInput", "PortOutput", "REGION", "Tag", "BoolTag", "IntTag", "FloatTag", "ComplexTag"};
+    for (const QString& type : NodeFactory::instance()->getAvailableNodeTypes()) {
+        if (notAlone.contains(type) || profile.hasCustomNode(type)) continue;
+        ProjectModel model;
+        auto* graph = new NodeGraph("Main", &model);
+        model.addGraph(graph);
+        NodeBase* node = NodeFactory::instance()->createNodeWithDefaults(type, profile, &model);
+        if (!node) continue;
+        graph->addNode(node);
+        auto registerFor = [&](DataType data) -> NodeBase* {
+            NodeBase* reg = data == DataType::Float ? static_cast<NodeBase*>(new FloatRegisterNode()) :
+                            data == DataType::Integer ? static_cast<NodeBase*>(new IntRegisterNode()) :
+                            data == DataType::Complex ? static_cast<NodeBase*>(new ComplexRegisterNode()) : new BoolRegisterNode();
+            graph->addNode(reg);
+            return reg;
+        };
+        for (NodePin* pin : node->inputPins()) graph->addConnection(new NodeConnection(registerFor(pin->dataType())->outputPins().first(), pin));
+        for (NodePin* pin : node->outputPins()) graph->addConnection(new NodeConnection(pin, registerFor(pin->dataType())->inputPins().first()));
+        // What the compiler can't do has to end in a message, not in a program that ignores it
+        static const QMap<QString, QString> missing = {
+            {"FIR_FILTER", "unknown type"}, {"SCALE", "unknown type"},
+            {"CTU", "no input 'pv'"}, {"CTD", "no input 'pv'"}, {"CTUD", "no input 'pv'"},
+            {"I2C", "no output 'status'"}, {"SPI", "no output 'status'"}, {"EVENT_REC_TRIG", "no output 'active'"}};
+        const CompileResult result = compiler.compile(&model, profile);
+        if (missing.contains(type)) {
+            TEST_ASSERT(!result.success && result.errorMessage.contains(missing[type]), QString("%1 reports what is missing").arg(type));
+        } else {
+            TEST_ASSERT(result.success, QString("%1 compiles: %2").arg(type, result.errorMessage));
+        }
+    }
+}
+
+static void testVariableFormulasCompile()
+{
+    logMessage("\n=== Variables with formulas reach the compiler as values ===");
+    const BoardProfile profile = BoardProfile::createDefaultSimulator();
+    const QMap<QString, QVariant> variables = {{"HZ", "60"}, {"SCAN", "HZ * 16"}, {"WAIT", "SCAN > 500 ? 2000 : 4000"}, {"BAD", "HZ +* 2"}};
+    const QString json = CircuitCompiler::graphToJson({}, {}, profile, "Test", {}, variables);
+    const QJsonObject sent = QJsonDocument::fromJson(json.toUtf8()).object()["variables"].toObject();
+    TEST_ASSERT(sent["HZ"].toInt() == 60 && sent["SCAN"].toDouble() == 960.0, "Formulas are worked out");
+    TEST_ASSERT(sent["WAIT"].toDouble() == 2000.0, "So are conditions");
+    TEST_ASSERT(sent["BAD"].isString(), "A wrong formula is left for the compiler to report");
+    BoolRegisterNode reg;
+    CircuitCompiler compiler;
+    QMap<QString, QVariant> good = variables;
+    good.remove("BAD");
+    TEST_ASSERT(compiler.compile({&reg}, {}, profile, 2, {}, good).success, "The compiler accepts the values");
+    TEST_ASSERT(compiler.compile({&reg}, {}, profile, 2, {}, variables).errorMessage.contains("HZ +* 2"), "And reports the wrong formula");
+}
+
+static void testExampleProjectsCompile()
+{
+    logMessage("\n=== The example projects compile ===");
+    const QDir source("examples");
+    const QStringList files = source.entryList({"*.lep"});
+    for (const QString& name : files) {
+        ProjectModel model;
+        JsonSerializer serializer;
+        TEST_ASSERT(serializer.loadProjectFromFile(&model, source.filePath(name)), QString("%1 opens").arg(name));
+        CircuitCompiler compiler;
+        const CompileResult result = compiler.compile(&model, model.boardProfile());
+        TEST_ASSERT(result.success, QString("%1 compiles: %2").arg(name, result.errorMessage));
+    }
 }
 
 // Sheet: START latches RUN, COUNT counts scans, and REC TRIG starts a record when RUN switches on.
@@ -17385,6 +17457,9 @@ int runSelfTests()
     runSafe("testWindowGeometryAndRecentProjects", testWindowGeometryAndRecentProjects);
     runSafe("testSerViewerAndSessionPersistence", testSerViewerAndSessionPersistence);
     runSafe("testEventViewerAndModularGraphs", testEventViewerAndModularGraphs);
+    runSafe("testEveryElementCompiles", testEveryElementCompiles);
+    runSafe("testVariableFormulasCompile", testVariableFormulasCompile);
+    runSafe("testExampleProjectsCompile", testExampleProjectsCompile);
     runSafe("testRecordsFromBoard", testRecordsFromBoard);
     runSafe("testRegisterAutoAliasAndTitleEditing", testRegisterAutoAliasAndTitleEditing);
     runSafe("testCombinatorialFeedbackLogic", testCombinatorialFeedbackLogic);
