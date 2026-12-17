@@ -107,3 +107,7 @@ If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_
 
 > [!IMPORTANT]
 > The protection elements aren't certified, and haven't been compared with a commercial relay. Before a circuit controls or protects real equipment, test it on the bench, and keep an independent protection in place.
+
+## License
+
+LogicElementsUI is under the [GNU General Public License v3.0](LICENSE). Copyright 2026 TannerHollis.
