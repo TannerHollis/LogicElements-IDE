@@ -103,7 +103,7 @@ Simulation completed successfully.
 
 *The output, shortened.*
 
-> The simulation is done by `le.exe`, the command line tool of LogicElements. The IDE looks for it next to its own program, then in a `LogicElements` folder beside this repository, then on the `PATH`. If the log says that it wasn't found, copy it next to `LogicElementsIDE.exe`.
+> The simulation is done by `le.exe`, the command line tool of LogicElements. The IDE looks for it next to its own program, then in a `LogicElements` folder beside this repository, then on the `PATH`. If the log says that it wasn't found, copy it next to `LogicElements-IDE.exe`.
 
 # Connecting a board {#connect}
 

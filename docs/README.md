@@ -1,4 +1,4 @@
-# The LogicElements-IDE guide
+# The LogicElements IDE guide
 
 Start with the tour, and look up the rest when you need it. You can also read these pages in the program: choose **Help**, or press **F1**.
 
@@ -6,7 +6,7 @@ Start with the tour, and look up the rest when you need it. You can also read th
 
 | Page | What it covers |
 | --- | --- |
-| [LogicElements-IDE guide (PDF)](guide/LogicElements-IDE-Guide.pdf) | The whole program in 41 pages, one subject per page. [How it is made](guide/README.md) |
+| [LogicElements IDE guide (PDF)](guide/LogicElements-IDE-Guide.pdf) | The whole program in 41 pages, one subject per page. [How it is made](guide/README.md) |
 | [Guided tour](GUIDED_TOUR.md) | Open the example, change a relay, compile, and write a block |
 | [User manual](USER_MANUAL.md) | How a scan works, five tutorials, and answers to common questions |
 | [Keyboard shortcuts](SHORTCUTS.md) | All keys on one page |

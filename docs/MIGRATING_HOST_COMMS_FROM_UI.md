@@ -1,6 +1,6 @@
-# Migrating Host Communications from LogicElements-IDE
+# Migrating Host Communications from LogicElements IDE
 
-This guide explains how to decouple and migrate microcontroller communications from **LogicElements-IDE** to the canonical **`src/cli`** host subsystem and **`le_host_comms`** library in **LogicElements**.
+This guide explains how to decouple and migrate microcontroller communications from **LogicElements IDE** to the canonical **`src/cli`** host subsystem and **`le_host_comms`** library in **LogicElements**.
 
 ---
 

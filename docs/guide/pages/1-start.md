@@ -1,12 +1,12 @@
 # From a sheet to a board {#path}
 
-LogicElements-IDE is a drawing program for control logic. You place elements on a sheet and connect them with wires. The IDE turns the drawing into a small program, and a microcontroller runs that program over and over: it reads the inputs, works through the logic, and sets the outputs. One pass is called a *scan*.
+LogicElements IDE is a drawing program for control logic. You place elements on a sheet and connect them with wires. The IDE turns the drawing into a small program, and a microcontroller runs that program over and over: it reads the inputs, works through the logic, and sets the outputs. One pass is called a *scan*.
 
 You can draw, compile, and simulate without a board. You need one only to upload.
 
 This guide is about the editor. The compiler, the runtime on the board, and the HDL language belong to the LogicElements library, which has [a guide of its own](https://github.com/TannerHollis/LogicElements/blob/main/docs/guide/LogicElements-Guide.pdf).
 
-If LogicElements-IDE is new to you, start with pages {p:window} to {p:files}. After that, go to the page you need. A small square with a number, like {p:wires}, is the number of a page. Click it to go there.
+If LogicElements IDE is new to you, start with pages {p:window} to {p:files}. After that, go to the page you need. A small square with a number, like {p:wires}, is the number of a page. Click it to go there.
 
 ===
 
