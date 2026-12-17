@@ -409,7 +409,8 @@ HOST (Desktop / CI Tool)                     TARGET MCU (LogicElements)
 
 Upload `.lebin` files directly using the provided Python utility:
 ```bash
-py tools/compiler/le_board.py --port COM3 --upload my_logic.lebin --slot 0
+# On Linux, the port is called /dev/ttyACM0 or /dev/ttyUSB0
+python tools/compiler/le_board.py --port COM3 --upload my_logic.lebin --slot 0
 ```
 
 ---
@@ -671,7 +672,7 @@ When compiling circuits, provide `-b my_board.leconfig`:
 le_compile circuit.json -b my_board.leconfig -o circuit.lebin
 
 # Or using the Python compiler CLI:
-py tools/compiler/le_compiler.py circuit.json -b my_board.leconfig -o circuit.lebin
+python tools/compiler/le_compiler.py circuit.json -b my_board.leconfig -o circuit.lebin
 ```
 
 - **Pin aliases**: The schematic can use symbolic names (`ESTOP_BUTTON`, `MOTOR_CONTACTOR`), and the compiler maps them to `%I0` and `%Q0`.

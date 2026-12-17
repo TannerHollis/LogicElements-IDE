@@ -8,7 +8,7 @@ This guide explains how to decouple and migrate microcontroller communications f
 
 Historically, `LogicElementsIDE` contained the only host-side implementation of the framed UART binary packet protocol (`BoardComms.cpp`), implemented using Qt (`QSerialPort`, `QTimer`, `QObject`).
 
-With the introduction of `src/cli/comms` in the core `LogicElements` repository, all protocol operations are now available as a pure C/C++ static library (`le_host_comms.lib`):
+With the introduction of `src/cli/comms` in the core `LogicElements` repository, all protocol operations are now available as a pure C/C++ static library (`le_host_comms`):
 * Zero external dependencies (no Qt required).
 * Native Win32 and POSIX serial transports.
 * Built-in packet builder, CCITT CRC16 verification, chunk upload state machine, live telemetry polling, and execution control.
@@ -21,14 +21,14 @@ With the introduction of `src/cli/comms` in the core `LogicElements` repository,
 ```
 LogicElementsIDE
 ├── BoardComms.cpp / .h  ─── (Qt-dependent packet framing, CRC16, chunk uploader, timers)
-└── LogicElementsIDE.vcxproj links le_compiler_static.lib only
+└── LogicElementsIDE.vcxproj links le_compiler_static only
 ```
 
 ### After
 ```
 LogicElements
-├── le_host_comms.lib    ─── (Portable C/C++: packet framing, CRC16, upload state machine)
-└── le.exe               ─── (CLI tool: upload, control, monitor, board scan, compile, sim)
+├── le_host_comms        ─── (Portable C/C++: packet framing, CRC16, upload state machine)
+└── le                   ─── (CLI tool: upload, control, monitor, board scan, compile, sim)
 
 LogicElementsIDE
 └── BoardComms.cpp / .h  ─── (Lightweight Qt GUI adapter delegating protocol logic to le_host_comms)
@@ -38,7 +38,9 @@ LogicElementsIDE
 
 ## 3. Migration Roadmap
 
-### Phase 1: Update Project Configuration (`LogicElementsIDE.vcxproj`)
+### Phase 1: Update Project Configuration
+
+On Linux, `CMakeLists.txt` links `le_host_comms` already. On Windows, the settings are in `LogicElementsIDE.vcxproj`.
 
 `LogicElementsIDE.vcxproj` already links against `le_compiler_static.lib` from `LogicElements/build/Release`. To link `le_host_comms`:
 
@@ -105,7 +107,7 @@ QByteArray BoardComms::buildPacket(quint8 cmd, quint8 seq, const QByteArray& pay
 You have two clean options for program uploading:
 
 #### Option A: Direct Headless CLI Invocation via `QProcess` (Simplest & Most Decoupled)
-`LogicElementsIDE` can invoke `le.exe upload` directly in the background using `QProcess`:
+`LogicElementsIDE` can invoke `le upload` directly in the background using `QProcess`:
 
 ```cpp
 void BoardComms::uploadProgramViaCli(const QString& lebinFilePath, const QString& portName, quint32 baudRate, int targetSlot)
@@ -179,8 +181,8 @@ QFuture<void> future = QtConcurrent::run([this, lebinData, portName, baudRate]()
 
 ## 4. Verification Checklist
 
-1. [x] Compile `le_host_comms.lib` in `LogicElements` via CMake.
-2. [x] Verify `le.exe` subcommands (`compile`, `disasm`, `board --scan`, `upload`, `monitor`, `control`, `sim`).
-3. [x] Add `le_host_comms.lib` to `LogicElementsIDE.vcxproj`.
+1. [x] Compile `le_host_comms` in `LogicElements` via CMake.
+2. [x] Verify `le` subcommands (`compile`, `disasm`, `board --scan`, `upload`, `monitor`, `control`, `sim`).
+3. [x] Add `le_host_comms` to `LogicElementsIDE.vcxproj` and `CMakeLists.txt`.
 4. [x] Include `<le_comms.h>` and `<le_host_comms.h>` in `BoardComms.h`.
 5. [x] Test live program upload and telemetry monitoring from both the `le` CLI and `LogicElementsIDE`.

@@ -1,6 +1,6 @@
 """Build the LogicElements IDE guide: pages/*.md and figures/ become one PDF.
 
-    py docs/guide/build.py
+    python docs/guide/build.py
 
 Needs Microsoft Edge or Google Chrome, and the Python packages pillow and pypdfium2.
 README.md describes the Markdown that it understands.
@@ -289,10 +289,10 @@ def browser() -> str:
                    "C:/Program Files/Google/Chrome/Application/chrome.exe"):
         if Path(folder).exists():
             return folder
-    for name in ("msedge", "google-chrome", "chromium"):
+    for name in ("msedge", "microsoft-edge", "google-chrome", "chromium", "chromium-browser"):
         if found := shutil.which(name):
             return found
-    sys.exit("Microsoft Edge or Google Chrome is needed to make the PDF.")
+    sys.exit("Microsoft Edge, Google Chrome, or Chromium is needed to make the PDF.")
 
 
 def main() -> None:

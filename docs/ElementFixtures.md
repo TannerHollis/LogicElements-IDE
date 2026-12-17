@@ -16,7 +16,7 @@ its fixture here **and** an entry to the `g_oracle[]` table in
 
 The fixtures are generated (not hand-edited) so they stay consistent:
 
-    py tests/element_fixtures/generate_fixtures.py tests/element_fixtures
+    python tests/element_fixtures/generate_fixtures.py tests/element_fixtures
 
 Edit `generate_fixtures.py`, then re-run. The generator deliberately keeps
 functional elements **standalone** (no I/O nets) so each compiles to exactly one
@@ -39,10 +39,10 @@ are wired explicitly.
 
 ## Running
 
-    # Windows (mirrors build_eachopcode_build.bat):
+    # On any system, with CMake:
+    ctest --test-dir build -R ElementAssembly
+
+    # On Windows, also without CMake:
     build_element_assembly.bat
     build_element_assembly\test_element_assembly.exe tests\element_fixtures
-
-    # Via CTest (CMake):
-    ctest --test-dir build -R ElementAssembly
 

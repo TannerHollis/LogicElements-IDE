@@ -3,10 +3,12 @@
 [LogicElements-IDE-Guide.pdf](LogicElements-IDE-Guide.pdf) is built from the Markdown files in `pages/` and the screenshots in `figures/`.
 
 ```
-py docs/guide/build.py
+python docs/guide/build.py
 ```
 
-You need Windows with Microsoft Edge or Google Chrome, and Python with `pillow` and `pypdfium2`. The script stops with an error if a page is too full, a figure is missing, or a link leads nowhere.
+You need Microsoft Edge, Google Chrome, or Chromium, and Python with `pillow` and `pypdfium2`. The script stops with an error if a page is too full, a figure is missing, or a link leads nowhere.
+
+On Linux, the command is usually `python3`.
 
 ## Writing a page
 
@@ -27,7 +29,7 @@ The list of keys comes from [SHORTCUTS.md](../SHORTCUTS.md) and [HDL_EDITOR.md](
 ## Taking the screenshots again
 
 ```
-LogicElements-IDE.exe --capture-guide docs/guide/figures
+LogicElements-IDE --capture-guide docs/guide/figures
 ```
 
 This also writes `elements.json`. To keep your own settings and modules out of the pictures, set `LOGICELEMENTS_USER_DIR` to an empty folder first. The code is in `src/test/GuideScreenshots.cpp`.

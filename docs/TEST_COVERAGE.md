@@ -82,7 +82,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElements-IDE.exe --self-test` (or `--test`). As of the most recent build: **4,604 / 4,604 assertions pass (0 failed)** across 50 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`). As of the most recent build: **4,604 / 4,604 assertions pass (0 failed)** across 50 comprehensive test suites.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
@@ -116,7 +116,7 @@ Integrated Qt UI self-tests run via `LogicElements-IDE.exe --self-test` (or `--t
 | 28 | Board Panel & Profiles | ~35 | Built-in profiles: RP2040/RP2350/STM32, I/O limits, workspace |
 | 29 | Compiler: Board Capability Guards | ~30 | DSP-disabled board rejects DSP circuits, analog cap enforced |
 | 30 | Scan Rate / Timing Budget | ~12 | Compilation fails when scan rate violates timing budget |
-| 31 | CLI Comms Delegation | ~15 | `le.exe` path resolution, buildPacket CRC, upload paths |
+| 31 | CLI Comms Delegation | ~15 | `le` path resolution, buildPacket CRC, upload paths |
 | 32 | Host Comms: CRC & Packet Format | ~12 | computeCrc16 matches le_host_crc16, packet header fields |
 | 33 | Dock Size Stability | ~20 | InspectorDock sizeHint/minimumSizeHint, user-resize persistence |
 | 34 | Right-Column Dock Resize | ~21 | 340 px default, tab-switch stability, user adjustment to 410 px |
@@ -146,12 +146,18 @@ Integrated Qt UI self-tests run via `LogicElements-IDE.exe --self-test` (or `--t
 
 ### Running the UI suite
 
-```powershell
-# Release build
-.\x64\Release\LogicElements-IDE.exe --test
+Windows:
 
-# Or pipe to grep for failures only
-.\x64\Release\LogicElements-IDE.exe --test 2>&1 | Select-String "FAIL|Summary"
+```powershell
+.\x64\Release\LogicElements-IDE.exe --test | Out-Null # waits until they are done
+Select-String "FAIL|Summary" selftest_results.txt
+```
+
+Linux:
+
+```bash
+./build/LogicElements-IDE --test
+grep -E "FAIL|Summary" selftest_results.txt
 ```
 
 Results are also written to `selftest_results.txt` in the working directory.

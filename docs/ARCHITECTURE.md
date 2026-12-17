@@ -277,7 +277,7 @@ LogicElementsIDE (QMainWindow)
 | :--- | :--- | :--- |
 | **`LogicElementsIDE.cpp`** | Project file I/O (`.leproj`), autosave timer, undo/redo history snapshots, zoom/fit/grid display settings, theme switching, dialog invocation. | `newProject`, `openProject`, `saveProject`, `captureProjectSnapshot`, `restoreProjectSnapshot`, `undo`, `redo`, `setGridStyle` |
 | **`LogicElementsIDE_Setup.cpp`** | Window initialization, standard and hardware toolbars, status bar widgets, core Qt signal/slot connection matrix, and orchestration of `MenuActionManager` and `DockLayoutManager`. | `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupStatusBar`, `setupConnections` |
-| **`LogicElementsIDE_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le.exe`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
+| **`LogicElementsIDE_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
 | **`LogicElementsIDE_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
 | **`LogicElementsIDE_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
 
@@ -559,13 +559,13 @@ src/serialization/
 src/comms/
 â”œâ”€â”€ BoardComms.h                (Serial state machine, packet definitions, and comms API)
 â”œâ”€â”€ BoardComms.cpp              (Serial port lifecycle, live process image polling, register forcing, CRC16 slip framing, packet parser)
-â””â”€â”€ BoardComms_Upload.cpp       (Firmware flashing, CLI `le.exe` discovery, worker thread upload fallback, config slot activation, NACK diagnosis)
+â””â”€â”€ BoardComms_Upload.cpp       (Firmware flashing, CLI `le` discovery, worker thread upload fallback, config slot activation, NACK diagnosis)
 ```
 
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`BoardComms.cpp`** | Serial connection lifecycle, periodic telemetry polling timer, force I/O, pulse registers, CRC16 packet framing, slip framing parser, and packet dispatch. | `connectToPort`, `disconnectFromPort`, `setLiveMonitoringEnabled`, `forceIO`, `pulseRegister`, `buildPacket`, `processIncomingBytes`, `handleCompletePacket` |
-| **`BoardComms_Upload.cpp`** | Microcontroller firmware upload via decoupled CLI (`le.exe upload`) or background worker thread, user config slot selection/switching, and NACK diagnostic code translation. | `findCliExecutable`, `uploadProgramViaCli`, `uploadProgramViaThread`, `uploadProgram`, `activateSlot`, `activateSlotViaCli`, `uploadNackDescription` |
+| **`BoardComms_Upload.cpp`** | Microcontroller firmware upload via decoupled CLI (`le upload`) or background worker thread, user config slot selection/switching, and NACK diagnostic code translation. | `findCliExecutable`, `uploadProgramViaCli`, `uploadProgramViaThread`, `uploadProgram`, `activateSlot`, `activateSlotViaCli`, `uploadNackDescription` |
 ---
 
 ### Canvas Context Menu & Selection Operations Architecture (`NodeGraphicsScene`)
@@ -817,7 +817,7 @@ src/variables/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`VariableManager.cpp`** | In-memory registry, variable lookup by ID and name, active circuit/module context, hierarchical value resolution with instance overrides, and identifier validation. | `registerVariable`, `unregisterVariable`, `getVariable`, `resolveVariable`, `resolveVariableValue`, `validateVariableName`, `isVariableNameAvailable` |
-| **`VariableManager_Storage.cpp`** | Safe directory creation under standard AppData, atomic JSON serialization, debounced 300 ms save scheduling, and batch JSON export/import with validation. | `saveVariables`, `scheduleSaveVariables`, `loadVariables`, `exportVariables`, `importVariables`, `getVariablesDirectory`, `ensureVariablesDirectory`, `getVariableFilePath` |
+| **`VariableManager_Storage.cpp`** | Safe directory creation in the user data folder, atomic JSON serialization, debounced 300 ms save scheduling, and batch JSON export/import with validation. | `saveVariables`, `scheduleSaveVariables`, `loadVariables`, `exportVariables`, `importVariables`, `getVariablesDirectory`, `ensureVariablesDirectory`, `getVariableFilePath` |
 
 ---
 
@@ -902,7 +902,7 @@ src/controllers/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **ModuleWorkspaceController.cpp** | Creating module instances on canvas, wiring pin connections, subcircuit tab lifecycle, collapsing selected nodes into modules, and make-unique subcircuit cloning. | createModuleInstance, setupModuleNodeConnections, openModuleEditor, createModuleFromSelection, onModuleMakeUnique |
-| **ModuleWorkspaceController_Library.cpp** | Resolving %APPDATA%/LogicElements/modules/, sanitizing module filenames, converting referenced global project variables into internal module variables for self-containment, saving .module.json files, updating palette categories, and deleting modules from disk. | saveModuleToMyModules, deleteMyModule |
+| **ModuleWorkspaceController_Library.cpp** | Resolving the modules folder of the user data, sanitizing module filenames, converting referenced global project variables into internal module variables for self-containment, saving .module.json files, updating palette categories, and deleting modules from disk. | saveModuleToMyModules, deleteMyModule |
 
 ---
 
@@ -975,7 +975,7 @@ src/comms/
 ├── BoardComms.h          (Serial state machine, packet definitions, and comms API)
 ├── BoardComms.cpp        (Serial port lifecycle, live process image polling, register forcing, CRC16 slip framing, streaming parser)
 ├── BoardComms_Packet.cpp (Complete packet decoding, process image bitstream unpacking, timing report parsing, upload ACK/NACK state machine)
-└── BoardComms_Upload.cpp (Firmware flashing, CLI le.exe discovery, worker thread upload fallback, config slot activation, NACK diagnosis)
+└── BoardComms_Upload.cpp (Firmware flashing, CLI le discovery, worker thread upload fallback, config slot activation, NACK diagnosis)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
@@ -1015,7 +1015,7 @@ src/controllers/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **HardwareController.cpp** | Microcontroller serial connection management, target slot resolution, active running slot detection, PLC execution controls (run/stop/reset), toolbar enabled/disabled states, live process image update dispatch to scene pins, and serial CLI monitor. | setContext, updateHardwareToolbarState, efreshPorts, connectOrDisconnect, queryBoard, unPLC, stopPLC, esetPLC, 	oggleLiveMonitoring, esolveTargetSlot, isTargetSlotRunning, onCommsConnected, onCommsDisconnected, onCapsReceived, onProcessImageUpdated |
-| **HardwareController_Upload.cpp** | Preflight circuit compilation, binary verification, warning prompts when targeting an actively running microcontroller slot with confirmation requirement, progress bar binding, upload initiation via BoardComms, and headless Software-In-The-Loop desktop simulation (le.exe sim) with real-time stdout/stderr capture and temporary binary lifecycle cleanup. | uploadCircuit, unSilSimulation |
+| **HardwareController_Upload.cpp** | Preflight circuit compilation, binary verification, warning prompts when targeting an actively running microcontroller slot with confirmation requirement, progress bar binding, upload initiation via BoardComms, and headless Software-In-The-Loop desktop simulation (le sim) with real-time stdout/stderr capture and temporary binary lifecycle cleanup. | uploadCircuit, unSilSimulation |
 
 ---
 

@@ -97,7 +97,7 @@ To go back to one:
 
 ## The user data folder
 
-Backups, modules of your own, profiles, and settings are kept in one folder. **Open User Data Folder in Explorer** on the **General & Storage** page shows it.
+Backups, modules of your own, profiles, and settings are kept in one folder. **Open User Data Folder** on the **General & Storage** page shows it.
 
 ```
 configs/       board profiles

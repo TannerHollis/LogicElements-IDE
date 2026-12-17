@@ -154,7 +154,7 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
     subTree->setStyleSheet(QString("color: %1; font-family: 'Consolas', monospace; font-size: 11px; margin-top: 4px;").arg(t.textSecondary.name()));
     folderLayout->addWidget(subTree);
 
-    m_openUserDataBtn = new QPushButton("Open User Data Folder in Explorer", folderGroup);
+    m_openUserDataBtn = new QPushButton("Open User Data Folder", folderGroup);
     connect(m_openUserDataBtn, &QPushButton::clicked, this, &ApplicationOptionsDialog::onOpenUserDataFolder);
     folderLayout->addWidget(m_openUserDataBtn, 0, Qt::AlignLeft);
 

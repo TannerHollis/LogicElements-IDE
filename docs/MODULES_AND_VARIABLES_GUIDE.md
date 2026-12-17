@@ -108,12 +108,12 @@ Double-clicking any `ModuleNode` opens the **Module Editor**:
 ### Project-Embedded vs. Global User Modules
 
 - **Project-Embedded Modules**: Stored directly inside your project file (`.lep`). Self-contained—when you email or commit the `.lep` file to Git, all submodules travel with the project.
-- **Global User Modules**: Saved to your local user data directory (`%APPDATA%/LogicElements/modules/`). Automatically appear in your palette across all projects.
+- **Global User Modules**: Saved to your local user data directory (`%APPDATA%\LogicElements-IDE\modules` on Windows, `~/.local/share/LogicElements-IDE/modules` on Linux). Automatically appear in your palette across all projects.
 
 ### Exporting & Importing
 
 - **Export**: Right-click a module in the catalog and select **Save Module to 'My Modules'**. Under **My Modules**, right-click it and select **Export Module File...**.
-- **Import**: Right-click **My Modules**, select **Open 'My Modules' Folder in Explorer**, and copy the module file into it. Then select **Refresh 'My Modules'**.
+- **Import**: Right-click **My Modules**, select **Open 'My Modules' Folder**, and copy the module file into it. Then select **Refresh 'My Modules'**.
 
 ---
 

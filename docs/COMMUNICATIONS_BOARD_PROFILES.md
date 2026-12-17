@@ -50,13 +50,14 @@ There are two ways to target a board:
 
 ```bash
 # Display formatted capability report from a board profile:
-py tools/compiler/le_board.py --info ports/stm32/stm32f401.leconfig
+python tools/compiler/le_board.py --info ports/stm32/stm32f401.leconfig
 
 # Query live connected hardware over serial and save its profile:
-py tools/compiler/le_board.py --port COM3 --baud 115200 --output my_board.leconfig
+# On Linux, the port is called /dev/ttyACM0 or /dev/ttyUSB0
+python tools/compiler/le_board.py --port COM3 --baud 115200 --output my_board.leconfig
 
 # Generate a starter template for custom hardware adopters:
-py tools/compiler/le_board.py --template --output custom_board.leconfig
+python tools/compiler/le_board.py --template --output custom_board.leconfig
 ```
 
 ### Compiling with board validation and pin aliases
@@ -66,7 +67,7 @@ limits and resolve symbolic pin names:
 
 ```bash
 ./build/Release/le_compile my_circuit.json -b ports/stm32/stm32f401.leconfig -o program.lebin
-py tools/compiler/le_compiler.py my_circuit.json -b ports/stm32/stm32f401.leconfig -o program.lebin
+python tools/compiler/le_compiler.py my_circuit.json -b ports/stm32/stm32f401.leconfig -o program.lebin
 ```
 
 If the circuit exceeds physical constraints or uses disabled features, the
