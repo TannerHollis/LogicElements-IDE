@@ -18,11 +18,11 @@
 
 QIcon BoundPropertyEditor::getLinkVariableIcon(bool isBound)
 {
-    QIcon icon(":/LogicElementsStudio/resources/icons/link.svg");
+    QIcon icon(":/LogicElementsIDE/resources/icons/link.svg");
     if (!icon.isNull()) {
         return icon;
     }
-    icon = QIcon(":/LogicElementsStudio/resources/icons/link.png");
+    icon = QIcon(":/LogicElementsIDE/resources/icons/link.png");
     if (!icon.isNull()) {
         return icon;
     }

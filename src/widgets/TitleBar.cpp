@@ -274,9 +274,9 @@ bool answer(const QWidget& w, TitleBar* bar, const MSG* m, qintptr* result)
 } // namespace
 #endif
 
-// --- StudioWindow -----------------------------------------------------------
+// --- IdeWindow -----------------------------------------------------------
 
-StudioWindow::StudioWindow(QWidget* parent)
+IdeWindow::IdeWindow(QWidget* parent)
     : QMainWindow(parent)
 {
 #ifdef Q_OS_WIN
@@ -290,7 +290,7 @@ StudioWindow::StudioWindow(QWidget* parent)
 #endif
 }
 
-void StudioWindow::setMaximized(bool on)
+void IdeWindow::setMaximized(bool on)
 {
 #ifdef Q_OS_WIN
     if (nativeWindows()) {
@@ -305,7 +305,7 @@ void StudioWindow::setMaximized(bool on)
 // Behind what Qt saves for the normal place of a maximized window. Qt itself would take off a frame that this one doesn't have.
 static const QByteArray kMaximizedMark = "maximized";
 
-QByteArray StudioWindow::savePlace() const
+QByteArray IdeWindow::savePlace() const
 {
 #ifdef Q_OS_WIN
     if (nativeWindows() && m_normalPlace.isValid() && (isMaximized() || isMinimized())) {
@@ -317,7 +317,7 @@ QByteArray StudioWindow::savePlace() const
     return saveGeometry();
 }
 
-bool StudioWindow::restorePlace(const QByteArray& saved)
+bool IdeWindow::restorePlace(const QByteArray& saved)
 {
     if (!restoreGeometry(saved)) return false;
     const bool maximized = isMaximized() || saved.endsWith(kMaximizedMark);
@@ -326,7 +326,7 @@ bool StudioWindow::restorePlace(const QByteArray& saved)
     return true;
 }
 
-bool StudioWindow::event(QEvent* event)
+bool IdeWindow::event(QEvent* event)
 {
     const bool done = QMainWindow::event(event);
     switch (event->type()) {
@@ -369,7 +369,7 @@ bool StudioWindow::event(QEvent* event)
     return done;
 }
 
-bool StudioWindow::nativeEvent(const QByteArray& type, void* message, qintptr* result)
+bool IdeWindow::nativeEvent(const QByteArray& type, void* message, qintptr* result)
 {
 #ifdef Q_OS_WIN
     const MSG* m = static_cast<MSG*>(message);

@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "ModuleWorkspaceController.h"
-#include "../../LogicElementsStudio.h"
+#include "../../LogicElementsIDE.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/SubcircuitExtractor.h"
 #include "../modules/ModuleNode.h"
@@ -40,7 +40,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 
-ModuleWorkspaceController::ModuleWorkspaceController(LogicElementsStudio* ui, QObject* parent)
+ModuleWorkspaceController::ModuleWorkspaceController(LogicElementsIDE* ui, QObject* parent)
     : QObject(parent ? parent : ui)
     , m_ui(ui)
 {
@@ -312,7 +312,7 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     if (m_ui->m_toggleSnapAction) scene->setSnapToGrid(m_ui->m_toggleSnapAction->isChecked());
     scene->setOverlayMode(m_ui->m_currentOverlayMode);
     scene->setModuleEditMode(true, module);
-    connect(scene, &NodeGraphicsScene::navigateToNodeRequested, m_ui, &LogicElementsStudio::navigateToNode);
+    connect(scene, &NodeGraphicsScene::navigateToNodeRequested, m_ui, &LogicElementsIDE::navigateToNode);
     connect(scene, &NodeGraphicsScene::editModulePropertiesRequested, m_ui, [this](ModuleDefinition* def) {
         openModuleDefinitionDialogForDef(def, 1);
     });
@@ -412,8 +412,8 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
         }
         if (m_ui) m_ui->syncCircuitUsage();
     });
-    connect(scene, &NodeGraphicsScene::beforeStateModified, m_ui, &LogicElementsStudio::recordUndoPreState);
-    connect(scene, &NodeGraphicsScene::stateModified, m_ui, &LogicElementsStudio::commitUndoPostState);
+    connect(scene, &NodeGraphicsScene::beforeStateModified, m_ui, &LogicElementsIDE::recordUndoPreState);
+    connect(scene, &NodeGraphicsScene::stateModified, m_ui, &LogicElementsIDE::commitUndoPostState);
 
     // Add tab to main tab widget
     int newTabIndex = m_ui->m_tabWidget->addTab(tabContainer, module->moduleName());

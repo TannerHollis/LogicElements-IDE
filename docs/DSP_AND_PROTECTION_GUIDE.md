@@ -1,6 +1,6 @@
 # DSP & Electrical Protection Engineering Guide
 
-This guide provides an in-depth reference for control engineers, relay technicians, and embedded DSP designers utilizing **LogicElements Studio**.
+This guide provides an in-depth reference for control engineers, relay technicians, and embedded DSP designers utilizing **LogicElements-IDE**.
 
 ---
 
@@ -20,7 +20,7 @@ This guide provides an in-depth reference for control engineers, relay technicia
 
 # 1. Electrical Protection Suite Overview
 
-LogicElements Studio provides a utility-grade protection relay engine executing directly inside resource-constrained embedded microcontrollers. 
+LogicElements-IDE provides a utility-grade protection relay engine executing directly inside resource-constrained embedded microcontrollers. 
 
 ### Why Deterministic Cyclic Scan Matters for Protection
 

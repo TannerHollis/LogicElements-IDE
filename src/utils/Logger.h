@@ -3,7 +3,7 @@
 #include "../Common.h"
 
 /**
- * @brief Centralized logging system for LogicElementsStudio
+ * @brief Centralized logging system for LogicElementsIDE
  * 
  * Provides configurable logging with levels, categories, and optional file output.
  * Performance-friendly - can be completely disabled in release builds.

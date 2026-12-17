@@ -58,7 +58,7 @@ QByteArray withCompilerNames(const QByteArray& json)
     return QJsonDocument(converted(document.object()).toObject()).toJson(QJsonDocument::Compact);
 }
 
-QString studioPinAddress(const QString& address)
+QString idePinAddress(const QString& address)
 {
     static const QRegularExpression pin("^%(IN|OUT)(\\d+)$");
     const auto match = pin.match(address);

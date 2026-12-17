@@ -111,7 +111,7 @@ void EventTabWidget::setupUi()
     if (m_eventData.simulated) {
         warning = tr("<b>Simulated.</b> These values are made up. They don't come from a board.");
     } else if (!m_eventData.hasWaveform()) {
-        warning = tr("<b>No waveform.</b> An older version of Studio saw this trigger, at the time of the computer.");
+        warning = tr("<b>No waveform.</b> An older version of the IDE saw this trigger, at the time of the computer.");
     } else if (m_eventData.unnamed) {
         warning = tr("<b>No names.</b> The open project isn't the one that runs on the board, so the signals are called by their registers.");
     }

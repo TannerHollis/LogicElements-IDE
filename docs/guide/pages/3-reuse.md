@@ -48,7 +48,7 @@ A module is a circuit folded into one element. Make one when you need the same l
 2. Right-click one of them and choose **Create Module**.
 3. Type a name.
 
-Studio looks at the wires that cross the edge of your selection. Each signal becomes a pin of the module, with the type of its wire, and the wires are connected again.
+The IDE looks at the wires that cross the edge of your selection. Each signal becomes a pin of the module, with the type of its wire, and the wires are connected again.
 
 The new module is listed in the catalog under **Project Modules**. Drag it out as often as you like.
 
@@ -108,7 +108,7 @@ A module belongs to its project. To have it at hand in all of them, right-click 
 | Add one that you were given | Copy the `.module.json` file to the **My Modules** folder, then refresh |
 | Remove it from the project | Right-click it under **Project Modules** and choose **Delete Module** |
 
-> Deleting a module from the project also deletes every copy on the sheets. Studio warns you first.
+> Deleting a module from the project also deletes every copy on the sheets. The IDE warns you first.
 
 # Writing a block in HDL {#hdl figure}
 
@@ -161,7 +161,7 @@ A warning doesn't stop the block from compiling. This one says *inferred latch*:
 
 An FIR filter also has a number of taps. More taps cut off more sharply, take more time, and delay the signal more. You can copy its coefficients, or paste your own as a list.
 
-The inspector has some of these settings too. When you change one, Studio calculates the coefficients again. When you type a coefficient yourself, the kind of filter becomes **Custom**, and Studio leaves your values alone.
+The inspector has some of these settings too. When you change one, the IDE calculates the coefficients again. When you type a coefficient yourself, the kind of filter becomes **Custom**, and the IDE leaves your values alone.
 
 > Each tap costs time in every scan. After compiling, check the scan load before you use a long filter.
 
@@ -171,15 +171,15 @@ The inspector has some of these settings too. When you change one, Studio calcul
 
 # Elements of your own {#custom figure}
 
-If the firmware of your board can do something that Studio has no element for, describe it, and it appears in the catalog.
+If the firmware of your board can do something that the IDE has no element for, describe it, and it appears in the catalog.
 
 Open **File > Project Settings > Custom Nodes** and add one.
 
 - **General & Hardware** has the name, and the function in the firmware that it stands for.
 - **Pins** has the inputs and outputs.
-- **Properties** has the settings to show in the inspector. Studio does not send their values to the board yet, so use an input for anything that the function needs to know.
+- **Properties** has the settings to show in the inspector. The IDE does not send their values to the board yet, so use an input for anything that the function needs to know.
 
-Studio only writes the call. The function itself has to be in the firmware. The LogicElements guide explains that side.
+The IDE only writes the call. The function itself has to be in the firmware. The LogicElements guide explains that side.
 
 **Import JSON** and **Export JSON** move an element between projects.
 

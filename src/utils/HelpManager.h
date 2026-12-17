@@ -52,7 +52,7 @@ struct ElementDocInfo
 };
 
 /**
- * @brief Central Help & Documentation Manager for LogicElementsStudio
+ * @brief Central Help & Documentation Manager for LogicElementsIDE
  *
  * Provides:
  * - High-density, rich HTML tooltips for canvas nodes and palette items

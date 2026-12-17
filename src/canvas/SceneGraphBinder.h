@@ -4,7 +4,7 @@
 
 class NodeGraph;
 class NodeGraphicsView;
-class LogicElementsStudio;
+class LogicElementsIDE;
 class QTabWidget;
 class ProjectModel;
 
@@ -15,6 +15,6 @@ class ProjectModel;
 class SceneGraphBinder
 {
 public:
-    static NodeGraphicsView* createViewForGraph(NodeGraph* graph, LogicElementsStudio* ui);
+    static NodeGraphicsView* createViewForGraph(NodeGraph* graph, LogicElementsIDE* ui);
     static void syncProjectModelFromScenes(QTabWidget* tabWidget, ProjectModel* projectModel);
 };

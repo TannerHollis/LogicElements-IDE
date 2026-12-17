@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "LogicElementsStudio.h"
+#include "LogicElementsIDE.h"
 #include "src/controllers/ModuleWorkspaceController.h"
 #include "src/controllers/SheetController.h"
 #include "src/modules/ModuleDefinition.h"
@@ -15,78 +15,78 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QApplication>
 
-void LogicElementsStudio::createModuleInstance(ModuleDefinition* module, const QPointF& position)
+void LogicElementsIDE::createModuleInstance(ModuleDefinition* module, const QPointF& position)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->createModuleInstance(module, position);
     }
 }
 
-void LogicElementsStudio::setupModuleNodeConnections(ModuleNode* mod)
+void LogicElementsIDE::setupModuleNodeConnections(ModuleNode* mod)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->setupModuleNodeConnections(mod);
     }
 }
 
-void LogicElementsStudio::openModuleDefinitionDialog(ModuleNode* node)
+void LogicElementsIDE::openModuleDefinitionDialog(ModuleNode* node)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->openModuleDefinitionDialog(node);
     }
 }
 
-void LogicElementsStudio::openModuleDefinitionDialogForDef(ModuleDefinition* def, int initialTab)
+void LogicElementsIDE::openModuleDefinitionDialogForDef(ModuleDefinition* def, int initialTab)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->openModuleDefinitionDialogForDef(def, initialTab);
     }
 }
 
-void LogicElementsStudio::onModuleMakeUnique(ModuleNode* node)
+void LogicElementsIDE::onModuleMakeUnique(ModuleNode* node)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->onModuleMakeUnique(node);
     }
 }
 
-void LogicElementsStudio::deleteProjectModule(ModuleDefinition* modDef)
+void LogicElementsIDE::deleteProjectModule(ModuleDefinition* modDef)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->deleteProjectModule(modDef);
     }
 }
 
-void LogicElementsStudio::saveModuleToMyModules(ModuleDefinition* modDef)
+void LogicElementsIDE::saveModuleToMyModules(ModuleDefinition* modDef)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->saveModuleToMyModules(modDef);
     }
 }
 
-void LogicElementsStudio::deleteMyModule(ModuleDefinition* modDef)
+void LogicElementsIDE::deleteMyModule(ModuleDefinition* modDef)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->deleteMyModule(modDef);
     }
 }
 
-void LogicElementsStudio::openModuleEditor(ModuleDefinition* module, ModuleNode* originInstance)
+void LogicElementsIDE::openModuleEditor(ModuleDefinition* module, ModuleNode* originInstance)
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->openModuleEditor(module, originInstance);
     }
 }
 
-void LogicElementsStudio::closeModuleTab(int index) { if (m_sheetController) m_sheetController->closeModuleTab(index); }
-void LogicElementsStudio::renameTab(int index) { if (m_sheetController) m_sheetController->renameTab(index); }
-void LogicElementsStudio::closeOtherTabs(int keepIndex) { if (m_sheetController) m_sheetController->closeOtherTabs(keepIndex); }
-void LogicElementsStudio::closeTabsToRight(int fromIndex) { if (m_sheetController) m_sheetController->closeTabsToRight(fromIndex); }
-void LogicElementsStudio::updateModuleEditorOverlay(QWidget* tabContainer, ModuleDefinition* module) { if (m_sheetController) m_sheetController->updateModuleEditorOverlay(tabContainer, module); }
-void LogicElementsStudio::updateAllModuleEditorOverlays() { if (m_sheetController) m_sheetController->updateAllModuleEditorOverlays(); }
-void LogicElementsStudio::exitModuleEditMode() { if (m_sheetController) m_sheetController->exitModuleEditMode(); }
+void LogicElementsIDE::closeModuleTab(int index) { if (m_sheetController) m_sheetController->closeModuleTab(index); }
+void LogicElementsIDE::renameTab(int index) { if (m_sheetController) m_sheetController->renameTab(index); }
+void LogicElementsIDE::closeOtherTabs(int keepIndex) { if (m_sheetController) m_sheetController->closeOtherTabs(keepIndex); }
+void LogicElementsIDE::closeTabsToRight(int fromIndex) { if (m_sheetController) m_sheetController->closeTabsToRight(fromIndex); }
+void LogicElementsIDE::updateModuleEditorOverlay(QWidget* tabContainer, ModuleDefinition* module) { if (m_sheetController) m_sheetController->updateModuleEditorOverlay(tabContainer, module); }
+void LogicElementsIDE::updateAllModuleEditorOverlays() { if (m_sheetController) m_sheetController->updateAllModuleEditorOverlays(); }
+void LogicElementsIDE::exitModuleEditMode() { if (m_sheetController) m_sheetController->exitModuleEditMode(); }
 
-void LogicElementsStudio::onTabBarContextMenu(const QPoint& pos)
+void LogicElementsIDE::onTabBarContextMenu(const QPoint& pos)
 {
     if (m_sheetController) {
         m_sheetController->showTabBarContextMenu(
@@ -97,14 +97,14 @@ void LogicElementsStudio::onTabBarContextMenu(const QPoint& pos)
     }
 }
 
-void LogicElementsStudio::duplicateTab(int index)
+void LogicElementsIDE::duplicateTab(int index)
 {
     if (m_sheetController) {
         m_sheetController->duplicateTab(index, this);
     }
 }
 
-RegionNode* LogicElementsStudio::createRegionFromSelection(const QPointF& fallbackPos, const QString& subtitleOverride)
+RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackPos, const QString& subtitleOverride)
 {
     if (!m_currentScene || !m_projectModel) return nullptr;
     if (m_currentOverlayMode != OverlayMode::Normal) return nullptr;
@@ -186,7 +186,7 @@ RegionNode* LogicElementsStudio::createRegionFromSelection(const QPointF& fallba
     return region;
 }
 
-void LogicElementsStudio::createModuleFromSelection()
+void LogicElementsIDE::createModuleFromSelection()
 {
     if (m_moduleWorkspaceController) {
         m_moduleWorkspaceController->createModuleFromSelection();

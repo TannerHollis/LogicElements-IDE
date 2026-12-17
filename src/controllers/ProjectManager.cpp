@@ -1,6 +1,6 @@
 ﻿#include "stdafx.h"
 #include "ProjectManager.h"
-#include "LogicElementsStudio.h"
+#include "LogicElementsIDE.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/canvas/SceneGraphBinder.h"
@@ -32,7 +32,7 @@
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QApplication>
 
-ProjectManager::ProjectManager(LogicElementsStudio* ui, QObject* parent)
+ProjectManager::ProjectManager(LogicElementsIDE* ui, QObject* parent)
     : QObject(parent ? parent : ui)
     , m_ui(ui)
 {

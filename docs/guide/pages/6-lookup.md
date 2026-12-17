@@ -12,7 +12,7 @@
 | *… which are DISABLED on …* | The board profile says that the firmware lacks that kind of element | Choose another board, or build the firmware with it |
 | *Declared scan rate … is too fast for …* | A scan takes longer than the interval | Lower the rate. The message says how far |
 | *inferred latch*, in an HDL block | A name that isn't declared | Check the spelling, or declare it with `reg` |
-| *CLI executable 'le.exe' not found* | The command line tool is missing | Copy `le.exe` next to `LogicElementsStudio.exe` |
+| *CLI executable 'le.exe' not found* | The command line tool is missing | Copy `le.exe` next to `LogicElementsIDE.exe` |
 | *No COM ports* | Windows doesn't see the board | Check the cable, since some only carry power. Install the driver of the board, then refresh the list |
 | The port doesn't open | Another program may have it | Close other terminals |
 | An input reacts late | Its debounce time | Shorten it. {p:addresses} |

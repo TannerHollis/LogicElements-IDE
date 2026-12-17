@@ -11,7 +11,7 @@
 #include "../canvas/SceneGraphBinder.h"
 #include "../panels/NodePalettePanel.h"
 #include "../serialization/JsonSerializer.h"
-#include "../../LogicElementsStudio.h"
+#include "../../LogicElementsIDE.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../styles/ThemeManager.h"
@@ -355,7 +355,7 @@ void SheetController::exitModuleEditMode()
     }
 }
 
-void SheetController::duplicateTab(int index, LogicElementsStudio* ui)
+void SheetController::duplicateTab(int index, LogicElementsIDE* ui)
 {
     if (!m_tabWidget || !m_projectModel || !ui) return;
     if (index < 0 || index >= m_tabWidget->count()) return;

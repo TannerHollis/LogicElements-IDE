@@ -1,6 +1,6 @@
 # Choosing a board {#board figure}
 
-A *board profile* tells Studio what the hardware has: its pins, memory, speed, and the features built into its firmware. Choose one before you get far, because the pins that you can pick depend on it.
+A *board profile* tells the IDE what the hardware has: its pins, memory, speed, and the features built into its firmware. Choose one before you get far, because the pins that you can pick depend on it.
 
 Open **File > Project Settings > Target Hardware**. Profiles for two boards are built in.
 
@@ -103,7 +103,7 @@ Simulation completed successfully.
 
 *The output, shortened.*
 
-> The simulation is done by `le.exe`, the command line tool of LogicElements. Studio looks for it next to its own program, then in a `LogicElements` folder beside this repository, then on the `PATH`. If the log says that it wasn't found, copy it next to `LogicElementsStudio.exe`.
+> The simulation is done by `le.exe`, the command line tool of LogicElements. The IDE looks for it next to its own program, then in a `LogicElements` folder beside this repository, then on the `PATH`. If the log says that it wasn't found, copy it next to `LogicElementsIDE.exe`.
 
 # Connecting a board {#connect}
 
@@ -139,7 +139,7 @@ The board answers with its name and its limits. A banner then offers two buttons
 
 ## Slots
 
-The board keeps several programs, each in its own slot. One of them runs. With **Slot** set to **Auto (Safe Slot)**, Studio uploads to one that isn't running, so the old program stays where it is.
+The board keeps several programs, each in its own slot. One of them runs. With **Slot** set to **Auto (Safe Slot)**, the IDE uploads to one that isn't running, so the old program stays where it is.
 
 To choose which one runs, open the **Target Board** tab and click **Switch Slot**. To go back to the last version, switch back.
 
@@ -150,13 +150,13 @@ To choose which one runs, open the **Target Board** tab and click **Switch Slot*
 | Upload to | Result |
 |---|---|
 | An idle slot | The program in the running slot isn't overwritten |
-| The running slot | Studio warns you. If you confirm, it stops the circuit and overwrites it |
+| The running slot | The IDE warns you. If you confirm, it stops the circuit and overwrites it |
 
-> When a circuit stops, each output takes the **Safe State** or **Safe Value** from its inspector: off or 0, unless you changed it. Older firmware ignores this, and leaves the outputs as they are. Studio warns you about it in the console. A safe state doesn't help when the power fails or the board hangs. When a circuit starts, the outputs change at once. Before you upload to the running slot, or press **Run**, stop, or reset, make sure that nothing connected to the board can do harm.
+> When a circuit stops, each output takes the **Safe State** or **Safe Value** from its inspector: off or 0, unless you changed it. Older firmware ignores this, and leaves the outputs as they are. The IDE warns you about it in the console. A safe state doesn't help when the power fails or the board hangs. When a circuit starts, the outputs change at once. Before you upload to the running slot, or press **Run**, stop, or reset, make sure that nothing connected to the board can do harm.
 
 # Watching it run {#live figure}
 
-Turn on **Live Telemetry**. Studio asks the board for its state ten times a second, and colors what is on.
+Turn on **Live Telemetry**. The IDE asks the board for its state ten times a second, and colors what is on.
 
 It covers digital inputs, digital outputs, and Boolean registers, on the page that you're looking at. Numbers aren't shown. A pulse shorter than a tenth of a second can fall between two requests and never light up.
 

@@ -77,15 +77,15 @@ private:
 };
 
 /**
- * @class StudioWindow
+ * @class IdeWindow
  * @brief A main window with a TitleBar in place of the one from Windows, which still moves, resizes, snaps, and shadows it.
  */
-class StudioWindow : public QMainWindow
+class IdeWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    explicit StudioWindow(QWidget* parent = nullptr);
+    explicit IdeWindow(QWidget* parent = nullptr);
 
     /// The menus in the title bar. This hides QMainWindow::menuBar(), which would replace the title bar with a new menu bar.
     QMenuBar* menuBar() const { return m_menus; }

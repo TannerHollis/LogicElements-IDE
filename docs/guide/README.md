@@ -1,6 +1,6 @@
 # How the guide is made
 
-[LogicElements-Studio-Guide.pdf](LogicElements-Studio-Guide.pdf) is built from the Markdown files in `pages/` and the screenshots in `figures/`.
+[LogicElements-IDE-Guide.pdf](LogicElements-IDE-Guide.pdf) is built from the Markdown files in `pages/` and the screenshots in `figures/`.
 
 ```
 py docs/guide/build.py
@@ -27,7 +27,7 @@ The list of keys comes from [SHORTCUTS.md](../SHORTCUTS.md) and [HDL_EDITOR.md](
 ## Taking the screenshots again
 
 ```
-LogicElementsStudio.exe --capture-guide docs/guide/figures
+LogicElementsIDE.exe --capture-guide docs/guide/figures
 ```
 
 This also writes `elements.json`. To keep your own settings and modules out of the pictures, set `LOGICELEMENTS_USER_DIR` to an empty folder first. The code is in `src/test/GuideScreenshots.cpp`.

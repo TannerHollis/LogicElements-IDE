@@ -68,7 +68,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = inObj.begin(); it != inObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = studioPinAddress(it.key());
+        info.address = idePinAddress(it.key());
         info.alias = p["alias"].toString();
         info.pin = p["pin"].toString();
         info.desc = p["desc"].toString();
@@ -80,7 +80,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = outObj.begin(); it != outObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = studioPinAddress(it.key());
+        info.address = idePinAddress(it.key());
         info.alias = p["alias"].toString();
         info.pin = p["pin"].toString();
         info.desc = p["desc"].toString();

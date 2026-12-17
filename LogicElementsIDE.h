@@ -18,7 +18,7 @@
 #include <QtGui/QCloseEvent>
 #include <QtGui/QUndoStack>
 #include <QtGui/QUndoCommand>
-#include "ui_LogicElementsStudio.h"
+#include "ui_LogicElementsIDE.h"
 #include "src/Common.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
@@ -59,16 +59,16 @@ class SerViewerDialog;
 class EventViewerDialog;
 }
 
-// LogicElementsStudio is the main application window and coordinating controller
+// LogicElementsIDE is the main application window and coordinating controller
 // for the LogicElements PLC CAD & Runtime IDE.
 //
-// The implementation of LogicElementsStudio is organized across modular compilation units:
-//   - LogicElementsStudio.cpp: Core lifecycle, project serialization, undo/redo, view zoom/align/grid.
-//   - LogicElementsStudio_Setup.cpp: Action creation, toolbars, dock widgets, status bar, signal wiring.
-//   - LogicElementsStudio_Hardware.cpp: Circuit compilation, firmware flashing, telemetry, live monitoring, SIL.
-//   - LogicElementsStudio_Modules.cpp: Subcircuit extraction, module instances, overlays, module tabs.
-//   - LogicElementsStudio_Nodes.cpp: Node canvas placement, pin alias sync, custom node registration.
-class LogicElementsStudio : public StudioWindow
+// The implementation of LogicElementsIDE is organized across modular compilation units:
+//   - LogicElementsIDE.cpp: Core lifecycle, project serialization, undo/redo, view zoom/align/grid.
+//   - LogicElementsIDE_Setup.cpp: Action creation, toolbars, dock widgets, status bar, signal wiring.
+//   - LogicElementsIDE_Hardware.cpp: Circuit compilation, firmware flashing, telemetry, live monitoring, SIL.
+//   - LogicElementsIDE_Modules.cpp: Subcircuit extraction, module instances, overlays, module tabs.
+//   - LogicElementsIDE_Nodes.cpp: Node canvas placement, pin alias sync, custom node registration.
+class LogicElementsIDE : public IdeWindow
 {
     Q_OBJECT
     friend class SceneGraphBinder;
@@ -82,8 +82,8 @@ class LogicElementsStudio : public StudioWindow
     friend class SheetController;
 
 public:
-    LogicElementsStudio(QWidget *parent = nullptr);
-    ~LogicElementsStudio();
+    LogicElementsIDE(QWidget *parent = nullptr);
+    ~LogicElementsIDE();
 
     VariablePanel* variablePanel() const { return m_variablePanel; }
     ConsolePanel* consolePanel() const { return m_consolePanel; }
@@ -336,7 +336,7 @@ private:
     void syncProjectModelFromScenes();
     void setupViewSignals(NodeGraphicsView* view);
 
-    Ui::LogicElementsStudioClass ui;
+    Ui::LogicElementsIDEClass ui;
     
     // Central widget
     PerformanceBannerWidget* m_performanceBanner = nullptr;

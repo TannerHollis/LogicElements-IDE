@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "DocScreenshots.h"
-#include "../../LogicElementsStudio.h"
+#include "../../LogicElementsIDE.h"
 #include "../boards/ProjectSettingsDialog.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/NodeGraphicsView.h"
@@ -81,7 +81,7 @@ int captureDocScreenshots(const QString& folder)
 {
     if (!QDir().mkpath(folder)) return 1;
     AppSettings::setHardwareAccelerationEnabled(false);
-    LogicElementsStudio::setAutoLoadLastProject(false);
+    LogicElementsIDE::setAutoLoadLastProject(false);
     TitleBar::installForDialogs();
     bool ok = true;
 
@@ -89,7 +89,7 @@ int captureDocScreenshots(const QString& folder)
         ThemeManager::instance()->applyTheme(theme);
         const auto file = [&, suffix = suffix](const char* name) { return QDir(folder).filePath(QString("%1-%2.png").arg(name, suffix)); };
 
-        LogicElementsStudio window;
+        LogicElementsIDE window;
         window.resize(1440, 860);
         showHidden(window);
         const QString example = QFileInfo("examples/Line_Terminal_Protection.lep").absoluteFilePath();

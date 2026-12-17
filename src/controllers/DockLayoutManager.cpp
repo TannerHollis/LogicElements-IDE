@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "DockLayoutManager.h"
-#include "LogicElementsStudio.h"
+#include "LogicElementsIDE.h"
 #include "src/Common.h"
 #include "src/panels/InspectorDockWidget.h"
 #include "src/panels/NodePalettePanel.h"
@@ -21,7 +21,7 @@
 #include <QtWidgets/QPushButton>
 #include <QtGui/QAction>
 
-DockLayoutManager::DockLayoutManager(LogicElementsStudio* ui, QObject* parent)
+DockLayoutManager::DockLayoutManager(LogicElementsIDE* ui, QObject* parent)
     : QObject(parent)
     , m_ui(ui)
 {
@@ -97,9 +97,9 @@ void DockLayoutManager::setupDockWidgets()
     QHBoxLayout* inputLayout = new QHBoxLayout();
     m_ui->m_terminalInput = new QLineEdit(termWidget);
     m_ui->m_terminalInput->setPlaceholderText("Enter command...");
-    connect(m_ui->m_terminalInput, &QLineEdit::returnPressed, m_ui, &LogicElementsStudio::onSendTerminalCommand);
+    connect(m_ui->m_terminalInput, &QLineEdit::returnPressed, m_ui, &LogicElementsIDE::onSendTerminalCommand);
     QPushButton* sendBtn = new QPushButton("Send", termWidget);
-    connect(sendBtn, &QPushButton::clicked, m_ui, &LogicElementsStudio::onSendTerminalCommand);
+    connect(sendBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onSendTerminalCommand);
     inputLayout->addWidget(m_ui->m_terminalInput);
     inputLayout->addWidget(sendBtn);
     termLayout->addLayout(inputLayout);
@@ -117,22 +117,22 @@ void DockLayoutManager::setupPanelsMenu()
     if (!m_ui) return;
 
     if (m_ui->m_propertiesDock) {
-        connect(m_ui->m_propertiesDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsStudio::updateDockActionStates);
+        connect(m_ui->m_propertiesDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
     }
     if (m_ui->m_nodePaletteDock) {
-        connect(m_ui->m_nodePaletteDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsStudio::updateDockActionStates);
+        connect(m_ui->m_nodePaletteDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
     }
     if (m_ui->m_consoleDock) {
-        connect(m_ui->m_consoleDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsStudio::updateDockActionStates);
+        connect(m_ui->m_consoleDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
     }
     if (m_ui->m_disasmDock) {
-        connect(m_ui->m_disasmDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsStudio::updateDockActionStates);
+        connect(m_ui->m_disasmDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
     }
     if (m_ui->m_terminalDock) {
-        connect(m_ui->m_terminalDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsStudio::updateDockActionStates);
+        connect(m_ui->m_terminalDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
     }
     if (m_ui->m_rightTabWidget) {
-        connect(m_ui->m_rightTabWidget, &QTabWidget::currentChanged, m_ui, &LogicElementsStudio::updateDockActionStates);
+        connect(m_ui->m_rightTabWidget, &QTabWidget::currentChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
     }
 
     updateDockActionStates();
@@ -287,7 +287,7 @@ void DockLayoutManager::saveWindowStateAndGeometry()
     if (!m_ui) return;
 
     QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
-    QSettings regSettings("LogicElements", "LogicElementsStudio");
+    QSettings regSettings("LogicElements", "LogicElementsIDE");
 
     QByteArray geom = m_ui->savePlace();
     QByteArray state = m_ui->saveState();
@@ -319,7 +319,7 @@ void DockLayoutManager::restoreWindowStateAndGeometry()
     }
 
     QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
-    QSettings regSettings("LogicElements", "LogicElementsStudio");
+    QSettings regSettings("LogicElements", "LogicElementsIDE");
 
     QByteArray geom = iniSettings.value("geometry").toByteArray();
     if (geom.isEmpty()) {
