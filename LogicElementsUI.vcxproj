@@ -327,10 +327,15 @@
     <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp" />
     <ClCompile Include="src\compiler\CircuitCompiler_Elaboration.cpp" />
     <ClInclude Include="src\compiler\CircuitCompiler.h" />
+    <ClInclude Include="src\compiler\RecordedLevel.h" />
+    <ClInclude Include="src\test\SimulatedBoard.h" />
     <!-- Communications -->
     <ClCompile Include="src\comms\BoardComms.cpp" />
     <ClCompile Include="src\comms\BoardComms_Upload.cpp" />
     <ClCompile Include="src\comms\BoardComms_Packet.cpp" />
+    <ClCompile Include="src\comms\EventRecordReader.cpp" />
+    <ClCompile Include="src\compiler\RecordedLevel.cpp" />
+    <ClCompile Include="src\viewers\EventViewerDialog_Board.cpp" />
     <!-- Self Test -->
     <ClCompile Include="src\test\SelfTest.cpp" />
     <ClInclude Include="src\test\SelfTest.h" />
@@ -392,6 +397,7 @@
     <QtMoc Include="src\boards\CustomNodeEditorDialog.h" />
     <QtMoc Include="src\elements\CustomNode.h" />
     <QtMoc Include="src\comms\BoardComms.h" />
+    <QtMoc Include="src\comms\EventRecordReader.h" />
     <QtMoc Include="src\canvas\NodeGraphicsScene.h" />
     <QtMoc Include="src\canvas\NodeGraphicsView.h" />
     <QtMoc Include="src\canvas\SelectionManager.h" />

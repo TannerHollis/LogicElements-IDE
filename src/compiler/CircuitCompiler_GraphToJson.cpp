@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CircuitCompiler.h"
+#include "RecordedLevel.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
 #include "../nodes/NodeBase.h"
@@ -259,112 +260,28 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
         root["ser"] = serObj;
     }
 
-    // Event Recorder (Oscillography / Waveform capture)
-    QJsonObject erObj;
-    bool hasEventRec = eventRecCfg.enabled;
-    QString trigAddr = eventRecCfg.trigger;
-    QString trigEdge = eventRecCfg.triggerEdge;
+    // Event Recorder. Signals go by element name, because the compiler numbers the registers itself.
+    const QList<RecordedLevel> levels = recordedLevels(nodes, connections, eventRecCfg, aliases);
+    if (!levels.isEmpty()) {
+        QJsonArray levelArray;
+        for (const RecordedLevel& level : levels) {
+            QJsonArray registers;
+            for (const RecordedLevel::Channel& channel : level.channels) registers.append(channel.element);
 
-    // Check if any canvas nodes are marked for Event Recorder or trigger block
-    QString autoTrigAddr;
-    QMap<int, QStringList> nodeLevels;
-    for (NodeBase* node : nodes) {
-        if (!node) continue;
-        QString explicitAddr = nodeAddresses.value(node).trimmed();
-        if (explicitAddr.isEmpty()) explicitAddr = node->getProperty("address").toString().trimmed();
-        if (explicitAddr.isEmpty()) explicitAddr = !node->nodeId().isEmpty() ? node->nodeId() : node->title();
-
-        if (node->nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0) {
-            hasEventRec = true;
-            QString edge = node->getProperty("trigger_edge", "rising").toString().toLower();
-            if (!edge.isEmpty()) trigEdge = edge;
-
-            // Find what connects to TRIG pin of this trigger node
-            for (NodeConnection* conn : connections) {
-                if (!conn || !conn->startPin() || !conn->endPin()) continue;
-                NodePin* inPin = (conn->startPin()->pinType() == PinType::Input) ? conn->startPin() : conn->endPin();
-                NodePin* outPin = (conn->startPin()->pinType() == PinType::Output) ? conn->startPin() : conn->endPin();
-                if (inPin && inPin->parentItem() == node) {
-                    NodeBase* srcNode = dynamic_cast<NodeBase*>(outPin->parentItem());
-                    if (srcNode) {
-                        QString srcAddr = nodeAddresses.value(srcNode).trimmed();
-                        if (srcAddr.isEmpty()) srcAddr = srcNode->getProperty("address").toString().trimmed();
-                        if (srcAddr.isEmpty()) srcAddr = !srcNode->nodeId().isEmpty() ? srcNode->nodeId() : srcNode->title();
-                        if (!srcAddr.isEmpty()) {
-                            autoTrigAddr = srcAddr;
-                            break;
-                        }
-                    }
-                }
-            }
-            if (autoTrigAddr.isEmpty()) {
-                autoTrigAddr = explicitAddr;
-            }
-        } else if (node->isEventRecTrigger() && autoTrigAddr.isEmpty()) {
-            autoTrigAddr = explicitAddr;
-            hasEventRec = true;
+            QJsonObject item;
+            item["level"] = level.levelId;
+            item["rate_div"] = level.rateDiv;
+            item["length"] = level.length;
+            item["pre_trigger"] = level.preTrigger;
+            item["trigger"] = level.trigger;
+            item["trigger_edge"] = level.triggerEdge;
+            item["registers"] = registers;
+            levelArray.append(item);
         }
-
-        if (node->isEventRecEnabled()) {
-            for (int l : node->eventRecLevels()) {
-                nodeLevels[l].append(explicitAddr);
-            }
-            hasEventRec = true;
-        }
-    }
-    if (!autoTrigAddr.isEmpty()) {
-        trigAddr = autoTrigAddr;
-    }
-
-    if (hasEventRec) {
-        erObj["enabled"] = true;
-        if (!trigAddr.isEmpty()) {
-            erObj["trigger"] = trigAddr;
-            erObj["trigger_source"] = trigAddr;
-        }
-        erObj["trigger_edge"] = !trigEdge.isEmpty() ? trigEdge : "rising";
-
-        QJsonArray lvlsArr;
-        if (!eventRecCfg.levels.isEmpty()) {
-            for (const auto& lvl : eventRecCfg.levels) {
-                if (!lvl.enabled) continue;
-                QJsonObject lo;
-                lo["rate_div"] = lvl.rateDiv;
-                lo["length"] = lvl.length;
-                lo["pre_trigger"] = lvl.preTrigger;
-                QJsonArray regArr;
-                QSet<QString> regSet;
-                for (const QString& r : lvl.registers) {
-                    if (!regSet.contains(r)) {
-                        regArr.append(r);
-                        regSet.insert(r);
-                    }
-                }
-                for (const QString& r : nodeLevels.value(lvl.levelId)) {
-                    if (!regSet.contains(r)) {
-                        regArr.append(r);
-                        regSet.insert(r);
-                    }
-                }
-                lo["registers"] = regArr;
-                lvlsArr.append(lo);
-            }
-        } else if (!nodeLevels.isEmpty()) {
-            for (auto it = nodeLevels.begin(); it != nodeLevels.end(); ++it) {
-                QJsonObject lo;
-                lo["rate_div"] = (it.key() == 1) ? 1 : (it.key() == 2 ? 4 : 8);
-                lo["length"] = 32;
-                lo["pre_trigger"] = 8;
-                QJsonArray regArr;
-                for (const QString& r : it.value()) regArr.append(r);
-                lo["registers"] = regArr;
-                lvlsArr.append(lo);
-            }
-        }
-        if (!lvlsArr.isEmpty()) {
-            erObj["levels"] = lvlsArr;
-            root["event_recorder"] = erObj;
-        }
+        QJsonObject recorder;
+        recorder["enabled"] = true;
+        recorder["levels"] = levelArray;
+        root["event_recorder"] = recorder;
     }
 
     root["elements"] = elementsArray;

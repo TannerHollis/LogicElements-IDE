@@ -171,6 +171,8 @@ CompileResult CompilationController::compileCircuit()
         }
 
         m_latestBinary = res.binaryData;
+        m_recordedLevels = res.recordedLevels + m_recordedLevels;
+        while (m_recordedLevels.size() > 30) m_recordedLevels.removeLast();
         m_latestCHeader = res.cHeaderCode;
         if (m_disasmViewer) {
             m_disasmViewer->setDisassembly(res.disassemblyText, allAliases);

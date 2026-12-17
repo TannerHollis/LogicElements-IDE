@@ -2,6 +2,7 @@
 
 #include "../Common.h"
 #include "../boards/BoardProfile.h"
+#include "RecordedLevel.h"
 #include <QtCore/QString>
 #include <QtCore/QByteArray>
 #include <QtCore/QJsonObject>
@@ -51,7 +52,11 @@ struct CompileResult {
     // Unified RAM Workspace metrics
     int registerArenaBytes = 0;
     int stateImageBytes = 0;
+    int eventRecorderBytes = 0;
     int totalRamWorkspaceBytes = 0;
+
+    // What the event recorder records, with the registers the compiler chose
+    QList<RecordedLevel> recordedLevels;
 
     // Optimization metrics
     int eliminatedInstructions = 0;

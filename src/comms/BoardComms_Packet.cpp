@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "BoardComms.h"
+#include "EventRecordReader.h"
 #include "../boards/BoardProfile.h"
 #include "../elements/CustomNode.h"
 #include <QtCore/QJsonDocument>
@@ -10,7 +11,7 @@
 
 void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& payload)
 {
-    Q_UNUSED(seq)
+    if (m_eventRecords->handlePacket(cmd, seq, payload)) return;
 
     switch (cmd) {
         case LogicElements::CMD_CAPS_DATA: {

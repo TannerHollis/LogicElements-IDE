@@ -15,6 +15,22 @@
 #include <QtWidgets/QLabel>
 #include <QtCore/QSet>
 
+namespace {
+
+/** Marks and trigger blocks on the sheets turn the recorder on by themselves. */
+bool usesRecorder(const ProjectModel* model)
+{
+    for (const NodeGraph* graph : model->graphs()) {
+        if (!graph) continue;
+        for (const NodeBase* node : graph->nodes()) {
+            if (node && (node->isEventRecEnabled() || node->isEventRecTrigger())) return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const BoardProfile& profile)
 {
     if (!model) return;
@@ -37,9 +53,9 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
             for (NodeBase* n : g->nodes()) {
                 if (!n) continue;
                 if (n->nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0) {
-                    QString title = !n->nodeId().isEmpty() ? n->nodeId() : n->title();
+                    QString title = !n->title().isEmpty() ? n->title() : n->nodeId();
                     QString lvl = n->getProperty("target_level").toString();
-                    if (lvl.isEmpty() || lvl.toLower() == "all") lvl = "All Levels";
+                    if (lvl.toInt() == 0) lvl = "All Levels";
                     else lvl = QString("Level %1").arg(lvl);
                     QString edge = n->getProperty("trigger_edge", "rising").toString().toUpper();
 
@@ -56,7 +72,7 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
                                 QString al = srcNode->getProperty("alias").toString().trimmed();
                                 if (!al.isEmpty() && !addr.isEmpty()) srcSig = QString("%1 (%2)").arg(al, addr);
                                 else if (!addr.isEmpty()) srcSig = addr;
-                                else srcSig = !srcNode->nodeId().isEmpty() ? srcNode->nodeId() : srcNode->title();
+                                else srcSig = !srcNode->title().isEmpty() ? srcNode->title() : srcNode->nodeId();
                             }
                             break;
                         }
@@ -91,7 +107,9 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
         }
 
         if (trigRows.isEmpty()) {
-            m_eventRecTriggerStatusLabel->setText("No 'EVENT_REC_TRIG' element blocks in circuit. Place one from Latches & Triggers palette.");
+            m_eventRecTriggerStatusLabel->setText(!model->eventRecorderConfig().trigger.isEmpty()
+                ? QString("No trigger block in the circuit. The project file names '%1' as the trigger.").arg(model->eventRecorderConfig().trigger)
+                : "No 'EVENT_REC_TRIG' element blocks in circuit. Place one from Latches & Triggers palette.");
             setRole(m_eventRecTriggerStatusLabel, "warning");
         } else {
             m_eventRecTriggerStatusLabel->setText(QString("%1 Trigger Block(s) active in circuit:").arg(trigRows.size()));
@@ -100,7 +118,7 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
     }
 
     const auto& er = model->eventRecorderConfig();
-    m_eventRecEnableCheck->setChecked(er.enabled);
+    m_eventRecEnableCheck->setChecked(!er.off && (er.enabled || usesRecorder(model)));
 
     // 2. Populate Event Recorder Levels & Monitored Registers
     for (int l = 0; l < 3; ++l) {
@@ -126,7 +144,6 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
                 QString sheet;
             };
             QList<RegEntry> entries;
-            QSet<QString> addedAddrs;
 
             // Collect all registers marked for Event Recorder on canvas
             for (NodeGraph* g : model->graphs()) {
@@ -136,7 +153,6 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
                     if (!n) continue;
                     if (n->isEventRecEnabledForLevel(l + 1)) {
                         QString addr = n->getProperty("address").toString().trimmed();
-                        if (addr.isEmpty()) addr = !n->nodeId().isEmpty() ? n->nodeId() : n->title();
                         QString al = n->getProperty("alias").toString().trimmed();
                         if (al.isEmpty()) al = n->title();
 
@@ -146,24 +162,6 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
                         else if (qobject_cast<ComplexRegisterNode*>(n)) tStr = "Complex";
 
                         entries.append({ tStr, addr, al, sheet });
-                        addedAddrs.insert(addr.toUpper());
-                        if (!al.isEmpty()) addedAddrs.insert(al.toUpper());
-                    }
-                }
-            }
-
-            // Also include any registers present in saved project config that weren't on canvas
-            if (l < er.levels.size()) {
-                for (const QString& r : er.levels[l].registers) {
-                    QString rTrim = r.trimmed();
-                    if (!rTrim.isEmpty() && !addedAddrs.contains(rTrim.toUpper())) {
-                        QString tStr = "Integer";
-                        QString ru = rTrim.toUpper();
-                        if (ru.startsWith("%M") || ru.startsWith("%B") || ru.startsWith("B")) tStr = "Boolean";
-                        else if (ru.startsWith("%R") || ru.startsWith("R")) tStr = "Float";
-                        else if (ru.startsWith("%C") || ru.startsWith("C")) tStr = "Complex";
-                        entries.append({ tStr, rTrim, rTrim, "Project Settings" });
-                        addedAddrs.insert(rTrim.toUpper());
                     }
                 }
             }
@@ -253,7 +251,7 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
         }
     }
 
-    updateNvramBudgetPreview(model, profile);
+    updateMemoryBudget(model, profile);
 }
 
 void EventRecorderPage::saveEventRecorderSettings(ProjectModel* model)
@@ -262,6 +260,7 @@ void EventRecorderPage::saveEventRecorderSettings(ProjectModel* model)
 
     EventRecorderConfig er = model->eventRecorderConfig();
     er.enabled = m_eventRecEnableCheck->isChecked();
+    er.off = !er.enabled && usesRecorder(model);
 
     // Look for any trigger blocks in circuit to update trigger/triggerEdge
     for (NodeGraph* g : model->graphs()) {
@@ -283,15 +282,6 @@ void EventRecorderPage::saveEventRecorderSettings(ProjectModel* model)
         lvl.rateDiv = m_levelRateDivSpin[l]->value();
         lvl.length = m_levelLengthSpin[l]->value();
         lvl.preTrigger = m_levelPreTriggerSpin[l]->value();
-
-        if (m_levelRegistersTable[l]) {
-            for (int r = 0; r < m_levelRegistersTable[l]->rowCount(); ++r) {
-                QTableWidgetItem* addrItem = m_levelRegistersTable[l]->item(r, 1);
-                if (addrItem && !addrItem->text().trimmed().isEmpty()) {
-                    lvl.registers.append(addrItem->text().trimmed());
-                }
-            }
-        }
         er.levels.append(lvl);
     }
     model->setEventRecorderConfig(er);
@@ -315,9 +305,9 @@ void EventRecorderPage::saveEventRecorderSettings(ProjectModel* model)
     model->setSerConfig(ser);
 }
 
-void EventRecorderPage::updateNvramBudgetPreview(ProjectModel* model, const BoardProfile& profile)
+void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfile& profile)
 {
-    if (!model || !m_nvramBudgetLabel) return;
+    if (!model || !m_memoryBudgetLabel) return;
 
     quint32 retentiveBytes = 0;
     int retCount = 0;
@@ -343,10 +333,9 @@ void EventRecorderPage::updateNvramBudgetPreview(ProjectModel* model, const Boar
 
     quint32 eventRecBytes = 0;
     if (m_eventRecEnableCheck->isChecked()) {
-        eventRecBytes = 100;
         for (int l = 0; l < 3; ++l) {
-            if (!m_levelEnableCheck[l]->isChecked()) continue;
-            quint32 rowSize = 8;
+            if (!m_levelEnableCheck[l]->isChecked() || m_levelRegistersTable[l]->rowCount() == 0) continue;
+            quint32 rowSize = 8; // board time
             if (m_levelRegistersTable[l]) {
                 for (int r = 0; r < m_levelRegistersTable[l]->rowCount(); ++r) {
                     QTableWidgetItem* typeItem = m_levelRegistersTable[l]->item(r, 0);
@@ -364,17 +353,22 @@ void EventRecorderPage::updateNvramBudgetPreview(ProjectModel* model, const Boar
         }
     }
 
-    quint32 totalRequired = retentiveBytes + serBytes + eventRecBytes;
+    quint32 totalRequired = retentiveBytes + serBytes;
     quint32 boardCapacity = profile.limits().slotNvramBytes > 0 ? static_cast<quint32>(profile.limits().slotNvramBytes) : 4096;
 
-    bool feasible = totalRequired <= boardCapacity;
-    QString color = feasible ? "#4caf50" : "#f44336";
-    QString statusText = feasible ? "FEASIBLE (within hardware NVRAM allocation)" : "EXCEEDS TARGET BOARD NVRAM LIMIT!";
+    const quint32 workspace = static_cast<quint32>(profile.limits().workspaceBytes);
 
-    QString summary = QString(
-        "<b>NVRAM Footprint:</b> %1 bytes total (Retentive: %2 B | SER: %3 B | Event Recorder: %4 B)<br>"
-        "<b>Board Allocation:</b> %5 bytes per slot | Status: <span style='color:%6; font-weight:bold;'>%7</span>"
-    ).arg(totalRequired).arg(retentiveBytes).arg(serBytes).arg(eventRecBytes).arg(boardCapacity).arg(color).arg(statusText);
-
-    m_nvramBudgetLabel->setText(summary);
+    auto verdict = [](bool fits) {
+        return fits ? QString("<span style='color:#4caf50; font-weight:bold;'>Fits</span>")
+                    : QString("<span style='color:#f44336; font-weight:bold;'>Too large for this board</span>");
+    };
+    QString records = QString("<b>RAM for records:</b> %1 of %2 bytes. The circuit itself uses the same memory, "
+                              "so compile it to see whether both fit. %3")
+                          .arg(eventRecBytes).arg(workspace).arg(verdict(eventRecBytes <= workspace));
+    if (eventRecBytes > 0 && !profile.features().eventRecorder) {
+        records = "<span style='color:#f44336; font-weight:bold;'>This board has no event recorder.</span>";
+    }
+    m_memoryBudgetLabel->setText(QString("<b>NVRAM:</b> %1 of %2 bytes (retentive registers: %3, SER: %4). %5<br>%6")
+                                     .arg(totalRequired).arg(boardCapacity).arg(retentiveBytes).arg(serBytes)
+                                     .arg(verdict(totalRequired <= boardCapacity), records));
 }

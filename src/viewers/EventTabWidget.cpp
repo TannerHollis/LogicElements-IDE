@@ -24,6 +24,7 @@ QJsonObject RecordedEventData::toJson() const
     obj["pre_trigger"] = preTriggerSamples;
     obj["post_trigger"] = postTriggerSamples;
     obj["simulated"] = simulated;
+    obj["unnamed"] = unnamed;
 
     QJsonArray sigArr;
     for (const auto& sig : signalList) {
@@ -52,6 +53,7 @@ RecordedEventData RecordedEventData::fromJson(const QJsonObject& obj)
     ev.postTriggerSamples = obj.value("post_trigger").toInt(24);
     // Sessions saved before this key existed hold nothing but simulated waveforms
     ev.simulated = obj.value("simulated").toBool(true);
+    ev.unnamed = obj.value("unnamed").toBool();
 
     QJsonArray sigArr = obj.value("signals").toArray();
     for (const auto& v : sigArr) {
@@ -88,7 +90,7 @@ void EventTabWidget::setupUi()
     QString trigDesc = (m_eventData.triggerAlias.isEmpty() || m_eventData.triggerAlias == m_eventData.triggerAddress) ? m_eventData.triggerAddress : QString("%1 (%2)").arg(m_eventData.triggerAlias, m_eventData.triggerAddress);
     QString summaryText = QString("Trigger: %1 | Edge: %2").arg(trigDesc, m_eventData.triggerEdge.toUpper());
     if (m_eventData.hasWaveform()) {
-        summaryText += QString(" | Rate: %1 Hz | Total Signals: %2").arg(m_eventData.sampleRateHz).arg(m_eventData.signalList.size());
+        summaryText += QString(" | Level: %1 | Rate: %2 Hz | Total Signals: %3").arg(m_eventData.levelId).arg(m_eventData.sampleRateHz).arg(m_eventData.signalList.size());
     }
 
     auto* summaryLabel = new QLabel(summaryText, this);
@@ -105,11 +107,16 @@ void EventTabWidget::setupUi()
 
     mainLayout->addLayout(topBar);
 
-    if (m_eventData.simulated || !m_eventData.hasWaveform()) {
-        auto* notice = new QLabel(m_eventData.simulated
-            ? tr("<b>Simulated.</b> These values are made up. They don't come from a board.")
-            : tr("<b>No waveform.</b> The trigger was seen while polling, at the time of this computer. "
-                 "Studio can't read waveforms from a board yet."), this);
+    QString warning;
+    if (m_eventData.simulated) {
+        warning = tr("<b>Simulated.</b> These values are made up. They don't come from a board.");
+    } else if (!m_eventData.hasWaveform()) {
+        warning = tr("<b>No waveform.</b> An older version of Studio saw this trigger, at the time of the computer.");
+    } else if (m_eventData.unnamed) {
+        warning = tr("<b>No names.</b> The open project isn't the one that runs on the board, so the signals are called by their registers.");
+    }
+    if (!warning.isEmpty()) {
+        auto* notice = new QLabel(warning, this);
         notice->setObjectName("eventNotice");
         notice->setWordWrap(true);
         notice->setStyleSheet("background-color: #FFF3CD; color: #664D03; padding: 6px 10px;");

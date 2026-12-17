@@ -16,6 +16,7 @@
 #include <QtCore/QElapsedTimer>
 #include <QtSerialPort/QSerialPort>
 #include <QtSerialPort/QSerialPortInfo>
+#include <functional>
 
 struct LiveTimingReport {
     quint32 scanPeriodUs = 0;
@@ -26,6 +27,8 @@ struct LiveTimingReport {
     quint16 safetyMarginPct = 0;
     bool feasible = false;
 };
+
+class EventRecordReader;
 
 class BoardComms : public QObject
 {
@@ -43,6 +46,9 @@ public:
     QString currentPortName() const;
     QSerialPort* serialPort() const { return m_serial; }
 
+    // Talks to a board in this process instead of the serial port. Feed its answers to processIncomingBytes().
+    void setLoopback(std::function<void(const QByteArray&)> board) { m_loopback = std::move(board); }
+
     // Commands
     void ping();
     void queryCapabilities();
@@ -56,6 +62,9 @@ public:
     void pulseRegister(quint16 addr, quint32 durationMs = 1000);
     void pulseAlias(const QString& aliasName, float durationSec = 1.0f);
     void requestProcessImage();
+    quint8 sendRequest(quint8 cmd, const QByteArray& payload); // returns the sequence number that the reply carries
+    EventRecordReader* eventRecords() const { return m_eventRecords; }
+    bool isUploading() const { return m_uploadState != UPLOAD_IDLE; }
 
     // Program Upload (Decoupled CLI & Threaded)
     // targetSlot selects the user storage slot the program is committed to. Use the
@@ -125,6 +134,8 @@ private:
     void parseIncomingByte(quint8 byte);
 
     QSerialPort* m_serial;
+    std::function<void(const QByteArray&)> m_loopback;
+    EventRecordReader* m_eventRecords;
     QTimer* m_telemetryTimer;
     QTimer* m_uploadTimeoutTimer;
     QTimer* m_stabilizeTimer;

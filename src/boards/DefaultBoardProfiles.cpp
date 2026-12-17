@@ -436,6 +436,7 @@ BoardProfile BoardProfile::createDefaultAVR()
     feat.analog = true;
     feat.i2cDevices = 0;
     feat.spiDevices = 0;
+    feat.eventRecorder = false; // no RAM to spare
     p.setFeatures(feat);
 
     p.setPinMapping(false, "%I0", "BTN_START", "D2", "Digital Pin 2");

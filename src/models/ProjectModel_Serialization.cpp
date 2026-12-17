@@ -50,62 +50,7 @@ quint32 ProjectModel::calculateTotalNvramBytes() const
         serBytes = 20 + static_cast<quint32>(serCap * 16);
     }
 
-    quint32 eventRecBytes = 0;
-    bool hasEventRec = m_eventRecorderConfig.enabled;
-    if (!hasEventRec) {
-        for (NodeGraph* g : m_graphs) {
-            if (!g) continue;
-            for (NodeBase* n : g->nodes()) {
-                if (n && (n->isEventRecEnabled() || n->nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0)) {
-                    hasEventRec = true;
-                    break;
-                }
-            }
-            if (hasEventRec) break;
-        }
-    }
-
-    if (hasEventRec) {
-        eventRecBytes = 100; // Event rec NV header
-        for (int l = 0; l < 3; ++l) {
-            bool lvlEnabled = (l < m_eventRecorderConfig.levels.size()) ? m_eventRecorderConfig.levels[l].enabled : (l == 0);
-            int lvlLength = (l < m_eventRecorderConfig.levels.size() && m_eventRecorderConfig.levels[l].length > 0) ? m_eventRecorderConfig.levels[l].length : 32;
-
-            QSet<QString> regs;
-            if (l < m_eventRecorderConfig.levels.size()) {
-                for (const QString& reg : m_eventRecorderConfig.levels[l].registers) {
-                    if (!reg.trimmed().isEmpty()) regs.insert(reg.trimmed().toUpper());
-                }
-            }
-            for (NodeGraph* g : m_graphs) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (n && n->isEventRecEnabledForLevel(l + 1)) {
-                        QString addr = n->getProperty("address").toString().trimmed().toUpper();
-                        if (addr.isEmpty()) addr = (!n->nodeId().isEmpty() ? n->nodeId() : n->title()).toUpper();
-                        if (!addr.isEmpty()) regs.insert(addr);
-                    }
-                }
-            }
-
-            if (!lvlEnabled) continue;
-
-            quint32 rowSize = 8; // time_us
-            for (const QString& r : regs) {
-                if (r.startsWith("%I") || r.startsWith("%Q") || r.startsWith("%B") || r.startsWith("%M") ||
-                    r.startsWith("B") || r.startsWith("IN") || r.startsWith("OUT") || r.startsWith("M")) {
-                    rowSize += 1;
-                } else if (r.startsWith("%C") || r.startsWith("C")) {
-                    rowSize += 8;
-                } else {
-                    rowSize += 4;
-                }
-            }
-            eventRecBytes += static_cast<quint32>(lvlLength * rowSize);
-        }
-    }
-
-    return retentiveBytes + serBytes + eventRecBytes;
+    return retentiveBytes + serBytes;
 }
 
 QVariantMap ProjectModel::toVariantMap() const
@@ -136,9 +81,10 @@ QVariantMap ProjectModel::toVariantMap() const
     data["optLevel"] = m_projectInfo.optLevel;
 
     // Event recorder
-    if (m_eventRecorderConfig.enabled) {
+    if (m_eventRecorderConfig != EventRecorderConfig()) {
         QVariantMap erMap;
-        erMap["enabled"] = true;
+        erMap["enabled"] = m_eventRecorderConfig.enabled;
+        erMap["off"] = m_eventRecorderConfig.off;
         erMap["trigger"] = m_eventRecorderConfig.trigger;
         erMap["trigger_edge"] = m_eventRecorderConfig.triggerEdge;
         QVariantList lvls;
@@ -149,7 +95,6 @@ QVariantMap ProjectModel::toVariantMap() const
             lm["rate_div"] = l.rateDiv;
             lm["length"] = l.length;
             lm["pre_trigger"] = l.preTrigger;
-            lm["registers"] = l.registers;
             lvls.append(lm);
         }
         erMap["levels"] = lvls;
@@ -236,7 +181,8 @@ bool ProjectModel::fromVariantMap(const QVariantMap& data)
     if (data.contains("event_recorder") && data.value("event_recorder").typeId() == QMetaType::QVariantMap) {
         QVariantMap erMap = data.value("event_recorder").toMap();
         m_eventRecorderConfig.enabled = erMap.value("enabled", false).toBool();
-        m_eventRecorderConfig.trigger = erMap.value("trigger", "%I0").toString();
+        m_eventRecorderConfig.off = erMap.value("off").toBool();
+        m_eventRecorderConfig.trigger = erMap.value("trigger").toString();
         m_eventRecorderConfig.triggerEdge = erMap.value("trigger_edge", "rising").toString();
         m_eventRecorderConfig.levels.clear();
         for (const QVariant& lv : erMap.value("levels").toList()) {
@@ -247,7 +193,6 @@ bool ProjectModel::fromVariantMap(const QVariantMap& data)
             l.rateDiv = lm.value("rate_div", 1).toInt();
             l.length = lm.value("length", 32).toInt();
             l.preTrigger = lm.value("pre_trigger", 8).toInt();
-            l.registers = lm.value("registers").toStringList();
             m_eventRecorderConfig.levels.append(l);
         }
     }

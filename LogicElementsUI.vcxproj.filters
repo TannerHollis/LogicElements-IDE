@@ -786,6 +786,24 @@
     <QtMoc Include="src\comms\BoardComms.h">
       <Filter>Comms</Filter>
     </QtMoc>
+    <QtMoc Include="src\comms\EventRecordReader.h">
+      <Filter>Comms</Filter>
+    </QtMoc>
+    <ClCompile Include="src\comms\EventRecordReader.cpp">
+      <Filter>Comms</Filter>
+    </ClCompile>
+    <ClCompile Include="src\compiler\RecordedLevel.cpp">
+      <Filter>Compiler</Filter>
+    </ClCompile>
+    <ClInclude Include="src\compiler\RecordedLevel.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\test\SimulatedBoard.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClCompile Include="src\viewers\EventViewerDialog_Board.cpp">
+      <Filter>Viewers</Filter>
+    </ClCompile>
     <ClCompile Include="src\test\SelfTest.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -688,24 +688,30 @@ src/models/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`ProjectModel.cpp`** | Project metadata accessor/mutator methods, graph list management, reusable module definitions, debounce and pin alias maps. | `setProjectInfo`, `addGraph`, `removeGraph`, `addModule`, `removeModule`, `setPinAliases`, `setPinDebounceOverrides` |
-| **`ProjectModel_Serialization.cpp`** | Retentive node memory analysis, SER and Event Recorder buffer footprint estimation, project graph JSON tree serialization, and atomic file persistence. | `calculateTotalNvramBytes`, `toVariantMap`, `fromVariantMap`, `saveToFile`, `loadFromFile` |
+| **`ProjectModel_Serialization.cpp`** | Retentive node memory analysis, SER buffer footprint estimation, project graph JSON tree serialization, and atomic file persistence. | `calculateTotalNvramBytes`, `toVariantMap`, `fromVariantMap`, `saveToFile`, `loadFromFile` |
 
 ---
 
 ### Transient Event Recording & Waveform Architecture (`EventViewerDialog`)
 
-`EventViewerDialog` visualizes multi-channel oscillography waveforms captured during system trips and transient events. Its telemetry simulation and session persistence logic are partitioned into:
+`EventViewerDialog` visualizes multi-channel oscillography waveforms captured during system trips and transient events. The board records them, and `EventRecordReader` downloads them over the serial protocol. The viewer is partitioned into:
 
 ```
 src/viewers/
-â”œâ”€â”€ EventViewerDialog.cpp         (UI layout, device polling timer, channel selection, live process image trigger evaluation, tab lifecycle)
+â”œâ”€â”€ EventViewerDialog.cpp         (UI layout, device polling timer, channel selection, tab lifecycle)
+â”œâ”€â”€ EventViewerDialog_Board.cpp   (Records from the board: names, values, arming, status line)
 â””â”€â”€ EventViewerDialog_Session.cpp (Simulated waveform capture synthesis, JSON session file export/import, file dialog interaction)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`EventViewerDialog.cpp`** | Event list and signal table synchronization, tab bar docking, live process image monitoring for edge trigger detection, and poll interval adjustment. | `setupUi`, `pollDevice`, `onLiveProcessImageReceived`, `openEventInTab`, `closeEventTab`, `updateEventsListUI` |
+| **`EventViewerDialog.cpp`** | Event list and signal table synchronization, tab bar docking, and poll interval adjustment. | `setupUi`, `openEventInTab`, `closeEventTab`, `updateEventsListUI` |
+| **`EventViewerDialog_Board.cpp`** | Turns a record into named signals. Names come from the project, if its compiled levels are the ones that the board reports. | `pollDevice`, `onRecordRead`, `eventFromRecord`, `onArmClicked`, `boardState` |
 | **`EventViewerDialog_Session.cpp`** | Multi-channel transient waveform synthesis across digital and analog channels, complete session JSON persistence (events, signals, tabs, cursors), and offline session restore. | `triggerSimulatedEvent`, `exportSession`, `importSession`, `onExportClicked`, `onImportClicked` |
+| **`comms/EventRecordReader.cpp`** | Reads the state of each level and its samples in pieces, asks again if a reply is lost, and arms only what has been read. | `poll`, `arm`, `handlePacket` |
+| **`compiler/RecordedLevel.cpp`** | Which signals and which trigger each level has, by the marks on the sheets, and what the compiler made of them. | `recordedLevels`, `readCompiledLevels` |
+
+`test/SimulatedBoard.h` runs the real runtime and serial protocol in the same process. The self-tests and the guide's pictures use it.
 
 ---
 
@@ -1227,13 +1233,13 @@ EventRecorderPage_Budget decouples non-volatile memory footprint calculations, f
 ```
 src/boards/settings/
 ├── EventRecorderPage.h / .cpp       (Settings tab layout, trigger block tables, 3-level capture configuration, and SER channel tables)
-└── EventRecorderPage_Budget.cpp     (NVRAM byte estimation, retentive memory calculation, SER ring buffer allocation, and project config persistence)
+└── EventRecorderPage_Budget.cpp     (NVRAM and RAM estimation, retentive memory calculation, SER ring buffer allocation, and project config persistence)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **EventRecorderPage.cpp** | Multi-level oscillography tab construction, trigger source signal summary, rate divider/sample length/pre-trigger spinboxes, and SER capacity UI. | EventRecorderPage, setupUI, levelRegistersTable, triggerTable, serRegistersTable |
-| **EventRecorderPage_Budget.cpp** | Hardware NVRAM footprint calculation (retentive variable bytes + SER capacity records + 3-level oscillography samples), board allocation limit validation, real-time feasibility badges, and bidirectional project settings synchronization. | populateEventRecorderSettings, saveEventRecorderSettings, updateNvramBudgetPreview |
+| **EventRecorderPage_Budget.cpp** | Memory footprint calculation (NVRAM: retentive variable bytes + SER capacity records; RAM: oscillography samples), board allocation limit validation, real-time feasibility badges, and bidirectional project settings synchronization. | populateEventRecorderSettings, saveEventRecorderSettings, updateMemoryBudget |
 
 ---
 

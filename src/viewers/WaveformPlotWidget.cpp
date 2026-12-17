@@ -28,8 +28,8 @@ QJsonObject EventSignalData::toJson() const
     obj["timestamps_us"] = tsArr;
 
     QJsonArray valArr;
-    for (float v : values) {
-        valArr.append(static_cast<double>(v));
+    for (double v : values) {
+        valArr.append(v);
     }
     obj["values"] = valArr;
     return obj;
@@ -50,7 +50,7 @@ EventSignalData EventSignalData::fromJson(const QJsonObject& obj)
 
     QJsonArray valArr = obj.value("values").toArray();
     for (const auto& v : valArr) {
-        sig.values.append(static_cast<float>(v.toDouble()));
+        sig.values.append(v.toDouble());
     }
     return sig;
 }

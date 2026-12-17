@@ -274,19 +274,19 @@ void WaveformCanvas::paintEvent(QPaintEvent* event)
 
         } else {
             // Analog Waveform Curve
-            float minVal = sig.values.first();
-            float maxVal = sig.values.first();
-            for (float v : sig.values) {
+            double minVal = sig.values.first();
+            double maxVal = sig.values.first();
+            for (double v : sig.values) {
                 if (v < minVal) minVal = v;
                 if (v > maxVal) maxVal = v;
             }
             if (qFuzzyCompare(minVal, maxVal)) {
-                minVal -= 1.0f;
-                maxVal += 1.0f;
+                minVal -= 1.0;
+                maxVal += 1.0;
             }
             double valSpan = maxVal - minVal;
 
-            auto valToY = [&](float v) -> double {
+            auto valToY = [&](double v) -> double {
                 double norm = (v - minVal) / valSpan;
                 return (laneBottom - 8) - norm * (laneHeight - 16);
             };

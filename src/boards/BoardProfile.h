@@ -47,6 +47,7 @@ struct BoardFeatures {
     bool complex = true;
     bool analog = true;
     bool fpu = true;
+    bool eventRecorder = true;
     int i2cDevices = 4;
     int spiDevices = 4;
 };

@@ -228,6 +228,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     m_features.complex = feat["complex"].toBool(true);
     m_features.analog = feat["analog"].toBool(true);
     m_features.fpu = feat.contains("fpu") ? feat["fpu"].toBool(true) : true;
+    m_features.eventRecorder = feat["event_recorder"].toBool(true);
     m_features.i2cDevices = feat["i2c_devices"].toInt(4);
     m_features.spiDevices = feat["spi_devices"].toInt(4);
 
@@ -267,6 +268,7 @@ QJsonObject BoardProfile::toJson() const
     feat["complex"] = m_features.complex;
     feat["analog"] = m_features.analog;
     feat["fpu"] = m_features.fpu;
+    feat["event_recorder"] = m_features.eventRecorder;
     feat["i2c_devices"] = m_features.i2cDevices;
     feat["spi_devices"] = m_features.spiDevices;
     root["features"] = feat;

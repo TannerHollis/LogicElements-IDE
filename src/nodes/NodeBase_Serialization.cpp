@@ -207,6 +207,10 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
             }
             el["value"] = b;
         }
+    } else if (type == "EVENT_REC_TRIG") {
+        el["type"] = type;
+        el["target_level"] = getProperty("target_level").toInt();
+        el["trigger_edge"] = getProperty("trigger_edge").toString().toLower();
     } else if (type == "LATCH" || type == "LE_LATCH") {
         el["type"] = "LATCH";
         el["dominant"] = getProperty("dominant").toString();

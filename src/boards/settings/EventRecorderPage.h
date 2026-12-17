@@ -19,7 +19,7 @@ public:
 
     void populateEventRecorderSettings(ProjectModel* model, const BoardProfile& profile);
     void saveEventRecorderSettings(ProjectModel* model);
-    void updateNvramBudgetPreview(ProjectModel* model, const BoardProfile& profile);
+    void updateMemoryBudget(ProjectModel* model, const BoardProfile& profile);
 
     QTableWidget* levelRegistersTable(int level) const {
         return (level >= 0 && level < 3) ? m_levelRegistersTable[level] : nullptr;
@@ -41,7 +41,7 @@ private:
     QSpinBox* m_levelLengthSpin[3];
     QSpinBox* m_levelPreTriggerSpin[3];
     QTableWidget* m_levelRegistersTable[3];
-    QLabel* m_nvramBudgetLabel;
+    QLabel* m_memoryBudgetLabel;
 
     QCheckBox* m_serEnableCheck;
     QSpinBox* m_serCapacitySpin;

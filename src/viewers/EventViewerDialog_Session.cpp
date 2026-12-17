@@ -34,42 +34,40 @@ void EventViewerDialog::triggerSimulatedEvent()
 
     QString trigAddr = "%I0";
     QString trigEdge = "rising";
+    QStringList addresses;
+    QMap<QString, QString> labels = m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>();
 
     if (m_projectModel) {
-        const QList<Trigger> all = triggers();
-        if (!all.isEmpty()) {
-            if (!all.first().address.isEmpty()) trigAddr = all.first().address;
-            if (!all.first().edge.isEmpty()) trigEdge = all.first().edge;
+        QList<NodeBase*> nodes;
+        QList<NodeConnection*> wires;
+        for (NodeGraph* graph : m_projectModel->graphs()) {
+            if (!graph) continue;
+            nodes.append(graph->nodes());
+            wires.append(graph->connections());
+        }
+        const QList<RecordedLevel> levels = recordedLevels(nodes, wires, m_projectModel->eventRecorderConfig(), labels);
+        if (!levels.isEmpty()) {
+            const RecordedLevel& level = levels.first();
+            if (!level.trigger.isEmpty()) {
+                trigAddr = level.triggerAddress.isEmpty() ? level.triggerLabel : level.triggerAddress;
+                trigEdge = level.triggerEdge;
+                labels.insert(trigAddr, level.triggerLabel);
+            }
+            for (const RecordedLevel::Channel& channel : level.channels) {
+                const QString address = channel.address.isEmpty() ? channel.label : channel.address;
+                labels.insert(address, channel.label);
+                if (!addresses.contains(address)) addresses.append(address);
+            }
         }
     }
 
     ev.triggerAddress = trigAddr;
     ev.triggerEdge = trigEdge;
-    ev.triggerAlias = aliasOf(trigAddr);
+    ev.triggerAlias = labels.value(trigAddr, trigAddr);
     ev.title = QString("Simulated #%1: %2").arg(m_eventCounter++).arg(ev.triggerAlias);
 
     int totalSamples = ev.preTriggerSamples + ev.postTriggerSamples;
 
-    // Determine monitored signal addresses from project settings and canvas
-    QStringList addresses;
-    if (m_projectModel) {
-        const auto& cfg = m_projectModel->eventRecorderConfig();
-        if (!cfg.levels.isEmpty() && !cfg.levels[0].registers.isEmpty()) {
-            addresses = cfg.levels[0].registers;
-        }
-        for (NodeGraph* g : m_projectModel->graphs()) {
-            if (!g) continue;
-            for (NodeBase* n : g->nodes()) {
-                if (!n || !n->isEventRecEnabledForLevel(1)) continue;
-                QString addr = n->property("address").toString().trimmed();
-                if (addr.isEmpty()) addr = m_projectModel->boardProfile().resolvePinAlias(n->title());
-                if (addr.isEmpty()) addr = n->title();
-                if (!addr.isEmpty() && !addresses.contains(addr)) {
-                    addresses.append(addr);
-                }
-            }
-        }
-    }
     if (!addresses.contains(trigAddr)) {
         addresses.prepend(trigAddr);
     }
@@ -83,7 +81,7 @@ void EventViewerDialog::triggerSimulatedEvent()
         EventSignalData sig;
         sig.address = addr;
         sig.isDigital = !addr.startsWith("%AIN") && !addr.startsWith("%R");
-        sig.alias = m_projectModel ? m_projectModel->pinAliases().value(addr, addr) : addr;
+        sig.alias = labels.value(addr, addr);
         sig.name = QString("%1 (%2)").arg(sig.alias, sig.address);
 
         for (int s = 0; s < totalSamples; ++s) {
