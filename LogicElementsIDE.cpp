@@ -238,6 +238,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     }
 
     if (!projectLoaded) {
+        m_startedEmpty = true;
         createNewGraph();
         m_projectModel->setModified(false);
     }

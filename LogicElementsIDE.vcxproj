@@ -321,6 +321,8 @@
     <ClCompile Include="src\boards\settings\EventRecorderPage_Budget.cpp" />
     <ClInclude Include="src\boards\BoardProfile.h" />
     <ClCompile Include="src\boards\BoardMatch.cpp" />
+    <ClCompile Include="src\dialogs\NewProjectWizard.cpp" />
+    <QtMoc Include="src\dialogs\NewProjectWizard.h" />
     <ClInclude Include="src\boards\BoardMatch.h" />
     <!-- Custom Nodes System -->
     <ClCompile Include="src\nodes\CustomNodeDefinition.cpp" />

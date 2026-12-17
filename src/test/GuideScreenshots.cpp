@@ -11,6 +11,7 @@
 #include "../dialogs/ApplicationOptionsDialog.h"
 #include "../dialogs/CodeBlockAssist.h"
 #include "../dialogs/CodeBlockEditorDialog.h"
+#include "../dialogs/NewProjectWizard.h"
 #include "../models/NodeGraph.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleDefinitionDialog.h"
@@ -313,6 +314,20 @@ int captureGuideFigures(const QString& folder)
             }
             settle(200);
             camera.shoot(&settings, "settings-inputs");
+        }
+        {
+            NewProjectWizard wizard(QDir::toNativeSeparators(QDir::homePath() + "/Projects"), &window);
+            wizard.selectBoard("STM32F401RE-Nucleo");
+            showHidden(wizard);
+            camera.shoot(&wizard, "new-project-board");
+            wizard.next();
+            wizard.nameEdit()->setText("Pump Station 3");
+            wizard.descriptionEdit()->setPlainText("Runs the two pumps of the west basin, and trips them on low level.");
+            wizard.authorEdit()->setText("A. Engineer");
+            wizard.siteEdit()->setText("West Basin");
+            wizard.next();
+            wizard.mainsRateButton()->setChecked(true);
+            camera.shoot(&wizard, "new-project-timing");
         }
         {
             ElementDocDialog docs(&window);

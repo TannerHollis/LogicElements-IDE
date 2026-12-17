@@ -7,6 +7,7 @@
 #include <QtWidgets/QApplication>
 #include <QtGui/QSurfaceFormat>
 #include <QtCore/QString>
+#include <QtCore/QTimer>
 #include <iostream>
 
 static bool s_isTestMode = false;
@@ -108,15 +109,18 @@ int main(int argc, char *argv[])
     LogicElementsIDE window;
 
     // If a project file was provided as command line argument, open it
+    bool opened = false;
     for (int i = 1; i < argc; ++i) {
         QString arg = QString::fromLocal8Bit(argv[i]);
         if (!arg.startsWith("-") && QFile::exists(arg)) {
-            window.openProjectFile(arg);
+            opened = window.openProjectFile(arg);
             break;
         }
     }
 
     window.show();
+    // Without a project, start with the questions that set one up. Cancel leaves the empty one.
+    if (!opened && window.startedEmpty()) QMetaObject::invokeMethod(&window, "newProject", Qt::QueuedConnection);
     return app.exec();
 }
 

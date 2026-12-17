@@ -762,6 +762,8 @@ struct ProjectInfo
     QString name;
     QString version;
     QString description;
+    QString author;
+    QString site;        // the customer or the place it is for
     QString targetDevice;
     int optLevel = 2;
     int scanRateHz = 0;

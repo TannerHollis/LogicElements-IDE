@@ -12,6 +12,8 @@ class JsonSerializer;
 class ConsolePanel;
 class LogicElementsIDE;
 
+struct NewProjectSpec;
+
 class ProjectManager : public QObject
 {
     Q_OBJECT
@@ -30,6 +32,8 @@ public:
     // Project Lifecycle
     bool maybeSave();
     void newProject();
+    /** Makes and saves the project that the wizard describes. */
+    bool createProject(const NewProjectSpec& spec);
     void openProject();
     bool openProjectFile(const QString& fileName);
     bool saveProject();
@@ -56,6 +60,7 @@ signals:
     void autosaveCompleted(const QString& fileName, int prunedCount);
 
 private:
+    void forgetResults();
     LogicElementsIDE* m_ui = nullptr;
     ProjectModel* m_projectModel = nullptr;
     JsonSerializer* m_serializer = nullptr;

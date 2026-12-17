@@ -149,6 +149,8 @@ public:
     LogicElements::SerViewerDialog* serViewer() const { return m_serViewer; }
     LogicElements::EventViewerDialog* eventViewer() const { return m_eventViewer; }
     CompilationController* compilationController() const { return m_compilationController; }
+    /** No project was opened at the start, so the window shows an empty one. */
+    bool startedEmpty() const { return m_startedEmpty; }
     HardwareController* hardwareController() const { return m_hardwareController; }
 
     static void setAutoLoadLastProject(bool enable);
@@ -475,6 +477,7 @@ private:
 
     // Cache of latest compiled bytecode
     QByteArray m_latestBinary;
+    bool m_startedEmpty = false;
     QString m_latestCHeader;
 
     // Recent projects
