@@ -102,7 +102,7 @@ void PropertiesPanel::populateConditioningProperties(NodeBase* node)
 
     } else if (auto* rms = qobject_cast<RmsNode*>(node)) {
         QSpinBox* wszSpin = new QSpinBox();
-        wszSpin->setRange(1, 128);
+        wszSpin->setRange(1, 32);
         wszSpin->setValue(rms->windowSize());
         connect(wszSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, rms](int v) {
             if (!m_updating) { rms->setWindowSize(v); notifyNodeChanged("window_size", v); }
@@ -111,7 +111,7 @@ void PropertiesPanel::populateConditioningProperties(NodeBase* node)
 
     } else if (auto* med = qobject_cast<MedianFilterNode*>(node)) {
         QSpinBox* wszSpin = new QSpinBox();
-        wszSpin->setRange(3, 15);
+        wszSpin->setRange(3, 9);
         wszSpin->setSingleStep(2);
         wszSpin->setValue(med->windowSize());
         connect(wszSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, med](int v) {

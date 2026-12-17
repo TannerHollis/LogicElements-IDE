@@ -54,7 +54,7 @@ struct CustomNodeDefinition
     QString description;                                 // Tooltip / reference description
     QColor color = QColor("#7B1FA2");                     // Accent node color
     quint8 customOpcode = LogicElements::OP_EXT_CALL;    // Bytecode opcode (default 0x80)
-    quint8 functionId = 0;                               // Board peripheral / function ID (0-255)
+    quint8 functionId = 0;                               // Board peripheral / function ID (0-127)
     QString cFunction;                                   // C runtime function name, e.g. "bsp_pwm_set"
     QString cHeader;                                     // Include header, e.g. "<bsp_pwm.h>"
     QString bspFunction;                                 // Synonym for cFunction

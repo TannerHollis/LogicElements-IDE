@@ -604,7 +604,7 @@ BoardProfile BoardProfile::createDefaultRPiZero()
     sqrtNode.displayName = "VFPv2 HW Sqrt";
     sqrtNode.category = "BCM2835 Hardware";
     sqrtNode.description = "ARM1176JZF-S VFPv2 hardware square root (VSQRT.F32)";
-    sqrtNode.functionId = 129;
+    sqrtNode.functionId = 1;
     sqrtNode.addInput("In", DataType::Float, 0.0);
     sqrtNode.addOutput("Out", DataType::Float);
     p.addCustomNode(sqrtNode);
