@@ -5164,10 +5164,13 @@ static void testBoardConfigFolderAndEmbeddedProjectProfiles()
         boardPanel.showDiscoveredBoard(myCustom);
         TEST_ASSERT(boardPanel.liveProfile().name() == "PumpStation_Nucleo_F401", "BoardPanel live profile recorded");
 
-        // Apply discovered profile to project
+        // Use in Project asks for the change; it doesn't make it
+        QStringList asked;
+        QObject::connect(&boardPanel, &BoardPanel::changeBoardRequested, [&asked](const BoardProfile& board) { asked << board.name(); });
+        const QString before = boardPanel.currentProfile().name();
         boardPanel.onApplyDiscoveredClicked();
-        TEST_ASSERT(boardPanel.currentProfile().name() == "PumpStation_Nucleo_F401", "BoardPanel current profile adopted discovered hardware");
-        TEST_ASSERT(boardPanel.currentProfile().limits().digitalInputs == 24, "BoardPanel active profile reflects discovered limits");
+        TEST_ASSERT(asked == QStringList{"PumpStation_Nucleo_F401"}, "Use in Project asks to change to the discovered board");
+        TEST_ASSERT(boardPanel.currentProfile().name() == before, "But the panel keeps the project's board");
 
         // Verify microcontroller selection controls were removed (pure status monitor)
         QList<QComboBox*> combos = boardPanel.findChildren<QComboBox*>();
@@ -18024,7 +18027,8 @@ static void testBoardPinNames()
         TEST_ASSERT(dialog.selectedProfile().name() != "Relay Card", "Another board was chosen: " + dialog.selectedProfile().name());
         TEST_ASSERT(dialog.selectedProfile().getPinAlias("%I1") == "START" && dialog.selectedProfile().getPinAlias("AIN0") == "LOAD", "The names of the project stay");
         TEST_ASSERT(!names(dialog, PinKind::DigitalInput, 0).startsWith("IN_A") && names(dialog, PinKind::DigitalInput, 0).endsWith("|"), "Those of the former board don't");
-        dialog.accept();
+        dialog.onApplyClicked(); // accept() would ask about the change of board
+        TEST_ASSERT(dialog.boardChanged(), "Picking another board is a change to confirm");
         TEST_ASSERT((dialog.nameOverrides() == QMap<QString, QString>({{"%I1", "START"}, {"%I7", "FAR"}, {"AIN0", "LOAD"}})), "Nothing from a board became a name of the project");
     }
     {
@@ -18309,13 +18313,153 @@ static void testBoardMatch()
     TEST_ASSERT(custom.problems.isEmpty() && custom.differences.size() == 1, "A board that doesn't list it is a difference");
 }
 
+// Clicks a button of the confirmation that a board change asks for, as soon as it shows
+static void answerBoardChange(QObject* until, const QString& button, bool* asked = nullptr, bool* framed = nullptr)
+{
+    auto* timer = new QTimer;
+    QObject::connect(until, &QObject::destroyed, timer, &QObject::deleteLater); // asked and framed die with it
+    QObject::connect(timer, &QTimer::timeout, [timer, button, asked, framed] {
+        for (QWidget* top : QApplication::topLevelWidgets()) {
+            auto* box = qobject_cast<QMessageBox*>(top);
+            if (!box || box->objectName() != "changeBoardDialog" || !box->isVisible()) continue;
+            if (asked) *asked = true;
+            if (framed) *framed = box->layout() && qobject_cast<TitleBar*>(box->layout()->menuBar());
+            for (QAbstractButton* b : box->buttons()) {
+                if (b->text() == button || box->buttonRole(b) == (button == "Cancel" ? QMessageBox::RejectRole : QMessageBox::InvalidRole)) {
+                    b->click();
+                    timer->deleteLater();
+                    return;
+                }
+            }
+        }
+    });
+    timer->start(20);
+    QTimer::singleShot(5000, timer, &QObject::deleteLater);
+}
+
+// Does this to the dialog of a board change once it is open, and closes it if that didn't
+static void whenBoardDialogOpens(LogicElementsIDE& window, std::function<void(ProjectSettingsDialog&)> action)
+{
+    auto* timer = new QTimer;
+    QObject::connect(timer, &QTimer::timeout, [timer, &window, action] {
+        ProjectSettingsDialog* dlg = window.changeBoardDialog();
+        if (!dlg || !dlg->isVisible()) return;
+        timer->deleteLater();
+        action(*dlg);
+        QTimer::singleShot(300, dlg, [dlg] { dlg->reject(); }); // this one only, not the dialog of the next step
+    });
+    timer->start(30);
+    QTimer::singleShot(10000, timer, &QObject::deleteLater);
+}
+
+static void testChangeBoard()
+{
+    logMessage("\n=== Changing the board of a project ===");
+    LogicElementsIDE window;
+    BoardProfile nucleo = BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo");
+    BoardProfile zero = BoardProfile::createDefaultRPiZero();
+    TEST_ASSERT(!nucleo.name().isEmpty() && zero.limits().digitalInputs < 11, "Two boards, the second with fewer inputs");
+    window.useBoard(nucleo);
+    auto* in = new DigitalInputNode;
+    in->setAddress("%I10");
+    window.currentScene()->addNode(in);
+    auto* out = new DigitalOutputNode;
+    out->setAddress("%Q0");
+    window.currentScene()->addNode(out);
+    window.compileCircuit();
+    TEST_ASSERT(!window.compilationController()->latestBinary().isEmpty(), "A compiled program for the Nucleo");
+
+    // 1. The review
+    const BoardChange change = window.reviewBoardChange(zero);
+    TEST_ASSERT(change.problems.join("|").contains("%I10"), "The input that the new board lacks is a problem: " + change.problems.join(" | "));
+    TEST_ASSERT(change.differences.join("|").contains("Digital inputs"), "Fewer inputs is a difference");
+    TEST_ASSERT(!change.resets.isEmpty(), "And it says what the change resets");
+    TEST_ASSERT(window.reviewBoardChange(nucleo).problems.isEmpty(), "The same board has no problems");
+    TEST_ASSERT(BoardChange::sameBoard(nucleo, window.boardPanel()->currentProfile()), "Names of pins don't make another board");
+
+    // 2. Nothing changes the board without asking
+    {
+        bool open = false, review = false, kept = false;
+        whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
+            open = true;
+            review = dlg.boardChanged() && dlg.targetBoardPage()->reviewLabel()->isVisibleTo(&dlg)
+                  && dlg.targetBoardPage()->reviewLabel()->text().contains("%I10");
+            dlg.targetBoardPage()->keepButton()->click();
+            kept = !dlg.boardChanged() && !dlg.targetBoardPage()->reviewLabel()->isVisibleTo(&dlg);
+        });
+        window.changeBoard(&zero, "file");
+        TEST_ASSERT(open, "A board from a file opens Project Settings");
+        TEST_ASSERT(review, "With what the change means");
+        TEST_ASSERT(kept, "Keep goes back to the project's board");
+        TEST_ASSERT(window.boardPanel()->currentProfile().name() == nucleo.name(), "Closing it changes nothing");
+    }
+    {
+        bool asked = false, stillOpen = false, framed = false;
+        whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
+            answerBoardChange(&dlg, "Cancel", &asked);
+            dlg.accept();
+            stillOpen = window.changeBoardDialog() != nullptr && dlg.isVisible();
+        });
+        window.changeBoard(&zero, "file");
+        TEST_ASSERT(asked, "Apply asks before it changes the board");
+        TEST_ASSERT(stillOpen, "Cancel keeps Project Settings open");
+        TEST_ASSERT(window.boardPanel()->currentProfile().name() == nucleo.name(), "And the board as it was");
+        TEST_ASSERT(!window.compilationController()->latestBinary().isEmpty(), "And the program");
+    }
+    {
+        bool asked = false;
+        whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
+            answerBoardChange(&dlg, "Change Board", &asked);
+            dlg.accept();
+        });
+        window.changeBoard();
+        TEST_ASSERT(!asked, "Project Settings without another board doesn't ask");
+    }
+
+    // 3. The change
+    window.consolePanel()->clear();
+    window.projectModel()->setModified(false);
+    whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
+        answerBoardChange(&dlg, "Change Board");
+        dlg.accept();
+    });
+    window.changeBoard(&zero, "file");
+    TEST_ASSERT(window.boardPanel()->currentProfile().name() == zero.name(), "Change Board makes it the project's board");
+    TEST_ASSERT(window.projectModel()->boardProfile().name() == zero.name(), "In the project too");
+    TEST_ASSERT(window.compilationController()->latestBinary().isEmpty(), "The program for the old board is gone");
+    TEST_ASSERT(window.projectModel()->isModified(), "The project has changed");
+    const QString log = window.consolePanel()->toPlainText();
+    TEST_ASSERT(log.contains("is now " + zero.name()) && log.contains("%I10"), "The log says so, and what to fix");
+
+    // 4. Saving the pin pages doesn't make another board
+    {
+        bool asked = false, unchanged = false;
+        whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
+            answerBoardChange(&dlg, "Cancel", &asked);
+            dlg.onApplyClicked();
+            unchanged = !dlg.boardChanged();
+            dlg.accept();
+        });
+        window.changeBoard();
+        TEST_ASSERT(unchanged && !asked, "Apply and Close on the project's own board asks nothing");
+    }
+
+    // 5. The board on the cable
+    bool live = false;
+    whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
+        live = dlg.targetBoardPage()->boardCombo()->currentData().toString() == "live" && dlg.selectedProfile().name() == nucleo.name();
+    });
+    emit window.boardPanel()->changeBoardRequested(nucleo);
+    TEST_ASSERT(live, "Use in Project offers the board on the cable in Project Settings");
+    TEST_ASSERT(window.boardPanel()->currentProfile().name() == zero.name(), "Without using it yet");
+}
+
 static void testConnectingKeepsTheProject()
 {
     logMessage("\n=== Connecting a board changes nothing in the project ===");
     LogicElementsIDE window;
     auto count = [] { return NodeFactory::instance()->getRegisteredCustomNodes().size(); };
-    window.boardPanel()->setProfile(BoardProfile::createDefaultRPiZero());
-    emit window.boardPanel()->profileChanged(window.boardPanel()->currentProfile());
+    window.useBoard(BoardProfile::createDefaultRPiZero());
     TEST_ASSERT(count() == 1, "The project's board brings one custom element");
     {
         SimulatedBoard board(*window.comms());
@@ -18610,6 +18754,7 @@ int runSelfTests()
     runSafe("testBoardMatch", testBoardMatch);
     runSafe("testConnectingKeepsTheProject", testConnectingKeepsTheProject);
     runSafe("testNewProjectWizard", testNewProjectWizard);
+    runSafe("testChangeBoard", testChangeBoard);
     runSafe("testExampleProject", testExampleProject);
 
     logMessage("\n------------------------------------------------------------");

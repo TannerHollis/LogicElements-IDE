@@ -303,6 +303,30 @@ int captureGuideFigures(const QString& folder)
             }
         }
         {
+            // Changing the board of the example: what doesn't fit, and the question before it changes
+            ProjectSettingsDialog settings(window.projectModel(), window.boardPanel()->currentProfile(), &window);
+            settings.setReviewer([&window](const BoardProfile& to) { return window.reviewBoardChange(to); });
+            BoardProfile nucleo = BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo");
+            settings.proposeBoard(nucleo, "file");
+            settings.resize(980, 760);
+            showHidden(settings);
+            settle(200);
+            camera.shoot(&settings, "change-board");
+            bool framed = false;
+            QTimer::singleShot(300, [&] {
+                for (QWidget* top : QApplication::topLevelWidgets()) {
+                    auto* box = qobject_cast<QMessageBox*>(top);
+                    if (!box || box->objectName() != "changeBoardDialog") continue;
+                    framed = box->layout() && qobject_cast<TitleBar*>(box->layout()->menuBar());
+                    camera.shoot(box, "change-board-confirm");
+                    box->reject();
+                }
+            });
+            settings.accept();
+            std::cout << (framed ? "change-board-confirm has the title bar" : "FAILED change-board-confirm has no title bar") << std::endl;
+            if (!framed) camera.fail("change-board-confirm");
+        }
+        {
             // A board with names, two of which the project changes
             ProjectModel project;
             project.setPinAliases({{"%I1", "START_PB"}, {"%I2", "STOP_PB"}});

@@ -148,9 +148,7 @@ void BoardPanel::hideDiscoveredBanner()
 void BoardPanel::onApplyDiscoveredClicked()
 {
     if (m_liveProfile.name().isEmpty()) return;
-    setProfile(m_liveProfile);
-    hideDiscoveredBanner();
-    emit profileChanged(m_profile);
+    emit changeBoardRequested(m_liveProfile);
 }
 
 void BoardPanel::onSaveDiscoveredClicked()
@@ -175,14 +173,10 @@ void BoardPanel::onSaveDiscoveredClicked()
     fileName += ".leconfig";
 
     if (BoardProfile::saveUserConfig(toSave, fileName)) {
-        setProfile(toSave);
-        hideDiscoveredBanner();
-        refreshBoardSelector();
         emit userConfigSaved(name.trimmed(), QDir(BoardProfile::userConfigsDirectory()).filePath(fileName));
-        emit profileChanged(m_profile);
         QMessageBox::information(
             this, "Saved Board Config",
-            QString("Successfully saved and applied '%1'.").arg(name.trimmed()));
+            QString("Saved '%1' to your configs. To use it in this project, click Use in Project.").arg(name.trimmed()));
     } else {
         QMessageBox::warning(this, "Save Failed", "Failed to write board configuration file.");
     }

@@ -52,24 +52,7 @@ CompileResult CompilationController::compileCircuit()
     // Collect all nodes and connections across all open project sheets
     QList<NodeBase*> allNodes;
     QList<NodeConnection*> allConnections;
-
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        QWidget* w = m_tabWidget->widget(i);
-        if (w && w->property("isModuleTab").toBool()) continue;
-        NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(w);
-        if (view && view->scene()) {
-            for (QGraphicsItem* item : view->scene()->items()) {
-                NodeBase* n = dynamic_cast<NodeBase*>(item);
-                if (n && !allNodes.contains(n)) {
-                    allNodes.append(n);
-                }
-                NodeConnection* c = dynamic_cast<NodeConnection*>(item);
-                if (c && !allConnections.contains(c)) {
-                    allConnections.append(c);
-                }
-            }
-        }
-    }
+    collectSheets(allNodes, allConnections);
 
     if (allNodes.isEmpty()) {
         if (m_consolePanel) m_consolePanel->logWarning("Cannot compile: No elements found in project sheets.");
@@ -85,40 +68,15 @@ CompileResult CompilationController::compileCircuit()
     }
 
     int opt = m_projectModel ? m_projectModel->optLevel() : 2;
-    int scanRate = m_projectModel ? m_projectModel->scanRateHz() : 0;
-    int safetyMargin = m_projectModel ? m_projectModel->safetyMarginPct() : 150;
     BoardProfile currentProfile = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile();
 
-    CompileResult res = m_compiler->compile(
-        allNodes,
-        allConnections,
-        currentProfile,
-        opt,
-        m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>{},
-        {},
-        scanRate,
-        safetyMargin,
-        m_projectModel ? m_projectModel->eventRecorderConfig() : EventRecorderConfig{},
-        m_projectModel ? m_projectModel->serConfig() : SerConfig{},
-        m_projectModel);
+    CompileResult res = compileFor(allNodes, allConnections, currentProfile);
 
     // Update board panel usage bars
-    bool usesProt = false, usesBus = false, usesDsp = false, usesComplex = (res.complexCount > 0);
-    int dspCount = 0;
-    for (NodeBase* n : allNodes) {
-        if (!n) continue;
-        QString t = n->nodeType().toUpper();
-        if (t == "PID" || t == "OVERCURRENT" || t == "OVERCURRENT_51" || t == "PHASOR_1P" || t == "PHASOR_3P" || t == "FREQ_EST" || t == "SYM_COMP" || t == "DIFF_87" || t == "DIST_21" || t == "PHASE_COMP") usesProt = true;
-        if (t == "I2C" || t == "SPI") usesBus = true;
-        if (t.contains("FILTER") || t == "MOVING_AVG" || t == "RATE_LIMITER" || t == "DEADBAND" || t == "WASHOUT" || t == "PEAK_DETECTOR" || t == "RMS" || t == "MEDIAN" || t == "DERIVATIVE" || t == "ZERO_CROSSING" || t == "LUT_1D" || t == "LUT" || t == "TOTALIZER" || t == "MIN_MAX_HOLD") {
-            usesDsp = true;
-            dspCount++;
-        }
-        if (t == "COMPLEXREGISTER" || t == "COMPLEX_REGISTER" || t == "RECT2POLAR" || t == "POLAR2RECT" || t == "PHASOR_SHIFT" || t == "PHASOR_1P" || t == "PHASOR_3P" || t == "OVERCURRENT" || t == "OVERCURRENT_51" || t == "SYM_COMP" || t == "DIFF_87" || t == "DIST_21" || t == "PHASE_COMP") {
-            usesComplex = true;
-        }
-    }
-    m_usedFeatures = {usesProt, usesBus, usesDsp, usesComplex, dspCount};
+    m_usedFeatures = usedFeaturesOf(allNodes, res);
+    const bool usesProt = m_usedFeatures.protection, usesBus = m_usedFeatures.serialBus;
+    const bool usesDsp = m_usedFeatures.dsp, usesComplex = m_usedFeatures.complex;
+    const int dspCount = m_usedFeatures.dspFilters;
     m_latestResult = res;
     int nvramBytes = m_projectModel ? static_cast<int>(m_projectModel->calculateTotalNvramBytes()) : 0;
     if (m_boardPanel) {
@@ -283,13 +241,95 @@ CompileResult CompilationController::compileCircuit()
 
 QStringList CompilationController::conflictsWith(const BoardProfile& board) const
 {
-    const CompileResult& res = m_latestResult;
+    return conflicts(m_latestResult, m_usedFeatures, board);
+}
+
+QStringList CompilationController::conflicts(const CompileResult& res, const UsedFeatures& used, const BoardProfile& board)
+{
     QStringList errors;
     board.validateCircuit(res.dinCount, res.doutCount, res.boolRegCount, res.floatCount,
                           res.timerCount, res.counterCount, res.binaryData.size(),
-                          m_usedFeatures.protection, m_usedFeatures.serialBus, errors, res.ainCount,
-                          m_usedFeatures.dsp, m_usedFeatures.dspFilters,
-                          res.complexCount, res.intCount, res.totalRamWorkspaceBytes, m_usedFeatures.complex,
+                          used.protection, used.serialBus, errors, res.ainCount,
+                          used.dsp, used.dspFilters,
+                          res.complexCount, res.intCount, res.totalRamWorkspaceBytes, used.complex,
                           res.scanRateHz, res.abstractCycles, res.safetyMarginPct, res.aoutCount);
     return errors;
+}
+
+QStringList CompilationController::checkBoard(const BoardProfile& board) const
+{
+    QList<NodeBase*> nodes;
+    QList<NodeConnection*> connections;
+    collectSheets(nodes, connections);
+    if (nodes.isEmpty() || !m_compiler) return {};
+    const CompileResult res = compileFor(nodes, connections, board);
+    QStringList problems;
+    if (!res.success) {
+        for (const QString& line : res.errorMessage.split('\n', Qt::SkipEmptyParts)) problems << line.trimmed();
+        if (problems.isEmpty()) problems << QString("It doesn't compile.");
+    } else {
+        problems = conflicts(res, usedFeaturesOf(nodes, res), board);
+    }
+    static const QRegularExpression prefix("^\\s*Board Validation Error:\\s*");
+    for (QString& problem : problems) problem.remove(prefix);
+    return problems;
+}
+
+void CompilationController::collectSheets(QList<NodeBase*>& allNodes, QList<NodeConnection*>& allConnections) const
+{
+    if (!m_tabWidget) return;
+    for (int i = 0; i < m_tabWidget->count(); ++i) {
+        QWidget* w = m_tabWidget->widget(i);
+        if (w && w->property("isModuleTab").toBool()) continue;
+        NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(w);
+        if (view && view->scene()) {
+            for (QGraphicsItem* item : view->scene()->items()) {
+                NodeBase* n = dynamic_cast<NodeBase*>(item);
+                if (n && !allNodes.contains(n)) {
+                    allNodes.append(n);
+                }
+                NodeConnection* c = dynamic_cast<NodeConnection*>(item);
+                if (c && !allConnections.contains(c)) {
+                    allConnections.append(c);
+                }
+            }
+        }
+    }
+}
+
+CompileResult CompilationController::compileFor(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections,
+                                                const BoardProfile& board) const
+{
+    return m_compiler->compile(
+        nodes,
+        connections,
+        board,
+        m_projectModel ? m_projectModel->optLevel() : 2,
+        m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>{},
+        {},
+        m_projectModel ? m_projectModel->scanRateHz() : 0,
+        m_projectModel ? m_projectModel->safetyMarginPct() : 150,
+        m_projectModel ? m_projectModel->eventRecorderConfig() : EventRecorderConfig{},
+        m_projectModel ? m_projectModel->serConfig() : SerConfig{},
+        m_projectModel);
+}
+
+CompilationController::UsedFeatures CompilationController::usedFeaturesOf(const QList<NodeBase*>& allNodes, const CompileResult& res)
+{
+    bool usesProt = false, usesBus = false, usesDsp = false, usesComplex = (res.complexCount > 0);
+    int dspCount = 0;
+    for (NodeBase* n : allNodes) {
+        if (!n) continue;
+        QString t = n->nodeType().toUpper();
+        if (t == "PID" || t == "OVERCURRENT" || t == "OVERCURRENT_51" || t == "PHASOR_1P" || t == "PHASOR_3P" || t == "FREQ_EST" || t == "SYM_COMP" || t == "DIFF_87" || t == "DIST_21" || t == "PHASE_COMP") usesProt = true;
+        if (t == "I2C" || t == "SPI") usesBus = true;
+        if (t.contains("FILTER") || t == "MOVING_AVG" || t == "RATE_LIMITER" || t == "DEADBAND" || t == "WASHOUT" || t == "PEAK_DETECTOR" || t == "RMS" || t == "MEDIAN" || t == "DERIVATIVE" || t == "ZERO_CROSSING" || t == "LUT_1D" || t == "LUT" || t == "TOTALIZER" || t == "MIN_MAX_HOLD") {
+            usesDsp = true;
+            dspCount++;
+        }
+        if (t == "COMPLEXREGISTER" || t == "COMPLEX_REGISTER" || t == "RECT2POLAR" || t == "POLAR2RECT" || t == "PHASOR_SHIFT" || t == "PHASOR_1P" || t == "PHASOR_3P" || t == "OVERCURRENT" || t == "OVERCURRENT_51" || t == "SYM_COMP" || t == "DIFF_87" || t == "DIST_21" || t == "PHASE_COMP") {
+            usesComplex = true;
+        }
+    }
+    return {usesProt, usesBus, usesDsp, usesComplex, dspCount};
 }

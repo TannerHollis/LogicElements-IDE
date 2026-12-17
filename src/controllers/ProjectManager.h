@@ -34,6 +34,8 @@ public:
     void newProject();
     /** Makes and saves the project that the wizard describes. */
     bool createProject(const NewProjectSpec& spec);
+    /** Forget the compiled program and the timing: they belong to another project or board. */
+    void clearResults();
     void openProject();
     bool openProjectFile(const QString& fileName);
     bool saveProject();
@@ -60,7 +62,6 @@ signals:
     void autosaveCompleted(const QString& fileName, int prunedCount);
 
 private:
-    void forgetResults();
     LogicElementsIDE* m_ui = nullptr;
     ProjectModel* m_projectModel = nullptr;
     JsonSerializer* m_serializer = nullptr;

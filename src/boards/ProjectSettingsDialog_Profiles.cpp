@@ -57,6 +57,7 @@ void ProjectSettingsDialog::useBoard(const BoardProfile& board)
         if (!m_profile.hasPin(address)) m_otherDebounces[address] = debounces[address];
     }
     populateAllPages();
+    updateReview();
 }
 
 void ProjectSettingsDialog::saveAllPages()
@@ -109,11 +110,18 @@ void ProjectSettingsDialog::onBoardComboChanged(int index)
     QString id = m_targetBoardPage->boardCombo()->itemData(index).toString();
 
     BoardProfile board = m_profile;
-    if (id.startsWith("user:")) {
+    if (id == "custom") {
+        board = m_projectBoard;
+    } else if (id == "live") {
+        board = m_liveBoard;
+    } else if (id == "file") {
+        board = m_fileBoard;
+    } else if (id.startsWith("user:")) {
         board = BoardProfile::loadUserConfigs().value(id.mid(5), board);
     } else if (id.startsWith("builtin:")) {
         board = BoardProfile::builtinProfiles().value(id.mid(8), board);
     }
+    m_switched = id != "custom";
     useBoard(board);
 }
 
@@ -124,11 +132,7 @@ void ProjectSettingsDialog::onLoadProfileClicked()
     if (!file.isEmpty()) {
         BoardProfile p;
         if (p.loadFromFile(file)) {
-            useBoard(p);
-            if (m_targetBoardPage && m_targetBoardPage->boardCombo()) {
-                int customIdx = m_targetBoardPage->boardCombo()->findData("custom");
-                if (customIdx >= 0) m_targetBoardPage->boardCombo()->setCurrentIndex(customIdx);
-            }
+            proposeBoard(p, "file");
         } else {
             QMessageBox::warning(this, "Load Error", "Failed to parse board profile .leconfig file.");
         }
@@ -149,8 +153,8 @@ void ProjectSettingsDialog::onSaveProfileClicked()
 
 void ProjectSettingsDialog::onQueryLiveClicked()
 {
-    emit queryLiveBoardRequested();
-    QMessageBox::information(this, "Live Query", "Querying connected microcontroller for hardware capabilities payload...");
+    if (!m_liveBoard.name().isEmpty()) proposeBoard(m_liveBoard, "live");
+    emit queryLiveBoardRequested(); // its answer comes in through setLiveBoard
 }
 
 void ProjectSettingsDialog::onRestoreDefaultsClicked()

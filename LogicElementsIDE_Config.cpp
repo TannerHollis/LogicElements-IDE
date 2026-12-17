@@ -16,6 +16,10 @@
 #include "src/controllers/ProjectUndoController.h"
 #include "src/comms/BoardComms.h"
 #include "src/dialogs/NewProjectWizard.h"
+#include "src/controllers/CompilationController.h"
+#include "src/elements/LogicNodes.h"
+#include "src/models/NodeGraph.h"
+#include "src/modules/ModuleDefinition.h"
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtCore/QTimer>
@@ -118,10 +122,112 @@ bool LogicElementsIDE::saveProjectAs()
 
 void LogicElementsIDE::openProjectSettings()
 {
+    changeBoard();
+}
+
+BoardChange LogicElementsIDE::reviewBoardChange(const BoardProfile& to)
+{
     syncProjectModelFromScenes();
-    ProjectSettingsDialog dlg(m_projectModel, m_boardPanel->currentProfile(), this);
-    connect(&dlg, &ProjectSettingsDialog::queryLiveBoardRequested, this, &LogicElementsIDE::onQueryBoardClicked);
-    if (dlg.exec() == QDialog::Accepted) {
+    const BoardProfile from = m_boardPanel->currentProfile();
+    BoardChange change = BoardChange::compare(from, to);
+
+    QList<NodeGraph*> graphs = m_projectModel->graphs();
+    for (ModuleDefinition* module : m_projectModel->modules()) graphs.append(module ? module->graph() : nullptr);
+    QMap<QString, int> missingPins;
+    QMap<QString, int> missingElements;
+    for (NodeGraph* graph : graphs) {
+        if (!graph) continue;
+        for (NodeBase* node : graph->nodes()) {
+            QString address;
+            if (auto* n = qobject_cast<DigitalInputNode*>(node)) address = n->address();
+            else if (auto* n = qobject_cast<DigitalOutputNode*>(node)) address = n->address();
+            else if (auto* n = qobject_cast<AnalogInputNode*>(node)) address = n->address();
+            else if (auto* n = qobject_cast<AnalogOutputNode*>(node)) address = n->address();
+            if (!address.isEmpty() && !to.hasPin(address)) missingPins[address]++;
+            const QString type = node->nodeType();
+            const CustomNodeDefinition* had = from.findCustomNode(type);
+            if (had) {
+                const CustomNodeDefinition* has = to.findCustomNode(type);
+                if (!has) missingElements[type]++;
+                else if (has->functionId != had->functionId) {
+                    change.problems << tr("The custom element %1 is function %2 here, but function %3 on %4.")
+                                           .arg(type).arg(had->functionId).arg(has->functionId).arg(to.name());
+                }
+            }
+        }
+    }
+    for (auto it = missingPins.begin(); it != missingPins.end(); ++it) {
+        const QString name = from.getPinAlias(it.key());
+        change.problems << tr("%1 has no pin %2%3, which %4 element%5 use%6.")
+                               .arg(to.name(), it.key(), name.isEmpty() ? QString() : QString(" (%1)").arg(name))
+                               .arg(it.value()).arg(it.value() == 1 ? "" : "s").arg(it.value() == 1 ? "s" : "");
+    }
+    for (auto it = missingElements.begin(); it != missingElements.end(); ++it) {
+        change.problems << tr("%1 doesn't have the custom element %2, which is used %3 time%4.")
+                               .arg(to.name(), it.key()).arg(it.value()).arg(it.value() == 1 ? "" : "s");
+    }
+
+    // What only the new board objects to: the circuit may not compile on the old one either
+    if (m_compilationController) {
+        const QStringList before = m_compilationController->checkBoard(from);
+        for (const QString& problem : m_compilationController->checkBoard(to)) {
+            if (!before.contains(problem) && !change.problems.contains(problem)) change.problems << problem;
+        }
+    }
+    if (from.customNodes().size() && !to.customNodes().size()) {
+        change.resets << tr("The custom elements of %1 leave the catalog.").arg(from.name());
+    }
+    return change;
+}
+
+void LogicElementsIDE::loadBoardConfig(const QString& filePath)
+{
+    QString file = filePath;
+    if (file.isEmpty()) {
+        QString initialDir = BoardProfile::userConfigsDirectory();
+        file = QFileDialog::getOpenFileName(this, "Load Board Configuration", initialDir, "Board Config (*.leconfig *.json)");
+    }
+    if (file.isEmpty()) return;
+
+    BoardProfile prof;
+    if (prof.loadFromFile(file)) {
+        changeBoard(&prof, "file");
+    } else {
+        QMessageBox::warning(this, "Load Error", "Failed to load board configuration file.");
+    }
+}
+
+void LogicElementsIDE::changeBoard(const BoardProfile* proposed, const QString& kind)
+{
+    syncProjectModelFromScenes();
+    const BoardProfile before = m_boardPanel->currentProfile();
+    ProjectSettingsDialog dlg(m_projectModel, before, this);
+    dlg.setReviewer([this](const BoardProfile& to) { return reviewBoardChange(to); });
+    const bool connected = m_comms && m_comms->isConnected();
+    dlg.setBoardConnected(connected);
+    if (connected) dlg.setLiveBoard(m_comms->lastProfile());
+    if (proposed) dlg.proposeBoard(*proposed, kind);
+    else if (!kind.isEmpty()) dlg.showTargetHardware();
+
+    // Read from Board: the answer comes later
+    bool asked = false;
+    connect(&dlg, &ProjectSettingsDialog::queryLiveBoardRequested, this, [this, &asked] {
+        asked = true;
+        onQueryBoardClicked();
+    });
+    QMetaObject::Connection caps;
+    if (m_comms) {
+        caps = connect(m_comms, &BoardComms::capsReceived, &dlg, [&dlg, &asked](const BoardProfile& board) {
+            if (asked) dlg.proposeBoard(board, "live");
+            else dlg.setLiveBoard(board);
+            asked = false;
+        });
+    }
+    m_changeBoardDialog = &dlg;
+    const int result = dlg.exec();
+    m_changeBoardDialog = nullptr;
+    disconnect(caps);
+    if (result == QDialog::Accepted) {
         if (!dlg.projectName().isEmpty()) {
             m_projectModel->setProjectName(dlg.projectName());
             updateWindowTitle();
@@ -134,11 +240,22 @@ void LogicElementsIDE::openProjectSettings()
         m_projectModel->setProjectInfo(pInfo);
 
         BoardProfile chosen = dlg.selectedProfile();
+        const bool changed = dlg.boardChanged();
+        const BoardChange change = dlg.boardChange();
         m_projectModel->setPinAliases(dlg.nameOverrides());
         m_projectModel->setPinDebounceOverrides(dlg.debounceOverrides());
         m_projectModel->setModified(true);
 
         useBoard(chosen);
+        if (changed) {
+            m_projectManager->clearResults();
+            m_boardPanel->hideDiscoveredBanner();
+            m_consolePanel->logInfo(QString("The board of this project is now %1 (was %2).").arg(chosen.name(), before.name()));
+            for (const QString& problem : change.problems) m_consolePanel->logWarning("  " + problem);
+            if (!change.problems.isEmpty()) {
+                m_consolePanel->logWarning(QString("  Change the circuit for %1 before you compile.").arg(chosen.name()));
+            }
+        }
         if (m_projectModel) {
             m_propertiesPanel->setScanRateHz(m_projectModel->scanRateHz());
         }
@@ -152,7 +269,6 @@ void LogicElementsIDE::openProjectSettings()
             m_variablePanel->refreshVariables();
         }
 
-        m_consolePanel->logInfo(QString("Updated target board profile to: %1").arg(chosen.name()));
     }
 }
 
@@ -199,28 +315,6 @@ void LogicElementsIDE::performAutosave()
 {
     if (m_projectManager) {
         m_projectManager->performAutosave();
-    }
-}
-
-void LogicElementsIDE::loadBoardConfig(const QString& filePath)
-{
-    QString file = filePath;
-    if (file.isEmpty()) {
-        QString initialDir = BoardProfile::userConfigsDirectory();
-        file = QFileDialog::getOpenFileName(this, "Load Board Configuration", initialDir, "Board Config (*.leconfig *.json)");
-    }
-    if (file.isEmpty()) return;
-
-    BoardProfile prof;
-    if (prof.loadFromFile(file)) {
-        useBoard(prof);
-        if (m_projectModel) m_projectModel->setModified(true);
-        updateWindowTitle();
-        if (m_consolePanel) {
-            m_consolePanel->logInfo(QString("Loaded board configuration: %1 (%2)").arg(prof.name(), prof.targetArch()));
-        }
-    } else {
-        QMessageBox::warning(this, "Load Error", "Failed to load board configuration file.");
     }
 }
 
