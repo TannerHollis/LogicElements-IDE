@@ -117,7 +117,7 @@ Every circuit compiled by LogicElements compiles into compact, relocatable `.leb
 
 - **Zero Dynamic Allocation**: Memory is never allocated or freed during runtime execution. No heap fragmentation, no garbage collection pauses, and no `malloc()` failures.
 - **Constant Execution Time**: Logic execution finishes well within the allocated scan period ($T_{scan}$, typically $1\text{ ms} = 1000\text{ Hz}$).
-- **Guaranteed Safe States**: If communications drop or hardware detects an unhandled fault, outputs drop immediately to their user-configured safe states.
+- **No Safe States**: When a program stops, the outputs keep their last value. Studio and the firmware have no setting for a safe state.
 
 ### Memory Architecture: Registers, I/O & Scratchpad
 
@@ -229,8 +229,7 @@ When dragging a wire from an output pin to an input pin:
 
 ### Safe States & Power-On Defaults
 
-In industrial systems, unintended motion during boot-up or fault conditions must be prevented:
-- **Safe State**: For every `DigitalOutputNode`, you can configure whether its de-energized/fault state is `0` (Low/Open) or `1` (High/Closed).
+- **Safe State**: There is none. If a program stops, the outputs keep their last value. Anything that must switch off in a fault needs protection outside the program, such as an emergency stop that cuts the power.
 - **Initial Values**: For all Registers (`%M`, `%N`, `%R`), specify initial power-on values loaded during boot before the first scan cycle begins.
 
 ---

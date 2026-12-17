@@ -710,6 +710,7 @@ src/viewers/
 | **`EventViewerDialog_Session.cpp`** | Multi-channel transient waveform synthesis across digital and analog channels, complete session JSON persistence (events, signals, tabs, cursors), and offline session restore. | `triggerSimulatedEvent`, `exportSession`, `importSession`, `onExportClicked`, `onImportClicked` |
 | **`comms/EventRecordReader.cpp`** | Reads the state of each level and its samples in pieces, asks again if a reply is lost, and arms only what has been read. | `poll`, `arm`, `handlePacket` |
 | **`compiler/RecordedLevel.cpp`** | Which signals and which trigger each level has, by the marks on the sheets, and what the compiler made of them. | `recordedLevels`, `readCompiledLevels` |
+| **`compiler/ElementExpansion.cpp`** | Writes elements that the compiler doesn't have (Scale, the FIR filter, counters with PV, Reset, or Load wired) as HDL blocks, gives a clamp its limits, and reports what can't work. | `expandElements`, `unsupportedElements` |
 
 `test/SimulatedBoard.h` runs the real runtime and serial protocol in the same process. The self-tests and the guide's pictures use it.
 

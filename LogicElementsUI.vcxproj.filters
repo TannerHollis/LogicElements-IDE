@@ -795,7 +795,13 @@
     <ClCompile Include="src\compiler\RecordedLevel.cpp">
       <Filter>Compiler</Filter>
     </ClCompile>
+    <ClCompile Include="src\compiler\ElementExpansion.cpp">
+      <Filter>Compiler</Filter>
+    </ClCompile>
     <ClInclude Include="src\compiler\RecordedLevel.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\compiler\ElementExpansion.h">
       <Filter>Compiler</Filter>
     </ClInclude>
     <ClInclude Include="src\test\SimulatedBoard.h">

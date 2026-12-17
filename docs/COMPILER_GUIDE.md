@@ -199,7 +199,7 @@ The compiler ingests standard circuit JSON containing `name`, `elements`, and `n
     { "name": "START_PB", "type": "DIGITALINPUT", "address": "%I0" },
     { "name": "STOP_PB",  "type": "DIGITALINPUT", "address": "%I1" },
     { "name": "RUN_LATCH", "type": "LATCH", "dominant": "Reset Dominant" },
-    { "name": "MOTOR_CONTACTOR", "type": "DIGITALOUTPUT", "address": "%Q0", "safe_state": 0 }
+    { "name": "MOTOR_CONTACTOR", "type": "DIGITALOUTPUT", "address": "%Q0" }
   ],
   "nets": [
     {
@@ -223,7 +223,7 @@ The compiler ingests standard circuit JSON containing `name`, `elements`, and `n
 | Type Name | Category | Inputs | Outputs | Required properties |
 | :--- | :--- | :--- | :--- | :--- |
 | `DIGITALINPUT` | I/O | None | `out` | `address` (`%I0..%In`) or mapped alias |
-| `DIGITALOUTPUT` | I/O | `in` | None | `address` (`%Q0..%Qn`) or mapped alias, optional `safe_state` |
+| `DIGITALOUTPUT` | I/O | `in` | None | `address` (`%Q0..%Qn`) or mapped alias |
 | `ANALOGINPUT` | I/O | None | `val` | `channel`, `mode` (`raw`/`float`), `scale_min`, `scale_max` |
 | `BOOLREGISTER` | Storage | `in` | `out` | `address` (`%M0..%Mn`) |
 | `FLOATREGISTER` | Storage | `in` | `out` | `address` (`%R0..%Rn`), optional `units` |

@@ -10,6 +10,7 @@ using namespace LogicElements;
 
 void PropertiesPanel::populateI2CProperties(NodeBase* node)
 {
+    addTableRow("Status", "Not supported yet. These settings have no effect.");
     int numI2c = m_boardProfile.features().i2cDevices;
     if (numI2c <= 0) numI2c = 4;
     QStringList i2cItems;
@@ -50,6 +51,7 @@ void PropertiesPanel::populateI2CProperties(NodeBase* node)
 
 void PropertiesPanel::populateSpiProperties(NodeBase* node)
 {
+    addTableRow("Status", "Not supported yet. These settings have no effect.");
     int numSpi = m_boardProfile.features().spiDevices;
     if (numSpi <= 0) numSpi = 4;
     QStringList spiItems;

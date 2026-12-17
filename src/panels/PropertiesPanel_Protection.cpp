@@ -93,7 +93,6 @@ void PropertiesPanel::populateOvercurrentProperties(NodeBase* node)
     double paramA = node->getProperty("param_a", 13.5).toDouble();
     double paramB = node->getProperty("param_b", 0.0).toDouble();
     double paramP = node->getProperty("param_p", 1.0).toDouble();
-    double resetTimeS = node->getProperty("reset_time_s", 0.0).toDouble();
 
     DspPlotWidget* plot = new DspPlotWidget();
     auto updatePlot = [node, plot]() {
@@ -171,14 +170,6 @@ void PropertiesPanel::populateOvercurrentProperties(NodeBase* node)
             node->setProperty("param_p", v.toDouble()); updatePlot();
         });
     }
-
-    QDoubleSpinBox* rstSpin = new QDoubleSpinBox(); rstSpin->setRange(0.0, 600.0); rstSpin->setSuffix(" s"); rstSpin->setValue(resetTimeS);
-    connect(rstSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-        if (!m_updating) { node->setProperty("reset_time_s", v); notifyNodeChanged("reset_time_s", v); }
-    });
-    addBoundTableRow("Reset Time", "reset_time_s", rstSpin, [node](const QVariant& v) {
-        node->setProperty("reset_time_s", v.toDouble());
-    });
 
     updatePlot();
     addPlotTableRow(plot, 140);

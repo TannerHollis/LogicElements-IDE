@@ -30,7 +30,7 @@ void HelpManager::initializeCatalogIo()
         d.category = "Board I/O";
         d.standard = "Microcontroller GPIO";
         d.summary = "Physical digital output pin driving MCU GPIO relay or transistor (%Q0, %Q1, ...)";
-        d.detailedDescription = "Writes calculated boolean logic state to physical microcontroller GPIO pin at the end of each scan.";
+        d.detailedDescription = "Writes calculated boolean logic state to physical microcontroller GPIO pin at the end of each scan. When the program stops, the pin keeps its last value.";
         d.inputs = { {"in", "Bool", "Boolean value to flush to physical hardware pin"} };
         d.parameters = {
             {"address", "String", "%Q0", "Microcontroller hardware output address"}
@@ -67,11 +67,10 @@ void HelpManager::initializeCatalogIo()
         d.category = "Board I/O";
         d.standard = "Microcontroller DAC";
         d.summary = "Physical analog output channel driving MCU DAC or filtered PWM (AOUT0, AOUT1, ...)";
-        d.detailedDescription = "Drives analog voltage output from microcontroller digital-to-analog converter (DAC). Accepts floating-point values from math and filter blocks.";
+        d.detailedDescription = "Drives analog voltage output from microcontroller digital-to-analog converter (DAC). Accepts floating-point values from math and filter blocks. When the program stops, the channel keeps its last value.";
         d.inputs = { {"in", "Float", "Analog signal value to write to DAC"} };
         d.parameters = {
-            {"channel", "String", "AOUT0", "Hardware DAC channel index"},
-            {"safe_value", "Float", "0.0", "Fallback analog output value on safe-state or communication fault"}
+            {"channel", "String", "AOUT0", "Hardware DAC channel index"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
@@ -133,7 +132,7 @@ void HelpManager::initializeCatalogIo()
         d.displayName = "I2C Master";
         d.category = "Communication & Peripherals";
         d.standard = "Hardware Bus";
-        d.summary = "Hardware I2C bus master peripheral communication block";
+        d.summary = "Not supported yet. It can't exchange data with a device, and a circuit with it doesn't compile.";
         d.inputs = { {"Trigger", "Bool", "Initiate I2C transfer on rising edge"} };
         d.outputs = {
             {"Success", "Bool", "True if transaction acknowledged by peripheral"},
@@ -154,7 +153,7 @@ void HelpManager::initializeCatalogIo()
         d.displayName = "SPI Master";
         d.category = "Communication & Peripherals";
         d.standard = "Hardware Bus";
-        d.summary = "Hardware SPI synchronous serial peripheral communication block";
+        d.summary = "Not supported yet. It can't exchange data with a device, and a circuit with it doesn't compile.";
         d.inputs = {
             {"Trigger", "Bool", "Initiate transfer"},
             {"TxData", "Integer", "Data byte or word to transmit"}

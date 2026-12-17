@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CircuitCompiler.h"
+#include "ElementExpansion.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
 #include "../nodes/NodeBase.h"
@@ -155,6 +156,15 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
             cleanupAllocated();
             return res;
         }
+    }
+
+    const QString unsupported = unsupportedElements(effectiveNodes, effectiveConnections);
+    if (!unsupported.isEmpty()) {
+        CompileResult res;
+        res.success = false;
+        res.errorMessage = unsupported;
+        cleanupAllocated();
+        return res;
     }
 
     QString circuitJson = graphToJson(effectiveNodes, effectiveConnections, board, "LogicElements_Project", aliases, variables, scanRateHz, safetyMarginPct, eventRecCfg, serCfg);

@@ -66,13 +66,19 @@ void HelpManager::initializeCatalogMath()
         d.standard = "Math";
         d.summary = "Linear interpolation mapping from [in_min, in_max] to [out_min, out_max]";
         d.formulaOrTiming = "out = out_min + (x - in_min) * (out_max - out_min) / (in_max - in_min)";
-        d.inputs = { {"in", "Float", "Input raw value to scale"} };
+        d.detailedDescription = "A wired range pin wins over the value in the inspector. With Clamp to Output Range, the result stays between out_min and out_max. If in_min and in_max are equal, the result is out_min.";
+        d.inputs = {
+            {"In", "Float", "Input raw value to scale"},
+            {"InMin, InMax", "Float", "Optional input range"},
+            {"OutMin, OutMax", "Float", "Optional output range"}
+        };
         d.outputs = { {"out", "Float", "Scaled engineering unit output"} };
         d.parameters = {
             {"in_min", "Float", "0.0", "Input domain minimum (e.g. 0)"},
-            {"in_max", "Float", "4095.0", "Input domain maximum (e.g. 4095 for 12-bit ADC)"},
+            {"in_max", "Float", "100.0", "Input domain maximum (e.g. 4095 for 12-bit ADC)"},
             {"out_min", "Float", "0.0", "Output range minimum (e.g. 0.0 A)"},
-            {"out_max", "Float", "100.0", "Output range maximum (e.g. 100.0 A)"}
+            {"out_max", "Float", "1000.0", "Output range maximum (e.g. 100.0 A)"},
+            {"clamp", "Bool", "true", "Keeps the result within the output range"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
@@ -86,7 +92,12 @@ void HelpManager::initializeCatalogMath()
         d.standard = "Math";
         d.summary = "Restricts an input value within configurable lower and upper bounds";
         d.formulaOrTiming = "out = min(max(in, min_val), max_val)";
-        d.inputs = { {"in", "Float", "Input value to bound"} };
+        d.detailedDescription = "A wired Min or Max pin wins over the limit in the inspector.";
+        d.inputs = {
+            {"In", "Float", "Input value to bound"},
+            {"Min", "Float", "Optional lower bound"},
+            {"Max", "Float", "Optional upper bound"}
+        };
         d.outputs = { {"out", "Float", "Clamped result"} };
         d.parameters = {
             {"min_val", "Float", "0.0", "Lower clamping bound"},

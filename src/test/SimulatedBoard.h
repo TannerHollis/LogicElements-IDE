@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../comms/BoardComms.h"
+#include "../compiler/CircuitCompiler.h"
 #include "le_comms.h"
 #include "le_hal.h"
 #include "le_loader.h"
@@ -8,6 +9,7 @@
 #include "le_storage.h"
 #include "le_vm.h"
 #include <QtCore/QByteArray>
+#include <QtCore/QRegularExpression>
 #include <memory>
 
 extern "C" const le_hal_t* le_hal_get_sim(void);
@@ -53,6 +55,17 @@ public:
     }
     void setInput(int channel, bool on) { le_process_image_set_bool(&m_vm->image, static_cast<uint16_t>(LE_ADDR_MAKE_DIN(channel)), on); }
     void setAnalog(int channel, float value) { le_process_image_set_float(&m_vm->image, static_cast<uint16_t>(LE_ADDR_MAKE_AIN(channel)), value); }
+    /** Finds a register by its alias, since the compiler numbers the registers itself. */
+    double value(const CompileResult& program, const QString& alias) const
+    {
+        const auto match = QRegularExpression("%" + alias + "\\s+-> %([A-Z]+)\\[(\\d+)\\]").match(program.disassemblyText);
+        const QString region = match.captured(1);
+        const int index = match.captured(2).toInt();
+        if (region.startsWith('B')) return le_process_image_get_bool(&m_vm->image, LogicElements::ADDR_MAKE_BOOL_REG(index));
+        if (region.startsWith('N') || region.startsWith("INT")) return le_process_image_get_int(&m_vm->image, LogicElements::ADDR_MAKE_INT_REG(index));
+        if (region.startsWith('F')) return le_process_image_get_float(&m_vm->image, LogicElements::ADDR_MAKE_FLOAT(index));
+        return qQNaN();
+    }
     void scan(int times = 1)
     {
         for (int i = 0; i < times; ++i) le_vm_step_us(m_vm.get(), m_now += 1000);

@@ -14,6 +14,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
                                int& autoDinIdx, int& autoDoutIdx) const
 {
     // The compiler rejects names that it doesn't know, so only those that it has may go out.
+    // Exceptions are Scale, the FIR filter, counters, and Clamp: expandElements() rewrites those.
     QString type = m_nodeType.toUpper();
     QString name = !nodeId().isEmpty() ? nodeId() : title();
 
@@ -452,12 +453,15 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         if (getProperty("param_p").isValid()) el["curve_p"] = getProperty("param_p").toDouble();
     } else if (type == "CLAMP" || type == "LE_CLAMP") {
         el["type"] = "CLAMP";
+        el["min"] = getProperty("min_val", 0.0).toDouble();
+        el["max"] = getProperty("max_val", 100.0).toDouble();
     } else if (type == "SCALE" || type == "LE_SCALE") {
         el["type"] = "SCALE";
         if (getProperty("in_min").isValid()) el["in_min"] = getProperty("in_min").toDouble();
         if (getProperty("in_max").isValid()) el["in_max"] = getProperty("in_max").toDouble();
         if (getProperty("out_min").isValid()) el["out_min"] = getProperty("out_min").toDouble();
         if (getProperty("out_max").isValid()) el["out_max"] = getProperty("out_max").toDouble();
+        el["clamp"] = getProperty("clamp", true).toBool();
     } else if (type == "SIN" || type == "COS" || type == "TAN" ||
                type == "ASIN" || type == "ACOS" || type == "ATAN" || type == "ATAN2" ||
                type == "SQRT" || type == "POW" || type == "EXP" ||

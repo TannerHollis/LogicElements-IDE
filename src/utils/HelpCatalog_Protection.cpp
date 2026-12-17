@@ -31,8 +31,7 @@ void HelpManager::initializeCatalogProtection()
             {"curve_type", "String", "IEC Very Inverse", "Standard curve selection: IEC Normal, IEC Very, IEC Extreme, IEEE Moderate, IEEE Very, IEEE Extreme"},
             {"curve_a", "Float", "13.5", "Custom curve parameter A (used when curve_type is Custom)"},
             {"curve_b", "Float", "0.0", "Custom curve parameter B (used when curve_type is Custom)"},
-            {"curve_p", "Float", "1.0", "Custom curve exponent parameter p (used when curve_type is Custom)"},
-            {"reset_time_s", "Float", "0.1", "Minimum cool-down / electromechanical reset time constant in seconds"}
+            {"curve_p", "Float", "1.0", "Custom curve exponent parameter p (used when curve_type is Custom)"}
         };
         d.markdownFile = "ELEMENTS.md";
         d.markdownAnchor = "overcurrent--overcurrent_51";

@@ -301,9 +301,9 @@
     },
     {
         "category": "Serial Bus Master",
-        "name": "I2C Master Block",
+        "name": "I2C Master (not supported yet)",
         "type": "I2C",
-        "what": "Interface directly with digital sensors and ADCs over I2C"
+        "what": "Not supported yet: it can't exchange data with a device"
     },
     {
         "category": "Registers & Memory",
@@ -547,9 +547,9 @@
     },
     {
         "category": "Serial Bus Master",
-        "name": "SPI Master Block",
+        "name": "SPI Master (not supported yet)",
         "type": "SPI",
-        "what": "Full-duplex SPI peripheral transfer with dedicated Chip Select"
+        "what": "Not supported yet: it can't exchange data with a device"
     },
     {
         "category": "Math & Comparators",

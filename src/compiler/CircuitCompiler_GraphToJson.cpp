@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CircuitCompiler.h"
 #include "RecordedLevel.h"
+#include "ElementExpansion.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
 #include "../nodes/NodeBase.h"
@@ -289,6 +290,7 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
         root["event_recorder"] = recorder;
     }
 
+    expandElements(elementsArray, netsArray);
     root["elements"] = elementsArray;
     root["nets"] = netsArray;
     QJsonDocument doc(root);

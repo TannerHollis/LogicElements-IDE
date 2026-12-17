@@ -3024,12 +3024,9 @@ static void testDspFilterNodesAndCompilation()
         QString jsonStr = CircuitCompiler::graphToJson(g->nodes(), g->connections(), stm32);
         TEST_ASSERT(jsonStr.contains("\"LPF\""), "Serialized circuit JSON contains LPF node");
         TEST_ASSERT(jsonStr.contains("\"RATE_LIMITER\""), "Serialized circuit JSON contains RATE_LIMITER node");
-        TEST_ASSERT(jsonStr.contains("\"FIR_FILTER\""), "Serialized circuit JSON contains FIR_FILTER node");
-        TEST_ASSERT(jsonStr.contains("\"coefficients\""), "Serialized circuit JSON contains FIR coefficients");
+        TEST_ASSERT(jsonStr.contains("\"HDL_BLOCK\""), "The FIR filter goes out as an HDL block");
 
         CircuitCompiler comp;
-        TEST_ASSERT(comp.compile(&proj, stm32).errorMessage.contains("FIR_FILTER"), "An FIR filter, which the compiler doesn't have, is reported");
-        g->removeNode(firNode);
         CompileResult res = comp.compile(&proj, stm32);
         TEST_ASSERT(res.success == true, QString("CircuitCompiler::compile succeeded for circuit containing DSP nodes: %1").arg(res.errorMessage));
         TEST_ASSERT(res.disassemblyText.contains("LPF_1P"), "Disassembly contains LPF_1P instruction");
@@ -5334,9 +5331,10 @@ void testVariablePropertyBindings()
     CompileResult res = compiler.compile(&graph, nucleo);
     TEST_ASSERT(res.success, QString("Circuit with variable-bound properties compiles successfully: %1").arg(res.errorMessage));
 
-    ScaleNode* scaleGraph = new ScaleNode(); // not compiled, because the compiler doesn't have it
+    ScaleNode* scaleGraph = new ScaleNode();
     scaleGraph->setPropertyVariable("in_max", "MAX_SPEED");
     graph.addNode(scaleGraph);
+    TEST_ASSERT(compiler.compile(&graph, nucleo).success, "Scale with a variable compiles");
     QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), nucleo);
     QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonStr.toUtf8());
     QJsonObject json = jsonDoc.object();
@@ -5351,9 +5349,9 @@ void testVariablePropertyBindings()
         } else if (type == "CONSTANT" || type == "CONST") {
             constFound = true;
             TEST_ASSERT(std::abs(el["value"].toDouble() - 200.0) < 0.001, "Compiled CONST element value is resolved variable value 200.0");
-        } else if (type == "SCALE") {
+        } else if (type == "HDL_BLOCK") {
             scaleFound = true;
-            TEST_ASSERT(std::abs(el["in_max"].toDouble() - 200.0) < 0.001, "Compiled SCALE element in_max is resolved variable value 200.0");
+            TEST_ASSERT(el["code"].toString().contains("200.0"), "The value of the variable is in the code for Scale");
         }
     }
     TEST_ASSERT(tonFound && constFound && scaleFound, "All variable-bound elements verified in compiler output");
@@ -6929,9 +6927,7 @@ static void testEveryElementCompiles()
         for (NodePin* pin : node->outputPins()) graph->addConnection(new NodeConnection(pin, registerFor(pin->dataType())->inputPins().first()));
         // What the compiler can't do has to end in a message, not in a program that ignores it
         static const QMap<QString, QString> missing = {
-            {"FIR_FILTER", "unknown type"}, {"SCALE", "unknown type"},
-            {"CTU", "no input 'pv'"}, {"CTD", "no input 'pv'"}, {"CTUD", "no input 'pv'"},
-            {"I2C", "no output 'status'"}, {"SPI", "no output 'status'"}, {"EVENT_REC_TRIG", "no output 'active'"}};
+            {"I2C", "I2C blocks can't"}, {"SPI", "SPI blocks can't"}, {"EVENT_REC_TRIG", "ACTIVE pin"}};
         const CompileResult result = compiler.compile(&model, profile);
         if (missing.contains(type)) {
             TEST_ASSERT(!result.success && result.errorMessage.contains(missing[type]), QString("%1 reports what is missing").arg(type));
@@ -6939,6 +6935,228 @@ static void testEveryElementCompiles()
             TEST_ASSERT(result.success, QString("%1 compiles: %2").arg(type, result.errorMessage));
         }
     }
+}
+
+/** One element, with a register on each pin, running on the simulated board. */
+class ElementBench
+{
+public:
+    ElementBench(NodeBase* node, const QStringList& wired) : m_graph("Main"), m_board(m_comms)
+    {
+        m_graph.addNode(node);
+        int digital = 0, analog = 0;
+        for (NodePin* pin : node->inputPins()) {
+            const QString name = pin->name().toUpper();
+            if (!wired.contains(name)) continue;
+            NodeBase* source = nullptr;
+            if (pin->dataType() == DataType::Boolean) {
+                auto* in = new DigitalInputNode();
+                in->setAddress(QString("%I%1").arg(digital));
+                m_inputs[name] = {false, digital++};
+                source = in;
+            } else {
+                auto* in = new AnalogInputNode();
+                in->setChannel(analog);
+                in->setMode("float");
+                in->setRawMin(0.0);
+                in->setRawMax(1000.0);
+                in->setScaleMin(0.0);
+                in->setScaleMax(1000.0);
+                in->setClamp(false);
+                m_inputs[name] = {true, analog++};
+                source = in;
+            }
+            m_graph.addNode(source);
+            NodePin* from = source->outputPins().first();
+            if (pin->dataType() == DataType::Integer) {
+                auto* whole = new IntRegisterNode();
+                m_graph.addNode(whole);
+                m_graph.addConnection(new NodeConnection(from, whole->inputPins().first()));
+                from = whole->outputPins().first();
+            }
+            m_graph.addConnection(new NodeConnection(from, pin));
+        }
+        for (NodePin* pin : node->outputPins()) {
+            NodeBase* reg = pin->dataType() == DataType::Float ? static_cast<NodeBase*>(new FloatRegisterNode()) :
+                            pin->dataType() == DataType::Integer ? static_cast<NodeBase*>(new IntRegisterNode()) : new BoolRegisterNode();
+            reg->setProperty("alias", "O" + pin->name().toUpper());
+            m_graph.addNode(reg);
+            m_graph.addConnection(new NodeConnection(pin, reg->inputPins().first()));
+        }
+        CircuitCompiler compiler;
+        m_program = compiler.compile(&m_graph, BoardProfile::createDefaultSimulator());
+        ok = m_program.success && m_board.load(m_program.binaryData);
+        if (!ok) logMessage("  " + m_program.errorMessage);
+    }
+    void set(const QString& pin, double value)
+    {
+        const auto input = m_inputs.value(pin);
+        if (input.first) m_board.setAnalog(input.second, static_cast<float>(value));
+        else m_board.setInput(input.second, value != 0.0);
+    }
+    void scan() { m_board.scan(); }
+    double out(const QString& pin) const { return m_board.value(m_program, "O" + pin); }
+    const CompileResult& program() const { return m_program; }
+
+    bool ok = false;
+
+private:
+    NodeGraph m_graph;
+    BoardComms m_comms;
+    SimulatedBoard m_board;
+    CompileResult m_program;
+    QMap<QString, QPair<bool, int>> m_inputs;
+};
+
+static void testExpandedElementsRun()
+{
+    logMessage("\n=== Clamp, Scale, FIR, and counters with all pins do what they say, on the real runtime ===");
+    auto near = [](double a, double b) { return std::abs(a - b) <= 1e-3 * qMax(1.0, std::abs(b)); };
+    {
+        auto* clamp = new ClampNode();
+        clamp->setMinVal(-5.0);
+        clamp->setMaxVal(20.0);
+        ElementBench bench(clamp, {"IN"});
+        bool good = bench.ok;
+        for (double x : {-50.0, -5.0, 0.0, 7.0, 20.0, 900.0}) {
+            bench.set("IN", x);
+            bench.scan();
+            good = good && near(bench.out("OUT"), qBound(-5.0, x, 20.0));
+        }
+        TEST_ASSERT(good, "Clamp keeps to the limits from the inspector");
+    }
+    {
+        auto* clamp = new ClampNode();
+        clamp->setMinVal(0.0);
+        clamp->setMaxVal(20.0);
+        ElementBench bench(clamp, {"IN", "MAX"});
+        bench.set("IN", 500.0);
+        bench.set("MAX", 300.0);
+        bench.scan();
+        TEST_ASSERT(bench.ok && near(bench.out("OUT"), 300.0), "A wired limit wins over the one in the inspector");
+    }
+    for (bool limited : {true, false}) {
+        auto* scale = new ScaleNode();
+        scale->setInMin(100.0);
+        scale->setInMax(500.0);
+        scale->setOutMin(50.0);
+        scale->setOutMax(-10.0); // falling
+        scale->setProperty("clamp", limited);
+        ElementBench bench(scale, {"IN"});
+        bool good = bench.ok;
+        for (double x : {0.0, 100.0, 230.0, 500.0, 800.0}) {
+            double expected = 50.0 + (x - 100.0) / 400.0 * -60.0;
+            if (limited) expected = qBound(-10.0, expected, 50.0);
+            bench.set("IN", x);
+            bench.scan();
+            good = good && near(bench.out("OUT"), expected);
+        }
+        TEST_ASSERT(good, limited ? "Scale follows its line and stops at the ends" : "Without Clamp, Scale goes on past the ends");
+    }
+    {
+        auto* scale = new ScaleNode();
+        scale->setOutMin(7.0);
+        ElementBench bench(scale, {"IN", "INMIN", "INMAX"});
+        bench.set("IN", 60.0);
+        bench.set("INMIN", 10.0);
+        bench.set("INMAX", 110.0);
+        bench.scan();
+        TEST_ASSERT(bench.ok && near(bench.out("OUT"), 7.0 + 0.5 * 993.0), "Scale uses wired ranges");
+        bench.set("INMAX", 10.0);
+        bench.scan();
+        TEST_ASSERT(near(bench.out("OUT"), 7.0), "An empty range gives the lower end, not an error");
+    }
+    for (int taps : {2, 16, 128}) {
+        auto* fir = new FirFilterNode();
+        fir->setTaps(taps);
+        fir->designFilter(1000.0);
+        const QVector<double> weights = fir->parsedCoefficients();
+        ElementBench bench(fir, {"IN"});
+        QVector<double> history(weights.size(), 0.0);
+        bool good = bench.ok && weights.size() == taps;
+        for (int i = 0; i < 80 && good; ++i) {
+            const double x = (i * 37) % 101 + (i > 40 ? 300 : 0);
+            history.prepend(x);
+            history.removeLast();
+            double expected = 0.0;
+            for (int k = 0; k < weights.size(); ++k) expected += weights[k] * history[k];
+            bench.set("IN", x);
+            bench.scan();
+            good = std::abs(bench.out("OUT") - expected) < 0.01;
+        }
+        TEST_ASSERT(good, QString("FIR filter with %1 taps gives the weighted sum of the last samples").arg(taps));
+    }
+
+    // Counters: the version with PV wired has to do the same as the built-in one
+    const quint32 pattern = 0x6D3A95E7;
+    auto bit = [&](int i, int salt) { return ((pattern >> ((i * 7 + salt * 5) % 32)) & 1) != 0; };
+    for (const QString& type : {"CTU", "CTD", "CTUD"}) {
+        auto make = [&]() -> NodeBase* {
+            if (type == "CTU") { auto* n = new CtuNode(); n->setPresetValue(4); return n; }
+            if (type == "CTD") { auto* n = new CtdNode(); n->setPresetValue(4); return n; }
+            auto* n = new CtudNode();
+            n->setPresetValue(4);
+            return n;
+        };
+        QStringList pins = type == "CTU" ? QStringList{"CU", "RESET"} : type == "CTD" ? QStringList{"CD", "LOAD"} : QStringList{"CU", "CD"};
+        const QStringList outputs = type == "CTUD" ? QStringList{"QU", "QD", "CV"} : QStringList{"Q", "CV"};
+        QList<QMap<QString, double>> runs[2];
+        bool compiled = true;
+        for (int variant = 0; variant < 2; ++variant) {
+            ElementBench bench(make(), variant ? pins + QStringList{"PV"} : pins);
+            compiled = compiled && bench.ok;
+            if (variant) bench.set("PV", 4);
+            for (int i = 0; i < 120 && bench.ok; ++i) {
+                bench.set(pins[0], bit(i, 0));
+                bench.set(pins[1], type == "CTUD" ? bit(i, 1) && i % 3 == 0 : i % 29 == 28);
+                bench.scan();
+                QMap<QString, double> now;
+                for (const QString& pin : outputs) now[pin] = bench.out(pin);
+                runs[variant].append(now);
+            }
+        }
+        TEST_ASSERT(compiled && runs[0].size() == 120 && runs[0] == runs[1], QString("%1 with a wired PV counts like the built-in one").arg(type));
+    }
+    {
+        ElementBench bench(new CtudNode(), {"CU", "RESET", "LOAD", "PV"});
+        auto pulse = [&](const QString& pin) { bench.set(pin, 1); bench.scan(); bench.set(pin, 0); bench.scan(); };
+        bench.set("PV", 3);
+        for (int i = 0; i < 2; ++i) pulse("CU");
+        TEST_ASSERT(bench.ok && bench.out("CV") == 2 && bench.out("QU") == 0, "CTUD counts up");
+        pulse("CU");
+        TEST_ASSERT(bench.out("CV") == 3 && bench.out("QU") == 1, "CTUD reaches a wired preset");
+        bench.set("PV", 9);
+        bench.scan();
+        TEST_ASSERT(bench.out("QU") == 0, "Raising PV takes effect at once");
+        pulse("LOAD");
+        TEST_ASSERT(bench.out("CV") == 9 && bench.out("QU") == 1, "Load sets the preset");
+        pulse("RESET");
+        TEST_ASSERT(bench.out("CV") == 0 && bench.out("QD") == 1, "Reset sets zero");
+    }
+
+    // The inspector doesn't offer settings without an effect
+    auto labels = [](NodeBase* node) {
+        PropertiesPanel panel;
+        panel.setBoardProfile(BoardProfile::createDefaultSimulator());
+        panel.setNode(node);
+        panel.updateProperties();
+        QStringList rows;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r)
+            for (int c = 0; c < panel.propertiesTable()->columnCount(); ++c) {
+                if (auto* item = panel.propertiesTable()->item(r, c)) rows << item->text();
+                if (auto* label = qobject_cast<QLabel*>(panel.propertiesTable()->cellWidget(r, c))) rows << label->text();
+            }
+        return rows.join("|");
+    };
+    DigitalOutputNode digital;
+    AnalogOutputNode analog;
+    OvercurrentNode relay;
+    I2CNode i2c;
+    SpiNode spi;
+    TEST_ASSERT(!labels(&digital).contains("Safe") && labels(&digital).contains("Output"), "Digital outputs don't promise a safe state");
+    TEST_ASSERT(!labels(&analog).contains("Safe") && labels(&analog).contains("Output"), "Analog outputs don't promise a safe value");
+    TEST_ASSERT(!labels(&relay).contains("Reset Time") && labels(&relay).contains("Pickup"), "Overcurrent has no reset time");
+    TEST_ASSERT(labels(&i2c).contains("Not supported yet") && labels(&spi).contains("Not supported yet"), "I2C and SPI say that they aren't supported");
 }
 
 static void testVariableFormulasCompile()
@@ -17458,6 +17676,7 @@ int runSelfTests()
     runSafe("testSerViewerAndSessionPersistence", testSerViewerAndSessionPersistence);
     runSafe("testEventViewerAndModularGraphs", testEventViewerAndModularGraphs);
     runSafe("testEveryElementCompiles", testEveryElementCompiles);
+    runSafe("testExpandedElementsRun", testExpandedElementsRun);
     runSafe("testVariableFormulasCompile", testVariableFormulasCompile);
     runSafe("testExampleProjectsCompile", testExampleProjectsCompile);
     runSafe("testRecordsFromBoard", testRecordsFromBoard);

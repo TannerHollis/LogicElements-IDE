@@ -54,9 +54,9 @@ void NodeFactory::registerIoNodes()
     // 7. Serial Bus Elements
     // =========================================================================
     registerNode("I2C")
-        .name("I2C Master Block")
+        .name("I2C Master (not supported yet)")
         .category("Serial Bus Master")
-        .description("Interface directly with digital sensors and ADCs over I2C")
+        .description("Not supported yet: it can't exchange data with a device")
         .tags({"serial", "i2c", "sensor", "hardware", "bus"})
         .color(QColor(0, 137, 123))
         .priority(70)
@@ -64,9 +64,9 @@ void NodeFactory::registerIoNodes()
         .build();
 
     registerNode("SPI")
-        .name("SPI Master Block")
+        .name("SPI Master (not supported yet)")
         .category("Serial Bus Master")
-        .description("Full-duplex SPI peripheral transfer with dedicated Chip Select")
+        .description("Not supported yet: it can't exchange data with a device")
         .tags({"serial", "spi", "sensor", "hardware", "bus"})
         .color(QColor(0, 137, 123))
         .priority(71)
