@@ -27,6 +27,7 @@ void LogicElementsIDE::syncCircuitUsage()
     if (stats.valid && m_compilationController) {
         m_boardPanel->showStatistics(stats, m_compilationController->fingerprint() != stats.fingerprint);
         updateAllModuleEditorOverlays();
+        updateBoardWindow();
         return;
     }
 
@@ -86,6 +87,7 @@ void LogicElementsIDE::syncCircuitUsage()
                               usesDsp, dspCount, usesComplex, nvramBytes, aoutCount);
     m_boardPanel->showEstimate();
     updateAllModuleEditorOverlays();
+    updateBoardWindow();
 }
 
 void LogicElementsIDE::setupViewSignals(NodeGraphicsView* view)

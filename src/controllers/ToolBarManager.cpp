@@ -3,6 +3,7 @@
 #include "ToolBarManager.h"
 #include "../../LogicElementsIDE.h"
 #include "../comms/BoardComms.h"
+#include "../dialogs/BoardWindow.h"
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QLabel>
@@ -88,31 +89,35 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_hardwareToolBar->setObjectName("HardwareToolBar");
     m_ui->m_hardwareToolBar->setIconSize(QSize(18, 18));
 
-    QLabel* portLbl = new QLabel(" Target: ", m_ui);
-    portLbl->setProperty("role", "muted");
-    m_ui->m_hardwareToolBar->addWidget(portLbl);
-
-    m_ui->m_portCombo = new QComboBox(m_ui);
-    m_ui->m_portCombo->setMinimumWidth(110);
-    m_ui->m_portCombo->setToolTip("Active target microcontroller serial port");
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_portCombo);
-
-    m_ui->m_refreshPortsBtn = new QPushButton(m_ui);
-    m_ui->m_refreshPortsBtn->setIcon(themedIcon("refresh"));
-    m_ui->m_refreshPortsBtn->setToolTip("Refresh available serial ports");
-    m_ui->m_refreshPortsBtn->setFixedSize(28, 26);
+    // The board on the cable has a window of its own: Connect & Upload. The toolbar says how it is, and opens it.
+    BoardWindow* boardWindow = new BoardWindow(m_ui);
+    m_ui->m_boardWindow = boardWindow;
+    m_ui->m_portCombo = boardWindow->portCombo();
+    m_ui->m_refreshPortsBtn = boardWindow->refreshButton();
+    m_ui->m_connectBtn = boardWindow->connectButton();
+    m_ui->m_queryBoardBtn = boardWindow->readBoardButton();
+    m_ui->m_slotCombo = boardWindow->slotCombo();
+    m_ui->m_uploadBtn = boardWindow->uploadButton();
+    m_ui->m_uploadProgressBar = boardWindow->progressBar();
+    m_ui->m_runBtn = boardWindow->runButton();
+    m_ui->m_stopBtn = boardWindow->stopButton();
+    m_ui->m_resetBtn = boardWindow->resetButton();
     QObject::connect(m_ui->m_refreshPortsBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onRefreshPortsClicked);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_refreshPortsBtn);
-
-    m_ui->m_connectBtn = new QPushButton("Connect", m_ui);
-    m_ui->m_connectBtn->setToolTip("Connect to target microcontroller");
     QObject::connect(m_ui->m_connectBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onConnectClicked);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_connectBtn);
-
-    m_ui->m_queryBoardBtn = new QPushButton("Query Board", m_ui);
-    m_ui->m_queryBoardBtn->setToolTip("Query board capabilities and peripheral configuration");
     QObject::connect(m_ui->m_queryBoardBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onQueryBoardClicked);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_queryBoardBtn);
+    QObject::connect(m_ui->m_uploadBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::uploadCircuit);
+    QObject::connect(m_ui->m_runBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onRunClicked);
+    QObject::connect(m_ui->m_stopBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onStopClicked);
+    QObject::connect(m_ui->m_resetBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onResetClicked);
+    QObject::connect(boardWindow, &BoardWindow::compileRequested, m_ui, &LogicElementsIDE::compileCircuit);
+    QObject::connect(boardWindow, &BoardWindow::startSlotRequested, m_ui, &LogicElementsIDE::startSlot);
+
+    m_ui->m_boardButton = new QPushButton(m_ui);
+    m_ui->m_boardButton->setObjectName("boardButton");
+    m_ui->m_boardButton->setIcon(themedIcon("upload"));
+    m_ui->m_boardButton->setToolTip("Connect && Upload (Ctrl+B): connect to the board, check it, and upload");
+    QObject::connect(m_ui->m_boardButton, &QPushButton::clicked, m_ui, &LogicElementsIDE::openBoardWindow);
+    m_ui->m_hardwareToolBar->addWidget(m_ui->m_boardButton);
 
     m_ui->m_hardwareToolBar->addSeparator();
 
@@ -121,53 +126,6 @@ void ToolBarManager::setupHardwareToolBar()
     m_ui->m_compileBtn->setToolTip("Compile Circuit to VM Bytecode (F7)");
     QObject::connect(m_ui->m_compileBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::compileCircuit);
     m_ui->m_hardwareToolBar->addWidget(m_ui->m_compileBtn);
-
-    QLabel* slotLbl = new QLabel(" Slot: ", m_ui);
-    slotLbl->setProperty("role", "muted");
-    slotLbl->setToolTip("Target flash configuration slot for upload");
-    m_ui->m_hardwareToolBar->addWidget(slotLbl);
-
-    m_ui->m_slotCombo = new QComboBox(m_ui);
-    m_ui->m_slotCombo->setToolTip("Select target config slot on the microcontroller.\nAuto (Safe Slot) chooses one that the board isn't running.");
-    m_ui->m_slotCombo->addItem("Auto (Safe Slot)", -1);
-    m_ui->m_slotCombo->setMinimumWidth(125);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_slotCombo);
-
-    m_ui->m_uploadBtn = new QPushButton("Upload", m_ui);
-    m_ui->m_uploadBtn->setIcon(themedIcon("upload"));
-    m_ui->m_uploadBtn->setToolTip("Upload compiled bytecode to target flash slot (F5)");
-    QObject::connect(m_ui->m_uploadBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::uploadCircuit);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_uploadBtn);
-
-    m_ui->m_uploadProgressBar = new QProgressBar(m_ui);
-    m_ui->m_uploadProgressBar->setRange(0, 100);
-    m_ui->m_uploadProgressBar->setValue(0);
-    m_ui->m_uploadProgressBar->setFixedWidth(100);
-    m_ui->m_uploadProgressBar->setVisible(false);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_uploadProgressBar);
-
-    m_ui->m_hardwareToolBar->addSeparator();
-
-    // Visual Studio 2026-style sleek execution controls
-    m_ui->m_runBtn = new QPushButton("Run", m_ui);
-    m_ui->m_runBtn->setIcon(themedIcon("run"));
-    m_ui->m_runBtn->setToolTip("Start program execution on target");
-    QObject::connect(m_ui->m_runBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onRunClicked);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_runBtn);
-
-    m_ui->m_stopBtn = new QPushButton(m_ui);
-    m_ui->m_stopBtn->setIcon(themedIcon("stop"));
-    m_ui->m_stopBtn->setFixedSize(28, 26);
-    m_ui->m_stopBtn->setToolTip("Stop program execution on target");
-    QObject::connect(m_ui->m_stopBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onStopClicked);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_stopBtn);
-
-    m_ui->m_resetBtn = new QPushButton(m_ui);
-    m_ui->m_resetBtn->setIcon(themedIcon("reset"));
-    m_ui->m_resetBtn->setFixedSize(28, 26);
-    m_ui->m_resetBtn->setToolTip("Reset target microcontroller");
-    QObject::connect(m_ui->m_resetBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onResetClicked);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_resetBtn);
 
     m_ui->m_hardwareToolBar->addSeparator();
 

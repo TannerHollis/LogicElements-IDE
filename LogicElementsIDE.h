@@ -42,6 +42,7 @@ class PerformanceBannerWidget;
 class InteractiveDisassemblyViewer;
 class CompilationController;
 class ProjectSettingsDialog;
+class BoardWindow;
 class HardwareController;
 class ProjectManager;
 class ExportController;
@@ -124,6 +125,14 @@ public:
     QDockWidget* disasmDock() const { return m_disasmDock; }
     QDockWidget* terminalDock() const { return m_terminalDock; }
     ProjectManager* projectManager() const { return m_projectManager; }
+    /** Connect & Upload, for the board on the cable */
+    BoardWindow* boardWindow() const { return m_boardWindow; }
+    QPushButton* boardButton() const { return m_boardButton; }
+    void openBoardWindow();
+    /** Asks, then lets the board start the program in another slot */
+    void startSlot(int slot);
+    /** What Connect & Upload and the toolbar say about the board, the program and the slots */
+    void updateBoardWindow();
     /** The meters of the board panel: the last compile, with a * once the circuit has changed, or an estimate */
     void syncCircuitUsage();
     ExportController* exportController() const { return m_exportController; }
@@ -506,4 +515,6 @@ private:
     QAction* m_openEventViewerAction = nullptr;
     QPushButton* m_serToolBtn = nullptr;
     QPushButton* m_eventsToolBtn = nullptr;
+    BoardWindow* m_boardWindow = nullptr;
+    QPushButton* m_boardButton = nullptr;
 };

@@ -109,36 +109,39 @@ Simulation completed successfully.
 
 # Connecting a board {#connect}
 
+Everything about the board on the cable is in one window, **Connect & Upload**. Open it with [[Ctrl+B]] or the board button in the toolbar, which names the board on the cable, with ⚠ if it isn't the project's.
+
 1. Plug in the board.
-2. In the toolbar, choose its port under **Target**. If it isn't there, click the refresh button beside the list.
+2. Choose its port. If it isn't there, click the refresh button beside the list.
 3. Click **Connect**. The connection runs at 115,200 baud.
 
-The button says **Cancel** until the board answers with its name, its limits, and its slots. Only then does the IDE call it connected. If nothing answers within five seconds, the IDE closes the port again and says so. An Arduino restarts when the port opens, which takes up to two seconds of that.
+The button says **Cancel** until the board answers with its name, limits, and slots. If nothing answers within five seconds, the IDE closes the port. An Arduino restarts when the port opens, which takes up to two seconds of that.
 
-Then the IDE compares the board with the one in the project. The status bar shows what is on the cable if it isn't the project's board, and the log lists the differences, such as fewer inputs. Connecting doesn't change the project. A banner offers the board in case you want it:
+Then the window compares the board with the project's and with the last compile:
 
-- **Use in Project** opens **Target Hardware** with it, to review the change. {p:board}
-- **Save to Configs** keeps the profile for other projects.
+- **Green**: the project's board.
+- **Amber**: maybe another board. Upload asks first.
+- **Red**: the program needs more than the board has. Upload is blocked.
+
+Connecting doesn't change the project. A banner offers the board: **Use in Project** reviews the change {p:board}, and **Save to Configs** keeps it for other projects.
 
 > Only one program can use a serial port. Close other terminals first.
 
 ===
 
-| In the toolbar | What it does | Needs a board |
+![Connect & Upload with a board that isn't the project's. The program is too big for its slots, so Upload is blocked.](connect-upload.png){h=3.7}
+
+| In the window | What it does | Needs a board |
 |---|---|---|
-| **Target** | The serial port | |
 | **Connect** | Opens and closes the port | |
-| **Query Board** | Asks the board again what it is | Yes |
-| **Compile** | Same as [[F7]] | |
-| **Slot** | Where to upload. {p:upload} | Yes |
-| **Upload** | Compiles and uploads | Yes |
-| **Run**, stop, reset | Controls the circuit on the board | Yes |
-| **Live Telemetry** | Shows signals on the sheet. {p:live} | Yes |
-| **SER**, **Events** | Opens the viewers. {p:ser} {p:waveforms} | |
+| **Read Board Again** | Asks the board what it is, and which slot runs | Yes |
+| **Slot**, **Upload** | Where to upload, and the upload. {p:upload} | Yes |
+| **Start Slot** | Runs the program in that slot | Yes |
+| **Run**, **Stop**, **Reset** | Controls the program that runs | Yes |
 
 # Uploading {#upload}
 
-**Upload** compiles the circuit and checks it against the board on the cable. A program that needs pins, memory, or features that this board lacks isn't sent. If the board only looks like another one, by its name or its custom elements, the IDE says so, and **Cancel** is the default.
+**Upload** ([[F5]]) compiles the circuit and checks it against the board on the cable. A program that needs pins, memory, or features that this board lacks isn't sent. If the board only looks like another one, by its name or its custom elements, the IDE says so, and **Cancel** is the default.
 
 ## Slots
 
@@ -151,7 +154,7 @@ The program arrives in a hidden slot first. Only when all of it is there, with t
 | **Store Only** | The board keeps running the old program |
 | **Store and Run** | The board switches to the new one at once |
 
-To switch later, or back, click **Switch Slot** in the **Target Board** tab. A board with one slot offers **Replace and Run**: it stops the old program once the new one has arrived.
+To start a stored program later, choose its slot and click **Start Slot**. A board with one slot offers **Replace and Run**: it stops the old program once the new one has arrived.
 
 ===
 
