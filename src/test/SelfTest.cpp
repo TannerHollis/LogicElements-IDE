@@ -5607,11 +5607,14 @@ static void testHostCommsMigrationAndCliDecoupling()
         auto builtins = BoardProfile::builtinProfiles();
         TEST_ASSERT(builtins.contains("RP2350-Pico2-W"), "builtinProfiles contains RP2350-Pico2-W");
         BoardProfile rp2350 = builtins["RP2350-Pico2-W"];
-        TEST_ASSERT(rp2350.limits().digitalInputs == 24, "RP2350 digital inputs is 24");
-        TEST_ASSERT(rp2350.limits().digitalOutputs == 24, "RP2350 digital outputs is 24");
+        TEST_ASSERT(rp2350.limits().digitalInputs == 4, "RP2350 digital inputs is 4, as in its firmware");
+        TEST_ASSERT(rp2350.limits().digitalOutputs == 3, "RP2350 digital outputs is 3, as in its firmware");
+        TEST_ASSERT(rp2350.limits().analogInputs == 4 && rp2350.limits().analogOutputs == 0, "RP2350 has 4 analog inputs and no outputs");
+        TEST_ASSERT(rp2350.limits().configSlots == 2, "RP2350 has 2 slots, as in its firmware");
+        TEST_ASSERT(rp2350.inputPins().size() == 4 && rp2350.outputPins().size() == 3 && !rp2350.hasPin("%I4") && !rp2350.hasPin("%Q3"), "And a pin for each, no more");
         TEST_ASSERT(rp2350.limits().workspaceBytes == 262144, "RP2350 workspace bytes is 262144 (256 kB)");
         TEST_ASSERT(rp2350.limits().slotSizeBytes == 1048576, "RP2350 slot size is 1048576 (1 MB)");
-        TEST_ASSERT(rp2350.limits().nsPerAbstractCycle == 250, "RP2350 timing benchmark is 250 ns/cycle");
+        TEST_ASSERT(rp2350.limits().nsPerAbstractCycle == 100, "RP2350 timing benchmark is 100 ns/cycle, as in its firmware");
         TEST_ASSERT(rp2350.features().dsp && rp2350.features().protection, "RP2350 enables DSP and protection features");
         TEST_ASSERT(rp2350.hasCustomNode("RP2350_PIO_Stepper"), "RP2350 profile contains built-in RP2350_PIO_Stepper custom node");
 
@@ -18281,7 +18284,7 @@ static void testBoardMatch()
     TEST_ASSERT(loaded.loadFromFile(dir.filePath("zero.leconfig")) && loaded.platformName() == zero.platformName(), "The config keeps it");
 
     BoardLimits fewer = pico.limits();
-    fewer.digitalInputs = 4;
+    fewer.digitalInputs = 2;
     connected = pico;
     connected.setLimits(fewer);
     const BoardMatch match = BoardMatch::compare(pico, connected);

@@ -331,10 +331,12 @@ BoardProfile BoardProfile::createDefaultRP2350()
     p.setFirmwareVersion("1.0");
     p.setProtocolVersion(1);
 
+    // As the firmware in LogicElements-Pico2W has them (le_board_config.h, le_port_rp2350.c)
     BoardLimits lim;
-    lim.digitalInputs = 24;
-    lim.digitalOutputs = 24;
-    lim.analogInputs = 4;
+    lim.digitalInputs = 4;  // GP14, GP15, GP22, GP13
+    lim.digitalOutputs = 3; // GP2, GP3, GP7
+    lim.analogInputs = 4;   // GP26..GP29
+    lim.analogOutputs = 0;  // no DAC
     lim.boolRegs = 256;
     lim.intRegs = 128;
     lim.floats = 128;
@@ -343,10 +345,10 @@ BoardProfile BoardProfile::createDefaultRP2350()
     lim.maxAliases = 64;
     lim.timers = 32;
     lim.counters = 16;
-    lim.configSlots = 4;
+    lim.configSlots = 2;
     lim.slotSizeBytes = 1048576; // 1 MB flash program slot
     lim.dspFilters = 32;
-    lim.nsPerAbstractCycle = 250;
+    lim.nsPerAbstractCycle = 100; // Cortex-M33 at 150 MHz
     p.setLimits(lim);
 
     BoardFeatures feat;
@@ -355,24 +357,18 @@ BoardProfile BoardProfile::createDefaultRP2350()
     feat.dsp = true;
     feat.complex = true;
     feat.analog = true;
-    feat.i2cDevices = 4;
-    feat.spiDevices = 4;
+    feat.i2cDevices = 2;
+    feat.spiDevices = 2;
     p.setFeatures(feat);
 
     p.setPinMapping(false, "%I0", "BTN_A", "GP14", "Pushbutton A (Pull-up)");
     p.setPinMapping(false, "%I1", "BTN_B", "GP15", "Pushbutton B (Pull-up)");
     p.setPinMapping(false, "%I2", "SENSOR_1", "GP22", "Digital Proximity Sensor 1");
     p.setPinMapping(false, "%I3", "SENSOR_2", "GP13", "Digital Proximity Sensor 2");
-    for (int i = 4; i < lim.digitalInputs; ++i) {
-        p.setPinMapping(false, QString("%I%1").arg(i), "", QString("GP%1").arg(i), QString("Digital Input %1").arg(i));
-    }
 
-    p.setPinMapping(true, "%Q0", "LED_0", "GP2", "External LED / Relay 0");
+    p.setPinMapping(true, "%Q0", "LED_0", "GP2", "External LED / Relay 0 (the onboard LED in firmware built with LE_PORT_CYW43_LED)");
     p.setPinMapping(true, "%Q1", "RELAY_1", "GP3", "External Relay Channel 1");
     p.setPinMapping(true, "%Q2", "RELAY_2", "GP7", "External Relay Channel 2");
-    for (int i = 3; i < lim.digitalOutputs; ++i) {
-        p.setPinMapping(true, QString("%Q%1").arg(i), "", QString("GP%1").arg(i + 8), QString("Digital Output %1").arg(i));
-    }
 
     p.setAnalogPinMapping("AIN0", "ADC0", "GP26", "Analog channel 0 (12-bit)");
     p.setAnalogPinMapping("AIN1", "ADC1", "GP27", "Analog channel 1 (12-bit)");
