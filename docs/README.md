@@ -32,6 +32,8 @@ The program runs on Windows and Linux, and the pages are for both. Where a comma
 | [Platform guide](PLATFORM_GUIDE.md) | Port the runtime to your hardware |
 | [Custom nodes](CUSTOM_NODES_GUIDE.md) | Add elements for the peripherals of a board |
 
+These pages, and the compiler guide, come from the [LogicElements](https://github.com/TannerHollis/LogicElements) repository, which has the runtime and the compiler. When they change there, copy them here. The element reference has a section of its own at the end, on modules and variables.
+
 ## Understand and change the program
 
 | Page | What it covers |

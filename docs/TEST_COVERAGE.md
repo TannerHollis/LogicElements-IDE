@@ -82,7 +82,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE Self-Test Suite
 
-Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`). As of the most recent build: **5,090 / 5,090 assertions pass (0 failed)** across 50 comprehensive test suites.
+Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`). As of the most recent build: **5,257 / 5,257 assertions pass (0 failed)**, in the suites below.
 
 | # | Test Suite | Assertions | Scope |
 | :--- | :--- | :--- | :--- |
@@ -141,9 +141,16 @@ Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`
 | 53 | Every Element Compiles | **100** | Each element of the palette with all pins wired, against the names that the compiler accepts, variables with formulas, and the example projects |
 | 54 | Elements That the IDE Expands | **21** | On the real runtime: clamp limits, Scale with and without clamp and with wired ranges, FIR filters with 2 to 128 taps, counters with a wired PV against the built-in ones, CTUD Reset and Load. In the inspector: no safe state, safe value, or reset time, and I2C and SPI marked as unsupported. |
 | 55 | Board Pin Names | **29** | Names from a board config for all four kinds of pins, names of the project in the settings, the inspector, and the file, changing the board, older files, one input used twice, pins that a board lacks |
+| 56 | Connecting to a Board and Uploading | **22** | Connect only to a board that answers, and give up after ten tries; store, or store and run; the running slot refused; a program over 64 KB refused; a lost connection ends the upload |
+| 57 | Is It the Board of the Project? | **12** | Board names in any word order, or exactly the `platform_name` of a config; fewer inputs, a missing custom element, or another function number as differences or problems |
+| 58 | Connecting Changes Nothing in the Project | **10** | Connecting leaves the board and the custom elements of the project alone; the running slot can't be chosen; the upload asks first, and Cancel sends nothing |
+| 59 | New Project Wizard | **44** | Boards, search, details, and a `.leconfig` from a file; name, folder, and no overwrite; timing; an empty sheet or an example; the summary; the project is made, saved, and opens again |
+| 60 | Changing the Board of a Project | **24** | Pins that the new board lacks, and what the change resets; Keep and Cancel change nothing; Change Board drops the old program; Use in Project for the board on the cable |
+| 61 | Statistics Saved With the Project | **29** | The statistics of a compile saved in the file; `*` after a change that matters, not after moving; undo; a measurement; Clear Results forgets them |
+| 62 | Connect & Upload Window | **34** | The state of the link; the verdict in green, amber, or red; too many inputs block the upload; slots, and starting one; the toolbar button |
 
 > [!NOTE]
-> Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types â€” every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.
+> Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.
 
 ### Running the UI suite
 

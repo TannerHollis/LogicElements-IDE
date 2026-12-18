@@ -13,12 +13,13 @@ Whether you are designing a microsecond-deterministic motor interlock, a sensor 
    - [Determinism vs. Event Loops](#determinism-vs-event-loops)
    - [Memory Architecture: Registers, I/O & Scratchpad](#memory-architecture-registers-io--scratchpad)
 2. [Workspace & User Interface Tour](#2-workspace--user-interface-tour)
+   - [A New Project](#a-new-project)
+   - [Changing the Board](#changing-the-board)
    - [Visual Canvas & Navigation](#visual-canvas--navigation)
-   - [Grid Styling: Lines vs. CAD Dots](#grid-styling-lines-vs-cad-dots)
+   - [Grid Styling & Visual Watermarks](#grid-styling--visual-watermarks)
    - [The Element Palette](#the-element-palette)
    - [The Properties Panel & Variable Binding](#the-properties-panel--variable-binding)
    - [Target Board Hardware Budgets](#target-board-hardware-budgets)
-   - [Interactive Serial Terminal & Console](#interactive-serial-terminal--console)
 3. [Data Types, Addressing & Signal Routing](#3-data-types-addressing--signal-routing)
    - [Supported Data Types](#supported-data-types)
    - [Inputs, Outputs & Names](#inputs-outputs--names)
@@ -34,40 +35,28 @@ Whether you are designing a microsecond-deterministic motor interlock, a sensor 
    - [Global Project Variables vs. Scoped Module Variables](#global-project-variables-vs-scoped-module-variables)
    - [Live Property Binding to Variables](#live-property-binding-to-variables)
 6. [Hierarchical Subcircuits & Reusable Modules](#6-hierarchical-subcircuits--reusable-modules)
-   - [Converting Canvas Selections into Modules](#converting-canvas-selections-into-modules)
    - [The Dedicated Module Editor Window](#the-dedicated-module-editor-window)
-   - [Multi-Type Port Pins & Signal Flow](#multi-type-port-pins--signal-flow)
-   - [Module Export, Import & Library Reuse](#module-export-import--library-reuse)
 7. [Digital Signal Processing (DSP) & Math Library](#7-digital-signal-processing-dsp--math-library)
    - [Filter Design Dialog (FIR & IIR Biquad)](#filter-design-dialog-fir--iir-biquad)
    - [RMS, Peak Envelope & Moving Average](#rms-peak-envelope--moving-average)
-   - [Complex Numbers, Polar/Rectangular & Phasors](#complex-numbers-polarrectangular--phasors)
-   - [Symmetrical Components & Frequency Estimation](#symmetrical-components--frequency-estimation)
 8. [Power System & Industrial Protection Suite](#8-power-system--industrial-protection-suite)
    - [ANSI 51: Time-Overcurrent (IEEE & IEC Curves)](#ansi-51-time-overcurrent-ieee--iec-curves)
    - [ANSI 87: Percentage Differential Protection (Dual-Slope)](#ansi-87-percentage-differential-protection-dual-slope)
-   - [ANSI 21: Distance Protection (Mho Impedance Zones)](#ansi-21-distance-protection-mho-impedance-zones)
-   - [ANSI 50, 27/59, and 81 Functions](#ansi-50-2759-and-81-functions)
 9. [Target Microcontrollers & Hardware Profiles](#9-target-microcontrollers--hardware-profiles)
-   - [Supported Hardware: STM32, RP2040, ESP32, Arduino](#supported-hardware-stm32-rp2040-esp32-arduino)
+   - [Built-in Board Profiles](#built-in-board-profiles)
    - [Board Profile Files (.leconfig)](#board-profile-files-leconfig)
 10. [The Canonical Compiler & Optimization Engine](#10-the-canonical-compiler--optimization-engine)
-    - [The Compilation Pipeline](#the-compilation-pipeline)
-    - [Optimization Levels (-O0, -O1, -O2, -Os)](#optimization-levels-o0-o1-o2-os)
-    - [Reading the Lowered Disassembly](#reading-the-lowered-disassembly)
-    - [Exporting Static C Embedded Arrays](#exporting-static-c-embedded-arrays)
+    - [Optimization Levels](#optimization-levels)
+    - [Interactive Disassembly Viewer](#interactive-disassembly-viewer)
 11. [Hardware Deployment, Live Telemetry & Monitoring](#11-hardware-deployment-live-telemetry--monitoring)
     - [USB/UART Virtual COM Port Flashing](#usbuart-virtual-com-port-flashing)
     - [Live Signal Wire Highlighting](#live-signal-wire-highlighting)
-    - [Live Forcing & Overriding Variables](#live-forcing--overriding-variables)
 12. [High-Speed Sequence of Events (SER) & Event Recorder](#12-high-speed-sequence-of-events-ser--event-recorder)
-    - [SER Trip Logging Architecture](#ser-trip-logging-architecture)
-    - [Multi-Rate Transient Fault Capture](#multi-rate-transient-fault-capture)
+    - [SER Trip Logging](#ser-trip-logging)
     - [Waveform Analysis with EventViewer](#waveform-analysis-with-eventviewer)
 13. [Application Preferences & Customization](#13-application-preferences--customization)
     - [Hardware Accelerated Rendering & GPU Selection](#hardware-accelerated-rendering--gpu-selection)
     - [Color Themes & Visual Presets](#color-themes--visual-presets)
-    - [Autosave, Backups & Crash Recovery](#autosave-backups--crash-recovery)
 14. [Troubleshooting, Common Traps & FAQ](#14-troubleshooting-common-traps--faq)
 
 ---
@@ -532,17 +521,21 @@ Provides high-speed phase differential protection for transformers, generators, 
 
 # 9. Target Microcontrollers & Hardware Profiles
 
-### Supported Hardware
+### Built-in Board Profiles
 
-LogicElements natively targets standard commercial microcontrollers:
-1. **STMicroelectronics STM32**:
-   - Nucleo-F401RE, Nucleo-F446RE, Nucleo-F767ZI, Nucleo-G474RE.
-2. **Raspberry Pi RP2040**:
-   - Raspberry Pi Pico, Pico W, Waveshare RP2040.
-3. **Espressif ESP32**:
-   - ESP32-WROOM-32, ESP32-S3.
-4. **Arduino**:
-   - Uno (ATmega328P), Mega 2560 (ATmega2560).
+The IDE comes with a profile for each of these boards. You choose one in the New Project wizard, or later in Project Settings.
+
+| Profile | Board | Digital in / out | Analog in | Slots |
+| :--- | :--- | :--- | :--- | :--- |
+| `Raspberry Pi Pico 2 W RP2350` | Raspberry Pi Pico 2 W | 4 / 3 | 4 | 2 x 1 MB |
+| `RPi_Zero_W_BareMetal` | Raspberry Pi Zero W, without an operating system | 8 / 8 | 4 | 4 x 16 KB |
+| `STM32F746G-DISCO` | STM32F746G Discovery kit | 16 / 16 | 6 | 2 x 16 KB |
+| `Arduino-Uno-ATmega328P` | Arduino Uno | 6 / 6 | 6 | 2 x 512 bytes |
+| `STM32F401RE-Nucleo` | Nucleo-F401RE | 16 / 16 | 6 | 3 x 2 KB |
+| `RaspberryPi-Pico-RP2040` | Raspberry Pi Pico | 16 / 16 | 3 | 4 x 4 KB |
+| `Desktop-Simulator-HAL` | No board: the simulator in the IDE | 64 / 64 | 16 | 4 x 4 KB |
+
+The first four boards have LogicElements firmware of their own. The Nucleo-F401RE and the Pico use the reference ports of the LogicElements runtime. For any other board, write a port as the Platform Guide describes, and give the IDE its `.leconfig` file.
 
 ### Board Profile Files (`.leconfig`)
 

@@ -1,16 +1,16 @@
 ﻿# Per-element compiler assembly fixtures
 
-Each `<SPEC>.json` in this directory is a **minimal, canonical LogicElements
+Each `<SPEC>.json` in `tests/element_fixtures/` is a **minimal, canonical LogicElements
 circuit** whose nominal element is derived from the filename. The test suite
-`../test_element_assembly.c` compiles every fixture through the C compiler API
+[`tests/test_element_assembly.c`](https://github.com/TannerHollis/LogicElements/blob/main/tests/test_element_assembly.c) compiles every fixture through the C compiler API
 at `-O0` (the 1:1 schematic-to-bytecode mapping), parses the emitted
 disassembly, and asserts that the *exactly expected* opcode mnemonic appears —
 and that no-op elements emit zero instructions.
 
 These fixtures are the regression oracle for the compiler's
 element->bytecode mapping. If a new element type is added to the runtime, add
-its fixture here **and** an entry to the `g_oracle[]` table in
-`test_element_assembly.c`, or the coverage gate will report it.
+its fixture in `tests/element_fixtures/` **and** an entry to the `g_oracle[]` table in
+`tests/test_element_assembly.c`, or the coverage gate will report it.
 
 ## Regenerating
 
@@ -35,14 +35,14 @@ are wired explicitly.
 | `CLAMP`, `RECT2POLAR`, `POLAR2RECT`, `PHASOR_SHIFT` | conversions/math -> opcode once |
 | `LATCH_set` / `LATCH_reset` | LATCH dominant=Set/Reset -> `SR` / `RS` |
 | `TAG` | full send+receive pair -> single `MOVE` |
-| `LE_CUSTOM` | local-fallback custom node (func_id>=0x80) -> `BLOCK` |
+| `CUSTOM` | local-fallback custom node (`function_id` from 0) -> `BLOCK` |
 
 ## Running
 
-    # On any system, with CMake:
-    ctest --test-dir build -R ElementAssembly
-
-    # On Windows, also without CMake:
+    # Windows (mirrors build_eachopcode_build.bat):
     build_element_assembly.bat
     build_element_assembly\test_element_assembly.exe tests\element_fixtures
+
+    # Via CTest (CMake):
+    ctest --test-dir build -R ElementAssembly
 
