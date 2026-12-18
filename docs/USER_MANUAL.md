@@ -577,10 +577,15 @@ When you compile a circuit (**Microcontroller → Compile Circuit**, or `F7`), t
 
 ### USB/UART Virtual COM Port Flashing
 
+Everything about the board on the cable is in one window: **Microcontroller → Connect & Upload** (`Ctrl+B`), or the board button at the left of the hardware toolbar. It doesn't block the editor, so you can leave it open.
+
 1. Connect your target board via USB.
-2. Select your serial port next to **Target** in the toolbar, and click **Connect**. The IDE calls it connected once the board has answered with its name and limits, and it closes the port again if nothing answers within five seconds.
-3. Click **Microcontroller → Upload to Flash** (`F5`). The IDE compiles, checks the program against the connected board, and asks: **Store Only**, **Store and Run**, or **Cancel**. A program that doesn't fit that board isn't sent.
-4. The program goes to a hidden slot in packets of 64 bytes, each checked with a CRC16, and the board copies it into the chosen slot only after its CRC32 matches. The slot that runs is never overwritten. A board with one slot stops its program just before the copy.
+2. In **Connect & Upload**, select the serial port and click **Connect**. The IDE calls it connected once the board has answered with its name and limits, and it closes the port again if nothing answers within five seconds.
+3. The **Board** part compares the board with the project's and with the last compile. Green: it is the project's board. Amber: it may be another board, and Upload asks you to confirm. Red: the program needs more inputs, memory, or slot space than the board has, and Upload is blocked. The toolbar button shows a warning sign for amber and red.
+4. The **Program** part shows the last compile, with a `*` when the circuit has changed since. Upload compiles again anyway.
+5. Choose a **Slot** and click **Upload** (`F5`). The IDE compiles, checks the program against the connected board, and asks: **Store Only**, **Store and Run**, or **Cancel**. A program that doesn't fit that board isn't sent. The slot that runs can't be chosen.
+6. To run a stored program later, choose its slot and click **Start Slot**. The IDE asks first, because the outputs can change at once. **Run**, **Stop** and **Reset** control the program that runs.
+7. The program goes to a hidden slot in packets of 64 bytes, each checked with a CRC16, and the board copies it into the chosen slot only after its CRC32 matches. The slot that runs is never overwritten. A board with one slot stops its program just before the copy.
 
 A config can say what the firmware calls its board, in `device.platform_name`, such as `"Raspberry Pi Zero W (BCM2835)"`. The IDE then accepts that name only. Without it, the IDE compares the words of the names, so `Raspberry Pi Pico 2 W RP2350` matches `RP2350 / Raspberry Pi Pico 2 W`.
 

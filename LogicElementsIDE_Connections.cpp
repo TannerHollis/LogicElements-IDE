@@ -198,6 +198,12 @@ void LogicElementsIDE::setupConnections()
     connect(m_comms, &BoardComms::disconnected, this, &LogicElementsIDE::onCommsDisconnected);
     connect(m_comms, &BoardComms::commsError, this, &LogicElementsIDE::onCommsError);
     connect(m_comms, &BoardComms::capsReceived, this, &LogicElementsIDE::onCapsReceived);
+    // Connect & Upload follows the board
+    connect(m_comms, &BoardComms::disconnected, this, [this] { updateBoardWindow(); });
+    connect(m_comms, &BoardComms::connecting, this, [this] { updateBoardWindow(); });
+    connect(m_comms, &BoardComms::connected, this, [this] { updateBoardWindow(); });
+    connect(m_comms, &BoardComms::uploadFinished, this, [this] { updateBoardWindow(); });
+    connect(m_comms, &BoardComms::slotActivated, this, [this] { updateBoardWindow(); });
     connect(m_comms, &BoardComms::customNodesReceived, this, &LogicElementsIDE::onCustomNodesReceived);
     connect(m_comms, &BoardComms::uploadProgress, this, &LogicElementsIDE::onUploadProgress);
     connect(m_comms, &BoardComms::uploadFinished, this, &LogicElementsIDE::onUploadFinished);
@@ -224,11 +230,7 @@ void LogicElementsIDE::setupConnections()
                 m_consolePanel->logWarning("Cannot switch slot: Target microcontroller not connected.");
                 return;
             }
-            if (QMessageBox::warning(this, tr("Switch Slot"),
-                                     tr("The board switches to the program in slot %1 at once, and its outputs can change.").arg(slot),
-                                     QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Ok) return;
-            m_consolePanel->logInfo(QString("Requesting microcontroller to switch active slot to Slot %1...").arg(slot));
-            m_comms->activateSlot(static_cast<quint8>(slot));
+            startSlot(slot);
         });
         connect(m_boardPanel, &BoardPanel::queryTimingRequested, this, [this]() {
             if (!m_comms->isConnected()) {

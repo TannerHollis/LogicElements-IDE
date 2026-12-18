@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "GuideScreenshots.h"
 #include "SimulatedBoard.h"
+#include "../dialogs/BoardWindow.h"
 #include "../../LogicElementsIDE.h"
 #include "../boards/CustomNodeEditorDialog.h"
 #include "../boards/ProjectSettingsDialog.h"
@@ -288,6 +289,21 @@ int captureGuideFigures(const QString& folder)
         settle(400);
         camera.shoot(window.rightTabWidget(), "target-board");
         window.resize(1360, 800);
+        {
+            // Connect & Upload, with a board on the cable that isn't the project's
+            SimulatedBoard board(*window.comms());
+            QCoreApplication::processEvents();
+            board.exchange();
+            BoardWindow* boardWindow = window.boardWindow();
+            boardWindow->resize(560, 600);
+            window.updateBoardWindow();
+            showHidden(*boardWindow);
+            settle(300);
+            camera.shoot(boardWindow, "connect-upload");
+            boardWindow->hide();
+            window.comms()->disconnectFromPort();
+        }
+        window.updateBoardWindow();
         {
             ProjectSettingsDialog settings(window.projectModel(), window.projectModel()->boardProfile(), &window);
             settings.resize(980, 640);

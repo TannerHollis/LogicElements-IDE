@@ -8,6 +8,8 @@
 void MenuActionManager::setupMicrocontrollerMenuActions()
 {
     QMenu* hwMenu = m_ui->menuBar()->addMenu("&Microcontroller");
+    hwMenu->addAction("Connect && Upload...", QKeySequence("Ctrl+B"), m_ui, &LogicElementsIDE::openBoardWindow);
+    hwMenu->addSeparator();
     hwMenu->addAction("Compile Circuit", QKeySequence(Qt::Key_F7), m_ui, &LogicElementsIDE::compileCircuit);
     hwMenu->addAction("Upload to Flash", QKeySequence(Qt::Key_F5), m_ui, &LogicElementsIDE::uploadCircuit);
     hwMenu->addAction("Run SIL Simulation (Desktop)", QKeySequence(Qt::Key_F6), m_ui, &LogicElementsIDE::runSilSimulation);

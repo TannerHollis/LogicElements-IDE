@@ -44,6 +44,7 @@
 #include "SimulatedBoard.h"
 #include "../boards/BoardMatch.h"
 #include "../dialogs/NewProjectWizard.h"
+#include "../dialogs/BoardWindow.h"
 #include "../controllers/ProjectManager.h"
 #include "../controllers/CompilationController.h"
 #include "../compiler/ElementExpansion.h"
@@ -18611,6 +18612,124 @@ static void testConnectingKeepsTheProject()
     TEST_ASSERT(!window.slotCombo()->isEnabled(), "Disconnected");
 }
 
+// Clicks the button with this text in the message box of this name, while the block runs
+static QString answerBox(const QString& name, const QString& button, const std::function<void()>& block)
+{
+    QString asked;
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, [&] {
+        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        if (!box || box->objectName() != name) return;
+        asked = box->text() + "\n" + box->informativeText();
+        for (QAbstractButton* b : box->buttons()) {
+            if (b->text() == button || (button == "Cancel" && box->buttonRole(b) == QMessageBox::RejectRole)) { b->click(); return; }
+        }
+    });
+    poll.start(20);
+    block();
+    poll.stop();
+    return asked;
+}
+
+static void testBoardWindow()
+{
+    logMessage("\n=== Connect & Upload ===");
+    LogicElementsIDE window;
+    BoardWindow* bw = window.boardWindow();
+    TEST_ASSERT(bw != nullptr && window.boardButton() != nullptr, "The window and its toolbar button");
+    TEST_ASSERT(window.uploadButton() == bw->uploadButton() && window.slotCombo() == bw->slotCombo()
+                && window.connectButton() == bw->connectButton() && window.runButton() == bw->runButton(),
+                "The board's controls are in the window");
+    window.useBoard(BoardProfile::createDefaultRPiZero());
+    window.openBoardWindow();
+    TEST_ASSERT(bw->isVisible() && !bw->isModal(), "It opens beside the editor");
+    TEST_ASSERT(bw->state().link == BoardLink::Closed && bw->linkLabel()->text().contains("Not connected"), "Not connected yet");
+    TEST_ASSERT(!bw->uploadButton()->isEnabled(), "Nothing to upload to");
+    TEST_ASSERT(bw->programLabel()->text().contains("Not compiled"), "Not compiled yet: " + bw->programLabel()->text());
+    TEST_ASSERT(window.boardButton()->text().contains("Upload"), "The toolbar button opens it: " + window.boardButton()->text());
+
+    {
+        SimulatedBoard board(*window.comms());
+        QCoreApplication::processEvents();
+        board.exchange();
+        const BoardWindow::State& s = bw->state();
+        TEST_ASSERT(s.link == BoardLink::Connected && !s.connectedBoard.isEmpty(), "Connected to " + s.connectedBoard);
+        TEST_ASSERT(s.slotCount > 1 && s.runningSlot == board.activeSlot(), "It knows the slots, and which one runs");
+        TEST_ASSERT(!s.differences.isEmpty() && bw->verdictLabel()->text().contains("wrong board"),
+                    "Another board than the project's is pointed out: " + bw->verdictLabel()->text());
+        TEST_ASSERT(window.boardButton()->text().startsWith(QChar(0x26a0)), "And the toolbar warns: " + window.boardButton()->text());
+
+        window.useBoard(window.comms()->lastProfile());
+        TEST_ASSERT(bw->state().differences.isEmpty() && bw->verdictLabel()->text().contains("board of this project"),
+                    "The project's board: " + bw->verdictLabel()->text());
+        TEST_ASSERT(bw->uploadButton()->isEnabled(), "Upload can go");
+        TEST_ASSERT(bw->uploadNote()->text().contains("keeps running slot"), "Upload only stores: " + bw->uploadNote()->text());
+
+        // The program
+        auto* in = new DigitalInputNode;
+        in->setAddress("%I0");
+        window.currentScene()->addNode(in);
+        auto* out = new DigitalOutputNode;
+        out->setAddress("%Q0");
+        window.currentScene()->addNode(out);
+        window.compileCircuit();
+        TEST_ASSERT(bw->programLabel()->text().contains("Compiled") && !bw->programLabel()->text().contains("*"),
+                    "The window shows the compile: " + bw->programLabel()->text());
+        in->setAddress("%I1");
+        window.syncCircuitUsage();
+        TEST_ASSERT(bw->state().outdated && bw->programLabel()->text().contains("*"), "And a * when the circuit has changed");
+        in->setAddress("%I0");
+        window.syncCircuitUsage();
+
+        // A program that doesn't fit blocks the upload
+        const CompileStats real = window.projectModel()->compileStats();
+        CompileStats big = real;
+        big.din = window.comms()->lastProfile().limits().digitalInputs + 5;
+        window.projectModel()->setCompileStats(big);
+        window.updateBoardWindow();
+        TEST_ASSERT(!bw->state().problems.isEmpty() && bw->verdictLabel()->text().contains("can't go"), "Too many inputs: " + bw->verdictLabel()->text());
+        TEST_ASSERT(!bw->uploadButton()->isEnabled() && bw->uploadNote()->text().contains("blocked"), "Upload is blocked");
+        window.projectModel()->setCompileStats(real);
+        window.updateBoardWindow();
+        TEST_ASSERT(bw->uploadButton()->isEnabled(), "And free again");
+
+        // Upload stores; the board keeps running what it had
+        const int running = board.activeSlot();
+        const QString asked = answerBox("uploadDialog", "Store Only", [&] { bw->uploadButton()->click(); });
+        TEST_ASSERT(asked.contains("slot"), "Upload asks how: " + asked);
+        board.exchange();
+        QCoreApplication::processEvents();
+        TEST_ASSERT(!window.comms()->isUploading() && board.activeSlot() == running, "Stored, and the board still runs slot " + QString::number(running));
+        const int stored = BoardComms::safeSlot(window.comms()->lastProfile());
+
+        // Starting it is a step of its own
+        TEST_ASSERT(!bw->startSlotButton()->isEnabled(), "Auto names no slot to start");
+        bw->slotCombo()->setCurrentIndex(bw->slotCombo()->findData(stored));
+        TEST_ASSERT(bw->startSlotButton()->isEnabled() && bw->startSlotButton()->text() == QString("Start Slot %1").arg(stored),
+                    "The stored slot can be started: " + bw->startSlotButton()->text());
+        answerBox("startSlotDialog", "Cancel", [&] { bw->startSlotButton()->click(); });
+        board.exchange();
+        TEST_ASSERT(board.activeSlot() == running, "Cancel starts nothing");
+        const QString start = answerBox("startSlotDialog", QString("Start Slot %1").arg(stored), [&] { bw->startSlotButton()->click(); });
+        TEST_ASSERT(start.contains("outputs can change"), "It warns first: " + start);
+        board.exchange();
+        QCoreApplication::processEvents();
+        board.exchange();
+        TEST_ASSERT(board.activeSlot() == stored && board.isRunning(), "The board runs slot " + QString::number(stored));
+        TEST_ASSERT(bw->state().runningSlot == stored, "The window knows");
+        const int item = bw->slotCombo()->findData(stored);
+        TEST_ASSERT(item > 0 && !(bw->slotCombo()->model()->flags(bw->slotCombo()->model()->index(item, 0)) & Qt::ItemIsEnabled),
+                    "And it is locked now");
+
+        window.comms()->disconnectFromPort();
+        QCoreApplication::processEvents();
+        TEST_ASSERT(bw->state().link != BoardLink::Connected && !bw->uploadButton()->isEnabled(), "Disconnected, nothing to upload to");
+    }
+    window.updateBoardWindow(); // the simulated board holds the line until it goes
+    TEST_ASSERT(bw->state().link == BoardLink::Closed && bw->linkLabel()->text().contains("Not connected"), "Not connected");
+    bw->hide();
+}
+
 static void testNewProjectWizard()
 {
     logMessage("\n=== New project wizard ===");
@@ -18865,6 +18984,7 @@ int runSelfTests()
     runSafe("testNewProjectWizard", testNewProjectWizard);
     runSafe("testChangeBoard", testChangeBoard);
     runSafe("testSavedStatistics", testSavedStatistics);
+    runSafe("testBoardWindow", testBoardWindow);
     runSafe("testExampleProject", testExampleProject);
 
     logMessage("\n------------------------------------------------------------");
