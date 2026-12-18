@@ -16,14 +16,14 @@ LogicElements is a two-sided system.
 - A C++17 **compiler library** (`src/compiler`) that turns a circuit schematic
   (JSON) into `.lebin` bytecode, with a multi-pass optimizer, a liveness /
   register allocator, a disassembler, and a C ABI.
-- **Tooling** (`tools/`) â€” Python ctypes SDK, board profiler, disassembler.
+- **Tooling** (`tools/`) — Python ctypes SDK, board profiler, disassembler.
 
 **Microcontroller side**
 - A **zero-heap ANSI C runtime** (`src/runtime`) that loads the `.lebin` and
   sweeps a scan loop over the process image, driving hardware through a HAL.
 - Stateful elements (timers, counters, PID, DSP filters, protection) get their
   state **baked into a preconfigured state image** that the loader copies
-  into a static zero-heap workspace at load time â€” never `malloc` after boot.
+  into a static zero-heap workspace at load time — never `malloc` after boot.
 
 ```
 Circuit JSON â”€â”€ compiler â”€â”€â–º .lebin â”€â”€ UART/upload â”€â”€â–º loader â”€â”€â–º VM â”€â”€â–º process image â”€â”€â–º HAL
@@ -73,7 +73,7 @@ A fixed memory table of registers and per-region status bits:
 | `0x0000` | DIN | Digital inputs `%I` (bit-packed) |
 | `0x1000` | DOUT | Digital outputs `%Q` (bit-packed) |
 | `0x2000`/`0x3000` | BOOL | Boolean coils `%M` |
-| `0x4000`â€“`0x7000` | FLOAT | Float registers `%R` |
+| `0x4000`–`0x7000` | FLOAT | Float registers `%R` |
 | `0x8000` | TIMER | Timer status bits |
 | `0x9000` | COUNTER | Counter status bits |
 | `0xA000` | INT | Integer registers |
@@ -136,12 +136,12 @@ The runtime draws **all runtime state from one board-tunable RAM pool**
 (`LE_RAM_WORKSPACE_BYTES`, a fixed static buffer inside `le_vm_t`). At load the
 loader carves it into two contiguous slices:
 
-1. **Register arena** (front) â€” the packed process-image registers only, sized
+1. **Register arena** (front) — the packed process-image registers only, sized
    from the `.lebin`'s declared register counts: a contiguous bit bucket (DIN
    bits, then DOUT, then BOOL), followed by 4-byte-aligned float, int, complex,
    and analog buckets. A 8-coil / 1-float program therefore uses a handful of
    bytes, not fixed per-type arrays.
-2. **State workspace** (back) â€” `le_rt_workspace()`, a slice the loader fills by
+2. **State workspace** (back) — `le_rt_workspace()`, a slice the loader fills by
    memcpy'ing a **preconfigured state image** carried in the `.lebin`. The
    compiler bakes every stateful block (defaults + all circuit properties) as
    concrete bytes; the loader just copies it and records each kind group's byte
@@ -238,10 +238,10 @@ See [PLATFORM_GUIDE.md](PLATFORM_GUIDE.md) for porting.
 
 ## Tooling
 
-- `tools/compiler/le_compiler.py` â€” ctypes compiler SDK (plus `le_board.py`,
+- `tools/compiler/le_compiler.py` — ctypes compiler SDK (plus `le_board.py`,
   `le_disasm.py`).
-- `tools/sim/main.c` â€” simulator runner / interactive CLI.
-- `le_compile` â€” standalone compiler CLI.
+- `tools/sim/main.c` — simulator runner / interactive CLI.
+- `le_compile` — standalone compiler CLI.
 
 ---
 

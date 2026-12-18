@@ -4,6 +4,39 @@ This guide describes how to design, configure, implement, and compile custom boa
 
 ---
 
+## Table of contents
+
+- [Overview](#overview)
+- [Architectural data flow](#architectural-data-flow)
+- [Binary instruction format (`LE_OP_BLOCK`)](#binary-instruction-format-le_op_block)
+  - [Field breakdown](#field-breakdown)
+- [Board profile specification (`.leconfig`)](#board-profile-specification-leconfig)
+  - [Schema and syntax](#schema-and-syntax)
+  - [Attribute definitions](#attribute-definitions)
+- [Firmware implementation in C](#firmware-implementation-in-c)
+  - [1. HAL callback declarations (`le_hal.h`)](#1-hal-callback-declarations-le_halh)
+  - [2. Process image memory access helpers](#2-process-image-memory-access-helpers)
+- [Concrete implementation recipes](#concrete-implementation-recipes)
+  - [Recipe 1: Hardware PWM timer output controller](#recipe-1-hardware-pwm-timer-output-controller)
+  - [Recipe 2: Hardware quadrature encoder reader](#recipe-2-hardware-quadrature-encoder-reader)
+  - [Recipe 3: Fast exponential smoothing / DSP filter](#recipe-3-fast-exponential-smoothing--dsp-filter)
+  - [Declarative nodes in `src/le_board_config.c`](#declarative-nodes-in-srcle_board_configc)
+- [Discovery and interrogation](#discovery-and-interrogation)
+  - [1. Interactive terminal CLI (`nodes`)](#1-interactive-terminal-cli-nodes)
+  - [2. Binary framed packet protocol (`0x03` / `0x83`)](#2-binary-framed-packet-protocol-0x03--0x83)
+  - [3. Python discovery CLI](#3-python-discovery-cli)
+- [Circuit schematic authoring](#circuit-schematic-authoring)
+- [Compilation and optimization behavior](#compilation-and-optimization-behavior)
+  - [Compiler resolution process](#compiler-resolution-process)
+- [Disassembly verification](#disassembly-verification)
+- [Troubleshooting and best practices](#troubleshooting-and-best-practices)
+  - [Execution determinism](#execution-determinism)
+  - [Memory safety and isolation](#memory-safety-and-isolation)
+  - [Handling unused operands](#handling-unused-operands)
+  - [Unrecognized function IDs](#unrecognized-function-ids)
+
+---
+
 ## Overview
 
 LogicElements provides a standard library of deterministic PLC elements, including combinational gates, latches, timers, counters, floating-point arithmetic, PID controllers, and protection relays. However, embedded microcontrollers often incorporate specialized hardware peripherals, such as:
@@ -74,10 +107,10 @@ function id and a block-table index; the node's operand list lives in a
 
 ```
 Byte:   0           1           2       3       4       5       6       7
-      [  0xA0    ][  func_id  ][  block-desc index ][     unused      ]
-      (opcode)  ( >= 0x80 )   (in_a: index into    (in_b & out unused;
-      0xA0 =      custom-      the block-table      operands live in the
-      LE_OP_      node id)      descriptor)         descriptor args)
+      [  0xA0    ][ 0x80 + id ][  block-desc index ][     unused      ]
+      (opcode)  (id = your    (in_a: index into    (in_b & out unused;
+      0xA0 =     function_id)  the block-table      operands live in the
+      LE_OP_                    descriptor)         descriptor args)
       BLOCK
 ```
 
@@ -86,13 +119,13 @@ Byte:   0           1           2       3       4       5       6       7
 | Field | Size | Description |
 | :--- | :--- | :--- |
 | `opcode` | 1 byte | `0xA0` (`LE_OP_BLOCK`). |
-| `modifier` / `func_id` | 1 byte | Function identifier. For custom nodes it is `0x80` plus the `function_id`. The runtime takes the `0x80` off again, and passes the number to the HAL `ext_call`. |
+| `modifier` | 1 byte | Your `function_id` plus `LE_FUNC_CUSTOM_BASE` (0x80). The compiler adds the offset and the runtime removes it, so circuits, profiles, and firmware never see it. |
 | `in_a` | 2 bytes | Index into the **block-table** (`le_block_desc_t`). The descriptor lists `in_count` inputs then `out_count` outputs as 16-bit process-image addresses. |
 | `in_b` | 2 bytes | Unused for block calls (`LE_ADDR_UNUSED`). |
 | `out` | 2 bytes | Unused for block calls (`LE_ADDR_UNUSED`); outputs are written to the descriptor's output addresses. |
 
 The disassembler renders a custom node's call with its function id and arity,
-for example `[0000] BLOCK BLK[0] fn:0x81 -> 0->1 [ | T_BOOL[0]]`.
+for example `[0000] BLOCK custom 1 BLK[0] -> 0->1 [ | T_B[0]]`.
 
 ## Board profile specification (`.leconfig`)
 
@@ -113,7 +146,7 @@ To make custom nodes available to desktop design tools and the compiler, define 
       "display_name": "PWM Timer Output",
       "category": "Hardware",
       "description": "Configures hardware timer TIM1 Channel 1 PWM duty cycle (0.0 to 100.0 percent).",
-      "function_id": 1,
+      "function_id": 0,
       "c_header": "board_pwm.h",
       "inputs": [
         { "name": "DUTY", "type": "float" },
@@ -128,7 +161,7 @@ To make custom nodes available to desktop design tools and the compiler, define 
       "display_name": "Quadrature Encoder Reader",
       "category": "Motion",
       "description": "Reads hardware quadrature encoder counter TIM3 with reset strobe.",
-      "function_id": 2,
+      "function_id": 1,
       "c_header": "board_encoder.h",
       "inputs": [
         { "name": "RESET", "type": "bool" }
@@ -147,7 +180,7 @@ To make custom nodes available to desktop design tools and the compiler, define 
 - `display_name`: Human-readable label displayed in graphical UI component palettes.
 - `category`: Category group in the UI palette (such as `"Hardware"`, `"Motion"`, `"Sensors"`, or `"DSP"`).
 - `description`: Text describing node behavior and electrical characteristics.
-- `function_id`: Number of the function in the firmware (`0` to `127`) passed directly to `ext_call()` in firmware.
+- `function_id`: Number of the function in your firmware. Count from `0` (up to `127`). `ext_call()` gets the same number.
 - `c_header`: Optional C header file (for example, `"board_pwm.h"`). When generating standalone C code via `le_compile -c output.h`, the compiler automatically inserts an `#include` directive for this header.
 - `inputs`: Array of input pin descriptors containing `"name"` and `"type"` (`"bool"`, `"float"`, or `"int"`). Up to two inputs are mapped directly to `in_a` and `in_b`.
 - `outputs`: Array of output pin descriptors containing `"name"` and `"type"`. The primary output maps directly to `out`.
@@ -156,7 +189,7 @@ To make custom nodes available to desktop design tools and the compiler, define 
 
 ## Firmware implementation in C
 
-Integrating custom nodes into microcontroller firmware requires two callbacks in the hardware abstraction layer (`le_hal_t`).
+Integrating custom nodes into microcontroller firmware requires providing custom execution handlers or registering the `ext_call` callback in the hardware abstraction layer (`le_hal_t`).
 
 ### 1. HAL callback declarations (`le_hal.h`)
 
@@ -164,9 +197,8 @@ Integrating custom nodes into microcontroller firmware requires two callbacks in
 typedef struct {
     /* ... standard HAL methods (time, GPIO, UART, storage, bus) ... */
 
-    /* Board custom node and external hardware callbacks */
+    /* Board custom node execution callback */
     le_status_t (*ext_call)(uint8_t func_id, const uint16_t* args, int in_count, int out_count, le_process_image_t* img);
-    const char* (*get_custom_nodes_json)(void);
 } le_hal_t;
 ```
 
@@ -186,8 +218,8 @@ Use the following helper functions declared in `src/runtime/include/le_process_i
 | :--- | :--- | :--- |
 | **Boolean / Bit** | `bool le_process_image_get_bool(const le_process_image_t* img, uint16_t addr)` | `void le_process_image_set_bool(le_process_image_t* img, uint16_t addr, bool val)` |
 | **Float (32-bit)** | `float le_process_image_get_float(const le_process_image_t* img, uint16_t addr)` | `void le_process_image_set_float(le_process_image_t* img, uint16_t addr, float val)` |
-| **Digital Input (%I)** | `le_process_image_get_bool(img, LE_ADDR_MAKE_DIN(i))` | N/A (read from physical GPIO) |
-| **Digital Output (%Q)**| `le_process_image_get_bool(img, LE_ADDR_MAKE_DOUT(i))`| `le_process_image_set_bool(img, LE_ADDR_MAKE_DOUT(i), val)` |
+| **Digital Input (%IN)** | `le_process_image_get_bool(img, LE_ADDR_MAKE_DIN(i))` | N/A (read from physical GPIO) |
+| **Digital Output (%OUT)**| `le_process_image_get_bool(img, LE_ADDR_MAKE_DOUT(i))`| `le_process_image_set_bool(img, LE_ADDR_MAKE_DOUT(i), val)` |
 
 ---
 
@@ -195,7 +227,7 @@ Use the following helper functions declared in `src/runtime/include/le_process_i
 
 ### Recipe 1: Hardware PWM timer output controller
 
-This recipe implements function ID `1` (`BOARD_PWM`). It reads a float duty cycle from `in_a`, an enable flag from `in_b`, updates the hardware timer compare register, and sets an active indicator flag at `out`:
+This recipe implements function 0 (`BOARD_PWM`). It reads a float duty cycle from `args[0]`, a boolean enable flag from `args[1]`, updates the hardware timer compare register, and writes an active indicator flag to `args[in_count]`:
 
 ```c
 #include "stm32f4xx_hal.h"
@@ -206,16 +238,18 @@ extern TIM_HandleTypeDef htim1;
 
 static le_status_t hal_ext_call(uint8_t func_id, const uint16_t* args, int in_count, int out_count, le_process_image_t* img)
 {
-    if (!img) {
-        return LE_ERROR;
+    if (!img || !args) {
+        return LE_ERR_NULL_PTR;
     }
 
     switch (func_id) {
-    case 1: { /* BOARD_PWM */
-        /* in_a: float duty cycle address (%R) */
-        /* in_b: boolean enable address (%I or %M) */
-        float duty = le_process_image_get_float(img, in_a);
-        bool enable = le_process_image_get_bool(img, in_b);
+    case 0: { /* BOARD_PWM */
+        if (in_count < 2 || out_count < 1) return LE_ERR_OUT_OF_BOUNDS;
+        /* args[0]: float duty cycle address (%F or %AIN), args[1]: boolean enable (%B or %IN) */
+        float duty = le_process_image_get_float(img, args[0]);
+        bool enable = le_process_image_get_bool(img, args[1]);
+
+        uint16_t out_addr = args[in_count];
 
         if (enable) {
             /* Clamp duty cycle between 0.0% and 100.0% */
@@ -228,21 +262,21 @@ static le_status_t hal_ext_call(uint8_t func_id, const uint16_t* args, int in_co
             __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, compare);
 
             /* Set active output flag */
-            if (out != LE_ADDR_UNUSED) {
-                le_process_image_set_bool(img, out, true);
+            if (out_addr != LE_ADDR_UNUSED) {
+                le_process_image_set_bool(img, out_addr, true);
             }
         } else {
             /* Disable PWM output */
             __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
-            if (out != LE_ADDR_UNUSED) {
-                le_process_image_set_bool(img, out, false);
+            if (out_addr != LE_ADDR_UNUSED) {
+                le_process_image_set_bool(img, out_addr, false);
             }
         }
         return LE_OK;
     }
 
     default:
-        return LE_ERROR;
+        return LE_ERR_UNKNOWN_OPCODE;
     }
 }
 ```
@@ -251,35 +285,37 @@ static le_status_t hal_ext_call(uint8_t func_id, const uint16_t* args, int in_co
 
 ### Recipe 2: Hardware quadrature encoder reader
 
-This recipe implements function ID `2` (`BOARD_ENCODER`). It checks `in_a` for a reset pulse, reads the 32-bit hardware encoder counter, and writes the position as a float to `out`:
+This recipe implements function 1 (`BOARD_ENCODER`). It checks `args[0]` for a reset strobe, reads the 32-bit hardware encoder counter, and writes the position as a float to `args[in_count]`:
 
 ```c
 extern TIM_HandleTypeDef htim3;
 
 static le_status_t hal_ext_call(uint8_t func_id, const uint16_t* args, int in_count, int out_count, le_process_image_t* img)
 {
-    (void)in_b;
-    if (!img) return LE_ERROR;
+    if (!img || !args) return LE_ERR_NULL_PTR;
 
     switch (func_id) {
-    case 2: { /* BOARD_ENCODER */
+    case 1: { /* BOARD_ENCODER */
+        if (in_count < 1 || out_count < 1) return LE_ERR_OUT_OF_BOUNDS;
+
         /* Check reset input */
-        if (in_a != LE_ADDR_UNUSED && le_process_image_get_bool(img, in_a)) {
+        if (args[0] != LE_ADDR_UNUSED && le_process_image_get_bool(img, args[0])) {
             __HAL_TIM_SET_COUNTER(&htim3, 0);
         }
 
         /* Read signed 32-bit counter value */
         int32_t count = (int32_t)__HAL_TIM_GET_COUNTER(&htim3);
 
-        /* Write position to float register destination */
-        if (out != LE_ADDR_UNUSED) {
-            le_process_image_set_float(img, out, (float)count);
+        /* Write position to float destination */
+        uint16_t out_addr = args[in_count];
+        if (out_addr != LE_ADDR_UNUSED) {
+            le_process_image_set_float(img, out_addr, (float)count);
         }
         return LE_OK;
     }
 
     default:
-        return LE_ERROR;
+        return LE_ERR_UNKNOWN_OPCODE;
     }
 }
 ```
@@ -288,7 +324,7 @@ static le_status_t hal_ext_call(uint8_t func_id, const uint16_t* args, int in_co
 
 ### Recipe 3: Fast exponential smoothing / DSP filter
 
-This recipe implements function ID `3` (`BOARD_FILTER`). It applies single-pole exponential smoothing:
+This recipe implements function 2 (`BOARD_FILTER`). It applies single-pole exponential smoothing:
 $$y[n] = y[n-1] + \alpha \cdot (x[n] - y[n-1])$$
 
 ```c
@@ -297,68 +333,73 @@ static const float s_alpha = 0.15f;
 
 static le_status_t hal_ext_call(uint8_t func_id, const uint16_t* args, int in_count, int out_count, le_process_image_t* img)
 {
-    (void)in_b;
-    if (!img) return LE_ERROR;
+    if (!img || !args) return LE_ERR_NULL_PTR;
 
     switch (func_id) {
-    case 3: { /* BOARD_FILTER */
-        float raw_val = le_process_image_get_float(img, in_a);
+    case 2: { /* BOARD_FILTER */
+        if (in_count < 1 || out_count < 1) return LE_ERR_OUT_OF_BOUNDS;
+
+        float raw_val = le_process_image_get_float(img, args[0]);
         s_filter_state += s_alpha * (raw_val - s_filter_state);
 
-        if (out != LE_ADDR_UNUSED) {
-            le_process_image_set_float(img, out, s_filter_state);
+        uint16_t out_addr = args[in_count];
+        if (out_addr != LE_ADDR_UNUSED) {
+            le_process_image_set_float(img, out_addr, s_filter_state);
         }
         return LE_OK;
     }
 
     default:
-        return LE_ERROR;
+        return LE_ERR_UNKNOWN_OPCODE;
     }
 }
 ```
 
 ---
 
-### Defining the JSON metadata callback
+### Declarative nodes in `src/le_board_config.c`
 
-Provide a static JSON array describing all supported custom nodes. Return this string in `get_custom_nodes_json`:
+Instead of writing manual switch statements and handwritten JSON string literals, declare nodes directly in `src/le_board_config.c` using the strongly-typed `g_board_custom_nodes[]` table. The runtime engine automatically generates the JSON metadata dynamically via `le_custom_nodes_get_json()`, completely eliminating manual JSON string maintenance from user firmware:
 
 ```c
-static const char s_custom_nodes_json[] =
-"["
-"  {"
-"    \"type\": \"BOARD_PWM\","
-"    \"func_id\": 1,"
-"    \"category\": \"Hardware\","
-"    \"description\": \"Hardware PWM duty cycle generator (0..100%)\","
-"    \"inputs\": [\"DUTY\", \"ENABLE\"],"
-"    \"outputs\": [\"ACTIVE\"]"
-"  },"
-"  {"
-"    \"type\": \"BOARD_ENCODER\","
-"    \"func_id\": 2,"
-"    \"category\": \"Motion\","
-"    \"description\": \"Quadrature encoder counter\","
-"    \"inputs\": [\"RESET\"],"
-"    \"outputs\": [\"POSITION\"]"
-"  }"
-"]";
+#include "le_custom_node.h"
 
-static const char* hal_get_custom_nodes_json(void)
+static le_status_t pwm_handler(const uint16_t* args, int in_count, int out_count, le_process_image_t* img)
 {
-    return s_custom_nodes_json;
+    float duty = le_custom_get_float(img, args, 0);
+    bool enable = le_custom_get_bool(img, args, 1);
+    bool active = hardware_pwm_set(duty, enable);
+    le_custom_set_bool(img, args, in_count, 0, active);
+    return LE_OK;
 }
-```
 
-Assign both functions when initializing your HAL struct:
-
-```c
-static const le_hal_t s_my_board_hal = {
-    /* ... other HAL functions ... */
-    .ext_call              = hal_ext_call,
-    .get_custom_nodes_json = hal_get_custom_nodes_json,
+const le_custom_node_t g_board_custom_nodes[] = {
+    {
+        .func_id      = 0,
+        .type_id      = "BOARD_PWM",
+        .display_name = "PWM Controller",
+        .category     = "Actuators",
+        .description  = "Hardware PWM duty cycle generator (0..100%)",
+        .inputs       = (const le_custom_port_t[]){ 
+            { "duty", LE_PORT_TYPE_FLOAT, 0.0f },
+            { "enable", LE_PORT_TYPE_BOOL, 0.0f }
+        },
+        .in_count     = 2,
+        .outputs      = (const le_custom_port_t[]){ 
+            { "active", LE_PORT_TYPE_BOOL, 0.0f }
+        },
+        .out_count    = 1,
+        .handler      = pwm_handler,
+    }
 };
+
+const size_t g_board_custom_node_count = sizeof(g_board_custom_nodes) / sizeof(g_board_custom_nodes[0]);
 ```
+
+When using `g_board_custom_nodes[]`, you can leave `.ext_call` as `NULL` in your `le_hal_t` table. The runtime automatically:
+1. Validates input and output arity before execution.
+2. Dispatches `LE_OP_BLOCK` instructions to `.handler`.
+3. Synthesizes the metadata JSON dynamically on-the-fly for `nodes` CLI queries, UART binary commands, and `.leconfig` exports.
 
 ---
 
@@ -375,7 +416,7 @@ LE> nodes
 [
   {
     "type": "BOARD_PWM",
-    "func_id": 1,
+    "function_id": 0,
     "category": "Hardware",
     "description": "Hardware PWM duty cycle generator (0..100%)",
     "inputs": ["DUTY", "ENABLE"],
@@ -419,13 +460,12 @@ In circuit JSON files, custom nodes are declared with their corresponding `type`
   "elements": [
     {
       "name": "SPEED_POT",
-      "type": "FLOAT_REGISTER",
-      "address": "%R0"
+      "type": "FLOATREGISTER"
     },
     {
       "name": "START_SWITCH",
       "type": "DIGITALINPUT",
-      "address": "%I0"
+      "address": "%IN0"
     },
     {
       "name": "PWM_DRIVER",
@@ -434,7 +474,7 @@ In circuit JSON files, custom nodes are declared with their corresponding `type`
     {
       "name": "RUN_INDICATOR",
       "type": "DIGITALOUTPUT",
-      "address": "%Q0"
+      "address": "%OUT0"
     }
   ],
   "nets": [
@@ -471,10 +511,10 @@ python tools/compiler/le_compiler.py circuit.json -b my_board.leconfig -o circui
 ### Compiler resolution process
 
 1. **Board matching**: The compiler matches the element `type: "BOARD_PWM"` against the entries in the target `my_board.leconfig`.
-2. **Function ID assignment**: The compiler takes the `function_id` (`1`), adds `0x80`, and writes the sum to the instruction's `modifier` byte.
+2. **Function ID assignment**: The compiler takes the `function_id` (`0`) and adds 0x80, which marks it as a function of the board, in the instruction's `modifier` byte.
 3. **Port mapping**: The compiler maps schematic pin names (`duty`, `enable`, `active`) to the input and output operands `in_a`, `in_b`, and `out`.
 4. **Side effect preservation**: Custom nodes are registered in the intermediate representation as having hardware side effects. This prevents dead code elimination from pruning them, even if their outputs do not drive downstream logic gates.
-5. **Instruction generation**: The compiler emits an `LE_OP_BLOCK` (`0xA0`) call with a custom function id (>= `0x80`) and a block descriptor carrying the node's operands.
+5. **Instruction generation**: The compiler emits an `LE_OP_BLOCK` (`0xA0`) call for the custom function and a block descriptor carrying the node's operands.
 
 ---
 
@@ -492,14 +532,14 @@ Example disassembly listing:
 ============================================================
  LOGICELEMENTS BINARY DISASSEMBLY (.lebin)
 ============================================================
-Magic:               0x4C454231 ('LEB1')
-Version:             5
+Magic:               0x4C454232 ('LEB2')
+Version:             13
 Flags:               0x0001 (Autostart: True)
 Instruction Count:   1
 ------------------------------------------------------------
 INDEX   OPCODE         IN_A         IN_B         OUT         
 ------------------------------------------------------------
-[0000]  BLOCK          BLK[0]       fn:0x81      -> 2->1 [R[0] DIN[0] | DOUT[0]]     
+[0000]  BLOCK          BLK[0]       custom 0     -> 2->1 [%F[0] %IN[0] | %OUT[0]]     
 ============================================================
 ```
 
