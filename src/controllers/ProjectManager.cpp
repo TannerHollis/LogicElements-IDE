@@ -128,6 +128,7 @@ void ProjectManager::clearResults()
         m_ui->m_compilationController->clearLatestBinary();
         m_ui->m_compilationController->clearLatestCHeader();
     }
+    if (m_ui->m_projectModel) m_ui->m_projectModel->setCompileStats({});
     if (m_ui->m_boardPanel) m_ui->m_boardPanel->clearResults();
 }
 

@@ -3,6 +3,8 @@
 #include "BudgetProgressBar.h"
 #include "../styles/ThemeManager.h"
 #include <QtCore/QStringList>
+#include <QtCore/QLocale>
+#include <QtWidgets/QGroupBox>
 
 void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int floatsUsed,
                              int timersUsed, int countersUsed, int bytecodeBytes,
@@ -251,4 +253,93 @@ void BoardPanel::clearResults()
     if (m_timingWorstLabel) m_timingWorstLabel->setText("--");
     if (m_timingMarginLabel) m_timingMarginLabel->setText("--");
     if (m_timingFeasibleBadge) m_timingFeasibleBadge->setText("UNCONFIGURED");
+    m_stats = {};
+    m_statsOutdated = false;
+    renderStatisticsState();
+}
+
+void BoardPanel::showStatistics(const CompileStats& stats, bool outdated)
+{
+    m_stats = stats;
+    m_statsOutdated = outdated;
+    updateUsage(stats.din, stats.dout, stats.boolRegs, stats.floatRegs, stats.timers, stats.counters, stats.programBytes,
+                stats.usesProtection, stats.usesSerialBus, stats.ain, stats.intRegs, stats.complexRegs, stats.workspaceBytes,
+                stats.usesDsp, stats.dspFilters, stats.usesComplex, stats.nvramBytes, stats.aout);
+    if (stats.hasTiming) {
+        updateTimingReport(stats.scanPeriodUs, stats.worstCaseUs, stats.marginUs, stats.abstractCycles,
+                           stats.marginPct, stats.safetyMarginPct, stats.feasible);
+    } else {
+        if (m_timingPeriodLabel) m_timingPeriodLabel->setText("--");
+        if (m_timingWorstLabel) m_timingWorstLabel->setText("--");
+        if (m_timingMarginLabel) m_timingMarginLabel->setText("--");
+        if (m_timingFeasibleBadge) m_timingFeasibleBadge->setText("NOT COMPILED");
+    }
+    renderStatisticsState();
+}
+
+void BoardPanel::setStatisticsOutdated(bool outdated)
+{
+    if (outdated == m_statsOutdated) return;
+    m_statsOutdated = outdated;
+    renderStatisticsState();
+}
+
+void BoardPanel::showEstimate()
+{
+    m_stats = {};
+    m_statsOutdated = false;
+    renderStatisticsState();
+}
+
+static QString when(const QDateTime& time)
+{
+    if (!time.isValid()) return QString();
+    const QString clock = QLocale().toString(time.time(), QLocale::ShortFormat);
+    return time.date() == QDate::currentDate() ? clock : QLocale().toString(time.date(), QLocale::ShortFormat) + " " + clock;
+}
+
+void BoardPanel::renderStatisticsState()
+{
+    const auto& theme = ThemeManager::instance()->currentTheme();
+    const QString star = m_statsOutdated ? " *" : "";
+    if (m_meterGroup) m_meterGroup->setTitle("Hardware Budget && Capacities" + star);
+    if (m_timingGroup) m_timingGroup->setTitle("Execution && Cycle Timing" + star);
+    if (!m_statsLabel) return;
+
+    QString text;
+    QString tip;
+    if (!m_stats.valid) {
+        text = "Estimate from the sheets. Compile (F7) for the exact numbers.";
+        tip = "The meters add up the elements on the sheets as you draw. A compile counts what the program really needs.";
+    } else {
+        if (m_stats.succeeded) {
+            text = QString("Compiled %1: %2 instructions, CRC 0x%3")
+                       .arg(when(m_stats.compiledAt)).arg(m_stats.instructions)
+                       .arg(QString("%1").arg(m_stats.crc32, 8, 16, QChar('0')).toUpper());
+        } else {
+            text = QString("The compile at %1 failed. These are the numbers that it got.").arg(when(m_stats.compiledAt));
+        }
+        tip = QString("For %1. Saved with the project.").arg(m_stats.boardName);
+        if (m_statsOutdated) {
+            text = "* The circuit has changed since. " + text + ". Compile again (F7).";
+            tip += "\n* The elements, their settings, the wires, the modules, the scan rate, or the board have changed since this compile.";
+        }
+    }
+    m_statsLabel->setText(text);
+    m_statsLabel->setToolTip(tip);
+    m_statsLabel->setStyleSheet(QString("font-size: 10px; color: %1;%2")
+                                    .arg(m_statsOutdated ? QString("#c98a14") : theme.textSecondary.name(),
+                                         m_statsOutdated ? QString(" font-weight: bold;") : QString()));
+
+    if (m_timingSourceLabel) {
+        QString source;
+        if (m_stats.valid && m_stats.hasTiming) {
+            source = m_stats.measured ? QString("Measured on the board %1.").arg(when(m_stats.measuredAt))
+                                      : QString("Worked out by the compiler, with the safety margin of %1%.").arg(m_stats.safetyMarginPct);
+            if (m_statsOutdated) source = "* " + source;
+        }
+        m_timingSourceLabel->setText(source);
+        m_timingSourceLabel->setVisible(!source.isEmpty());
+        m_timingSourceLabel->setStyleSheet(QString("font-size: 10px; color: %1;").arg(m_statsOutdated ? QString("#c98a14") : theme.textSecondary.name()));
+    }
 }

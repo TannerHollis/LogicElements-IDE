@@ -2,6 +2,7 @@
 
 #include "../Common.h"
 #include "BoardProfile.h"
+#include "../models/CompileStats.h"
 #include "../styles/ThemeManager.h"
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QPushButton>
@@ -36,6 +37,17 @@ public:
     void clearLiveBoard();
     /** Forget what the last compile and the last measurement said. */
     void clearResults();
+    /** The numbers of a compile, with a * when the circuit has changed since */
+    void showStatistics(const CompileStats& stats, bool outdated);
+    void setStatisticsOutdated(bool outdated);
+    bool statisticsOutdated() const { return m_statsOutdated; }
+    const CompileStats& statistics() const { return m_stats; }
+    /** No compile yet: the meters show what the sheets add up to */
+    void showEstimate();
+    QLabel* statisticsLabel() const { return m_statsLabel; }
+    QLabel* timingSourceLabel() const { return m_timingSourceLabel; }
+    QGroupBox* meterGroup() const { return m_meterGroup; }
+    QGroupBox* timingGroup() const { return m_timingGroup; }
     void hideDiscoveredBanner();
     void refreshBoardSelector();
 
@@ -139,5 +151,10 @@ private:
     QLabel* m_timingMarginLabel;
     QLabel* m_multiRateDomainsLabel;
     QLabel* m_timingFeasibleBadge;
+    QLabel* m_statsLabel = nullptr;
+    QLabel* m_timingSourceLabel = nullptr;
+    CompileStats m_stats;
+    bool m_statsOutdated = false;
+    void renderStatisticsState();
     QPushButton* m_queryTimingBtn;
 };

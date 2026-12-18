@@ -37,6 +37,8 @@ public:
     QStringList conflictsWith(const BoardProfile& board) const;
     /** Compiles the sheets for another board, without telling anyone, and says why they don't fit there. */
     QStringList checkBoard(const BoardProfile& board) const;
+    /** Says which circuit a compile was of: it changes with what the program does, not with where things are drawn. */
+    QString fingerprint() const;
 
     const QByteArray& latestBinary() const { return m_latestBinary; }
     void setLatestBinary(const QByteArray& bin) { m_latestBinary = bin; }

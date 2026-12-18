@@ -7,21 +7,23 @@
 
 static QString tr(const char* text) { return QCoreApplication::translate("BoardChange", text); }
 
-bool BoardChange::sameBoard(const BoardProfile& a, const BoardProfile& b)
+QByteArray BoardChange::identity(const BoardProfile& board)
 {
     // What the board is and can do. The names and times of pins, and the slot that runs, don't make another board.
-    const auto identity = [](const BoardProfile& board) {
-        const QJsonObject json = board.toJson();
-        QJsonObject device = json["device"].toObject();
-        device.remove("firmware_version");
-        QJsonObject limits = json["limits"].toObject();
-        limits.remove("active_slot");
-        QStringList custom;
-        for (const CustomNodeDefinition& node : board.customNodes()) custom << QString("%1=%2").arg(node.typeId).arg(node.functionId);
-        custom.sort();
-        QJsonObject id{{"device", device}, {"limits", limits}, {"features", json["features"]}, {"custom", custom.join(',')}};
-        return QJsonDocument(id).toJson(QJsonDocument::Compact);
-    };
+    const QJsonObject json = board.toJson();
+    QJsonObject device = json["device"].toObject();
+    device.remove("firmware_version");
+    QJsonObject limits = json["limits"].toObject();
+    limits.remove("active_slot");
+    QStringList custom;
+    for (const CustomNodeDefinition& node : board.customNodes()) custom << QString("%1=%2").arg(node.typeId).arg(node.functionId);
+    custom.sort();
+    QJsonObject id{{"device", device}, {"limits", limits}, {"features", json["features"]}, {"custom", custom.join(',')}};
+    return QJsonDocument(id).toJson(QJsonDocument::Compact);
+}
+
+bool BoardChange::sameBoard(const BoardProfile& a, const BoardProfile& b)
+{
     return identity(a) == identity(b);
 }
 

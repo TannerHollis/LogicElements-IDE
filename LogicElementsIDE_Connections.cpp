@@ -240,7 +240,19 @@ void LogicElementsIDE::setupConnections()
         });
     }
     connect(m_comms, &BoardComms::timingReportReceived, this, [this](const LiveTimingReport& rep) {
-        if (m_boardPanel) {
+        // A measurement of the compiled circuit is kept with its numbers; of another circuit, it is only shown
+        CompileStats stats = m_projectModel ? m_projectModel->compileStats() : CompileStats();
+        if (stats.valid && m_boardPanel && !m_boardPanel->statisticsOutdated()) {
+            stats.hasTiming = true;
+            stats.measured = true;
+            stats.measuredAt = QDateTime::currentDateTime();
+            stats.scanPeriodUs = rep.scanPeriodUs; stats.worstCaseUs = rep.worstCaseUs; stats.marginUs = rep.marginUs;
+            stats.abstractCycles = rep.abstractCycles; stats.marginPct = rep.marginPct;
+            stats.safetyMarginPct = rep.safetyMarginPct; stats.feasible = rep.feasible;
+            m_projectModel->setCompileStats(stats);
+            m_projectModel->setModified(true);
+            m_boardPanel->showStatistics(stats, false);
+        } else if (m_boardPanel) {
             m_boardPanel->updateTimingReport(rep.scanPeriodUs, rep.worstCaseUs, rep.marginUs,
                                              rep.abstractCycles, rep.marginPct, rep.safetyMarginPct, rep.feasible);
         }

@@ -741,6 +741,12 @@
     <QtMoc Include="src\dialogs\NewProjectWizard.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <ClCompile Include="src\models\CompileStats.cpp">
+      <Filter>Models</Filter>
+    </ClCompile>
+    <ClInclude Include="src\models\CompileStats.h">
+      <Filter>Models</Filter>
+    </ClInclude>
     <ClCompile Include="src\boards\BoardChange.cpp">
       <Filter>Boards</Filter>
     </ClCompile>

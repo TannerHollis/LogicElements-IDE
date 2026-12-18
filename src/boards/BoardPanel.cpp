@@ -188,6 +188,12 @@ void BoardPanel::setupUI()
     meterLayout->setContentsMargins(8, 8, 8, 8);
     meterLayout->setSpacing(5);
 
+    m_statsLabel = new QLabel(container);
+    m_statsLabel->setObjectName("statisticsLabel");
+    m_statsLabel->setWordWrap(true);
+    m_statsLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    meterLayout->addWidget(m_statsLabel);
+
     m_meterTitleLabels.clear();
     auto createMeterRow = [this, container, meterLayout](const QString& name, BudgetProgressBar*& bar) {
         QHBoxLayout* row = new QHBoxLayout();
@@ -267,6 +273,11 @@ void BoardPanel::setupUI()
     m_timingPeriodLabel->setText("Continuous (unconfigured)");
     m_timingWorstLabel->setText("--");
     m_timingMarginLabel->setText("--");
+
+    m_timingSourceLabel = new QLabel(m_timingGroup);
+    m_timingSourceLabel->setWordWrap(true);
+    m_timingSourceLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    timingLayout->addWidget(m_timingSourceLabel);
 
     QHBoxLayout* statusRow = new QHBoxLayout();
     m_timingFeasibleBadge = new QLabel("UNCONFIGURED", m_timingGroup);

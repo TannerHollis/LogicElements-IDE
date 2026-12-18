@@ -278,6 +278,7 @@ void ProjectModel::newProject()
 
 void ProjectModel::clearProject()
 {
+    m_compileStats = {};
     qDeleteAll(m_graphs);
     m_graphs.clear();
     qDeleteAll(m_modules);

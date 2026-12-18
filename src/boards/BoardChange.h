@@ -16,6 +16,8 @@ struct BoardChange
 
     /** The same board, apart from the names that a project gives its pins */
     static bool sameBoard(const BoardProfile& a, const BoardProfile& b);
+    /** What the board is and can do, for comparing */
+    static QByteArray identity(const BoardProfile& board);
     /** What differs between the boards themselves, whatever the circuit */
     static BoardChange compare(const BoardProfile& from, const BoardProfile& to);
 

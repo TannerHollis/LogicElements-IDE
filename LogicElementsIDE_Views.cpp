@@ -22,6 +22,14 @@ void LogicElementsIDE::syncCircuitUsage()
 {
     if (!m_boardPanel) return;
 
+    // After a compile the meters show what it found, with a * once the circuit is another
+    const CompileStats& stats = m_projectModel ? m_projectModel->compileStats() : CompileStats();
+    if (stats.valid && m_compilationController) {
+        m_boardPanel->showStatistics(stats, m_compilationController->fingerprint() != stats.fingerprint);
+        updateAllModuleEditorOverlays();
+        return;
+    }
+
     int dinCount = 0, doutCount = 0, boolRegs = 0, floats = 0, timers = 0, counters = 0;
     int ainCount = 0, aoutCount = 0, intRegs = 0, complexRegs = 0, dspCount = 0;
     bool usesProt = false, usesBus = false, usesDsp = false, usesComplex = false;
@@ -76,6 +84,7 @@ void LogicElementsIDE::syncCircuitUsage()
                               usesProt, usesBus, ainCount,
                               intRegs, complexRegs, estWorkspace,
                               usesDsp, dspCount, usesComplex, nvramBytes, aoutCount);
+    m_boardPanel->showEstimate();
     updateAllModuleEditorOverlays();
 }
 
