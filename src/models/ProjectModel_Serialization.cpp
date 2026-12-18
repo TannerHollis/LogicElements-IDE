@@ -125,6 +125,7 @@ QVariantMap ProjectModel::toVariantMap() const
         graphsData.append(graph->toVariantMap());
     }
     data["graphs"] = graphsData;
+    if (m_compileStats.valid) data["statistics"] = m_compileStats.toJson().toVariantMap();
     
     return data;
 }
@@ -168,6 +169,7 @@ bool ProjectModel::fromVariantMap(const QVariantMap& data)
     m_currentGraph = nullptr;
     
     // Load graphs
+    m_compileStats = CompileStats::fromJson(QJsonObject::fromVariantMap(data.value("statistics").toMap()));
     QVariantList graphsData = data.value("graphs").toList();
     for (const QVariant& graphVariant : graphsData) {
         QVariantMap graphData = graphVariant.toMap();

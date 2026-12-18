@@ -124,6 +124,8 @@ public:
     QDockWidget* disasmDock() const { return m_disasmDock; }
     QDockWidget* terminalDock() const { return m_terminalDock; }
     ProjectManager* projectManager() const { return m_projectManager; }
+    /** The meters of the board panel: the last compile, with a * once the circuit has changed, or an estimate */
+    void syncCircuitUsage();
     ExportController* exportController() const { return m_exportController; }
     SheetController* sheetController() const { return m_sheetController; }
     HelpController* helpController() const { return m_helpController; }
@@ -348,7 +350,6 @@ private:
     void createModuleFromSelection();
     void updateWindowTitle();
     void applyDarkTheme();
-    void syncCircuitUsage();
     void syncProjectModelFromScenes();
     void setupViewSignals(NodeGraphicsView* view);
 

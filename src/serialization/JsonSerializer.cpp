@@ -44,6 +44,9 @@ QJsonDocument JsonSerializer::serializeProject(const ProjectModel* project)
         rootObject["board_profile"] = project->boardProfile().withoutOverrides().toJson();
     }
 
+    // What the last compile found, so that it is there when the project opens again
+    if (project->compileStats().valid) rootObject["statistics"] = project->compileStats().toJson();
+
     // Serialize circuit designer pin aliases and debounce overrides
     rootObject["pin_overrides_only"] = true; // older files have the names from the board here too
     QJsonObject pinAliasesObj;
@@ -155,6 +158,8 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
     if (!deserializeProjectInfo(project, projectInfo)) {
         return false;
     }
+
+    project->setCompileStats(CompileStats::fromJson(rootObject["statistics"].toObject()));
 
     // Deserialize embedded board profile if present, with fallback/merge from canonical profile
     BoardProfile bp{QString()};

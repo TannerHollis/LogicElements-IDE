@@ -2,6 +2,7 @@
 
 #include "../Common.h"
 #include "../boards/BoardProfile.h"
+#include "CompileStats.h"
 
 class ModuleDefinition;
 class ModuleNode;
@@ -28,6 +29,9 @@ public:
     void setTargetDevice(const QString& device);
 
     BoardProfile boardProfile() const { return m_boardProfile; }
+    /** What the last compile found. Saved with the project; setting it doesn't make the project modified. */
+    const CompileStats& compileStats() const { return m_compileStats; }
+    void setCompileStats(const CompileStats& stats) { m_compileStats = stats; }
     void setBoardProfile(const BoardProfile& profile);
 
     int optLevel() const { return m_projectInfo.optLevel; }
@@ -150,6 +154,7 @@ private:
     
     ProjectInfo m_projectInfo;
     BoardProfile m_boardProfile;
+    CompileStats m_compileStats;
     QList<NodeGraph*> m_graphs;
     QList<ModuleDefinition*> m_modules;
     NodeGraph* m_currentGraph;

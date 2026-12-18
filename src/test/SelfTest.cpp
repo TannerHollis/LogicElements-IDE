@@ -18352,6 +18352,115 @@ static void whenBoardDialogOpens(LogicElementsIDE& window, std::function<void(Pr
     QTimer::singleShot(10000, timer, &QObject::deleteLater);
 }
 
+static void testSavedStatistics()
+{
+    logMessage("\n=== The statistics of a compile stay with the project ===");
+    QTemporaryDir dir;
+    const QString path = dir.filePath("stats.leproj");
+    BoardProfile nucleo = BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo");
+    CompileStats compiled;
+    {
+        LogicElementsIDE window;
+        window.useBoard(nucleo);
+        BoardPanel* panel = window.boardPanel();
+        TEST_ASSERT(panel->statisticsLabel()->text().contains("Estimate"), "Before a compile, the meters are an estimate: " + panel->statisticsLabel()->text());
+        auto* in = new DigitalInputNode;
+        in->setAddress("%I0");
+        window.currentScene()->addNode(in);
+        auto* out = new DigitalOutputNode;
+        out->setAddress("%Q0");
+        window.currentScene()->addNode(out);
+        window.projectModel()->setModified(false);
+        window.compileCircuit();
+        compiled = window.projectModel()->compileStats();
+        TEST_ASSERT(compiled.valid && compiled.succeeded && compiled.programBytes > 0 && compiled.din == 1,
+                    "The compile is kept in the project");
+        TEST_ASSERT(compiled.boardName == nucleo.name(), "With the board it was for");
+        TEST_ASSERT(window.projectModel()->isModified(), "Which is a change to save");
+        TEST_ASSERT(!panel->statisticsOutdated() && panel->statisticsLabel()->text().startsWith("Compiled"),
+                    "The panel says the numbers are of the compile: " + panel->statisticsLabel()->text());
+        TEST_ASSERT(!panel->meterGroup()->title().endsWith("*"), "Without a *");
+
+        // Drawing isn't a change of the circuit
+        in->setPos(in->pos() + QPointF(200, 80));
+        in->setSelected(true);
+        out->setZValue(out->zValue() + 5);
+        window.syncCircuitUsage();
+        TEST_ASSERT(!panel->statisticsOutdated(), "Moving and selecting don't make the numbers out of date");
+
+        // What the program does is
+        in->setAddress("%I1");
+        window.syncCircuitUsage();
+        TEST_ASSERT(panel->statisticsOutdated(), "Another address makes them out of date");
+        TEST_ASSERT(panel->meterGroup()->title().endsWith(" *") && panel->timingGroup()->title().endsWith(" *"),
+                    "The two groups get a *: " + panel->meterGroup()->title());
+        TEST_ASSERT(panel->statisticsLabel()->text().startsWith("*"), "And the line says why");
+        TEST_ASSERT(panel->statistics().programBytes == compiled.programBytes, "The numbers stay those of the compile");
+        in->setAddress("%I0");
+        window.syncCircuitUsage();
+        TEST_ASSERT(!panel->statisticsOutdated(), "Undoing the change makes them current again");
+
+        auto* extra = new DigitalOutputNode;
+        extra->setAddress("%Q1");
+        window.currentScene()->addNode(extra);
+        window.syncCircuitUsage();
+        TEST_ASSERT(panel->statisticsOutdated(), "A new element makes them out of date");
+        window.currentScene()->removeNode(extra);
+        window.syncCircuitUsage();
+        TEST_ASSERT(!panel->statisticsOutdated(), "Taking it away again doesn't");
+
+        window.projectModel()->setProjectFilePath(path);
+        window.projectModel()->setNewProject(false);
+        TEST_ASSERT(window.projectManager()->saveProject(), "The project saves");
+    }
+    {
+        QFile file(path);
+        TEST_ASSERT(file.open(QIODevice::ReadOnly), "The saved file opens");
+        const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+        TEST_ASSERT(root["statistics"].toObject()["fingerprint"].toString() == compiled.fingerprint, "The file has the statistics");
+    }
+    {
+        LogicElementsIDE window;
+        TEST_ASSERT(window.openProjectFile(path), "The project opens again");
+        BoardPanel* panel = window.boardPanel();
+        const CompileStats& stats = window.projectModel()->compileStats();
+        TEST_ASSERT(stats.valid && stats.fingerprint == compiled.fingerprint && stats.crc32 == compiled.crc32,
+                    "With the statistics of its last compile");
+        TEST_ASSERT(window.compilationController()->latestBinary().isEmpty(), "But without a program to upload");
+        TEST_ASSERT(!panel->statisticsOutdated() && panel->statistics().programBytes == compiled.programBytes,
+                    "The panel shows them, current: " + panel->statisticsLabel()->text());
+        TEST_ASSERT(panel->statisticsLabel()->text().startsWith("Compiled"), "As a compile");
+
+        NodeBase* in = nullptr;
+        for (QGraphicsItem* item : window.currentScene()->items())
+            if (auto* n = dynamic_cast<DigitalInputNode*>(item)) in = n;
+        TEST_ASSERT(in != nullptr, "The input is there");
+        if (in) {
+            static_cast<DigitalInputNode*>(in)->setAddress("%I2");
+            window.syncCircuitUsage();
+            TEST_ASSERT(panel->statisticsOutdated(), "A change after opening makes them out of date");
+        }
+
+        // A measurement on the board is kept with a current compile only
+        CompileStats measured = stats;
+        measured.measured = true;
+        measured.hasTiming = true;
+        measured.worstCaseUs = 42;
+        measured.measuredAt = QDateTime::currentDateTime();
+        const CompileStats back = CompileStats::fromJson(measured.toJson());
+        TEST_ASSERT(back.measured && back.worstCaseUs == 42 && back.measuredAt.isValid(), "A measurement saves and loads");
+        panel->showStatistics(back, false);
+        TEST_ASSERT(panel->timingSourceLabel()->text().startsWith("Measured"), "And says it was measured");
+
+        window.projectManager()->clearResults();
+        TEST_ASSERT(!window.projectModel()->compileStats().valid && !panel->meterGroup()->title().endsWith("*"),
+                    "Clearing the results forgets them");
+        window.syncCircuitUsage();
+        TEST_ASSERT(panel->statisticsLabel()->text().contains("Estimate"), "And the meters are an estimate again");
+    }
+    TEST_ASSERT(!CompileStats::fromJson(QJsonObject{}).valid, "A project without statistics has none");
+}
+
 static void testChangeBoard()
 {
     logMessage("\n=== Changing the board of a project ===");
@@ -18755,6 +18864,7 @@ int runSelfTests()
     runSafe("testConnectingKeepsTheProject", testConnectingKeepsTheProject);
     runSafe("testNewProjectWizard", testNewProjectWizard);
     runSafe("testChangeBoard", testChangeBoard);
+    runSafe("testSavedStatistics", testSavedStatistics);
     runSafe("testExampleProject", testExampleProject);
 
     logMessage("\n------------------------------------------------------------");

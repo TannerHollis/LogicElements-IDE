@@ -217,6 +217,12 @@ The **Target Board Panel** monitors your microcontroller's physical capacity in 
 - **Analog Channels**: Validates ADC and DAC channels.
 - **Memory Workspace**: Displays percentage utilization of the target microcontroller's state RAM and flash bytecode slots.
 
+Before the first compile, the meters are an estimate from the elements on the sheets. A compile replaces them with what the program really needs, and the line above the meters says when it ran, with the number of instructions and the CRC.
+
+These statistics are saved in the project file, so they are back when you open the project. When the circuit changes after a compile, **Hardware Budget & Capacities** and **Execution & Cycle Timing** get a `*` and still show the last compile until you compile again (F7). What counts is what the program does: the elements, their settings and addresses, the wires, the modules, the scan rate, the optimization level, and the board. Moving or selecting elements doesn't. If you undo a change, the `*` goes away.
+
+**Read Live Timing** measures the board. When the circuit hasn't changed since the compile, the measurement is saved with the statistics, and the line under the times says it was measured, and when. Changing the board clears the statistics.
+
 ---
 
 # 3. Data Types, Addressing & Signal Routing

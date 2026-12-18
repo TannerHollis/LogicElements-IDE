@@ -7,6 +7,12 @@
 #include "../nodes/NodeConnection.h"
 #include "../models/ProjectModel.h"
 #include "../boards/BoardPanel.h"
+#include "../boards/BoardChange.h"
+#include "../models/NodeGraph.h"
+#include "../modules/ModuleDefinition.h"
+#include <QtCore/QCryptographicHash>
+#include <QtCore/QJsonArray>
+#include <QtCore/QJsonDocument>
 #include "../panels/ConsolePanel.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
 #include <QtWidgets/QTabWidget>
@@ -79,13 +85,40 @@ CompileResult CompilationController::compileCircuit()
     const int dspCount = m_usedFeatures.dspFilters;
     m_latestResult = res;
     int nvramBytes = m_projectModel ? static_cast<int>(m_projectModel->calculateTotalNvramBytes()) : 0;
-    if (m_boardPanel) {
-        m_boardPanel->updateUsage(res.dinCount, res.doutCount, res.boolRegCount, res.floatCount,
-                                  res.timerCount, res.counterCount, res.binaryData.size(),
-                                  usesProt, usesBus, res.ainCount,
-                                  res.intCount, res.complexCount, res.totalRamWorkspaceBytes,
-                                  usesDsp, dspCount, usesComplex, nvramBytes, res.aoutCount);
+
+    // What it found stays with the project
+    CompileStats stats;
+    stats.valid = true;
+    stats.succeeded = res.success;
+    stats.compiledAt = QDateTime::currentDateTime();
+    stats.boardName = currentProfile.name();
+    stats.fingerprint = fingerprint();
+    stats.din = res.dinCount; stats.dout = res.doutCount; stats.ain = res.ainCount; stats.aout = res.aoutCount;
+    stats.boolRegs = res.boolRegCount; stats.floatRegs = res.floatCount; stats.intRegs = res.intCount; stats.complexRegs = res.complexCount;
+    stats.timers = res.timerCount; stats.counters = res.counterCount; stats.dspFilters = dspCount;
+    stats.programBytes = res.binaryData.size(); stats.workspaceBytes = res.totalRamWorkspaceBytes; stats.nvramBytes = nvramBytes;
+    stats.usesProtection = usesProt; stats.usesSerialBus = usesBus; stats.usesDsp = usesDsp; stats.usesComplex = usesComplex;
+    stats.instructions = res.instructionCount;
+    stats.crc32 = res.crc32;
+    stats.optLevel = opt;
+    if (res.success && res.abstractCycles > 0) {
+        stats.hasTiming = true;
+        stats.scanPeriodUs = res.scanRateHz > 0 ? static_cast<quint32>(1000000 / res.scanRateHz) : 0;
+        stats.worstCaseUs = static_cast<quint32>(qMax(0.0, res.estimatedExecUs));
+        stats.marginUs = stats.scanPeriodUs > stats.worstCaseUs ? stats.scanPeriodUs - stats.worstCaseUs : 0;
+        stats.marginPct = stats.scanPeriodUs > 0 ? static_cast<quint16>(stats.marginUs * 100 / stats.scanPeriodUs) : 0;
+        stats.feasible = stats.scanPeriodUs == 0 || stats.worstCaseUs <= stats.scanPeriodUs;
+        stats.abstractCycles = res.abstractCycles;
+        stats.safetyMarginPct = static_cast<quint16>(res.safetyMarginPct);
     }
+    if (m_projectModel) {
+        const CompileStats& before = m_projectModel->compileStats();
+        const bool changed = !before.valid || before.fingerprint != stats.fingerprint || before.crc32 != stats.crc32
+                             || before.succeeded != stats.succeeded;
+        m_projectModel->setCompileStats(stats);
+        if (changed) m_projectModel->setModified(true); // saved with the project
+    }
+    if (m_boardPanel) m_boardPanel->showStatistics(stats, false);
 
     QMap<QString, QString> allAliases;
     if (m_projectModel) {
@@ -116,20 +149,6 @@ CompileResult CompilationController::compileCircuit()
     }
 
     if (res.success) {
-        if (m_boardPanel && res.abstractCycles > 0) {
-            quint32 scanPeriodUs = 0;
-            if (res.scanRateHz > 0) {
-                scanPeriodUs = static_cast<quint32>(1000000 / res.scanRateHz);
-            }
-            quint32 worstCaseUs = static_cast<quint32>(qMax(0.0, res.estimatedExecUs));
-            quint32 marginUs = (scanPeriodUs > worstCaseUs) ? (scanPeriodUs - worstCaseUs) : 0;
-            quint16 marginPct = (scanPeriodUs > 0) ? static_cast<quint16>(marginUs * 100 / scanPeriodUs) : 0;
-            bool feasible = (scanPeriodUs == 0) || (worstCaseUs <= scanPeriodUs);
-            m_boardPanel->updateTimingReport(scanPeriodUs, worstCaseUs, marginUs,
-                                             res.abstractCycles, marginPct,
-                                             static_cast<quint16>(res.safetyMarginPct), feasible);
-        }
-
         m_latestBinary = res.binaryData;
         m_recordedLevels = res.recordedLevels + m_recordedLevels;
         while (m_recordedLevels.size() > 30) m_recordedLevels.removeLast();
@@ -273,6 +292,57 @@ QStringList CompilationController::checkBoard(const BoardProfile& board) const
     static const QRegularExpression prefix("^\\s*Board Validation Error:\\s*");
     for (QString& problem : problems) problem.remove(prefix);
     return problems;
+}
+
+QString CompilationController::fingerprint() const
+{
+    // What the compiler gets: elements, their settings, and the nets, but not where they are on the sheet
+    QList<NodeBase*> nodes;
+    QList<NodeConnection*> connections;
+    collectSheets(nodes, connections);
+    const BoardProfile board = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile();
+    QCryptographicHash hash(QCryptographicHash::Sha1);
+    QSet<QString> types;
+    const auto add = [&](const QList<NodeBase*>& n, const QList<NodeConnection*>& c) {
+        if (n.isEmpty()) return;
+        for (NodeBase* node : n) if (node) types.insert(node->nodeType());
+        const QString json = CircuitCompiler::graphToJson(n, c, board, QString(),
+                                                          m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>{}, {},
+                                                          m_projectModel ? m_projectModel->scanRateHz() : 0,
+                                                          m_projectModel ? m_projectModel->safetyMarginPct() : 150,
+                                                          m_projectModel ? m_projectModel->eventRecorderConfig() : EventRecorderConfig{},
+                                                          m_projectModel ? m_projectModel->serConfig() : SerConfig{});
+        // The sheets list their elements in drawing order, which a click can change: sort the lists
+        QJsonObject root = QJsonDocument::fromJson(json.toUtf8()).object();
+        for (auto it = root.begin(); it != root.end(); ++it) {
+            if (!it.value().isArray()) continue;
+            QStringList items;
+            for (const QJsonValue& v : it.value().toArray())
+                items << QString::fromUtf8(QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact));
+            items.sort();
+            it.value() = items.join('\n');
+        }
+        hash.addData(QJsonDocument(root).toJson(QJsonDocument::Compact));
+    };
+    add(nodes, connections);
+    if (m_projectModel) {
+        for (ModuleDefinition* module : m_projectModel->modules()) {
+            if (!module || !module->graph()) continue;
+            hash.addData(module->moduleId().toUtf8());
+            add(module->graph()->nodes(), module->graph()->connections());
+        }
+        hash.addData(QByteArray::number(m_projectModel->optLevel()));
+    }
+    // The board, with only the custom elements that the circuit uses: the others don't change the program
+    QJsonObject id = QJsonDocument::fromJson(BoardChange::identity(board)).object();
+    id.remove("custom");
+    QStringList used;
+    for (const CustomNodeDefinition& def : board.customNodes())
+        if (types.contains(def.typeId)) used << QString("%1=%2").arg(def.typeId).arg(def.functionId);
+    used.sort();
+    id["custom"] = used.join(',');
+    hash.addData(QJsonDocument(id).toJson(QJsonDocument::Compact));
+    return QString::fromLatin1(hash.result().toHex());
 }
 
 void CompilationController::collectSheets(QList<NodeBase*>& allNodes, QList<NodeConnection*>& allConnections) const

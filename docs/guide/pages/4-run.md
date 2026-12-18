@@ -44,11 +44,13 @@ Leave the optimization level at `-O2`, the default, unless you want to compare t
 
 The **Target Board** tab compares the circuit with the board: the size of the program in its slot, and the memory for registers, timers, and filters. The bar for memory turns yellow at 85%. A circuit that is over a limit doesn't compile, and the log names the limit.
 
+Before the first compile the meters add up the elements on the sheets. After it, they show what the compile found, and the line above them says when. These numbers are saved with the project. When the circuit changes, the two groups get a `*` and keep the numbers of the last compile until you compile again. Moving elements around on a sheet doesn't count.
+
 ## Is it fast enough?
 
 Below that is the time for one scan, worked out from the number of steps and the speed of the board. The estimate is multiplied by the **Safety Margin** from the project settings: 150% means that a scan counted as 100 µs is taken to be 150 µs.
 
-With a fixed scan rate, the time must be shorter than the interval. To measure instead of estimate, connect the board and click **Read Live Timing**.
+With a fixed scan rate, the time must be shorter than the interval. To measure instead of estimate, connect the board and click **Read Live Timing**. The measurement is saved with the numbers of the compile, and the line under the times says which one you see.
 
 ===
 

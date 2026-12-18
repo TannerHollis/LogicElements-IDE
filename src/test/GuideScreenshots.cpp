@@ -284,8 +284,10 @@ int captureGuideFigures(const QString& folder)
         window.disasmDock()->hide();
         window.terminalDock()->hide();
         window.showBoardPanel();
+        window.resize(1360, 860); // the whole panel, down to Read Live Timing
         settle(400);
         camera.shoot(window.rightTabWidget(), "target-board");
+        window.resize(1360, 800);
         {
             ProjectSettingsDialog settings(window.projectModel(), window.projectModel()->boardProfile(), &window);
             settings.resize(980, 640);
