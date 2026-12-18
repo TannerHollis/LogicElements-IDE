@@ -2,10 +2,12 @@
 #include "TitleBar.h"
 #include "../styles/ThemeManager.h"
 #include <QtCore/QAbstractNativeEventFilter>
+#include <QtCore/QDataStream>
 #include <QtCore/QEvent>
 #include <QtCore/QTimer>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPainter>
+#include <QtGui/QScreen>
 #include <QtGui/QWindow>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QHBoxLayout>
@@ -453,11 +455,37 @@ QByteArray IdeWindow::savePlace() const
     return saveGeometry();
 }
 
+/// The normal place in what saveGeometry() wrote, or nothing if it can't be read.
+static QRect savedNormalPlace(const QByteArray& saved)
+{
+    QDataStream in(saved);
+    in.setVersion(QDataStream::Qt_4_0);
+    quint32 magic = 0;
+    quint16 major = 0, minor = 0;
+    QRect frame, normal;
+    in >> magic >> major >> minor >> frame >> normal;
+    return in.status() == QDataStream::Ok && magic == 0x01D9D0CB && major >= 1 ? normal : QRect();
+}
+
 bool IdeWindow::restorePlace(const QByteArray& saved)
 {
     if (!restoreGeometry(saved)) return false;
     const bool maximized = isMaximized() || saved.endsWith(kMaximizedMark);
     if (isMaximized()) setWindowState(windowState() & ~Qt::WindowMaximized);
+
+    // restoreGeometry() keeps room above the window for the title bar of the system, so a window at the top of the screen would
+    // come back a title bar lower, and shorter. This one has no such bar: it goes back where it was, as long as that is on a screen.
+    QRect place = savedNormalPlace(saved);
+    QScreen* screen = place.isValid() ? QGuiApplication::screenAt(place.center()) : nullptr;
+    if (!screen) screen = this->screen();
+    if (place.isValid() && screen) {
+        const QRect room = screen->availableGeometry();
+        place.setSize(place.size().boundedTo(room.size()));
+        place.moveLeft(std::clamp(place.left(), room.left(), room.right() + 1 - place.width()));
+        place.moveTop(std::clamp(place.top(), room.top(), room.bottom() + 1 - place.height()));
+        setGeometry(place);
+    }
+
     if (maximized) setMaximized(true);
     return true;
 }
