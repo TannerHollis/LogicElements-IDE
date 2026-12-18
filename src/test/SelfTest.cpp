@@ -76,6 +76,7 @@
 #include <QtGui/QCloseEvent>
 #include <QtGui/QPainter>
 #include <QtGui/QImage>
+#include <QtGui/QScreen>
 #include <QtCore/QThread>
 #include <QtGui/QUndoCommand>
 #include <QtGui/QUndoStack>
@@ -17981,6 +17982,26 @@ static void testTitleBars()
     IdeWindow other;
     TEST_ASSERT(other.restorePlace(place) && other.size() == window.size(), "The place of a window can be saved");
     TEST_ASSERT(!other.restorePlace("nonsense"), "Anything else is refused");
+
+    // Qt's restoreGeometry() leaves room above a window for a title bar of the system, which this one doesn't have
+    if (QScreen* screen = QGuiApplication::primaryScreen()) {
+        const QRect room = screen->availableGeometry();
+        const auto placeAfterRestart = [](const QRect& at) {
+            IdeWindow before;
+            before.setGeometry(at);
+            IdeWindow after;
+            after.restorePlace(before.savePlace());
+            return after.geometry();
+        };
+        const QRect atTop(room.left() + 40, room.top(), 700, 500);
+        TEST_ASSERT(placeAfterRestart(atTop) == atTop, "A window at the top of the screen opens there again, as large as it was");
+        const QRect fullHeight(room.left() + 40, room.top(), 700, room.height());
+        TEST_ASSERT(placeAfterRestart(fullHeight) == fullHeight, "So does one as high as the screen, as Windows snaps it");
+        const QRect gone = placeAfterRestart(QRect(room.right() + 5000, room.top() + 100, 700, 500));
+        TEST_ASSERT(room.contains(gone) && gone.size() == QSize(700, 500), "One on a screen that is gone opens on a screen");
+        const QRect tall = placeAfterRestart(QRect(room.left(), room.top() - 50, 700, room.height() + 400));
+        TEST_ASSERT(room.contains(tall), "One larger than the screen fits on it");
+    }
     window.close();
 }
 
@@ -18742,6 +18763,21 @@ static void testNewProjectWizard()
     // 1. Board
     TEST_ASSERT(wizard.page() == NewProjectWizard::BoardPage, "It starts with the board");
     TEST_ASSERT(wizard.boardList()->count() >= 7, QString("It lists the boards (%1)").arg(wizard.boardList()->count()));
+    {
+        wizard.show(); // rows have a place only when shown
+        QCoreApplication::processEvents();
+        QListWidget* list = wizard.boardList();
+        const int twoLines = 2 * list->fontMetrics().height();
+        bool apart = true, roomy = true;
+        for (int row = 0; row + 1 < list->count(); ++row) {
+            const QRect here = list->visualItemRect(list->item(row)), next = list->visualItemRect(list->item(row + 1));
+            apart = apart && here.bottom() < next.top();
+            roomy = roomy && here.height() >= twoLines;
+        }
+        TEST_ASSERT(apart, "No board covers another in the list");
+        TEST_ASSERT(roomy, "Each has room for its name and what it has");
+        wizard.hide();
+    }
     wizard.boardSearch()->setText("zero");
     int shown = 0;
     for (int row = 0; row < wizard.boardList()->count(); ++row) shown += wizard.boardList()->item(row)->isHidden() ? 0 : 1;

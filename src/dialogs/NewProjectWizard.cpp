@@ -15,6 +15,7 @@
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QListWidget>
+#include <QtWidgets/QStyledItemDelegate>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPlainTextEdit>
 #include <QtWidgets/QPushButton>
@@ -25,6 +26,24 @@
 
 namespace {
 
+/// A row of the board list: the name, and under it what the board has. The style sized these rows for less than their two
+/// lines, so that a row covered half of the one above it, and nothing separated one board from the next.
+class BoardRow : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        QSize size = QStyledItemDelegate::sizeHint(option, index);
+        const int lines = static_cast<int>(index.data().toString().count('\n')) + 1;
+        size.setHeight(std::max(size.height(), lines * QFontMetrics(option.font, option.widget).lineSpacing() + 2 * kAbove));
+        return size;
+    }
+
+private:
+    static constexpr int kAbove = 8; // room above and below the text of a row
+};
 const char* const kLastBoard = "newProject/board";
 
 QLabel* muted(const QString& text, QWidget* parent)
@@ -131,6 +150,7 @@ QWidget* NewProjectWizard::makeBoardPage()
     left->addWidget(m_boardSearch);
     m_boardList = new QListWidget(page);
     m_boardList->setObjectName("wizardBoardList");
+    m_boardList->setItemDelegate(new BoardRow(m_boardList));
     left->addWidget(m_boardList, 1);
     auto* load = new QPushButton(tr("Load .leconfig..."), page);
     load->setToolTip(tr("A config file that came with the board"));
