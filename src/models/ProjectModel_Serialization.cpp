@@ -31,26 +31,7 @@ quint32 ProjectModel::calculateTotalNvramBytes() const
         retentiveBytes += 32; // Slot NVRAM header
     }
 
-    quint32 serBytes = 0;
-    int serCap = m_serConfig.capacity > 0 ? m_serConfig.capacity : 64;
-    bool hasSer = m_serConfig.enabled;
-    if (!hasSer) {
-        for (NodeGraph* g : m_graphs) {
-            if (!g) continue;
-            for (NodeBase* n : g->nodes()) {
-                if (n && n->isSerEnabled()) {
-                    hasSer = true;
-                    break;
-                }
-            }
-            if (hasSer) break;
-        }
-    }
-    if (hasSer) {
-        serBytes = 20 + static_cast<quint32>(serCap * 16);
-    }
-
-    return retentiveBytes + serBytes;
+    return retentiveBytes;
 }
 
 QVariantMap ProjectModel::toVariantMap() const
@@ -104,18 +85,10 @@ QVariantMap ProjectModel::toVariantMap() const
     }
 
     // SER
-    if (m_serConfig.enabled) {
+    if (m_serConfig != SerConfig()) {
         QVariantMap serMap;
-        serMap["enabled"] = true;
+        serMap["off"] = m_serConfig.off;
         serMap["capacity"] = m_serConfig.capacity;
-        QVariantList chans;
-        for (const auto& c : m_serConfig.channels) {
-            QVariantMap cm;
-            cm["address"] = c.address;
-            cm["trigger"] = c.trigger;
-            chans.append(cm);
-        }
-        serMap["channels"] = chans;
         data["ser"] = serMap;
     }
     
@@ -206,16 +179,8 @@ bool ProjectModel::fromVariantMap(const QVariantMap& data)
     // Load SER settings if present
     if (data.contains("ser") && data.value("ser").typeId() == QMetaType::QVariantMap) {
         QVariantMap serMap = data.value("ser").toMap();
-        m_serConfig.enabled = serMap.value("enabled", false).toBool();
+        m_serConfig.off = serMap.value("off").toBool();
         m_serConfig.capacity = serMap.value("capacity", 64).toInt();
-        m_serConfig.channels.clear();
-        for (const QVariant& cv : serMap.value("channels").toList()) {
-            QVariantMap cm = cv.toMap();
-            SerChannelConfig sc;
-            sc.address = cm.value("address").toString();
-            sc.trigger = cm.value("trigger", "rising").toString();
-            m_serConfig.channels.append(sc);
-        }
     }
     
     setModified(false);

@@ -38,6 +38,7 @@
 #include "../panels/DspPlotWidget.h"
 #include "../panels/DspFilterDesignerDialog.h"
 #include "../viewers/SerViewerDialog.h"
+#include "../comms/SerReader.h"
 #include "../viewers/WaveformPlotWidget.h"
 #include "../viewers/WaveformCanvas.h"
 #include "../viewers/EventViewerDialog.h"
@@ -6077,7 +6078,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
     {
         ProjectModel model;
         SerConfig serCfg = model.serConfig();
-        TEST_ASSERT(serCfg.enabled == false, "Default ProjectModel SER config is disabled");
+        TEST_ASSERT(!serCfg.off, "Marked signals are listed unless the project switches that off");
         TEST_ASSERT(serCfg.capacity == 64, "Default ProjectModel SER capacity is 64 events");
 
         EventRecorderConfig recCfg = model.eventRecorderConfig();
@@ -6089,18 +6090,13 @@ static void testSerAndEventRecorderOverlayAndSettings()
         quint32 initialNvram = model.calculateTotalNvramBytes();
         TEST_ASSERT(initialNvram == 0, "Empty project has 0 NVRAM bytes required");
 
-        serCfg.enabled = true;
         serCfg.capacity = 128;
         model.setSerConfig(serCfg);
-        quint32 serNvram = model.calculateTotalNvramBytes();
-        // SER overhead: 20 header + 128 * 16 bytes/record = 2068 bytes
-        TEST_ASSERT(serNvram == 20 + (128 * 16), QString("SER 128-event NVRAM footprint is 2068 bytes (got %1)").arg(serNvram));
-
         // Records are kept in RAM, so they don't count as NVRAM
         recCfg.enabled = true;
         recCfg.levels[0].length = 100;
         model.setEventRecorderConfig(recCfg);
-        TEST_ASSERT(model.calculateTotalNvramBytes() == serNvram, "Event records don't use NVRAM");
+        TEST_ASSERT(model.calculateTotalNvramBytes() == 0, "Event records and the sequence of events don't use NVRAM");
 
         BoolRegisterNode flag;
         FloatRegisterNode volts;
@@ -6118,7 +6114,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
     {
         ProjectModel sourceModel;
         SerConfig serCfg;
-        serCfg.enabled = true;
+        serCfg.off = true;
         serCfg.capacity = 96;
         sourceModel.setSerConfig(serCfg);
 
@@ -6136,7 +6132,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
 
         ProjectModel destModel;
         destModel.fromVariantMap(map);
-        TEST_ASSERT(destModel.serConfig().enabled == true, "Deserialized serConfig enabled matches");
+        TEST_ASSERT(destModel.serConfig().off, "Deserialized serConfig switch matches");
         TEST_ASSERT(destModel.serConfig().capacity == 96, "Deserialized serConfig capacity matches 96");
         TEST_ASSERT(destModel.eventRecorderConfig().enabled == true, "Deserialized eventRecorderConfig enabled matches");
         TEST_ASSERT(destModel.eventRecorderConfig().trigger == "IN0", "Deserialized trigger matches IN0");
@@ -6159,7 +6155,6 @@ static void testSerAndEventRecorderOverlayAndSettings()
         QList<NodeConnection*> connections;
 
         SerConfig sCfg;
-        sCfg.enabled = true;
         sCfg.capacity = 64;
 
         EventRecorderConfig rCfg;
@@ -6183,7 +6178,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
         TEST_ASSERT(json["ser"].toObject()["enabled"].toBool() == true, "Compiled JSON ser enabled is true");
         TEST_ASSERT(json["ser"].toObject()["capacity"].toInt() == 64, "Compiled JSON ser capacity is 64");
         QJsonArray serChans = json["ser"].toObject()["channels"].toArray();
-        TEST_ASSERT(!serChans.isEmpty(), "Compiled JSON contains marked SER channels");
+        TEST_ASSERT(serChans == QJsonArray({QJsonObject{{"address", bNode->nodeId()}, {"trigger", "rising"}}}), "Marked signals go by element name, with their edge");
 
         TEST_ASSERT(json.contains("event_recorder"), "Compiled JSON output contains top-level 'event_recorder' object");
         QJsonObject recJson = json["event_recorder"].toObject();
@@ -7805,6 +7800,216 @@ static void testRecordsFromBoard()
     TEST_ASSERT(mixed.signalList.size() == 3 && mixed.signalList[0].address == "%C2.re" && mixed.signalList[0].values.first() == 1.5 &&
                 mixed.signalList[1].address == "%C2.im" && mixed.signalList[1].values.first() == -2.0, "A complex register gives two signals");
     TEST_ASSERT(mixed.signalList[2].address == "%N5000" && mixed.signalList[2].values.first() == 16777217.0, "Integers keep every digit");
+}
+
+static void testChangesFromBoard()
+{
+    logMessage("\n=== Sequence of events: from the sheet to the viewer, over the serial protocol ===");
+    const BoardProfile profile = BoardProfile::createDefaultRP2040();
+    using Board = SerReader::Board;
+
+    // 1. Compile. START is on two sheets, so it is one signal with both edges.
+    ProjectModel model;
+    NodeGraph* graph = buildRecordedSheet(model);
+    auto* start = graph->nodes().at(0);
+    auto* run = graph->nodes().at(2);
+    auto* spare = graph->nodes().at(3);
+    start->setSerEnabled(true);
+    run->setSerEnabled(true);
+    run->setSerTrigger("both");
+    spare->setSerEnabled(true);
+    spare->setSerTrigger("falling");
+    auto* second = new NodeGraph("Second", &model);
+    model.addGraph(second);
+    auto* again = new DigitalInputNode();
+    again->setProperty("address", "%I0");
+    again->setSerEnabled(true);
+    again->setSerTrigger("falling");
+    auto* out = new DigitalOutputNode();
+    out->setProperty("address", "%Q0");
+    out->setProperty("alias", "LAMP");
+    out->setSerEnabled(true);
+    out->setSerTrigger("both");
+    second->addNode(again);
+    second->addNode(out);
+    second->addConnection(new NodeConnection(again->outputPins().first(), out->inputPins().first()));
+
+    CircuitCompiler compiler;
+    CompileResult result = compiler.compile(&model, profile);
+    TEST_ASSERT(result.success, QString("Marked signals compile: %1").arg(result.errorMessage));
+    if (!result.success) return;
+    TEST_ASSERT(result.ser.watched.size() == 4 && result.ser.compiled.size() == 4, "Four signals, because a pin on two sheets is one");
+    TEST_ASSERT(result.ser.watched[0].label == "START" && result.ser.watched[0].edge == "both", "It keeps both edges");
+    TEST_ASSERT(result.ser.compiled[0].address == LE_ADDR_MAKE_DIN(0) && result.ser.compiled[3].address == LE_ADDR_MAKE_DOUT(0), "Pins keep their places");
+    TEST_ASSERT(result.serBytes == 64 * 16 + 8 && result.serBytes == result.ser.ramBytes(), QString("The list needs 1032 bytes (got %1)").arg(result.serBytes));
+
+    // 2. The viewer reads what the board noted between two polls
+    BoardComms comms;
+    SimulatedBoard board(comms);
+    SerReader* reader = comms.serReader();
+    TEST_ASSERT(comms.lastProfile().features().ser, "The board says that it keeps a list");
+    TEST_ASSERT(board.load(result.binaryData), "Simulated board loads the program");
+    SerViewerDialog viewer(nullptr, &comms, &model);
+    viewer.setPaused(true); // the test polls
+    int compiles = 0;
+    QList<SerProgram> programs = {result.ser};
+    viewer.setNameSource([&](bool compile) {
+        compiles += compile;
+        return programs;
+    });
+    auto poll = [&]() {
+        viewer.pollDevice();
+        board.exchange();
+    };
+    board.scan(5);
+    poll();
+    TEST_ASSERT(reader->board() == Board::Ready && viewer.eventCount() == 0, "Nothing changed yet");
+    TEST_ASSERT(viewer.boardState().contains("watches 4 signals"), "Status line says what the board watches");
+
+    auto pulse = [&](int scansOn, int scansOff) {
+        board.setInput(0, true);
+        board.scan(scansOn);
+        board.setInput(0, false);
+        board.scan(scansOff);
+    };
+    pulse(3, 5); // 3 ms, far too short for a poll every 500 ms
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 6, QString("A pulse of 3 ms gives two changes on each of three signals (got %1)").arg(viewer.eventCount()));
+    if (viewer.eventCount() != 6) return;
+    QStringList names;
+    for (const auto& e : viewer.events()) names << e.alias + (e.value ? "+" : "-");
+    TEST_ASSERT(names == QStringList({"START+", "RUN+", "LAMP+", "START-", "RUN-", "LAMP-"}), QString("In order, by name (got %1)").arg(names.join(' ')));
+    const auto& events = viewer.events();
+    TEST_ASSERT(events[0].sequenceId == 1 && events[5].sequenceId == 6, "Changes keep the numbers of the board");
+    TEST_ASSERT(events[3].timestampUs - events[0].timestampUs == 3000 && events[3].deltaMs == 3.0 && events[1].deltaMs == 0.0, "Times are exact to the scan");
+    TEST_ASSERT(qAbs(events[0].dateTime.msecsTo(QDateTime::currentDateTime())) < 60000, "And have a time of day");
+    TEST_ASSERT(events[0].byBoard && SerEventItem::fromJson(events[0].toJson()).byBoard && !SerEventItem::fromJson({}).byBoard, "A saved list says whose clock it was");
+    TEST_ASSERT(viewer.tableWidget()->item(0, 3)->text() == "%I0" && viewer.tableWidget()->item(5, 3)->text() == "%Q0", "Table shows the registers");
+    TEST_ASSERT(compiles == 0, "Names come from the last compile");
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 6, "A change is read once");
+
+    // 3. A damaged reply is asked for again, and nothing is lost or doubled
+    for (int i = 0; i < 5; ++i) pulse(1, 1); // 30 changes, five replies
+    board.damageReply = 4;
+    poll();
+    board.damageReply = 0;
+    TEST_ASSERT(viewer.eventCount() > 6 && viewer.eventCount() < 36, "A damaged reply stops the reading");
+    for (int i = 0; i < 100 && viewer.eventCount() < 36; ++i) {
+        QThread::msleep(10);
+        QCoreApplication::processEvents();
+        board.exchange();
+    }
+    bool inOrder = viewer.eventCount() == 36;
+    for (int i = 0; inOrder && i < 36; ++i) inOrder = viewer.events()[i].sequenceId == static_cast<quint32>(i + 1);
+    TEST_ASSERT(inOrder, QString("All 36 arrive once and in order (got %1)").arg(viewer.eventCount()));
+
+    // 4. The board goes on alone. A new connection continues where the last one ended.
+    pulse(2, 2);
+    emit comms.disconnected();
+    pulse(2, 2);
+    emit comms.connected("test");
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 48 && viewer.events().last().sequenceId == 48, QString("Changes without a connection aren't lost (got %1)").arg(viewer.eventCount()));
+    TEST_ASSERT(reader->missed() == 0, "Nothing is reported as lost");
+
+    // 5. More changes than the board can keep
+    for (int i = 0; i < 20; ++i) pulse(1, 1); // 120 changes, room for 64
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 48 + 64 && viewer.events().last().sequenceId == 168, "The newest 64 are read");
+    TEST_ASSERT(reader->missed() == 56 && viewer.boardState().contains("56 older changes"), QString("The viewer says how many are missing (got %1)").arg(reader->missed()));
+
+    // 6. Clearing the window and clearing the board are two things
+    viewer.clearEvents();
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 0 && reader->status().count == 64, "Clearing the window leaves the board alone");
+    TEST_ASSERT(viewer.clearBoardButton()->isEnabled(), "The board can be cleared");
+    pulse(1, 1); // not read yet, so it has to stay
+    viewer.clearBoardButton()->click();
+    board.exchange();
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 6 && reader->status().count == 6 && reader->missed() == 0, "Changes that weren't read yet stay on the board");
+
+    // 7. A saved session, and back to the board
+    QTemporaryDir folder;
+    const QString file = folder.filePath("list.leser");
+    TEST_ASSERT(viewer.exportSession(file) && viewer.importSession(file) && viewer.isOffline(), "The list can be saved and opened");
+    pulse(1, 1);
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 6, "A saved list isn't mixed with new changes");
+    viewer.goLiveButton()->click();
+    viewer.setPaused(true);
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 12, QString("Going live shows what the board has (got %1)").arg(viewer.eventCount()));
+
+    // 8. Another program: same numbers, no wrong names
+    run->setSerEnabled(false);
+    CompileResult other = compiler.compile(&model, profile);
+    TEST_ASSERT(other.success && other.ser.watched.size() == 3, "A signal that isn't marked any more is gone");
+    TEST_ASSERT(board.load(other.binaryData), "Simulated board loads the other program");
+    board.setInput(0, false);
+    board.scan(2);
+    pulse(1, 1);
+    poll();
+    TEST_ASSERT(viewer.eventCount() == 16 && compiles == 1, "The viewer compiles the project once to look for names");
+    TEST_ASSERT(viewer.events().last().alias == "%Q0" && viewer.boardState().contains("No names"), "Signals are called by their registers, not by wrong names");
+    TEST_ASSERT(viewer.events().last().sequenceId > viewer.events()[11].sequenceId, "Numbers go on");
+    programs.prepend(other.ser);
+    pulse(1, 1);
+    poll();
+    TEST_ASSERT(viewer.events().last().alias == "LAMP" && compiles == 1, "They have names again when the project fits");
+
+    // 9. No marks, or switched off: the IDE compares states, and says so
+    SerConfig off;
+    off.off = true;
+    model.setSerConfig(off);
+    CompileResult plain = compiler.compile(&model, profile);
+    TEST_ASSERT(plain.success && plain.ser.watched.isEmpty() && plain.serBytes == 0, "Switched off, the list isn't compiled");
+    JsonSerializer serializer;
+    ProjectModel reopened, untouched;
+    TEST_ASSERT(serializer.deserializeProject(&reopened, serializer.serializeProject(&model)) && reopened.serConfig() == off, "The switch is saved");
+    TEST_ASSERT(serializer.deserializeProject(&reopened, serializer.serializeProject(&untouched)) && !reopened.serConfig().off, "A project without the setting gets the default");
+    TEST_ASSERT(board.load(plain.binaryData), "Simulated board loads the plain program");
+    comms.setActiveChannelCounts(16, 16, 128); // the runtime in this process has room for more pins than the board of the project
+    viewer.clearEvents();
+    poll();
+    poll();
+    TEST_ASSERT(reader->board() == Board::NotWatching && viewer.boardState().contains("no marked signals") && !viewer.clearBoardButton()->isEnabled(), "Viewer says that nothing is marked");
+    board.setInput(0, true);
+    board.scan();
+    poll();
+    TEST_ASSERT(viewer.eventCount() >= 2 && !viewer.events().first().byBoard, "It still shows changes that it sees itself");
+
+    // 10. Firmware without the commands
+    QList<QByteArray> asked;
+    comms.setLoopback([&](const QByteArray& packet) { asked.append(packet); });
+    reader->reset();
+    viewer.pollDevice();
+    TEST_ASSERT(asked.size() == 1, "Viewer asks again after a reset");
+    comms.processIncomingBytes(BoardComms::buildPacket(LE_CMD_NACK, static_cast<quint8>(asked.last().at(2)), QByteArray(1, '\xFF')));
+    TEST_ASSERT(reader->board() == Board::NoList && viewer.boardState().contains("Times are from this computer"), "Viewer says whose times it shows");
+    asked.clear();
+    viewer.pollDevice();
+    TEST_ASSERT(asked.size() == 1 && static_cast<quint8>(asked.last().at(3)) != LE_CMD_GET_SER_STATUS, "Old firmware is only asked for its state");
+
+    // 11. Too many signals
+    NodeGraph many("Many");
+    for (int i = 0; i < 65; ++i) {
+        auto* node = new BoolRegisterNode();
+        node->setAlias(QString("B%1").arg(i));
+        node->setSerEnabled(true);
+        many.addNode(node);
+    }
+    CompileResult tooMany = compiler.compile(&many, BoardProfile::createDefaultSimulator());
+    TEST_ASSERT(!tooMany.success && tooMany.errorMessage.contains("64"), QString("More than 64 signals are reported: %1").arg(tooMany.errorMessage));
+
+    // 12. Settings page
+    model.setSerConfig({});
+    ProjectSettingsDialog dialog(&model, profile);
+    TEST_ASSERT(dialog.serRegistersTable()->rowCount() == 4, "Settings list every mark");
+    QString budget;
+    for (auto* label : dialog.findChildren<QLabel*>()) if (label->text().contains("RAM for records")) budget = label->text();
+    TEST_ASSERT(budget.contains("sequence of events: 1032"), QString("The memory budget counts the list as RAM (got %1)").arg(budget));
 }
 
 static void testRegisterAutoAliasAndTitleEditing()
@@ -14963,12 +15168,10 @@ static void testArchitecturalDecompositionPhase5()
         // Retentive BOOL (1) + ADD (4) + 32 header = 37 bytes
         TEST_ASSERT(project.calculateTotalNvramBytes() == 37, "calculateTotalNvramBytes calculates 37 bytes for BOOL + INT retentive nodes");
 
-        // Enable SER config: 20 + 64 * 16 = 1044 bytes
         SerConfig serCfg;
-        serCfg.enabled = true;
-        serCfg.capacity = 64;
+        serCfg.capacity = 200;
         project.setSerConfig(serCfg);
-        TEST_ASSERT(project.calculateTotalNvramBytes() == (37 + 1044), "calculateTotalNvramBytes adds 1044 SER buffer bytes when SER is enabled");
+        TEST_ASSERT(project.calculateTotalNvramBytes() == 37, "The sequence of events is kept in RAM, not in NVRAM");
 
         // Enable EventRecorder config
         EventRecorderConfig erCfg;
@@ -14976,7 +15179,7 @@ static void testArchitecturalDecompositionPhase5()
         erCfg.trigger = "%I0";
         erCfg.triggerEdge = "rising";
         project.setEventRecorderConfig(erCfg);
-        TEST_ASSERT(project.calculateTotalNvramBytes() == (37 + 1044), "Event records are kept in RAM, not in NVRAM");
+        TEST_ASSERT(project.calculateTotalNvramBytes() == 37, "Event records are kept in RAM, not in NVRAM");
 
         // Verify toVariantMap serialization
         QVariantMap map = project.toVariantMap();
@@ -14998,8 +15201,8 @@ static void testArchitecturalDecompositionPhase5()
         TEST_ASSERT(restoredProject.projectVersion() == "2.1.0", "fromVariantMap restored project version");
         TEST_ASSERT(restoredProject.scanRateHz() == 250, "fromVariantMap restored scanRateHz");
         TEST_ASSERT(restoredProject.targetDevice() == "LE-PHASE5-DEV", "fromVariantMap restored target device");
-        TEST_ASSERT(restoredProject.serConfig().enabled, "fromVariantMap restored serConfig enabled flag");
-        TEST_ASSERT(restoredProject.serConfig().capacity == 64, "fromVariantMap restored serConfig capacity");
+        TEST_ASSERT(!restoredProject.serConfig().off, "fromVariantMap restored the serConfig switch");
+        TEST_ASSERT(restoredProject.serConfig().capacity == 200, "fromVariantMap restored serConfig capacity");
         TEST_ASSERT(restoredProject.eventRecorderConfig().enabled, "fromVariantMap restored eventRecorderConfig enabled flag");
 
         // Verify saveToFile & loadFromFile with temporary file
@@ -16405,7 +16608,7 @@ static void testArchitecturalDecompositionPhase11()
             TEST_ASSERT(erCfg.levels.size() == 3, "Saved event recorder has 3 levels configured");
 
             const auto& serCfg = model.serConfig();
-            TEST_ASSERT(serCfg.channels.size() >= 1, "Saved SER config has channel persisted");
+            TEST_ASSERT(!serCfg.off, "Opening the settings doesn't switch the list off");
             TEST_ASSERT(serCfg.capacity == 64, "Default SER capacity is 64");
         }
     }
@@ -18969,6 +19172,7 @@ int runSelfTests()
     runSafe("testVariableFormulasCompile", testVariableFormulasCompile);
     runSafe("testExampleProjectsCompile", testExampleProjectsCompile);
     runSafe("testRecordsFromBoard", testRecordsFromBoard);
+    runSafe("testChangesFromBoard", testChangesFromBoard);
     runSafe("testRegisterAutoAliasAndTitleEditing", testRegisterAutoAliasAndTitleEditing);
     runSafe("testCombinatorialFeedbackLogic", testCombinatorialFeedbackLogic);
     runSafe("testCustomNodeLoadingFromProjectAndBoardConfig", testCustomNodeLoadingFromProjectAndBoardConfig);

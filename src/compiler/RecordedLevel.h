@@ -42,6 +42,12 @@ struct RecordedLevel
     bool runsOn(const le_event_rec_status_t& status) const; // true if the board uses the same settings and registers
 };
 
+/** Name of an element in the circuit JSON. */
+QString recordedElementName(const NodeBase* node);
+
+/** What the user calls the signal of an element. */
+QString recordedLabel(const NodeBase* node, const QMap<QString, QString>& pinAliases);
+
 /** The enabled levels, or nothing if the project doesn't record. */
 QList<RecordedLevel> recordedLevels(const QList<NodeBase*>& nodes,
                                     const QList<NodeConnection*>& connections,

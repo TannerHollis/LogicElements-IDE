@@ -48,6 +48,7 @@ struct BoardFeatures {
     bool analog = true;
     bool fpu = true;
     bool eventRecorder = true;
+    bool ser = true; // lists the changes of signals. Only a connected board can say no.
     bool safeOutputs = true; // outputs take their safe values when the program stops
     int i2cDevices = 4;
     int spiDevices = 4;

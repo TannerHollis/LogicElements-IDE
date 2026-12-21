@@ -152,6 +152,8 @@ CompileResult CompilationController::compileCircuit()
         m_latestBinary = res.binaryData;
         m_recordedLevels = res.recordedLevels + m_recordedLevels;
         while (m_recordedLevels.size() > 30) m_recordedLevels.removeLast();
+        if (!res.ser.compiled.isEmpty()) m_serPrograms.prepend(res.ser);
+        while (m_serPrograms.size() > 10) m_serPrograms.removeLast();
         m_latestCHeader = res.cHeaderCode;
         if (m_disasmViewer) {
             m_disasmViewer->setDisassembly(res.disassemblyText, allAliases);

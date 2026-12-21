@@ -148,6 +148,7 @@ Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`
 | 60 | Changing the Board of a Project | **24** | Pins that the new board lacks, and what the change resets; Keep and Cancel change nothing; Change Board drops the old program; Use in Project for the board on the cable |
 | 61 | Statistics Saved With the Project | **29** | The statistics of a compile saved in the file; `*` after a change that matters, not after moving; undo; a measurement; Clear Results forgets them |
 | 62 | Connect & Upload Window | **34** | The state of the link; the verdict in green, amber, or red; too many inputs block the upload; slots, and starting one; the toolbar button |
+| 63 | Sequence of Events From the Board | **48** | Marks on two sheets to the compiler, a simulated board, and the viewer: a pulse of 3 ms, exact times, names, lost replies, a dropped connection, more changes than the board keeps, clearing, saved lists, another program, old firmware, the memory budget |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.

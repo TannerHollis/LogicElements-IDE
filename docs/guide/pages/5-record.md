@@ -1,6 +1,6 @@
 # Choosing what to record {#overlay figure}
 
-The *event recorder* runs on the board. It keeps a short stretch of values around a trigger, one sample per scan if you like. The *sequence of events* (SER) is a list of signals that switched. For both, you mark the signals on the sheet.
+The *event recorder* runs on the board. It keeps a short stretch of values around a trigger, one sample per scan if you like. The *sequence of events* (SER), also on the board, is a list of the moments at which signals switched. For both, you mark the signals on the sheet.
 
 1. Set **Layer** in the toolbar to **SER Overlay** or to one of the **Event Recorder** levels.
 2. Click the elements to record. Those that can't be recorded are dimmed.
@@ -47,19 +47,25 @@ To leave the recorder out of the program, clear **Enable Event Recorder**. Your 
 
 # The sequence of events {#ser figure}
 
-[[Ctrl+Shift+S]] opens the list. It adds a line when a digital input, a digital output, or a Boolean register changes while the board is connected. You can filter by name, by direction, or by kind of signal, and export the list to a file.
+The board compares the marked signals after every scan and notes each change with the time of that scan. [[Ctrl+Shift+S]] opens the list. While a board is connected, the window asks it for new changes. You can filter them by name, by direction, or by kind of signal, and export the list to a file.
 
 ## How exact are the times?
 
-The window asks the board for its state every 500 ms, or less often if you choose so, and the times are those of your computer. Two changes between two requests get the same time, and something that goes on and off again in between is missed.
+As exact as the scan. At 960 scans a second, a pulse of 2 ms shows up, and so does which of two relays tripped first. Changes in the same scan have the same time. **Delta** is the time since the change before, by the clock of the board. The time of day is worked out from the clock of your computer, so it can be off by some milliseconds.
 
-That is good enough to see what an operator did. It isn't good enough to find out which of two relays tripped first.
+## What the board keeps
 
-> The window lists every signal that changes, not only those that you marked on the sheet. It doesn't read a list from the board.
+The newest 64 changes, or as many as you set in **Project Settings > Event Recorder & SER**, whether the IDE is connected or not. If newer changes replaced some before the IDE read them, the line at the bottom says how many. The list is kept in RAM, so it is gone when the board loses power, restarts, or gets a new program.
+
+**Clear Events** empties the window. **Clear Board** removes from the board what the IDE has read.
 
 ===
 
-![The viewer, with example data.](ser-viewer.png)
+![A motor trips. The current swings around the limit, so TRIP switches a few times within milliseconds.](ser-viewer.png)
+
+Up to 64 signals can be marked. As with records, names come from your project, if it compiles to the program on the board.
+
+> If the program has no marked signals, or the firmware is too old to keep a list, the window compares the state of the board at each poll instead. Those times are from your computer, and it misses what goes on and off between two polls. The line at the bottom tells you.
 
 # The waveform viewer {#waveforms figure}
 

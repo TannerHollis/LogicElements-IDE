@@ -148,21 +148,21 @@ void EventRecorderPage::setupUI()
     serVBox->setSpacing(8);
 
     QHBoxLayout* serRow = new QHBoxLayout();
-    m_serEnableCheck = new QCheckBox("Enable SER Event Buffer", serGroup);
+    m_serEnableCheck = new QCheckBox("List changes on the board", serGroup);
     m_serEnableCheck->setChecked(true);
     m_serEnableCheck->setProperty("role", "heading");
     serRow->addWidget(m_serEnableCheck);
 
-    serRow->addWidget(new QLabel("Event Buffer Capacity:", serGroup));
+    serRow->addWidget(new QLabel("Changes to keep:", serGroup));
     m_serCapacitySpin = new QSpinBox(serGroup);
     m_serCapacitySpin->setRange(16, 512);
     m_serCapacitySpin->setValue(64);
-    m_serCapacitySpin->setSuffix(" events");
+    m_serCapacitySpin->setSuffix(" changes");
     serRow->addWidget(m_serCapacitySpin);
     serRow->addStretch();
     serVBox->addLayout(serRow);
 
-    QLabel* serTableTitle = new QLabel("Monitored Boolean Registers Assigned to SER:", serGroup);
+    QLabel* serTableTitle = new QLabel("Marked signals:", serGroup);
     serTableTitle->setProperty("role", "heading");
     serVBox->addWidget(serTableTitle);
 
@@ -175,7 +175,7 @@ void EventRecorderPage::setupUI()
     m_serRegistersTable->setAlternatingRowColors(true);
     serVBox->addWidget(m_serRegistersTable, 1);
 
-    QLabel* serHintLabel = new QLabel("Tip: Click boolean registers in canvas SER Overlay mode to cycle: Rising -> Falling -> Both -> Off.", serGroup);
+    QLabel* serHintLabel = new QLabel("Tip: In the SER Overlay, a click on a digital input, output, or Boolean register goes from rising to falling, both, and off.", serGroup);
     serHintLabel->setProperty("role", "muted");
     serVBox->addWidget(serHintLabel);
 

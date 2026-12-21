@@ -72,6 +72,9 @@ BoardMatch HardwareController::checkProgram(const CompileResult& program) const
     if (program.eventRecorderBytes > 0 && !connected.features().eventRecorder) {
         match.differences << tr("This board has no event recorder, so it won't record anything.");
     }
+    if (program.serBytes > 0 && !connected.features().ser) {
+        match.differences << tr("The firmware of this board keeps no sequence of events, so it won't list the changes of your marked signals.");
+    }
 
     // The board doesn't say these. The compiler has already checked them against the project's board.
     BoardLimits limits = connected.limits();

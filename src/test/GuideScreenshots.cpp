@@ -610,32 +610,6 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             showHidden(dialog);
             camera.shoot(&dialog, "custom-node");
         }
-        {
-            SerViewerDialog viewer(&window, nullptr, window.projectModel());
-            viewer.resize(980, 460);
-            showHidden(viewer);
-            struct { const char *address, *alias; int value; int afterMs; } rows[] = {
-                {"%I4", "START", 1, 0},      {"%M0", "RUN_LATCH", 1, 500}, {"%I4", "START", 0, 500},
-                {"%Q4", "CONVEYOR", 1, 1500}, {"%I5", "STOP", 1, 42000},   {"%Q4", "CONVEYOR", 0, 500},
-                {"%M0", "RUN_LATCH", 0, 0},  {"%I5", "STOP", 0, 500},
-            };
-            QDateTime at(QDate(2026, 3, 9), QTime(8, 14, 2, 310));
-            quint32 n = 1;
-            for (const auto& r : rows) {
-                at = at.addMSecs(r.afterMs);
-                SerEventItem e;
-                e.sequenceId = n++;
-                e.dateTime = at;
-                e.timestampUs = at.toMSecsSinceEpoch() * 1000;
-                e.address = r.address;
-                e.alias = r.alias;
-                e.value = r.value;
-                e.direction = r.value ? "Rising" : "Falling";
-                e.deltaMs = r.afterMs;
-                viewer.addEvent(e);
-            }
-            camera.shoot(&viewer, "ser-viewer");
-        }
         window.projectModel()->setModified(false);
         window.hide();
     }
@@ -692,12 +666,15 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         viewer.resize(1100, 620);
         showHidden(viewer);
         if (!board.load(window.compilationController()->latestBinary())) camera.fail("event-viewer program");
-        for (int i = 0; i < 200; ++i) {
-            const double t = i / 1000.0;
-            const double load = 8.0 + (i > 60 ? 6.0 * (1.0 - std::exp(-(i - 60) / 25.0)) : 0.0);
-            board.setAnalog(0, static_cast<float>(200.0 * (load + 0.4 * std::sin(2 * 3.14159265 * 60 * t))));
-            board.scan();
-        }
+        auto overload = [&](double ripple) {
+            for (int i = 0; i < 200; ++i) {
+                const double t = i / 1000.0;
+                const double load = 8.0 + (i > 60 ? 6.0 * (1.0 - std::exp(-(i - 60) / 25.0)) : 0.0);
+                board.setAnalog(0, static_cast<float>(200.0 * (load + ripple * std::sin(2 * 3.14159265 * 60 * t))));
+                board.scan();
+            }
+        };
+        overload(0.4);
         viewer.pollDevice();
         board.exchange();
         settle(300);
@@ -711,6 +688,29 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         }
         settle(300);
         camera.shoot(&viewer, "event-viewer");
+        viewer.hide();
+
+        // The same again with a sequence of events. The simulated board has no room for both.
+        for (NodeBase* node : {trip, run, motor}) {
+            if (!node) continue;
+            node->setSerEnabled(true);
+            node->setSerTrigger("both");
+        }
+        config.off = true;
+        window.projectModel()->setEventRecorderConfig(config);
+        window.compileCircuit();
+        if (!board.load(window.compilationController()->latestBinary())) camera.fail("ser-viewer program");
+        overload(0.8); // TRIP switches a few times
+        SerViewerDialog list(&window, &comms, window.projectModel());
+        list.setNameSource([&](bool) { return window.compilationController()->serPrograms(); });
+        list.resize(980, 460);
+        showHidden(list);
+        list.pollDevice();
+        board.exchange();
+        settle(100);
+        if (list.eventCount() < 3 || list.events().last().alias.startsWith('%')) camera.fail("ser-viewer changes");
+        camera.shoot(&list, "ser-viewer");
+        list.hide();
         window.projectModel()->setModified(false);
         window.hide();
     }

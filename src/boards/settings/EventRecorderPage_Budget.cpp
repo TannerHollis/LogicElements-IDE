@@ -7,6 +7,8 @@
 #include "../../nodes/NodePin.h"
 #include "../../nodes/NodeConnection.h"
 #include "../../elements/LogicNodes.h"
+#include "../../compiler/RecordedLevel.h"
+#include "le_ser.h"
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QTableWidgetItem>
 #include <QtWidgets/QHeaderView>
@@ -187,67 +189,25 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
         }
     }
 
-    // 3. Populate SER Overview
-    const auto& ser = model->serConfig();
-    m_serEnableCheck->setChecked(ser.enabled || !ser.channels.isEmpty());
-    m_serCapacitySpin->setValue(ser.capacity > 0 ? ser.capacity : 64);
-
+    // 3. Sequence of events
+    m_serEnableCheck->setChecked(!model->serConfig().off);
+    m_serCapacitySpin->setValue(model->serConfig().capacity);
     if (m_serRegistersTable) {
         m_serRegistersTable->setRowCount(0);
-        struct SerEntry {
-            QString address;
-            QString alias;
-            QString trigger;
-            QString sheet;
-        };
-        QList<SerEntry> serEntries;
-        QSet<QString> addedSer;
-
-        for (NodeGraph* g : model->graphs()) {
-            if (!g) continue;
-            QString sheet = g->name();
-            for (NodeBase* n : g->nodes()) {
-                if (!n) continue;
-                if (n->isSerEnabled()) {
-                    QString addr = n->getProperty("address").toString().trimmed();
-                    if (addr.isEmpty()) addr = !n->nodeId().isEmpty() ? n->nodeId() : n->title();
-                    QString al = n->getProperty("alias").toString().trimmed();
-                    if (al.isEmpty()) al = n->title();
-                    QString trig = n->serTrigger().isEmpty() ? "rising" : n->serTrigger();
-
-                    serEntries.append({ addr, al, trig, sheet });
-                    addedSer.insert(addr.toUpper());
-                    if (!al.isEmpty()) addedSer.insert(al.toUpper());
+        for (NodeGraph* graph : model->graphs()) {
+            if (!graph) continue;
+            for (NodeBase* node : graph->nodes()) {
+                if (!node || !node->isSerEnabled()) continue;
+                const QStringList cells = {node->getProperty("address").toString().trimmed(), recordedLabel(node, model->pinAliases()),
+                                           node->serTrigger().toUpper(), graph->name()};
+                const int row = m_serRegistersTable->rowCount();
+                m_serRegistersTable->insertRow(row);
+                for (int column = 0; column < cells.size(); ++column) {
+                    auto* item = new QTableWidgetItem(cells.at(column));
+                    if (column != 1) item->setTextAlignment(Qt::AlignCenter);
+                    m_serRegistersTable->setItem(row, column, item);
                 }
             }
-        }
-
-        // Also include any channels configured in project not explicitly on canvas
-        for (const auto& ch : ser.channels) {
-            QString aTrim = ch.address.trimmed();
-            if (!aTrim.isEmpty() && !addedSer.contains(aTrim.toUpper())) {
-                serEntries.append({ aTrim, aTrim, ch.trigger, "Project Settings" });
-                addedSer.insert(aTrim.toUpper());
-            }
-        }
-
-        m_serRegistersTable->setRowCount(serEntries.size());
-        for (int r = 0; r < serEntries.size(); ++r) {
-            const auto& se = serEntries[r];
-            auto* it0 = new QTableWidgetItem(se.address);
-            it0->setTextAlignment(Qt::AlignCenter);
-            m_serRegistersTable->setItem(r, 0, it0);
-
-            auto* it1 = new QTableWidgetItem(se.alias);
-            m_serRegistersTable->setItem(r, 1, it1);
-
-            auto* it2 = new QTableWidgetItem(se.trigger.toUpper());
-            it2->setTextAlignment(Qt::AlignCenter);
-            m_serRegistersTable->setItem(r, 2, it2);
-
-            auto* it3 = new QTableWidgetItem(se.sheet);
-            it3->setTextAlignment(Qt::AlignCenter);
-            m_serRegistersTable->setItem(r, 3, it3);
         }
     }
 
@@ -287,21 +247,8 @@ void EventRecorderPage::saveEventRecorderSettings(ProjectModel* model)
     model->setEventRecorderConfig(er);
 
     SerConfig ser = model->serConfig();
-    ser.enabled = m_serEnableCheck->isChecked();
+    ser.off = !m_serEnableCheck->isChecked();
     ser.capacity = m_serCapacitySpin->value();
-    ser.channels.clear();
-    if (m_serRegistersTable) {
-        for (int r = 0; r < m_serRegistersTable->rowCount(); ++r) {
-            QTableWidgetItem* addrItem = m_serRegistersTable->item(r, 0);
-            QTableWidgetItem* trigItem = m_serRegistersTable->item(r, 2);
-            if (addrItem && !addrItem->text().trimmed().isEmpty()) {
-                SerChannelConfig ch;
-                ch.address = addrItem->text().trimmed();
-                ch.trigger = trigItem ? trigItem->text().trimmed() : "rising";
-                ser.channels.append(ch);
-            }
-        }
-    }
     model->setSerConfig(ser);
 }
 
@@ -327,8 +274,8 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
     if (retCount > 0) retentiveBytes += 32;
 
     quint32 serBytes = 0;
-    if (m_serEnableCheck->isChecked()) {
-        serBytes = 20 + static_cast<quint32>(m_serCapacitySpin->value() * 16);
+    if (m_serEnableCheck->isChecked() && m_serRegistersTable->rowCount() > 0) {
+        serBytes = le_ser_pool_bytes(static_cast<uint16_t>(m_serCapacitySpin->value()));
     }
 
     quint32 eventRecBytes = 0;
@@ -353,7 +300,7 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
         }
     }
 
-    quint32 totalRequired = retentiveBytes + serBytes;
+    const quint32 ramBytes = eventRecBytes + serBytes;
     quint32 boardCapacity = profile.limits().slotNvramBytes > 0 ? static_cast<quint32>(profile.limits().slotNvramBytes) : 4096;
 
     const quint32 workspace = static_cast<quint32>(profile.limits().workspaceBytes);
@@ -362,13 +309,13 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
         return fits ? QString("<span style='color:#4caf50; font-weight:bold;'>Fits</span>")
                     : QString("<span style='color:#f44336; font-weight:bold;'>Too large for this board</span>");
     };
-    QString records = QString("<b>RAM for records:</b> %1 of %2 bytes. The circuit itself uses the same memory, "
-                              "so compile it to see whether both fit. %3")
-                          .arg(eventRecBytes).arg(workspace).arg(verdict(eventRecBytes <= workspace));
-    if (eventRecBytes > 0 && !profile.features().eventRecorder) {
+    QString records = QString("<b>RAM for records:</b> %1 of %2 bytes (waveforms: %3, sequence of events: %4). The circuit itself uses the same memory, "
+                              "so compile it to see whether both fit. %5")
+                          .arg(ramBytes).arg(workspace).arg(eventRecBytes).arg(serBytes).arg(verdict(ramBytes <= workspace));
+    if (ramBytes > 0 && !profile.features().eventRecorder) {
         records = "<span style='color:#f44336; font-weight:bold;'>This board has no event recorder.</span>";
     }
-    m_memoryBudgetLabel->setText(QString("<b>NVRAM:</b> %1 of %2 bytes (retentive registers: %3, SER: %4). %5<br>%6")
-                                     .arg(totalRequired).arg(boardCapacity).arg(retentiveBytes).arg(serBytes)
-                                     .arg(verdict(totalRequired <= boardCapacity), records));
+    m_memoryBudgetLabel->setText(QString("<b>NVRAM:</b> %1 of %2 bytes for retentive registers. %3<br>%4")
+                                     .arg(retentiveBytes).arg(boardCapacity)
+                                     .arg(verdict(retentiveBytes <= boardCapacity), records));
 }

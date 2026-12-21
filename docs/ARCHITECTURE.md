@@ -688,7 +688,7 @@ src/models/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`ProjectModel.cpp`** | Project metadata accessor/mutator methods, graph list management, reusable module definitions, debounce and pin alias maps. | `setProjectInfo`, `addGraph`, `removeGraph`, `addModule`, `removeModule`, `setPinAliases`, `setPinDebounceOverrides` |
-| **`ProjectModel_Serialization.cpp`** | Retentive node memory analysis, SER buffer footprint estimation, project graph JSON tree serialization, and atomic file persistence. | `calculateTotalNvramBytes`, `toVariantMap`, `fromVariantMap`, `saveToFile`, `loadFromFile` |
+| **`ProjectModel_Serialization.cpp`** | Retentive node memory analysis, project graph JSON tree serialization, and atomic file persistence. | `calculateTotalNvramBytes`, `toVariantMap`, `fromVariantMap`, `saveToFile`, `loadFromFile` |
 
 ---
 
@@ -719,18 +719,22 @@ src/viewers/
 
 ### Sequence of Events Recording Architecture (`SerViewerDialog`)
 
-`SerViewerDialog` inspects microsecond-accurate digital input and internal coil state transitions. Its table sorting, multi-criteria filtering, and session persistence are partitioned into:
+The board notes the changes of the marked signals, and `SerReader` follows its list over the serial protocol. `SerViewerDialog` shows them. If the board has no list, the viewer compares process images instead and marks the times as the computer's. It is partitioned into:
 
 ```
 src/viewers/
-â”œâ”€â”€ SerViewerDialog.cpp         (UI layout, device polling loop, table setup, clear/pause controls, live process image delta ingestion)
+â”œâ”€â”€ SerViewerDialog.cpp         (UI layout, polling timer, clear and pause controls, changes seen by comparing process images)
+â”œâ”€â”€ SerViewerDialog_Board.cpp   (Changes from the board: names, times, status line)
 â””â”€â”€ SerViewerDialog_Session.cpp (NumericTableWidgetItem custom sorting, SerEventItem JSON persistence, table filtering, session export/import)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`SerViewerDialog.cpp`** | Filter bar and action buttons construction, polling timer lifecycle, live process image transition detection, and device command dispatch. | `setupUi`, `pollDevice`, `onLiveProcessImageReceived`, `onTogglePauseClicked`, `onRateChanged` |
+| **`SerViewerDialog.cpp`** | Filter bar and action buttons, polling timer, and the comparison of process images for boards without a list. | `setupUi`, `onLiveProcessImageReceived`, `onTogglePauseClicked`, `onRateChanged` |
+| **`SerViewerDialog_Board.cpp`** | Turns changes into named rows. Names come from the project, if its compiled signals are the ones that the board reports. | `pollDevice`, `onChangesRead`, `findNames`, `boardState` |
 | **`SerViewerDialog_Session.cpp`** | High-precision numeric sorting for sequence IDs and microsecond timestamps, search query and direction/type filtering, table cell population, and session file persistence. | `NumericTableWidgetItem`, `SerEventItem::toJson`, `SerEventItem::fromJson`, `populateTableRow`, `applyFilters`, `exportSession`, `importSession` |
+| **`comms/SerReader.cpp`** | Asks for the changes after the last one it has, so that nothing is lost or doubled when a reply or the connection drops. Notices a restarted board and counts the changes that were replaced. | `poll`, `clearBoard`, `handlePacket` |
+| **`compiler/SerProgram.cpp`** | Which signals are watched, by the marks on the sheets, and what the compiler made of them. | `serProgram`, `readCompiledSer` |
 
 ---
 
@@ -1243,7 +1247,7 @@ src/boards/settings/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **EventRecorderPage.cpp** | Multi-level oscillography tab construction, trigger source signal summary, rate divider/sample length/pre-trigger spinboxes, and SER capacity UI. | EventRecorderPage, setupUI, levelRegistersTable, triggerTable, serRegistersTable |
-| **EventRecorderPage_Budget.cpp** | Memory footprint calculation (NVRAM: retentive variable bytes + SER capacity records; RAM: oscillography samples), board allocation limit validation, real-time feasibility badges, and bidirectional project settings synchronization. | populateEventRecorderSettings, saveEventRecorderSettings, updateMemoryBudget |
+| **EventRecorderPage_Budget.cpp** | Memory footprint calculation (NVRAM: retentive variables; RAM: waveform samples and the sequence of events), board allocation limit validation, real-time feasibility badges, and bidirectional project settings synchronization. | populateEventRecorderSettings, saveEventRecorderSettings, updateMemoryBudget |
 
 ---
 
