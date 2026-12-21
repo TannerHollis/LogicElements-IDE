@@ -155,6 +155,8 @@ A region is a frame with a title. It has no effect on the program.
 
 The frame fits itself around the selection. With nothing selected, you get an empty frame. Drag its lower right corner to resize it.
 
+To explain a region to the reader, select it and type a **Note** in the inspector. It appears at the foot of the frame.
+
 ===
 
 ![Two inputs and a gate, in a region called “Safety chain”.](region.png){h=3.4}

@@ -721,6 +721,27 @@ public:
     void setDelayMs(int ms) { setPrefaultDurationMs(ms); }
 };
 
+/** Direction of a fault, from an impedance or an angle. */
+class DirectionalNode : public NodeBase
+{
+    Q_OBJECT
+public:
+    explicit DirectionalNode(QGraphicsItem* parent = nullptr);
+    bool usesAngle() const;
+    static QStringList settings();
+};
+
+/** Closes a breaker again after a trip, with up to eight shots. */
+class RecloseNode : public NodeBase
+{
+    Q_OBJECT
+public:
+    static constexpr int MaxShots = 8;
+    explicit RecloseNode(QGraphicsItem* parent = nullptr);
+    static QString openTimeKey(int shot);
+    static QStringList settings();
+};
+
 class PhaseCompNode : public NodeBase
 {
     Q_OBJECT
@@ -1105,6 +1126,10 @@ public:
 
     QString subtitle() const;
     void setSubtitle(const QString& sub);
+
+    /// Text at the foot of the region, over as many lines as it needs. Empty for none.
+    QString note() const;
+    void setNote(const QString& text);
 
     qreal regionWidth() const;
     void setRegionWidth(qreal w);

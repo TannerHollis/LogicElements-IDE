@@ -714,6 +714,38 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         window.projectModel()->setModified(false);
         window.hide();
     }
+
+    { // The feeder relay
+        LogicElementsIDE window;
+        showHidden(window);
+        if (!window.openProjectFile(QFileInfo("examples/Feeder_Relay.lep").absoluteFilePath())) camera.fail("feeder");
+        settle();
+        for (int tab = 0; tab < window.tabWidget()->count(); ++tab) {
+            if (window.tabWidget()->tabText(tab) == "Reclosing") window.tabWidget()->setCurrentIndex(tab);
+        }
+        window.setMaximized(false);
+        window.resize(1360, 800);
+        window.propertiesDock()->setMinimumWidth(760);
+        window.showVariablePanel();
+        window.variablePanel()->scopeCombo()->setCurrentIndex(2); // only this sheet
+        if (auto* table = window.variablePanel()->findChild<QTableWidget*>()) {
+            const int widths[] = {105, 82, 130, 70};
+            for (int i = 0; i < 4; ++i) table->setColumnWidth(i, widths[i]);
+            if (table->rowCount() != 9) camera.fail("feeder-variables rows");
+        }
+        settle(400);
+        camera.shoot(window.variablePanel(), "feeder-variables");
+
+        ModuleDefinition* phasors = nullptr;
+        for (ModuleDefinition* module : window.projectModel()->modules()) if (module->moduleName() == "ThreePhase") phasors = module;
+        if (phasors) {
+            window.openModuleEditor(phasors, nullptr);
+            settle(400);
+            Sheet(window).shoot(camera, "feeder-phasors");
+        } else camera.fail("feeder-phasors");
+        window.projectModel()->setModified(false);
+        window.hide();
+    }
     return camera.ok() ? 0 : 1;
 }
 

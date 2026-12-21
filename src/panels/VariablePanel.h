@@ -93,4 +93,5 @@ private:
     QString              m_activeModuleName;
 
     bool                 m_isPopulating;
+    QTimer*              m_refreshTimer; // once for many variables that come together
 };

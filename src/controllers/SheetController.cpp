@@ -14,6 +14,7 @@
 #include "../../LogicElementsIDE.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
+#include "../variables/VariableManager.h"
 #include "../styles/ThemeManager.h"
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QTabBar>
@@ -193,6 +194,7 @@ void SheetController::renameTab(int index)
             } else if (m_projectModel && index < m_projectModel->graphs().size()) {
                 m_projectModel->graphs()[index]->setName(newName);
             }
+            VariableManager::instance()->renameCircuit(cleanName, newName);
             if (m_projectModel) {
                 emit m_projectModel->graphRenamed(cleanName, newName);
                 m_projectModel->setModified(true);

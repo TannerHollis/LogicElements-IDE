@@ -126,7 +126,7 @@ bool VariableDefinition::isValid() const
     return !m_variableId.isEmpty() && 
            !m_name.isEmpty() && 
            !m_name.contains(" ") &&
-           m_name.at(0).isLetter();
+           (m_name.at(0).isLetter() || m_name.at(0) == '_'); // settings such as _51P1P
 }
 
 QStringList VariableDefinition::validationErrors() const
@@ -145,8 +145,8 @@ QStringList VariableDefinition::validationErrors() const
         errors.append("Variable name cannot contain spaces");
     }
     
-    if (!m_name.isEmpty() && !m_name.at(0).isLetter()) {
-        errors.append("Variable name must start with a letter");
+    if (!m_name.isEmpty() && !m_name.at(0).isLetter() && m_name.at(0) != '_') {
+        errors.append("Variable name must start with a letter or an underscore");
     }
     
     return errors;

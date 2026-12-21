@@ -5,6 +5,7 @@
 #include "../elements/PortNodes.h"
 #include "../modules/ModuleNode.h"
 #include <QtWidgets/QLineEdit>
+#include <QtWidgets/QPlainTextEdit>
 #include <QtWidgets/QDoubleSpinBox>
 #include <QtWidgets/QTableWidget>
 
@@ -100,6 +101,19 @@ void PropertiesPanel::populateTable()
             }
         });
         addTableRow("Subtitle", subEdit);
+
+        auto* noteEdit = new QPlainTextEdit(regNode->note());
+        noteEdit->setObjectName("regionNote");
+        noteEdit->setPlaceholderText("Text at the foot of the region");
+        noteEdit->setTabChangesFocus(true);
+        connect(noteEdit, &QPlainTextEdit::textChanged, this, [this, regNode, noteEdit]() {
+            if (!m_updating && regNode) {
+                regNode->setNote(noteEdit->toPlainText());
+                notifyNodeChanged("note", noteEdit->toPlainText());
+            }
+        });
+        addTableRow("Note", noteEdit);
+        m_propertiesTable->setRowHeight(m_propertiesTable->rowCount() - 1, 110);
 
         QDoubleSpinBox* wSpin = new QDoubleSpinBox();
         wSpin->setRange(100.0, 5000.0);

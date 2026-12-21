@@ -18,6 +18,26 @@ void NodeFactory::registerProtectionNodes()
         .creator([](QGraphicsItem* parent) -> NodeBase* { return new OvercurrentNode(parent); })
         .build();
 
+    registerNode("DIRECTIONAL_67")
+        .name("Fault Direction (67)")
+        .category("Protection & Control")
+        .description("Tells whether a fault is in front of or behind the relay, from an impedance or an angle")
+        .tags({"protection", "relay", "directional", "67", "32", "forward", "reverse", "polarizing"})
+        .color(QColor(198, 40, 40))
+        .priority(61)
+        .creator([](QGraphicsItem* parent) -> NodeBase* { return new DirectionalNode(parent); })
+        .build();
+
+    registerNode("RECLOSE_79")
+        .name("Reclosing Relay (79)")
+        .category("Protection & Control")
+        .description("Closes a breaker again after a trip, with up to eight shots, then goes to lockout")
+        .tags({"protection", "relay", "reclose", "recloser", "autoreclose", "79", "shot", "lockout", "breaker"})
+        .color(QColor(198, 40, 40))
+        .priority(61)
+        .creator([](QGraphicsItem* parent) -> NodeBase* { return new RecloseNode(parent); })
+        .build();
+
     registerNode("PHASOR_1P")
         .name("1P Phasor Extraction")
         .category("Protection & Control")

@@ -5314,6 +5314,13 @@ void testVariablePropertyBindings()
     vm->setVariableValue(v1Id, 4500);
     TEST_ASSERT(ton.presetMs() == 4500, "Live update: TonNode presetMs automatically reflects updated variable value 4500");
     TEST_ASSERT(ton.getProperty("preset_ms").toInt() == 4500, "TonNode getProperty resolves updated 4500");
+    vm->setVariableValue(v1Id, 0);
+    QJsonObject tonJson;
+    QMap<NodeBase*, QString> tonAddresses;
+    int tonDin = 0, tonDout = 0;
+    ton.serializeToJson(tonJson, BoardProfile::createDefaultSimulator(), tonAddresses, tonDin, tonDout);
+    TEST_ASSERT(tonJson["preset"].toInt(-1) == 0, "A timer preset of 0 ms stays 0 for the compiler");
+    vm->setVariableValue(v1Id, 4500);
 
     vm->setVariableValue(v2Id, 200.0);
     TEST_ASSERT(std::abs(constantNode.value().toDouble() - 200.0) < 0.001, "Live update: ConstantNode value automatically reflects updated variable 200.0");
@@ -7204,6 +7211,7 @@ static void testInspectorSettingsMatter()
     int elements = 0, settings = 0;
     for (const QString& type : NodeFactory::instance()->getAvailableNodeTypes()) {
         if (NodeFactory::instance()->isCustomNodeType(type)) continue; // the inspector says that their values aren't sent
+        if (type == "DIRECTIONAL_67" || type == "RECLOSE_79") continue; // see testDirectionAndReclosing: they need a fault and a breaker
         auto run = [&](int change, QString& label, int pins, int size) {
             NodeBase* node = NodeFactory::instance()->createNode(type);
             PropertiesPanel panel;
@@ -7253,6 +7261,118 @@ static void testInspectorSettingsMatter()
     TEST_ASSERT(elements > 50 && settings > 80, QString("Tried %1 settings of %2 elements").arg(settings).arg(elements));
 }
 
+static void testDirectionAndReclosing()
+{
+    logMessage("\n=== Direction and reclosing, on the real runtime ===");
+    auto rowsOf = [](NodeBase* node) {
+        PropertiesPanel panel;
+        panel.setBoardProfile(BoardProfile::createDefaultSimulator());
+        panel.setNode(node);
+        panel.updateProperties();
+        QStringList rows;
+        for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r)
+            if (auto* item = panel.propertiesTable()->item(r, 0)) rows << item->text();
+        panel.clearNode();
+        return rows;
+    };
+    auto jsonOf = [](NodeBase* node) {
+        QJsonObject json;
+        int digitalIn = 0, digitalOut = 0;
+        QMap<NodeBase*, QString> addresses;
+        node->serializeToJson(json, BoardProfile::createDefaultSimulator(), addresses, digitalIn, digitalOut);
+        return json;
+    };
+
+    // Every editor of the inspector changes what goes to the compiler. The tests of the library show what each one does there
+    auto unusedRows = [&](const std::function<NodeBase*()>& make, int& tried) {
+        QStringList unused;
+        for (int i = 0; i < 40; ++i) {
+            std::unique_ptr<NodeBase> node(make());
+            const QJsonObject before = jsonOf(node.get());
+            PropertiesPanel panel;
+            panel.setBoardProfile(BoardProfile::createDefaultSimulator());
+            panel.setNode(node.get());
+            panel.updateProperties();
+            int count = 0;
+            QString label;
+            for (int r = 0; r < panel.propertiesTable()->rowCount() && label.isEmpty(); ++r) {
+                for (QWidget* w : rowEditors(panel.propertiesTable()->cellWidget(r, 1))) {
+                    if (count++ != i) continue;
+                    label = panel.propertiesTable()->item(r, 0) ? panel.propertiesTable()->item(r, 0)->text() : "?";
+                    if (auto* s = qobject_cast<QSpinBox*>(w)) s->setValue(s->value() + 1);
+                    else if (auto* d = qobject_cast<QDoubleSpinBox*>(w)) d->setValue(d->value() > 0.5 ? d->value() / 2 : d->value() + 0.3);
+                    else if (auto* c = qobject_cast<QComboBox*>(w)) c->setCurrentIndex((c->currentIndex() + 1) % c->count());
+                    else if (auto* b = qobject_cast<QCheckBox*>(w)) b->toggle();
+                    break;
+                }
+            }
+            const bool changed = jsonOf(node.get()) != before;
+            panel.clearNode();
+            if (label.isEmpty()) break;
+            if (label == "SER Monitored" || label == "Event Recorder Levels") continue;
+            ++tried;
+            if (!changed) unused << label;
+        }
+        return unused;
+    };
+    int tried = 0;
+    QStringList unused = unusedRows([] { return new DirectionalNode(); }, tried);
+    unused += unusedRows([] { auto* n = new DirectionalNode(); n->setProperty("method", "Angle"); return n; }, tried);
+    unused += unusedRows([] { auto* n = new RecloseNode(); n->setProperty("shots", 7); return n; }, tried);
+    TEST_ASSERT(tried == 8 + 8 + 17 && unused.isEmpty(), QString("%1 settings reach the compiler, except: %2").arg(tried).arg(unused.join(", ")));
+
+    // The bench gives both phasors the imaginary part 3
+    auto* direction = new DirectionalNode();
+    TEST_ASSERT(rowsOf(direction).contains("Forward Below") && !rowsOf(direction).contains("Voltage Memory"), "The method Impedance shows its own settings");
+    TEST_ASSERT(!jsonOf(direction).contains("z_reverse") && !jsonOf(direction).contains("min_current_reverse"), "The compiler chooses what isn't set");
+    direction->setProperty("z_reverse", 0.5);
+    TEST_ASSERT(jsonOf(direction)["z_reverse"].toDouble() == 0.5, "It gets what is set");
+    direction->setProperty("method", "Angle");
+    direction->setProperty("angle", 0.0);
+    direction->setProperty("sector", 80.0);
+    TEST_ASSERT(rowsOf(direction).contains("Voltage Memory") && !rowsOf(direction).contains("Forward Below"), "The method Angle shows its own settings");
+    {
+        ElementBench bench(direction, {"V", "I"});
+        bench.set("V", 100.0);
+        bench.set("I", 100.0);
+        bench.scan();
+        TEST_ASSERT(bench.out("FORWARD") == 1.0 && bench.out("REVERSE") == 0.0 && std::abs(bench.out("MEASURED")) < 0.1, "Current along the voltage is forward");
+        bench.set("I", -100.0);
+        bench.scan();
+        TEST_ASSERT(bench.out("FORWARD") == 0.0 && bench.out("REVERSE") == 1.0, "Current against the voltage is reverse");
+    }
+
+    auto* reclose = new RecloseNode();
+    reclose->setProperty("shots", 3);
+    reclose->setProperty("open_time_1", 0.05);
+    reclose->setProperty("open_time_2", 0.1);
+    reclose->setProperty("reset_time", 0.2);
+    reclose->setProperty("power_up", "Ready");
+    TEST_ASSERT(rowsOf(reclose).contains("Open Time 3") && !rowsOf(reclose).contains("Open Time 4"), "Each shot has a row for its open time");
+    TEST_ASSERT(!jsonOf(reclose).contains("open_time_3") && jsonOf(reclose)["shots"].toInt() == 3, "A shot without its own time uses the one before");
+    ElementBench bench(reclose, {"START", "CLOSED"});
+    bench.set("CLOSED", 1.0);
+    bench.scan();
+    TEST_ASSERT(bench.out("READY") == 1.0 && bench.out("SHOT") == 0.0, "Ready with a closed breaker");
+    QList<int> open;
+    for (int trip = 0; trip < 4; ++trip) {
+        bench.set("START", 1.0);
+        for (int i = 0; i < 5; ++i) bench.scan();
+        bench.set("CLOSED", 0.0);
+        bench.set("START", 0.0);
+        int scans = 0;
+        while (bench.out("CLOSE") == 0.0 && bench.out("LOCKOUT") == 0.0 && scans < 1000) { bench.scan(); ++scans; }
+        if (bench.out("LOCKOUT") != 0.0) break;
+        open << scans;
+        bench.set("CLOSED", 1.0);
+        for (int i = 0; i < 20; ++i) bench.scan();
+        TEST_ASSERT(bench.out("SHOT") == trip + 1 && bench.out("CLOSE") == 0.0, QString("Shot %1 closed the breaker").arg(trip + 1));
+    }
+    TEST_ASSERT(open.size() == 3 && std::abs(open[0] - 50) <= 2 && std::abs(open[1] - 100) <= 2 && std::abs(open[2] - 100) <= 2,
+                "Three open times of 50, 100, and 100 ms");
+    TEST_ASSERT(bench.out("LOCKOUT") == 1.0 && bench.out("REASON") == 1.0 && bench.out("STATE") == 7.0, "Lockout after the last shot");
+}
+
 static void testInspectorSettingsAreRight()
 {
     logMessage("\n=== Curves, hysteresis, filters, and inverted gates do the right thing, on the real runtime ===");
@@ -7261,7 +7381,7 @@ static void testInspectorSettingsAreRight()
     for (const Curve& curve : {Curve{"IEC Standard Inverse", 0.14, 0.0, 0.02}, Curve{"IEC Very Inverse", 13.5, 0.0, 1.0}, Curve{"IEC Extremely Inverse", 80.0, 0.0, 2.0},
                                Curve{"IEEE Moderately Inverse", 0.0515, 0.1140, 0.02}, Curve{"IEEE Very Inverse", 19.61, 0.491, 2.0},
                                Curve{"IEEE Extremely Inverse", 28.2, 0.1217, 2.0}, Curve{"IEEE Short-Time Inverse", 0.00342, 0.00262, 0.02},
-                               Curve{"IEEE Long-Time Inverse", 26.13, 0.349, 2.0}, Curve{"Custom", 4.0, 0.5, 1.0}}) {
+                               Curve{"IEEE Long-Time Inverse", 26.13, 0.349, 2.0}, Curve{"Definite Time", 0.0, 1.0, 1.0}, Curve{"Custom", 4.0, 0.5, 1.0}}) {
         auto* relay = new OvercurrentNode();
         relay->setCurveType(curve.name);
         if (QString(curve.name) == "Custom") {
@@ -9881,6 +10001,80 @@ void testModuleDefinitionDialogAndInteraction()
     TEST_ASSERT(true, "ModuleDefinitionDialog and interaction tests completed successfully");
 }
 
+/// Changes one variable of the feeder relay, and compiles it.
+static CompileResult compileFeeder(ProjectModel& project, const char* name = nullptr, const QVariant& value = {})
+{
+    VariableManager* vm = VariableManager::instance();
+    VariableDefinition* variable = name ? vm->getVariableByName(name) : nullptr;
+    const QVariant before = variable ? variable->defaultValue() : QVariant();
+    if (variable) variable->setDefaultValue(value);
+    vm->evaluateAllVariables();
+    const CompileResult result = CircuitCompiler().compile(&project, project.boardProfile(), project.optLevel());
+    if (variable) variable->setDefaultValue(before);
+    vm->evaluateAllVariables();
+    return result;
+}
+
+static void testFeederRelayVariables()
+{
+    logMessage("\n--- Suite: Variables of the Feeder Relay ---");
+    VariableManager* vm = VariableManager::instance();
+    vm->clearVariables();
+    ProjectModel project;
+    JsonSerializer serializer;
+    TEST_ASSERT(serializer.loadProjectFromFile(&project, "examples/Feeder_Relay.lep"), "The feeder relay opens");
+
+    const CompileResult whole = compileFeeder(project);
+    TEST_ASSERT(whole.success && whole.warnings.isEmpty(), "The feeder relay compiles without warnings: " + whole.errorMessage + whole.warnings.join("; "));
+    const QJsonObject sent = QJsonDocument::fromJson(whole.jsonCircuit.toUtf8()).object()["variables"].toObject();
+    TEST_ASSERT(sent.contains("E51P") && sent.contains("_79OI1") && !sent.contains("ENABLED") && !sent.contains("CURVE_A"),
+                "Only variables of the project and its sheets are for the whole circuit");
+    TEST_ASSERT(qAbs(sent["_51P1P"].toDouble() - 6.0) < 1e-9 && qAbs(sent["CYCLE"].toDouble() - 1000.0 / 60) < 1e-3, "Equations arrive as values");
+
+    // An HDL block in a module gets the value of its copy, and not the default of the parameter
+    QStringList deaf;
+    for (const char* name : {"E51P", "E51G", "E51Q", "E50P1", "E50P2", "E50G1", "E50G2", "E50Q1", "E27P1", "E59P1", "E81D1", "E81D2", "E81D3",
+                             "ELOP", "E32", "ELOAD", "EBF", "E79", "ECLP", "_51P1C", "CT_PRI", "LOAD_A", "LINE_LEN"}) {
+        const CompileResult other = compileFeeder(project, name, QByteArray(name) == "_51P1C" ? 3.0 : 0.5); // another curve, less than on, and an odd site
+        if (!other.success || other.binaryData == whole.binaryData) deaf << name;
+    }
+    TEST_ASSERT(deaf.isEmpty(), "Every switch and site value changes the program: " + deaf.join(", "));
+
+    // A project with many variables fills the table once, and not once for each of them
+    {
+        VariablePanel panel;
+        QTableWidget* table = panel.tableWidget();
+        int fills = 0;
+        QObject::connect(table->model(), &QAbstractItemModel::rowsInserted, &panel, [&fills]() { ++fills; });
+        TEST_ASSERT(serializer.loadProjectFromFile(&project, "examples/Feeder_Relay.lep"), "The feeder relay opens again");
+        QCoreApplication::processEvents();
+        TEST_ASSERT(table->rowCount() > 0 && fills <= 1, QString("The table of variables was filled %1 times").arg(fills));
+    }
+
+    // A sheet takes its variables along when it gets another name
+    const int count = vm->getVariablesForScope(VariableScope::Circuit, "Reclosing").size();
+    vm->renameCircuit("Reclosing", "Auto-reclose");
+    TEST_ASSERT(count > 5 && vm->getVariablesForScope(VariableScope::Circuit, "Auto-reclose").size() == count
+                    && vm->getVariablesForScope(VariableScope::Circuit, "Reclosing").isEmpty(),
+                "The variables of a sheet follow its new name");
+
+    // An export and an import keep them all, also those with an underscore at the start
+    QTemporaryDir folder;
+    const QString file = folder.filePath("settings.json");
+    const auto names = [vm] { // modules may use the same ones
+        QSet<QString> found;
+        for (const VariableDefinition* v : vm->getAllVariables()) found << v->name();
+        return found;
+    };
+    const QSet<QString> all = names();
+    TEST_ASSERT(vm->exportVariables(file), "The variables can be exported");
+    vm->clearVariables();
+    TEST_ASSERT(vm->importVariables(file) && names() == all && all.contains("_51P1P"),
+                QString("An import brings back %1 of %2 names").arg(names().size()).arg(all.size()));
+    vm->clearVariables();
+    vm->saveVariables(); // a timer of an earlier test may have saved them, and the next window would load them
+}
+
 void testVariableScopeCollisionsOrderingAndModuleProperties()
 {
     logMessage("------------------------------------------------------------");
@@ -11929,6 +12123,7 @@ static void testThemeColorsRegionsToolbarStateAndFixes()
 
         region->setRegionSize(300.0, 200.0);
         region->setSubtitle("Trip Logic Section");
+        region->setNote("Trips in one scan.\nHeld until the breaker is open.");
         TEST_ASSERT(qFuzzyCompare(region->regionWidth(), 300.0), "RegionNode width set to 300");
         TEST_ASSERT(qFuzzyCompare(region->regionHeight(), 200.0), "RegionNode height set to 200");
         TEST_ASSERT(region->subtitle() == "Trip Logic Section", "RegionNode subtitle updated");
@@ -11967,6 +12162,22 @@ static void testThemeColorsRegionsToolbarStateAndFixes()
         TEST_ASSERT(restoredRegion != nullptr, "RegionNode restored from project serialization");
         if (restoredRegion) {
             TEST_ASSERT(restoredRegion->subtitle() == "Trip Logic Section", "RegionNode subtitle preserved across project save/load");
+            TEST_ASSERT(restoredRegion->note() == "Trips in one scan.\nHeld until the breaker is open.", "RegionNode note preserved, with its lines, across project save/load");
+            auto picture = [&] {
+                QImage image(300, 200, QImage::Format_ARGB32);
+                image.fill(Qt::white);
+                QPainter painter(&image);
+                restoredRegion->paint(&painter, nullptr);
+                return image;
+            };
+            const QImage withNote = picture();
+            PropertiesPanel panel;
+            panel.setNode(restoredRegion);
+            auto* noteEdit = panel.findChild<QPlainTextEdit*>("regionNote");
+            TEST_ASSERT(noteEdit && noteEdit->toPlainText() == restoredRegion->note(), "Inspector shows the note of a region");
+            if (noteEdit) noteEdit->clear();
+            TEST_ASSERT(restoredRegion->note().isEmpty() && picture() != withNote, "Clearing the note in the inspector takes it off the sheet");
+            panel.setNode(nullptr);
             TEST_ASSERT(qFuzzyCompare(restoredRegion->regionWidth(), 300.0), "RegionNode width preserved across project save/load");
             TEST_ASSERT(qFuzzyCompare(restoredRegion->regionHeight(), 200.0), "RegionNode height preserved across project save/load");
         }
@@ -17421,7 +17632,7 @@ static void testArchitecturalDecompositionPhase14()
 
         // Verify all 8 protection elements are registered
         const QStringList protTypes = {
-            "OVERCURRENT_51", "PHASOR_1P", "PHASOR_3P", "FREQ_EST",
+            "OVERCURRENT_51", "DIRECTIONAL_67", "RECLOSE_79", "PHASOR_1P", "PHASOR_3P", "FREQ_EST",
             "SYM_COMP", "DIFF_87", "DIST_21", "PHASE_COMP"
         };
         for (const QString& typeId : protTypes) {
@@ -18053,6 +18264,7 @@ static void testHdlFormatter()
 static void testHdlEditorWidgets()
 {
     logMessage("\n--- Suite: HDL Editor Widgets ---");
+    VariableManager::instance()->clearVariables(); // The editor also lists the variables of a project
 
     CodeBlockEditorDialog dlg("out = in_a;", {QVariantMap{{"name", "in_a"}, {"type", "float[4]"}}, QVariantMap{{"name", "vec"}, {"type", "complex"}}},
                               {QVariantMap{{"name", "out"}, {"type", "float"}}});
@@ -18150,8 +18362,8 @@ static void testExampleProject()
     ProjectModel project;
     JsonSerializer serializer;
     TEST_ASSERT(serializer.loadProjectFromFile(&project, path), "The example project opens");
-    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->nodes().size() == 23, "It has all of its elements");
-    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->connections().size() == 19, "It has all of its wires");
+    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->nodes().size() == 24, "It has all of its elements");
+    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->connections().size() == 22, "It has all of its wires");
     CircuitCompiler compiler;
     const auto result = compiler.compile(&project, project.boardProfile(), project.optLevel());
     TEST_ASSERT(result.success, "It compiles: " + result.errorMessage);
@@ -19184,6 +19396,7 @@ int runSelfTests()
     runSafe("testEveryElementCompiles", testEveryElementCompiles);
     runSafe("testExpandedElementsRun", testExpandedElementsRun);
     runSafe("testInspectorSettingsMatter", testInspectorSettingsMatter);
+    runSafe("testDirectionAndReclosing", testDirectionAndReclosing);
     runSafe("testInspectorSettingsAreRight", testInspectorSettingsAreRight);
     runSafe("testSafeOutputsRun", testSafeOutputsRun);
     runSafe("testOldNameMigration", testOldNameMigration);
@@ -19205,6 +19418,7 @@ int runSelfTests()
     runSafe("testScopedVariablesAndModuleParameters", testScopedVariablesAndModuleParameters);
     runSafe("testModuleDefinitionDialogAndInteraction", testModuleDefinitionDialogAndInteraction);
     runSafe("testVariableScopeCollisionsOrderingAndModuleProperties", testVariableScopeCollisionsOrderingAndModuleProperties);
+    runSafe("testFeederRelayVariables", testFeederRelayVariables);
     runSafe("testProtectionHelpersAndPortNodeRestrictions", testProtectionHelpersAndPortNodeRestrictions);
     runSafe("testGridSnapAlignmentAndTagNavigation", testGridSnapAlignmentAndTagNavigation);
     runSafe("testUserDataFolderStructureAndPaletteModuleOperations", testUserDataFolderStructureAndPaletteModuleOperations);

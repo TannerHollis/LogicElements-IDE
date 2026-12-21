@@ -28,11 +28,9 @@ using namespace LogicElements;
 void PropertiesPanel::populateTimerProperties(NodeBase* node)
 {
     QSpinBox* ptSpin = new QSpinBox();
-    ptSpin->setRange(1, 3600000);
+    ptSpin->setRange(0, 3600000);
     ptSpin->setSuffix(" ms");
-    int curMs = node->getProperty("preset_ms").toInt();
-    if (curMs <= 0) curMs = node->getProperty("presetTime").toInt();
-    ptSpin->setValue(curMs > 0 ? curMs : 1000);
+    ptSpin->setValue(node->getProperty("preset_ms", node->getProperty("presetTime", 1000)).toInt());
     connect(ptSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) {
         if (!m_updating) {
             node->setProperty("preset_ms", v);

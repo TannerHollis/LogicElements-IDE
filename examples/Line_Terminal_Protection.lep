@@ -75,8 +75,26 @@
                     "toPinName": "Sc"
                 },
                 {
-                    "fromNodeId": "{b0000001-0000-4000-8000-000000000002}",
-                    "fromPinName": "Pa",
+                    "fromNodeId": "{a0000001-0000-4000-8000-000000000001}",
+                    "fromPinName": "Val",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000004}",
+                    "toPinName": "Sample"
+                },
+                {
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000001}",
+                    "fromPinName": "Freq",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000004}",
+                    "toPinName": "Freq"
+                },
+                {
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000004}",
+                    "fromPinName": "Phasor",
+                    "toNodeId": "{b0000001-0000-4000-8000-000000000002}",
+                    "toPinName": "Sync"
+                },
+                {
+                    "fromNodeId": "{b0000001-0000-4000-8000-000000000004}",
+                    "fromPinName": "Phasor",
                     "toNodeId": "{b0000001-0000-4000-8000-000000000003}",
                     "toPinName": "Sync"
                 },
@@ -150,34 +168,34 @@
                         "y": 40
                     },
                     "properties": {
-                        "subtitle": "3-Phase Bus/Line Voltage & Self-Referenced Phasor Extractor (Pa = 0 deg Ref)",
+                        "subtitle": "3-Phase Bus/Line Voltage Phasors, and VA as the Angle Reference (0 deg)",
                         "width": 680,
-                        "height": 400
+                        "height": 520
                     },
                     "type": "REGION",
-                    "title": "3-Phase Voltage Acquisition (Self-Ref)",
+                    "title": "3-Phase Voltage Acquisition",
                     "pins": []
                 },
                 {
                     "id": "{f0000001-0000-4000-8000-000000000002}",
                     "position": {
                         "x": 40,
-                        "y": 480
+                        "y": 600
                     },
                     "properties": {
-                        "subtitle": "3-Phase Line Current & Phasor Extractor Synchronized to A-Phase Voltage (Pa)",
+                        "subtitle": "3-Phase Line Current Phasors, with Their Angles Relative to VA",
                         "width": 680,
                         "height": 360
                     },
                     "type": "REGION",
-                    "title": "3-Phase Current Acquisition (VA-Synced)",
+                    "title": "3-Phase Current Acquisition",
                     "pins": []
                 },
                 {
                     "id": "{f0000001-0000-4000-8000-000000000003}",
                     "position": {
                         "x": 40,
-                        "y": 880
+                        "y": 1000
                     },
                     "properties": {
                         "subtitle": "Breaker Status (52A), Bus Differential (87B), and Autorecloser (79) Contact Inputs",
@@ -306,7 +324,7 @@
                     "id": "{b0000001-0000-4000-8000-000000000001}",
                     "position": {
                         "x": 300,
-                        "y": 300
+                        "y": 290
                     },
                     "properties": {
                         "filter_alpha": 0.1,
@@ -336,17 +354,52 @@
                     ]
                 },
                 {
-                    "id": "{b0000001-0000-4000-8000-000000000002}",
+                    "id": "{b0000001-0000-4000-8000-000000000004}",
                     "position": {
-                        "x": 520,
-                        "y": 140
+                        "x": 300,
+                        "y": 410
                     },
                     "properties": {
                         "samples_per_cycle": 16,
-                        "self_sync": true
+                        "self_sync": false
+                    },
+                    "type": "PHASOR_1P",
+                    "title": "VA Reference",
+                    "pins": [
+                        {
+                            "name": "Sample",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Sync",
+                            "type": "input",
+                            "dataType": 3
+                        },
+                        {
+                            "name": "Freq",
+                            "type": "input",
+                            "dataType": 2
+                        },
+                        {
+                            "name": "Phasor",
+                            "type": "output",
+                            "dataType": 3
+                        }
+                    ]
+                },
+                {
+                    "id": "{b0000001-0000-4000-8000-000000000002}",
+                    "position": {
+                        "x": 520,
+                        "y": 80
+                    },
+                    "properties": {
+                        "samples_per_cycle": 16,
+                        "self_sync": false
                     },
                     "type": "PHASOR_3P",
-                    "title": "3P Voltage Phasor (Self-Ref)",
+                    "title": "3P Voltage Phasor",
                     "pins": [
                         {
                             "name": "Sa",
@@ -394,7 +447,7 @@
                     "id": "{a0000001-0000-4000-8000-000000000004}",
                     "position": {
                         "x": 80,
-                        "y": 540
+                        "y": 660
                     },
                     "properties": {
                         "address": "AIN3",
@@ -422,7 +475,7 @@
                     "id": "{a0000001-0000-4000-8000-000000000005}",
                     "position": {
                         "x": 80,
-                        "y": 640
+                        "y": 760
                     },
                     "properties": {
                         "address": "AIN4",
@@ -450,7 +503,7 @@
                     "id": "{a0000001-0000-4000-8000-000000000006}",
                     "position": {
                         "x": 80,
-                        "y": 740
+                        "y": 860
                     },
                     "properties": {
                         "address": "AIN5",
@@ -478,14 +531,14 @@
                     "id": "{b0000001-0000-4000-8000-000000000003}",
                     "position": {
                         "x": 520,
-                        "y": 580
+                        "y": 700
                     },
                     "properties": {
                         "samples_per_cycle": 16,
                         "self_sync": false
                     },
                     "type": "PHASOR_3P",
-                    "title": "3P Current Phasor (VA-Sync)",
+                    "title": "3P Current Phasor",
                     "pins": [
                         {
                             "name": "Sa",
@@ -755,7 +808,7 @@
                     "id": "{e0000001-0000-4000-8000-000000000001}",
                     "position": {
                         "x": 80,
-                        "y": 940
+                        "y": 1060
                     },
                     "properties": {
                         "address": "%I0",
@@ -775,7 +828,7 @@
                     "id": "{e0000001-0000-4000-8000-000000000002}",
                     "position": {
                         "x": 80,
-                        "y": 1040
+                        "y": 1160
                     },
                     "properties": {
                         "address": "%I1",
@@ -795,7 +848,7 @@
                     "id": "{e0000001-0000-4000-8000-000000000003}",
                     "position": {
                         "x": 80,
-                        "y": 1140
+                        "y": 1260
                     },
                     "properties": {
                         "address": "%I2",

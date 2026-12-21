@@ -245,6 +245,7 @@ void VariablePanel::populateTable()
 
 void VariablePanel::refreshVariables()
 {
+    m_refreshTimer->stop();
     populateTable();
 }
 

@@ -9,7 +9,8 @@ Windows may say that it protected your PC, because the program isn't signed. To 
 
 Guide:      docs\guide\LogicElements-IDE-Guide.pdf
             https://tannerhollis.github.io/LogicElements-IDE/
-Example:    examples\Line_Terminal_Protection.lep
+Examples:   examples\Line_Terminal_Protection.lep
+            examples\Feeder_Relay.lep
 Problems:   https://github.com/TannerHollis/LogicElements-IDE/issues
 
 Your settings and backups are in %APPDATA%\LogicElements-IDE. They stay there when you delete this folder or replace it with a newer version.

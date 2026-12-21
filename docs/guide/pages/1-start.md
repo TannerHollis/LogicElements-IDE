@@ -123,3 +123,30 @@ modules/       My Modules
 autosaves/     backups
 settings.ini   options
 ```
+
+# An example: a feeder relay {#feeder figure}
+
+`Feeder_Relay.lep`, in the `examples` folder, protects a 12.47 kV distribution feeder and recloses it. It is made to be changed: nearly every number in it is a variable. {p:variables}
+
+1. Choose **File > Open Project** and pick the file. **New Project** would give it another board and scan rate.
+2. Choose **File > Save As** to work on a copy.
+3. Read the first sheet, **Read Me**.
+4. Open the **Variables** tab and change what your site needs.
+5. Press [[F7]].
+
+| To change | Search for | Example |
+|---|---|---|
+| The site | `Site:` | `CT_PRI` = 1200. All pickups follow |
+| What is on | `Switch:` | `E79` = 0 for no reclosing |
+| One setting | its sheet | `_79OI2` = 15 |
+| A curve | `curve` | `_51P1C` = 3 for U3 |
+
+An element that is off also leaves the program, which makes it smaller.
+
+> The relay was tested in simulation only. It isn't certified, so don't use it to protect real equipment. It isn't affiliated with any maker of relays.
+
+===
+
+![The variables of the sheet Reclosing. They exist only there, and SECOND comes from the project.](feeder-variables.png)
+
+![Inside the module I: Phasor 3P and Symmetrical Components from the library. Ref is phase A of the voltage, so the phasors stand still at any frequency.](feeder-phasors.png)

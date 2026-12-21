@@ -27,8 +27,8 @@ void HelpManager::initializeCatalogProtection()
         };
         d.parameters = {
             {"pickup", "Float", "5.0", "Current pickup threshold in primary Amperes (|i_c| > pickup triggers timing)"},
-            {"time_dial", "Float", "1.0", "Time dial multiplier scaling operating and reset curves"},
-            {"curve_type", "String", "IEC Very Inverse", "Standard curve selection: IEC Standard, Very, and Extremely Inverse; IEEE Moderately, Very, Extremely, Short-Time, and Long-Time Inverse; Custom"},
+            {"time_dial", "Float", "1.0", "Time dial multiplier scaling operating and reset curves. With Definite Time, the delay in seconds, or 0 to trip at once"},
+            {"curve_type", "String", "IEC Very Inverse", "Standard curve selection: IEC Standard, Very, and Extremely Inverse; IEEE Moderately, Very, Extremely, Short-Time, and Long-Time Inverse; Definite Time, which trips time_dial seconds after the pickup and resets at once; Custom"},
             {"param_a", "Float", "13.5", "Custom curve parameter A (used when curve_type is Custom)"},
             {"param_b", "Float", "0.0", "Custom curve parameter B (used when curve_type is Custom)"},
             {"param_p", "Float", "1.0", "Custom curve exponent parameter p (used when curve_type is Custom)"}
@@ -37,6 +37,101 @@ void HelpManager::initializeCatalogProtection()
         d.markdownAnchor = "overcurrent--overcurrent_51";
         d.exampleJson = "{\n  \"name\": \"OC51_PhaseA\",\n  \"type\": \"OVERCURRENT_51\",\n  \"pickup\": 600.0,\n  \"time_dial\": 1.0,\n  \"curve_type\": \"IEC_VERY\"\n}";
         d.exampleDisasm = "[0000]  OVERCURRENT_51 BLK[0]  -> 2->1 [CMPLX[0] | T_BOOL[0] | T_BOOL[1]]";
+        registerDoc(d);
+    }
+
+    {
+        ElementDocInfo d;
+        d.typeId = "DIRECTIONAL_67";
+        d.displayName = "Fault Direction (67)";
+        d.category = "Protection & Control";
+        d.standard = "ANSI 67 / 32";
+        d.summary = "Tells whether a fault is in front of or behind the relay, from an impedance or an angle";
+        d.detailedDescription = "Compares a current with a voltage. Connect Forward or Reverse to the Enable input of an overcurrent element to make that one directional. The method Impedance is for the negative and zero sequence, where a fault in front shows the negative impedance of the source behind the relay. The method Angle is for phases and the positive sequence. If the voltage collapses, it uses the voltage from before the fault, and then keeps its last answer until the current is gone.";
+        d.formulaOrTiming =
+            "Impedance: z = Re[V * conj(I * 1<angle)] / |I|^2\n"
+            "           Forward if z < (1 + m) * z_forward - m * |V| / |I|, Reverse if z > (1 - m) * z_reverse + m * |V| / |I|, with m = margin\n"
+            "Angle:     Forward if the current lags the voltage by angle +/- sector, Reverse if it does in the opposite direction";
+        d.inputs = {
+            {"V", "Complex Phasor", "Voltage: of the negative or zero sequence, of the positive sequence, or of a phase"},
+            {"I", "Complex Phasor", "Current of the same kind"},
+            {"Enable", "Bool", "FALSE turns both answers off. On if not connected"},
+            {"Restraint", "Complex Phasor", "Optional: a current, such as the positive sequence. I has to be larger than restraint_ratio times this one"}
+        };
+        d.outputs = {
+            {"Forward", "Bool", "The fault is in front of the relay"},
+            {"Reverse", "Bool", "The fault is behind the relay"},
+            {"Measured", "Float", "The impedance z, or the angle by which the current lags, in degrees"}
+        };
+        d.parameters = {
+            {"method", "String", "Impedance", "Impedance or Angle"},
+            {"angle", "Float", "60.0", "Impedance: angle of the line. Angle: how far the current lags in the most sensitive direction. In degrees"},
+            {"z_forward", "Float", "0.0", "Impedance: forward below this value. Half of the impedance of the line is a good start"},
+            {"z_reverse", "Float", "as z_forward", "Impedance: reverse above this value"},
+            {"margin", "Float", "0.25", "Impedance: moves the two limits apart. 0 turns it off"},
+            {"sector", "Float", "90.0", "Angle: largest angle to either side, up to 90 degrees"},
+            {"min_current", "Float", "0.1", "Least current for an answer, or for Forward"},
+            {"min_current_reverse", "Float", "as min_current", "Impedance: least current for Reverse"},
+            {"min_voltage", "Float", "1.0", "Angle: below this voltage, the memory is used"},
+            {"restraint_ratio", "Float", "0.0", "Least current as a part of the current at Restraint. 0 turns it off"},
+            {"memory_time", "Float", "0.1", "Angle: how long the memory is used, in seconds"},
+            {"without_voltage", "String", "Neither", "Angle: the answer if there was no voltage since the current began: Neither or Forward"}
+        };
+        d.markdownFile = "ELEMENTS.md";
+        d.markdownAnchor = "directional_67";
+        d.exampleJson = "{\n  \"name\": \"32Q\",\n  \"type\": \"DIRECTIONAL_67\",\n  \"angle\": 64,\n  \"z_forward\": 0.5,\n  \"z_reverse\": 0.6,\n  \"min_current\": 0.5\n}";
+        registerDoc(d);
+    }
+
+    {
+        ElementDocInfo d;
+        d.typeId = "RECLOSE_79";
+        d.displayName = "Reclosing Relay (79)";
+        d.category = "Protection & Control";
+        d.standard = "ANSI 79";
+        d.summary = "Closes a breaker again after a trip, with up to eight shots, then goes to lockout";
+        d.detailedDescription = "Only Start and Closed have to be connected. After a trip, the element waits for the open time of the shot, closes the breaker, and starts over if it stays closed for the reset time. After the last shot, it goes to lockout. The other inputs let you build your own scheme: use Shot to choose between fast and slow trips, Permit for a voltage or synchronism check, Advance to follow another recloser, and Dead_Time to calculate the open time yourself. It never closes while Start is on.";
+        d.formulaOrTiming =
+            "State: 0 off, 1 ready, 2 waits for the breaker to open, 3 open time, 4 waits for Permit, 5 closing, 6 closed again, 7 lockout\n"
+            "Reason: 1 last shot, 2 Block, 3 opened without a start, 4 didn't open, 5 didn't close, 6 no Permit in time, 7 just switched on";
+        d.inputs = {
+            {"Start", "Bool", "A trip that wants a reclosing"},
+            {"Closed", "Bool", "The breaker is closed"},
+            {"Enable", "Bool", "FALSE turns the element off. On if not connected"},
+            {"Block", "Bool", "Goes to lockout, and stays there"},
+            {"Pause", "Bool", "Holds the open time and the closing. The times until the shots start over begin again, so connect a pickup to prevent that during a fault"},
+            {"Permit", "Bool", "Allows the closing when the open time is over. On if not connected"},
+            {"Advance", "Bool", "Counts one shot for each rising edge"},
+            {"Reset", "Bool", "A rising edge ends a lockout, or the wait after a reclosing, if the breaker is closed"},
+            {"Dead_Time", "Float", "Above 0: the open time in seconds, instead of the one from the list"}
+        };
+        d.outputs = {
+            {"Close", "Bool", "Close the breaker"},
+            {"Ready", "Bool", "Closed, with all shots left"},
+            {"Cycle", "Bool", "From the start until the shots start over, or until lockout"},
+            {"Lockout", "Bool", "It doesn't close any more"},
+            {"Success", "Bool", "On for one scan when the breaker stayed closed for the reset time"},
+            {"Shot", "Integer", "Shots that were used. In lockout, the number of all shots"},
+            {"State", "Integer", "What it does now, as listed above"},
+            {"Reason", "Integer", "Why it is in lockout, as listed above"},
+            {"Time_Left", "Float", "Seconds until the time of this state is over"}
+        };
+        d.parameters = {
+            {"shots", "Integer", "2", "Number of shots, 0 to 8"},
+            {"open_time_1 to open_time_8", "Float", "0.5, 10.0", "Open time before each shot, in seconds. Without one of its own, a shot uses the time before it"},
+            {"open_time_from", "String", "Breaker open", "Where the open time starts: Breaker open or Start"},
+            {"reset_time", "Float", "30.0", "Closed time after which the shots start over, in seconds"},
+            {"lockout_reset_time", "Float", "10.0", "The same after a lockout. 0: only the input Reset ends it"},
+            {"close_mode", "String", "Until closed", "Until closed: the signal ends when the breaker is closed. Pulse: it always lasts close_time"},
+            {"close_time", "Float", "1.0", "Longest time of the close signal, in seconds"},
+            {"permit_timeout", "Float", "10.0", "Longest wait for Permit, then lockout. 0: no limit"},
+            {"trip_timeout", "Float", "1.0", "Longest time for the breaker to open, then lockout. 0: no limit"},
+            {"opened_without_start", "String", "Lockout", "If the breaker opens without a start: Lockout, Ignore, or Reclose"},
+            {"power_up", "String", "Lockout", "At the start with a closed breaker: Lockout or Ready. An open breaker always means lockout"}
+        };
+        d.markdownFile = "ELEMENTS.md";
+        d.markdownAnchor = "reclose_79";
+        d.exampleJson = "{\n  \"name\": \"79\",\n  \"type\": \"RECLOSE_79\",\n  \"shots\": 3,\n  \"open_time_1\": 0.5,\n  \"open_time_2\": 15,\n  \"reset_time\": 30\n}";
         registerDoc(d);
     }
 

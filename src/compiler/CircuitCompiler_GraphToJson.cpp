@@ -141,8 +141,16 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
             }
         }
     }
+    QSet<QString> ofModules;
     if (variablesObj.isEmpty() && VariableManager::instance()) {
+        QSet<QString> ofSheets;
+        const auto inModule = [](const VariableDefinition* vd) { return vd->scope() == VariableScope::Module || vd->scope() == VariableScope::ModuleParameter; };
+        for (VariableDefinition* vd : VariableManager::instance()->getAllVariables()) if (vd && !inModule(vd)) ofSheets.insert(vd->name());
         for (VariableDefinition* vd : VariableManager::instance()->getAllVariables()) {
+            if (vd && inModule(vd)) {
+                if (ofSheets.contains(vd->name())) continue;
+                ofModules.insert(vd->name());
+            }
             if (vd && !vd->name().isEmpty()) {
                 QVariant v = vd->defaultValue().isValid() ? vd->defaultValue() : vd->currentValue();
                 if (vd->dataType() == DataType::Boolean || v.typeId() == QMetaType::Bool) {
@@ -180,6 +188,8 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
     const auto values = VariableEvaluator::evaluateAll(formulas);
     for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
         if (variablesObj[it.key()].isString() && it->isValid) variablesObj[it.key()] = it->numericValue;
+        // Each copy of a module has its own values, and its elements carry them. The compiler would prefer the ones from here.
+        if (ofModules.contains(it.key()) && it->isValid) variablesObj.remove(it.key());
     }
 
     // Aliases. Only pins and registers have a fixed place that a name can stand for.

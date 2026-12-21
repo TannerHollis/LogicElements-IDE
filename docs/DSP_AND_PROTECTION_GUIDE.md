@@ -56,11 +56,18 @@ $$t_{reset}(M) = \text{TimeDial} \times \left( \frac{t_{reset\_constant}}{1 - M^
 | **IEEE Moderately Inv** | IEEE C37 | 0.0515| 0.114| 0.02 | 4.85 | Coordinated industrial breakers |
 | **IEEE Very Inverse** | IEEE C37 | 19.61 | 0.491| 2.00 | 21.6 | Fast coordination with fuses |
 | **IEEE Extremely Inv** | IEEE C37 | 28.2 | 0.1217| 2.00 | 29.1 | Distribution transformer protection |
-| **Definite Time** | Custom | 0.00 | Fixed| 0.00 | 0.0 | Instantaneous delayed backup |
+| **Definite Time** | Custom | 0.00 | 1.00 | 0.00 | 0.0 | A fixed delay. The time dial is the delay in seconds, and 0 trips at once |
 
 ### Gated Directional Supervision
 
 The element features a dedicated boolean **Enable** pin. In directional overcurrent schemes, connect a directional element (such as an impedance or reverse power detector) to this pin. When `Enable = FALSE`, the element will immediately halt forward integration and cool along its reset curve.
+
+### Direction (ANSI 67) and reclosing (ANSI 79)
+
+- **`DIRECTIONAL_67`** compares a voltage with a current, and has the outputs `Forward` and `Reverse`. Use the method `Impedance` for the negative and zero sequence, and `Angle` for phases and the positive sequence. Connect one of the outputs to the `Enable` pin of an `OVERCURRENT_51`.
+- **`RECLOSE_79`** closes a breaker again after a trip. It needs a trip at `Start` and a breaker contact at `Closed`. Everything else is optional: up to eight shots, inputs to hold, permit, skip, and block, and the outputs `Shot`, `State`, and `Reason` to build your own scheme around it.
+
+The [element reference](ELEMENTS.md#directional_67) lists all their pins and settings.
 
 ---
 

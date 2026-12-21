@@ -31,7 +31,10 @@ VariablePanel::VariablePanel(QWidget* parent)
     , m_exportButton(nullptr)
     , m_tableWidget(nullptr)
     , m_isPopulating(false)
+    , m_refreshTimer(new QTimer(this))
 {
+    m_refreshTimer->setSingleShot(true);
+    connect(m_refreshTimer, &QTimer::timeout, this, &VariablePanel::refreshVariables);
     setupUI();
     connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, [this]() {
         refreshVariables();
@@ -167,10 +170,10 @@ void VariablePanel::setupUI()
     VariableManager* vm = VariableManager::instance();
     if (vm) {
         connect(vm, &VariableManager::variableRegistered, this, [this](VariableDefinition*) {
-            if (!m_isPopulating) refreshVariables();
+            if (!m_isPopulating) m_refreshTimer->start(0);
         });
         connect(vm, &VariableManager::variableUnregistered, this, [this](const QString&) {
-            if (!m_isPopulating) refreshVariables();
+            if (!m_isPopulating) m_refreshTimer->start(0);
         });
     }
 

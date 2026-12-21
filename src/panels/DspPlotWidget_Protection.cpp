@@ -16,7 +16,11 @@ void DspPlotWidget::setOvercurrentData(double pickup, double timeDial, const QSt
     m_ocCurveType = curveType;
 
     // Standard curve parameter mappings
-    if (curveType.compare("IEC Standard Inverse", Qt::CaseInsensitive) == 0) {
+    const bool definite = curveType.compare("Definite Time", Qt::CaseInsensitive) == 0;
+    if (definite) {
+        m_ocTimeDial = qMax(0.0, timeDial);
+        m_ocA = 0.0; m_ocB = 1.0; m_ocP = 1.0;
+    } else if (curveType.compare("IEC Standard Inverse", Qt::CaseInsensitive) == 0) {
         m_ocA = 0.14; m_ocB = 0.0; m_ocP = 0.02;
     } else if (curveType.compare("IEC Very Inverse", Qt::CaseInsensitive) == 0) {
         m_ocA = 13.5; m_ocB = 0.0; m_ocP = 1.0;
@@ -53,7 +57,7 @@ void DspPlotWidget::setOvercurrentData(double pickup, double timeDial, const QSt
         }
     }
 
-    m_infoText = QString("51 TCC | %1 | TD: %2 | Ip: %3 A")
+    m_infoText = QString(definite ? "51 TCC | %1 | Delay: %2 s | Ip: %3 A" : "51 TCC | %1 | TD: %2 | Ip: %3 A")
         .arg(m_ocCurveType)
         .arg(m_ocTimeDial, 0, 'g', 3)
         .arg(m_ocPickup, 0, 'g', 4);

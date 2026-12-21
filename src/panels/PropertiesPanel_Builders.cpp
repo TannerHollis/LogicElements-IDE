@@ -96,6 +96,8 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("OC_51", [this](NodeBase* n) { populateOvercurrentProperties(n); });
     reg("DIFF_87", [this](NodeBase* n) { populateDiff87Properties(n); });
     reg("DIST_21", [this](NodeBase* n) { populateDist21Properties(n); });
+    reg("DIRECTIONAL_67", [this](NodeBase* n) { populateDirectionalProperties(n); });
+    reg("RECLOSE_79", [this](NodeBase* n) { populateRecloseProperties(n); });
     reg("FREQ_EST", [this](NodeBase* n) { populateFreqEstProperties(n); });
     reg("PHASOR_1P", [this](NodeBase* n) { populatePhasorProperties(n); });
     reg("PHASOR_3P", [this](NodeBase* n) { populatePhasorProperties(n); });

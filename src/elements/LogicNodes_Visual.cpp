@@ -41,6 +41,17 @@ void RegionNode::setSubtitle(const QString& sub)
     NodeBase::setTitle(clean);
 }
 
+QString RegionNode::note() const
+{
+    return getProperty("note").toString();
+}
+
+void RegionNode::setNote(const QString& text)
+{
+    setProperty("note", text);
+    update();
+}
+
 void RegionNode::setTitle(const QString& title)
 {
     QString clean = title.trimmed().isEmpty() ? QString("Region") : title.trimmed();
@@ -166,6 +177,18 @@ void RegionNode::paint(QPainter* painter, const QStyleOptionGraphicsItem* option
     painter->setFont(QFont("Segoe UI", 9, QFont::Bold));
     QRectF textRect(12.0, 0.0, rect.width() - 24.0, headerH);
     painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, subtitle());
+
+    // Note, up from the foot, clear of the resize grip. A region that is too small shows its first lines.
+    if (const QString text = note().trimmed(); !text.isEmpty()) {
+        painter->setPen(QPen(theme.textPrimary));
+        painter->setFont(QFont("Segoe UI", 9));
+        const QRectF room = rect.adjusted(14.0, headerH + 8.0, -24.0, -12.0);
+        constexpr int flags = Qt::AlignLeft | Qt::TextWordWrap;
+        const qreal height = painter->boundingRect(room, flags, text).height();
+        painter->setClipRect(room, Qt::IntersectClip);
+        painter->drawText(room.adjusted(0.0, qMax(0.0, room.height() - height), 0.0, 0.0), flags, text);
+        painter->setClipping(false);
+    }
 
     // Bottom-right resize grip lines
     painter->setPen(QPen(theme.textSecondary, 1.2));
