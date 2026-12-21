@@ -8933,6 +8933,26 @@ static void testReusableProjectModulesAndHierarchicalElaboration()
                 "Error message mentions circular module reference");
     for (QGraphicsItem* obj : circAlloc) delete obj;
 
+    // Many copies side by side are no nesting
+    {
+        ProjectModel many;
+        ModuleDefinition* one = new ModuleDefinition("MOD_MANY", "Many");
+        NodeGraph* inner = new NodeGraph("Inner", one);
+        inner->addNode(new NotNode());
+        one->setGraph(inner);
+        many.addModule(one);
+        NodeGraph* sheet = new NodeGraph("Sheet", &many);
+        for (int i = 0; i < 100; ++i) sheet->addNode(new ModuleNode(one));
+        QList<NodeBase*> flat;
+        QList<NodeConnection*> wires;
+        QList<QGraphicsItem*> made;
+        QString error;
+        TEST_ASSERT(CircuitCompiler::elaborateModules(sheet->nodes(), sheet->connections(), &many, flat, wires, made, error),
+                    QString("100 copies of a module: %1").arg(error));
+        TEST_ASSERT(flat.size() == 100, QString("each copy has its element: %1").arg(flat.size()));
+        for (QGraphicsItem* obj : made) delete obj;
+    }
+
     // 6. End-to-end compilation with modules to executable bytecode
     CircuitCompiler compiler;
     BoardProfile stm = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
