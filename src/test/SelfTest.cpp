@@ -8311,6 +8311,24 @@ static void testCustomNodeLoadingFromProjectAndBoardConfig()
         TEST_ASSERT(buzzDef->functionId == 3, "DISCO_Audio_Buzzer functionId is 3");
     }
 
+    // Its pins are the ones of the Arduino header (UM1907, table 6)
+    const auto checkPins = [&](const BoardProfile& board, const QString& what) {
+        const char* const analog[] = {"PA0", "PF10", "PF9", "PF8", "PF7", "PF6"};
+        for (int i = 0; i < 6; ++i) {
+            const PinInfo pin = board.getPinInfo(BoardProfile::pinAddress(PinKind::AnalogInput, i));
+            TEST_ASSERT(pin.pin == analog[i], QString("%1: analog input %2 is on %3").arg(what).arg(i).arg(analog[i]));
+        }
+        const char* const digital[] = {"PI11", "PG6", "PG7", "PI3"};
+        for (int i = 0; i < 4; ++i) {
+            const PinInfo pin = board.getPinInfo(BoardProfile::pinAddress(PinKind::DigitalInput, i));
+            TEST_ASSERT(pin.pin == digital[i], QString("%1: digital input %2 is on %3").arg(what).arg(i).arg(digital[i]));
+        }
+        TEST_ASSERT(board.limits().analogInputs == 6, QString("%1 has 6 analog inputs").arg(what));
+    };
+    checkPins(f746, "Built-in STM32F746G-DISCO");
+    TEST_ASSERT(f746.getPinInfo(BoardProfile::pinAddress(PinKind::AnalogOutput, 0)).pin.isEmpty(),
+                "Analog outputs of the STM32F746G-DISCO have no pin");
+
     // 2. Discover the board config of the repository for this board, if that is next to this one. A release runs without it.
     auto configs = BoardProfile::loadUserConfigs();
     const QDir appDir(QCoreApplication::applicationDirPath());
@@ -8323,6 +8341,7 @@ static void testCustomNodeLoadingFromProjectAndBoardConfig()
         BoardProfile discovered = configs["STM32F746G-DISCO"];
         TEST_ASSERT(discovered.hasCustomNode("DISCO_LCD_BarGraph"), "Discovered STM32F746G-DISCO has DISCO_LCD_BarGraph");
         TEST_ASSERT(discovered.hasCustomNode("DISCO_Audio_Buzzer"), "Discovered STM32F746G-DISCO has DISCO_Audio_Buzzer");
+        checkPins(discovered, "Discovered STM32F746G-DISCO");
     }
 
     // 3. Test project file deserialization when embedded profile lacks custom_nodes array

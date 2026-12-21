@@ -535,6 +535,8 @@ The IDE comes with a profile for each of these boards. You choose one in the New
 | `RaspberryPi-Pico-RP2040` | Raspberry Pi Pico | 16 / 16 | 3 | 4 x 4 KB |
 | `Desktop-Simulator-HAL` | No board: the simulator in the IDE | 64 / 64 | 16 | 4 x 4 KB |
 
+On the STM32F746G Discovery kit, analog inputs 0 to 5 are A0 to A5 of the Arduino header, and all six are sampled at the start of each scan interval. They take 0 to 3.3 V, so an AC signal needs a circuit that scales it down and moves its center to half of that. Its analog outputs have no pin, because the camera and USB use the pins of the converter.
+
 The first four boards have LogicElements firmware of their own. The Nucleo-F401RE and the Pico use the reference ports of the LogicElements runtime. For any other board, write a port as the Platform Guide describes, and give the IDE its `.leconfig` file.
 
 ### Board Profile Files (`.leconfig`)
