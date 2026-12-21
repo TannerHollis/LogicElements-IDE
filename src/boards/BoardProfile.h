@@ -55,7 +55,7 @@ struct BoardFeatures {
 };
 
 struct PinInfo {
-    QString address; // "%I0", "%Q0", "AIN0"
+    QString address; // "%DIN0", "%DOUT0", "%AIN0", "%AOUT0"
     QString alias;   // What the pin is called: the name that the project gives it, or else the one from the board
     QString boardAlias; // "ESTOP", "OUT0", the name from the board
     QString pin;     // "PC13", "PA5", "PA0"

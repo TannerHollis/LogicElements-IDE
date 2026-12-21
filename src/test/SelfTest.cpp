@@ -205,19 +205,19 @@ static void testCircuitCompilation()
     std::cout << "\n=== Test 2: Circuit Compiler & Binary Bytecode (.lebin) ===" << std::endl;
 
     // Create a graph with:
-    // %I0 (ESTOP) -> MAIN_AND.in_a
-    // %I1 (START_PB) -> MAIN_AND.in_b
-    // MAIN_AND.out -> %Q0 (MOTOR_CONTACTOR)
+    // %DIN0 (ESTOP) -> MAIN_AND.in_a
+    // %DIN1 (START_PB) -> MAIN_AND.in_b
+    // MAIN_AND.out -> %DOUT0 (MOTOR_CONTACTOR)
     NodeGraph graph("TestGraph");
 
     DigitalInputNode* in0 = new DigitalInputNode();
     in0->setTitle("ESTOP");
-    in0->setAddress("%I0");
+    in0->setAddress("%DIN0");
     in0->setNodeId("NODE_DIN_0");
 
     DigitalInputNode* in1 = new DigitalInputNode();
     in1->setTitle("START_PB");
-    in1->setAddress("%I1");
+    in1->setAddress("%DIN1");
     in1->setNodeId("NODE_DIN_1");
 
     AndNode* andGate = new AndNode();
@@ -226,7 +226,7 @@ static void testCircuitCompilation()
 
     DigitalOutputNode* out0 = new DigitalOutputNode();
     out0->setTitle("MOTOR_RUN");
-    out0->setAddress("%Q0");
+    out0->setAddress("%DOUT0");
     out0->setNodeId("NODE_DOUT_0");
 
     graph.addNode(in0);
@@ -314,15 +314,15 @@ static void testCircuitCompilation()
     {
         DigitalInputNode din;
         din.setTitle("USER_BUTTON");
-        din.setAddress("%I0");
+        din.setAddress("%DIN0");
 
         BoolRegisterNode breg;
         breg.setTitle("Bool Reg 0");
-        breg.setAddress("%M0");
+        breg.setAddress("%B0");
 
         DigitalOutputNode dout;
         dout.setTitle("USER_LED");
-        dout.setAddress("%Q0");
+        dout.setAddress("%DOUT0");
 
         NodeConnection conn1(din.outputPins().first(), breg.inputPins().first());
         NodeConnection conn2(breg.outputPins().first(), dout.inputPins().first());
@@ -333,9 +333,9 @@ static void testCircuitCompilation()
         TEST_ASSERT(r.dinCount == 1, "DIN -> BOOL_REG -> DOUT DIN count is 1");
         TEST_ASSERT(r.doutCount == 1, "DIN -> BOOL_REG -> DOUT DOUT count is 1");
         TEST_ASSERT(r.boolRegCount == 1, "DIN -> BOOL_REG -> DOUT boolRegCount is 1");
-        TEST_ASSERT(r.disassemblyText.contains("%IN[0]") || r.disassemblyText.contains("DIN[0]"), "Register disassembly samples DIN[0]");
+        TEST_ASSERT(r.disassemblyText.contains("%DIN[0]") || r.disassemblyText.contains("DIN[0]"), "Register disassembly samples DIN[0]");
         TEST_ASSERT(r.disassemblyText.contains("%B[0]") || r.disassemblyText.contains("BOOL[0]"), "Register disassembly routes through BOOL[0]");
-        TEST_ASSERT(r.disassemblyText.contains("%OUT[0]") || r.disassemblyText.contains("DOUT[0]"), "Register disassembly drives DOUT[0]");
+        TEST_ASSERT(r.disassemblyText.contains("%DOUT[0]") || r.disassemblyText.contains("DOUT[0]"), "Register disassembly drives DOUT[0]");
     }
 
     // Test C Header Generation
@@ -347,9 +347,9 @@ static void testCircuitCompilation()
     TEST_ASSERT(disasm.contains("LEB2"), "Disassembly contains header magic");
     TEST_ASSERT(disasm.contains("AND"), "Disassembly contains AND instruction");
     TEST_ASSERT(disasm.contains("MOVE"), "Disassembly contains MOVE instruction");
-    TEST_ASSERT(disasm.contains("%IN[0]") || disasm.contains("DIN[0]"), "Disassembly formats DIN[0]");
-    TEST_ASSERT(disasm.contains("%IN[1]") || disasm.contains("DIN[1]"), "Disassembly formats DIN[1]");
-    TEST_ASSERT(disasm.contains("%OUT[0]") || disasm.contains("DOUT[0]"), "Disassembly formats DOUT[0]");
+    TEST_ASSERT(disasm.contains("%DIN[0]") || disasm.contains("DIN[0]"), "Disassembly formats DIN[0]");
+    TEST_ASSERT(disasm.contains("%DIN[1]") || disasm.contains("DIN[1]"), "Disassembly formats DIN[1]");
+    TEST_ASSERT(disasm.contains("%DOUT[0]") || disasm.contains("DOUT[0]"), "Disassembly formats DOUT[0]");
     TEST_ASSERT(disasm.contains("%B[0]") || disasm.contains("BOOL[0]"), "Disassembly formats BOOL[0]");
     TEST_ASSERT(disasm.contains("MATCH (OK"), "Disassembly verifies CRC32 integrity");
 
@@ -528,21 +528,21 @@ static void testPropertiesPanel()
     BoardProfile nucleo = BoardProfile::createDefaultSTM32();
     panel.setBoardProfile(nucleo);
     TEST_ASSERT(panel.boardProfile().name() == "STM32F401RE-Nucleo", "Board profile set to STM32 Nucleo on panel");
-    TEST_ASSERT(panel.boardProfile().inputPins().contains("%I0"), "Nucleo profile has %I0 mapped");
-    PinInfo i0Info = panel.boardProfile().getPinInfo("%I0");
-    TEST_ASSERT(i0Info.pin == "PC13", "Pin %I0 maps to physical pin PC13");
-    TEST_ASSERT(i0Info.alias == "USER_BUTTON", "Pin %I0 has alias USER_BUTTON");
-    PinInfo i3Info = panel.boardProfile().getPinInfo("%I3");
-    TEST_ASSERT(i3Info.alias == "ESTOP", "Pin %I3 has alias ESTOP");
+    TEST_ASSERT(panel.boardProfile().inputPins().contains("%DIN0"), "Nucleo profile has %DIN0 mapped");
+    PinInfo i0Info = panel.boardProfile().getPinInfo("%DIN0");
+    TEST_ASSERT(i0Info.pin == "PC13", "Pin %DIN0 maps to physical pin PC13");
+    TEST_ASSERT(i0Info.alias == "USER_BUTTON", "Pin %DIN0 has alias USER_BUTTON");
+    PinInfo i3Info = panel.boardProfile().getPinInfo("%DIN3");
+    TEST_ASSERT(i3Info.alias == "ESTOP", "Pin %DIN3 has alias ESTOP");
 
     // 2. DigitalInputNode properties & title sync
     DigitalInputNode din;
     panel.setNode(&din);
     TEST_ASSERT(panel.currentNode() == &din, "DigitalInputNode bound to properties panel");
-    TEST_ASSERT(din.address() == "%I0", "Default digital input address is %I0");
+    TEST_ASSERT(din.address() == "%DIN0", "Default digital input address is %DIN0");
 
-    din.setAddress("%I1");
-    TEST_ASSERT(din.address() == "%I1", "Updated address to %I1");
+    din.setAddress("%DIN1");
+    TEST_ASSERT(din.address() == "%DIN1", "Updated address to %DIN1");
     din.setAlias("START_BUTTON");
     TEST_ASSERT(din.alias() == "START_BUTTON", "Updated alias to START_BUTTON");
     TEST_ASSERT(din.title() == "START_BUTTON", "Node title reflects alias (START_BUTTON)");
@@ -556,9 +556,9 @@ static void testPropertiesPanel()
     DigitalOutputNode dout;
     panel.setNode(&dout);
     TEST_ASSERT(panel.currentNode() == &dout, "DigitalOutputNode bound to properties panel");
-    TEST_ASSERT(dout.address() == "%Q0", "Default digital output address is %Q0");
+    TEST_ASSERT(dout.address() == "%DOUT0", "Default digital output address is %DOUT0");
 
-    dout.setAddress("%Q2");
+    dout.setAddress("%DOUT2");
     dout.setAlias("MOTOR_RUN");
     TEST_ASSERT(dout.title() == "MOTOR_RUN", "DigitalOutput title reflects alias (MOTOR_RUN)");
     dout.setAlias("");
@@ -569,8 +569,8 @@ static void testPropertiesPanel()
     // 4. BoolRegisterNode properties & latch mode
     BoolRegisterNode boolReg;
     panel.setNode(&boolReg);
-    TEST_ASSERT(boolReg.address() == "%M0", "Default bool register address is %M0");
-    boolReg.setAddress("%M15");
+    TEST_ASSERT(boolReg.address() == "%B0", "Default bool register address is %B0");
+    boolReg.setAddress("%B15");
     boolReg.setAlias("CYCLE_RUNNING");
     TEST_ASSERT(boolReg.title() == "CYCLE_RUNNING", "Bool register title reflects assigned name");
     boolReg.setAlias("");
@@ -593,8 +593,8 @@ static void testPropertiesPanel()
     // 5. FloatRegisterNode properties
     FloatRegisterNode flt;
     panel.setNode(&flt);
-    TEST_ASSERT(flt.address() == "%R0", "Default register address is %R0");
-    flt.setAddress("%R5");
+    TEST_ASSERT(flt.address() == "%F0", "Default register address is %F0");
+    flt.setAddress("%F5");
     flt.setAlias("TANK_LEVEL");
     flt.setInitialValue(42.5);
     flt.setUnits("bar");
@@ -910,7 +910,7 @@ static void testAnalogInputsAndScaling()
 
         QString disasm = CircuitCompiler::disassemble(resFloat.binaryData);
         TEST_ASSERT(disasm.contains("SCALE_F"), "Disassembly contains SCALE_F");
-        TEST_ASSERT(disasm.contains("AIN[0]"), "Disassembly contains AIN[0]");
+        TEST_ASSERT(disasm.contains("%AIN[0]"), "Disassembly contains %AIN[0]");
         TEST_ASSERT(disasm.contains("SCL[0]"), "Disassembly contains SCL[0]");
         TEST_ASSERT(disasm.contains("ADD_F"), "Disassembly contains ADD_F");
 
@@ -983,7 +983,7 @@ static void testEnhancedFeaturesAndMultiSheet()
     proj.addGraph(sheet2);
 
     DigitalInputNode* dinNode = new DigitalInputNode();
-    dinNode->setAddress("%I0");
+    dinNode->setAddress("%DIN0");
     dinNode->setNodeId("DIN_1");
     sheet1->addNode(dinNode);
 
@@ -1001,7 +1001,7 @@ static void testEnhancedFeaturesAndMultiSheet()
     sheet2->addNode(recvTag);
 
     DigitalOutputNode* doutNode = new DigitalOutputNode();
-    doutNode->setAddress("%Q0");
+    doutNode->setAddress("%DOUT0");
     doutNode->setNodeId("DOUT_1");
     sheet2->addNode(doutNode);
     sheet2->addConnection(new NodeConnection(recvTag->outputPins().first(), doutNode->inputPins().first()));
@@ -1016,8 +1016,8 @@ static void testEnhancedFeaturesAndMultiSheet()
 
     QString disasm = CircuitCompiler::disassemble(res.binaryData);
     TEST_ASSERT(disasm.contains("MOVE"), "Disassembly contains MOVE instruction");
-    TEST_ASSERT(disasm.contains("%IN[0]") || disasm.contains("DIN[0]"), "Disassembly maps input to DIN[0]");
-    TEST_ASSERT(disasm.contains("%OUT[0]") || disasm.contains("DOUT[0]"), "Disassembly drives output to DOUT[0]");
+    TEST_ASSERT(disasm.contains("%DIN[0]") || disasm.contains("DIN[0]"), "Disassembly maps input to DIN[0]");
+    TEST_ASSERT(disasm.contains("%DOUT[0]") || disasm.contains("DOUT[0]"), "Disassembly drives output to DOUT[0]");
 
     // 5. Target Board Reference View & Project Settings Dialog
     BoardPanel boardPanel;
@@ -1033,34 +1033,34 @@ static void testEnhancedFeaturesAndMultiSheet()
     TEST_ASSERT(settingsDlg.selectedProfile().name() == "STM32F401RE-Nucleo", "ProjectSettingsDialog pre-selects current target board");
 
     // 6. Board Designer Config vs Circuit Designer Aliases & Debounce
-    PinInfo p0 = nucleo.getPinInfo("%I0");
-    TEST_ASSERT(!p0.mode.isEmpty(), "Board designer configured hardware mode for %I0");
-    TEST_ASSERT(p0.debounceMs > 0, "Board profile has default debounce for %I0");
+    PinInfo p0 = nucleo.getPinInfo("%DIN0");
+    TEST_ASSERT(!p0.mode.isEmpty(), "Board designer configured hardware mode for %DIN0");
+    TEST_ASSERT(p0.debounceMs > 0, "Board profile has default debounce for %DIN0");
 
     BoardProfile modProf = nucleo;
-    modProf.setPinAlias("%I0", "EMERGENCY_STOP");
-    modProf.setPinDebounce("%I0", 45);
-    TEST_ASSERT(modProf.getPinAlias("%I0") == "EMERGENCY_STOP", "Updated pin alias in profile to EMERGENCY_STOP");
-    TEST_ASSERT(modProf.getPinDebounce("%I0") == 45, "Updated pin debounce in profile to 45 ms");
+    modProf.setPinAlias("%DIN0", "EMERGENCY_STOP");
+    modProf.setPinDebounce("%DIN0", 45);
+    TEST_ASSERT(modProf.getPinAlias("%DIN0") == "EMERGENCY_STOP", "Updated pin alias in profile to EMERGENCY_STOP");
+    TEST_ASSERT(modProf.getPinDebounce("%DIN0") == 45, "Updated pin debounce in profile to 45 ms");
 
-    // Test alias setting with friendly name "Input 0" and reading via %I0 / Input 0
+    // Test alias setting with friendly name "Input 0" and reading via %DIN0 / Input 0
     modProf.setPinAlias("Input 0", "START_PB");
-    TEST_ASSERT(modProf.getPinAlias("%I0") == "START_PB", "Input 0 friendly key maps to %I0 alias");
+    TEST_ASSERT(modProf.getPinAlias("%DIN0") == "START_PB", "Input 0 friendly key maps to %DIN0 alias");
     TEST_ASSERT(modProf.getPinAlias("Input 0") == "START_PB", "Querying alias via Input 0 returns START_PB");
 
     // Test output alias setting with friendly name "Output 1"
     modProf.setPinAlias("Output 1", "CONVEYOR_MOTOR");
-    TEST_ASSERT(modProf.getPinAlias("%Q1") == "CONVEYOR_MOTOR", "Output 1 friendly key maps to %Q1 alias");
+    TEST_ASSERT(modProf.getPinAlias("%DOUT1") == "CONVEYOR_MOTOR", "Output 1 friendly key maps to %DOUT1 alias");
     TEST_ASSERT(modProf.getPinAlias("Output 1") == "CONVEYOR_MOTOR", "Querying alias via Output 1 returns CONVEYOR_MOTOR");
 
     // Test analog alias setting
     modProf.setPinAlias("Analog 0", "TEMP_SENSOR");
-    TEST_ASSERT(modProf.getPinAlias("AIN0") == "TEMP_SENSOR", "Analog 0 friendly key maps to AIN0 alias");
+    TEST_ASSERT(modProf.getPinAlias("%AIN0") == "TEMP_SENSOR", "Analog 0 friendly key maps to %AIN0 alias");
 
     logMessage("DBG 4: dinAlias");
     // Verify node title updates with alias and contains no percent prefix
     DigitalInputNode dinAlias;
-    dinAlias.setAddress("%I0");
+    dinAlias.setAddress("%DIN0");
     dinAlias.setAlias("EMERGENCY_STOP");
     TEST_ASSERT(dinAlias.title() == "EMERGENCY_STOP", "DigitalInputNode title displays alias directly");
     TEST_ASSERT(!dinAlias.title().contains("%"), "DigitalInputNode title contains no percent (%) prefix");
@@ -1070,7 +1070,7 @@ static void testEnhancedFeaturesAndMultiSheet()
     TEST_ASSERT(!dinAlias.title().contains("%"), "DigitalInputNode fallback title contains no percent (%) prefix");
 
     DigitalOutputNode doutAlias;
-    doutAlias.setAddress("%Q0");
+    doutAlias.setAddress("%DOUT0");
     doutAlias.setAlias("COOLING_FAN");
     TEST_ASSERT(doutAlias.title() == "COOLING_FAN", "DigitalOutputNode title displays alias directly");
     TEST_ASSERT(!doutAlias.title().contains("%"), "DigitalOutputNode title contains no percent (%) prefix");
@@ -1082,16 +1082,16 @@ static void testEnhancedFeaturesAndMultiSheet()
     // 7. Duplicate Output Detection by Compiler
     NodeGraph dupGraph("Duplicate Output Test");
     DigitalInputNode* dinTest = new DigitalInputNode();
-    dinTest->setAddress("%I0");
+    dinTest->setAddress("%DIN0");
     dupGraph.addNode(dinTest);
 
     DigitalOutputNode* dout1 = new DigitalOutputNode();
-    dout1->setAddress("%Q0");
+    dout1->setAddress("%DOUT0");
     dout1->setTitle("Output Block 1");
     dupGraph.addNode(dout1);
 
     DigitalOutputNode* dout2 = new DigitalOutputNode();
-    dout2->setAddress("%Q0"); // Same physical output %Q0!
+    dout2->setAddress("%DOUT0"); // Same physical output %DOUT0!
     dout2->setTitle("Output Block 2");
     dupGraph.addNode(dout2);
 
@@ -1099,8 +1099,8 @@ static void testEnhancedFeaturesAndMultiSheet()
     TEST_ASSERT(dupRes.success == false, "Compiler rejects circuit with multiple output blocks targeting the same output");
     TEST_ASSERT(dupRes.errorMessage.contains("Duplicate Output Error"), "Compiler error message identifies duplicate output conflict");
 
-    // Fix conflict by steering dout2 to %Q1
-    dout2->setAddress("%Q1");
+    // Fix conflict by steering dout2 to %DOUT1
+    dout2->setAddress("%DOUT1");
     dout2->setTitle("Output Block 2");
     CompileResult okRes = compiler.compile(&dupGraph, nucleo);
     TEST_ASSERT(okRes.success == true, "Compiler succeeds when output blocks target distinct hardware outputs");
@@ -1193,7 +1193,7 @@ static void testOperatorQuickSwitchAndRegistersTracking()
         model.addGraph(g1);
 
         BoolRegisterNode* breg = new BoolRegisterNode();
-        breg->setAddress("%M0");
+        breg->setAddress("%B0");
         breg->setAlias("SYS_OK");
         g1->addNode(breg);
 
@@ -1203,7 +1203,7 @@ static void testOperatorQuickSwitchAndRegistersTracking()
         g1->addNode(ireg);
 
         FloatRegisterNode* freg = new FloatRegisterNode();
-        freg->setAddress("%R2");
+        freg->setAddress("%F2");
         freg->setAlias("PRESSURE_SP");
         g1->addNode(freg);
 
@@ -1341,17 +1341,17 @@ static void testProjectSaveLoadAndTabClearing()
 
     DigitalInputNode* din = new DigitalInputNode();
     din->setTitle("USER_BUTTON");
-    din->setAddress("%I0");
+    din->setAddress("%DIN0");
     din->setNodeId("NODE_DIN_0");
 
     BoolRegisterNode* breg = new BoolRegisterNode();
     breg->setTitle("Bool Reg 0");
-    breg->setAddress("%M0");
+    breg->setAddress("%B0");
     breg->setNodeId("NODE_BREG_0");
 
     DigitalOutputNode* dout = new DigitalOutputNode();
     dout->setTitle("USER_LED");
-    dout->setAddress("%Q0");
+    dout->setAddress("%DOUT0");
     dout->setNodeId("NODE_DOUT_0");
 
     graph->addNode(din);
@@ -1421,9 +1421,9 @@ static void testProjectSaveLoadAndTabClearing()
     CompileResult compRes = compiler.compile(loadedGraph, nucleo, 0);
     TEST_ASSERT(compRes.success == true, "Loaded circuit compiled successfully");
     TEST_ASSERT(compRes.instructionCount == 2, "Loaded circuit emitted 2 instructions");
-    TEST_ASSERT(compRes.disassemblyText.contains("%IN[0]") || compRes.disassemblyText.contains("DIN[0]"), "Loaded circuit disassembly routes DIN[0]");
+    TEST_ASSERT(compRes.disassemblyText.contains("%DIN[0]") || compRes.disassemblyText.contains("DIN[0]"), "Loaded circuit disassembly routes DIN[0]");
     TEST_ASSERT(compRes.disassemblyText.contains("%B[0]") || compRes.disassemblyText.contains("BOOL[0]"), "Loaded circuit disassembly routes BOOL[0]");
-    TEST_ASSERT(compRes.disassemblyText.contains("%OUT[0]") || compRes.disassemblyText.contains("DOUT[0]"), "Loaded circuit disassembly drives DOUT[0]");
+    TEST_ASSERT(compRes.disassemblyText.contains("%DOUT[0]") || compRes.disassemblyText.contains("DOUT[0]"), "Loaded circuit disassembly drives DOUT[0]");
 
     // 6. Test tab clearing safety when opening a new project
     project.clearProject();
@@ -1446,7 +1446,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
     {
         NodeGraph chainGraph("InverterChain");
         DigitalInputNode* din = new DigitalInputNode();
-        din->setAddress("%I0");
+        din->setAddress("%DIN0");
         din->setNodeId("DIN_0");
         chainGraph.addNode(din);
 
@@ -1463,7 +1463,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
         }
 
         DigitalOutputNode* dout = new DigitalOutputNode();
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         dout->setNodeId("DOUT_0");
         chainGraph.addNode(dout);
 
@@ -1486,7 +1486,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
     {
         NodeGraph userGraph("UserCircuit");
 
-        // AIN[1] in float mode
+        // %AIN[1] in float mode
         AnalogInputNode* ain = new AnalogInputNode();
         ain->setChannel(1);
         ain->setMode("float");
@@ -1495,7 +1495,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
         ain->setScaleMin(0.0);
         ain->setScaleMax(100.0);
         ain->setUnits("%");
-        ain->setTitle("AIN1_SCALED");
+        ain->setTitle("%AIN1_SCALED");
         ain->setNodeId("NODE_AIN_1");
         userGraph.addNode(ain);
 
@@ -1506,7 +1506,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
         constZero->setNodeId("NODE_CONST_0");
         userGraph.addNode(constZero);
 
-        // CMP_GE (AIN1 >= 0.0f)
+        // CMP_GE (%AIN1 >= 0.0f)
         CmpGeNode* cmpGe = new CmpGeNode();
         cmpGe->setTitle("CMP_GE_0");
         cmpGe->setNodeId("NODE_CMP_0");
@@ -1528,7 +1528,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
 
         // DOUT[1] driven by NOT
         DigitalOutputNode* dout1 = new DigitalOutputNode();
-        dout1->setAddress("%Q1");
+        dout1->setAddress("%DOUT1");
         dout1->setTitle("DOUT_1");
         dout1->setNodeId("NODE_DOUT_1");
         userGraph.addNode(dout1);
@@ -1538,19 +1538,19 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
 
         // DIN[0] -> Bool Reg 0 -> DOUT[0]
         DigitalInputNode* din0 = new DigitalInputNode();
-        din0->setAddress("%I0");
+        din0->setAddress("%DIN0");
         din0->setTitle("DIN_0");
         din0->setNodeId("NODE_DIN_0");
         userGraph.addNode(din0);
 
         BoolRegisterNode* breg0 = new BoolRegisterNode();
-        breg0->setAddress("%M0");
+        breg0->setAddress("%B0");
         breg0->setTitle("Bool Reg 0");
         breg0->setNodeId("NODE_BREG_0");
         userGraph.addNode(breg0);
 
         DigitalOutputNode* dout0 = new DigitalOutputNode();
-        dout0->setAddress("%Q0");
+        dout0->setAddress("%DOUT0");
         dout0->setTitle("DOUT_0");
         dout0->setNodeId("NODE_DOUT_0");
         userGraph.addNode(dout0);
@@ -1587,9 +1587,9 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
     {
         NodeGraph diamondGraph("DiamondGraph");
         DigitalInputNode* din0 = new DigitalInputNode();
-        din0->setAddress("%I0");
+        din0->setAddress("%DIN0");
         DigitalInputNode* din1 = new DigitalInputNode();
-        din1->setAddress("%I1");
+        din1->setAddress("%DIN1");
         diamondGraph.addNode(din0);
         diamondGraph.addNode(din1);
 
@@ -1623,7 +1623,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
 
         DigitalOutputNode* dout = new DigitalOutputNode();
         dout->setTitle("DOUT_0");
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         diamondGraph.addNode(dout);
         diamondGraph.addConnection(new NodeConnection(orGate->outputPins().first(), dout->inputPins().first()));
 
@@ -2055,7 +2055,7 @@ void testConstantNodeFloatCompilationAndTypeNormalization()
         }
     }
 
-    // 3. User Circuit Reproduction (AIN0 -> Float Reg 0 -> CMP_GT with Constant 1.0 -> DOUT0)
+    // 3. User Circuit Reproduction (%AIN0 -> Float Reg 0 -> CMP_GT with Constant 1.0 -> DOUT0)
     {
         NodeGraph userGraph("UserCircuitGraph");
         BoardProfile board = BoardProfile::createDefaultSTM32();
@@ -2096,7 +2096,7 @@ void testConstantNodeFloatCompilationAndTypeNormalization()
 
         // Digital Output: USER_LED
         DigitalOutputNode* dout = new DigitalOutputNode();
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         dout->setTitle("USER_LED");
         dout->setNodeId("DOUT_0");
         userGraph.addNode(dout);
@@ -2123,7 +2123,7 @@ void testConstantNodeFloatCompilationAndTypeNormalization()
         TEST_ASSERT(res.disassemblyText.contains("CMP_GT"), "Disassembly contains CMP_GT");
         TEST_ASSERT(res.disassemblyText.contains("1.0f"), "Disassembly emits '1.0f' float constant for IN_B");
         TEST_ASSERT(!res.disassemblyText.contains("CMP_GT          FLOAT[0]      TRUE"), "Disassembly does NOT emit boolean 'TRUE' for float comparator operand");
-        TEST_ASSERT(res.disassemblyText.contains("%OUT[0]") || res.disassemblyText.contains("DOUT[0]"), "Disassembly drives DOUT[0]");
+        TEST_ASSERT(res.disassemblyText.contains("%DOUT[0]") || res.disassemblyText.contains("DOUT[0]"), "Disassembly drives DOUT[0]");
     }
 }
 
@@ -2156,7 +2156,7 @@ static void testDigitalPinSaveSeparationOfConcerns()
 
         DigitalInputNode* in0 = new DigitalInputNode();
         in0->setNodeId("DIN_0");
-        in0->setAddress("%I0");
+        in0->setAddress("%DIN0");
         in0->setAlias("START_BUTTON");
         // Intentionally inject legacy properties to verify defense-in-depth serialization filtering
         in0->setProperty("mode", "Pull-Up");
@@ -2165,7 +2165,7 @@ static void testDigitalPinSaveSeparationOfConcerns()
 
         DigitalOutputNode* out0 = new DigitalOutputNode();
         out0->setNodeId("DOUT_0");
-        out0->setAddress("%Q0");
+        out0->setAddress("%DOUT0");
         out0->setAlias("MOTOR_RUN");
         out0->setProperty("outputType", "Push-Pull");
         out0->setProperty("mode", "Push-Pull");
@@ -2184,9 +2184,9 @@ static void testDigitalPinSaveSeparationOfConcerns()
         TEST_ASSERT(!jsonText.contains("outputType"), "Serialized JSON does NOT contain 'outputType'");
 
         // Verify logical properties are still properly preserved
-        TEST_ASSERT(jsonText.contains("%I0"), "Serialized JSON contains input address '%I0'");
+        TEST_ASSERT(jsonText.contains("%DIN0"), "Serialized JSON contains input address '%DIN0'");
         TEST_ASSERT(jsonText.contains("START_BUTTON"), "Serialized JSON contains input alias 'START_BUTTON'");
-        TEST_ASSERT(jsonText.contains("%Q0"), "Serialized JSON contains output address '%Q0'");
+        TEST_ASSERT(jsonText.contains("%DOUT0"), "Serialized JSON contains output address '%DOUT0'");
         TEST_ASSERT(jsonText.contains("MOTOR_RUN"), "Serialized JSON contains output alias 'MOTOR_RUN'");
     }
 }
@@ -2268,21 +2268,21 @@ static void testPinAliasesAndUnifiedLatch()
     TEST_ASSERT(prof.limits().digitalOutputs == 16, "STM32 has 16 digital outputs");
 
     // All 16 pins must have mappings
-    TEST_ASSERT(prof.inputPins().contains("%I4"), "%I4 exists in default profile inputs");
-    TEST_ASSERT(prof.outputPins().contains("%Q4"), "%Q4 exists in default profile outputs");
+    TEST_ASSERT(prof.inputPins().contains("%DIN4"), "%DIN4 exists in default profile inputs");
+    TEST_ASSERT(prof.outputPins().contains("%DOUT4"), "%DOUT4 exists in default profile outputs");
 
-    prof.setPinAlias("%I4", "CONVEYOR_ESTOP");
-    prof.setPinDebounce("%I4", 50);
-    prof.setPinAlias("%Q4", "CONVEYOR_RUN");
+    prof.setPinAlias("%DIN4", "CONVEYOR_ESTOP");
+    prof.setPinDebounce("%DIN4", 50);
+    prof.setPinAlias("%DOUT4", "CONVEYOR_RUN");
 
-    TEST_ASSERT(prof.getPinAlias("%I4") == "CONVEYOR_ESTOP", "Pin alias set and retrieved for %I4");
-    TEST_ASSERT(prof.getPinDebounce("%I4") == 50, "Pin debounce set and retrieved for %I4");
-    TEST_ASSERT(prof.getPinAlias("%Q4") == "CONVEYOR_RUN", "Pin alias set and retrieved for %Q4");
+    TEST_ASSERT(prof.getPinAlias("%DIN4") == "CONVEYOR_ESTOP", "Pin alias set and retrieved for %DIN4");
+    TEST_ASSERT(prof.getPinDebounce("%DIN4") == 50, "Pin debounce set and retrieved for %DIN4");
+    TEST_ASSERT(prof.getPinAlias("%DOUT4") == "CONVEYOR_RUN", "Pin alias set and retrieved for %DOUT4");
 
-    // Test alias on arbitrary unmapped pin (e.g. %I20)
-    prof.setPinAlias("%I20", "REMOTE_ESTOP");
-    TEST_ASSERT(prof.getPinAlias("%I20") == "REMOTE_ESTOP", "Pin alias dynamically auto-inserted for %I20");
-    TEST_ASSERT(prof.getPinInfo("%I20").alias == "REMOTE_ESTOP", "PinInfo retrieved for %I20");
+    // Test alias on arbitrary unmapped pin (e.g. %DIN20)
+    prof.setPinAlias("%DIN20", "REMOTE_ESTOP");
+    TEST_ASSERT(prof.getPinAlias("%DIN20") == "REMOTE_ESTOP", "Pin alias dynamically auto-inserted for %DIN20");
+    TEST_ASSERT(prof.getPinInfo("%DIN20").alias == "REMOTE_ESTOP", "PinInfo retrieved for %DIN20");
 
     // 2. Test ProjectModel & JsonSerializer pin alias and debounce persistence
     ProjectModel project;
@@ -2290,14 +2290,14 @@ static void testPinAliasesAndUnifiedLatch()
     project.setTargetDevice("STM32F401RE-Nucleo");
 
     QMap<QString, QString> testAliases;
-    testAliases["%I0"] = "MAIN_PWR";
-    testAliases["%I4"] = "SAFETY_GATE";
-    testAliases["%Q0"] = "WARNING_SIREN";
+    testAliases["%DIN0"] = "MAIN_PWR";
+    testAliases["%DIN4"] = "SAFETY_GATE";
+    testAliases["%DOUT0"] = "WARNING_SIREN";
     project.setPinAliases(testAliases);
 
     QMap<QString, int> testDebounces;
-    testDebounces["%I0"] = 15;
-    testDebounces["%I4"] = 80;
+    testDebounces["%DIN0"] = 15;
+    testDebounces["%DIN4"] = 80;
     project.setPinDebounceOverrides(testDebounces);
 
     JsonSerializer serializer;
@@ -2306,14 +2306,14 @@ static void testPinAliasesAndUnifiedLatch()
 
     QJsonObject root = doc.object();
     TEST_ASSERT(root.contains("pin_aliases"), "Serialized JSON contains pin_aliases object");
-    TEST_ASSERT(root["pin_aliases"].toObject().value("%I4").toString() == "SAFETY_GATE", "JSON contains %I4 alias");
+    TEST_ASSERT(root["pin_aliases"].toObject().value("%DIN4").toString() == "SAFETY_GATE", "JSON contains %DIN4 alias");
 
     ProjectModel reloadedProject;
     bool loaded = serializer.deserializeProject(&reloadedProject, doc);
     TEST_ASSERT(loaded, "Project deserialized successfully");
-    TEST_ASSERT(reloadedProject.getPinAlias("%I4") == "SAFETY_GATE", "Reloaded project has %I4 alias");
-    TEST_ASSERT(reloadedProject.getPinAlias("%Q0") == "WARNING_SIREN", "Reloaded project has %Q0 alias");
-    TEST_ASSERT(reloadedProject.getPinDebounce("%I4") == 80, "Reloaded project has %I4 debounce override");
+    TEST_ASSERT(reloadedProject.getPinAlias("%DIN4") == "SAFETY_GATE", "Reloaded project has %DIN4 alias");
+    TEST_ASSERT(reloadedProject.getPinAlias("%DOUT0") == "WARNING_SIREN", "Reloaded project has %DOUT0 alias");
+    TEST_ASSERT(reloadedProject.getPinDebounce("%DIN4") == 80, "Reloaded project has %DIN4 debounce override");
 
     // 3. Test Unified Latch Block
     LatchNode latch;
@@ -2342,12 +2342,12 @@ static void testPinAliasesAndUnifiedLatch()
 
         DigitalInputNode* setIn = new DigitalInputNode();
         setIn->setTitle("SET_BTN");
-        setIn->setAddress("%I0");
+        setIn->setAddress("%DIN0");
         setIn->setNodeId("DIN_S");
 
         DigitalInputNode* rstIn = new DigitalInputNode();
         rstIn->setTitle("RST_BTN");
-        rstIn->setAddress("%I1");
+        rstIn->setAddress("%DIN1");
         rstIn->setNodeId("DIN_R");
 
         LatchNode* compileLatch = new LatchNode();
@@ -2357,7 +2357,7 @@ static void testPinAliasesAndUnifiedLatch()
 
         DigitalOutputNode* qOut = new DigitalOutputNode();
         qOut->setTitle("LATCH_OUT");
-        qOut->setAddress("%Q0");
+        qOut->setAddress("%DOUT0");
         qOut->setNodeId("DOUT_Q");
 
         latchGraph.addNode(setIn);
@@ -2574,7 +2574,7 @@ static void testCustomBoardNodesAndReadout()
 
         DigitalInputNode* din = new DigitalInputNode();
         din->setTitle("RUN_SW");
-        din->setAddress("%I0");
+        din->setAddress("%DIN0");
         din->setNodeId("DIN_RUN");
 
         CustomNode* cnodeComp = new CustomNode(def);
@@ -2582,7 +2582,7 @@ static void testCustomBoardNodesAndReadout()
 
         DigitalOutputNode* dout = new DigitalOutputNode();
         dout->setTitle("RUN_INDICATOR");
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         dout->setNodeId("DOUT_1");
 
         graph.addNode(din);
@@ -2640,9 +2640,9 @@ static void testCustomBoardNodesAndReadout()
 
         BoardProfile customBoardProf;
         customBoardProf.setName("Industrial-Motor-PLC");
-        customBoardProf.setPinMapping(false, "%I0", "START_PB", "P_IN0");
-        customBoardProf.setPinMapping(false, "%I1", "STOP_PB", "P_IN1");
-        customBoardProf.setPinMapping(true, "%Q0", "MOTOR_RUN", "P_OUT0");
+        customBoardProf.setPinMapping(false, "%DIN0", "START_PB", "P_IN0");
+        customBoardProf.setPinMapping(false, "%DIN1", "STOP_PB", "P_IN1");
+        customBoardProf.setPinMapping(true, "%DOUT0", "MOTOR_RUN", "P_OUT0");
         customBoardProf.setAnalogPinMapping("%AIN0", "TACH_INPUT", "P_AIN0");
         customBoardProf.setAnalogPinMapping("%AOUT0", "SPEED_REF", "P_AOUT0");
 
@@ -2654,9 +2654,9 @@ static void testCustomBoardNodesAndReadout()
         customBoardProf.addCustomNode(boardDef);
         proj.setBoardProfile(customBoardProf);
 
-        // Add project overrides: override %I0, leave %I1 to board default
+        // Add project overrides: override %DIN0, leave %DIN1 to board default
         QMap<QString, QString> projOverrides;
-        projOverrides["%I0"] = "CUSTOM_OVERRIDE_START";
+        projOverrides["%DIN0"] = "CUSTOM_OVERRIDE_START";
         proj.setPinAliases(projOverrides);
 
         // Serialize project
@@ -2678,9 +2678,9 @@ static void testCustomBoardNodesAndReadout()
         // Instantiate nodes in loaded project graph to verify alias synchronization logic
         NodeGraph* graph = new NodeGraph("Main");
         loadedProj.addGraph(graph);
-        DigitalInputNode* din0 = new DigitalInputNode(); din0->setAddress("%I0"); graph->addNode(din0);
-        DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%I1"); graph->addNode(din1);
-        DigitalOutputNode* dout0 = new DigitalOutputNode(); dout0->setAddress("%Q0"); graph->addNode(dout0);
+        DigitalInputNode* din0 = new DigitalInputNode(); din0->setAddress("%DIN0"); graph->addNode(din0);
+        DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%DIN1"); graph->addNode(din1);
+        DigitalOutputNode* dout0 = new DigitalOutputNode(); dout0->setAddress("%DOUT0"); graph->addNode(dout0);
         AnalogInputNode* ainNode = new AnalogInputNode(); ainNode->setAddress("%AIN0"); graph->addNode(ainNode);
         AnalogOutputNode* aoutNode = new AnalogOutputNode(); aoutNode->setAddress("%AOUT0"); graph->addNode(aoutNode);
 
@@ -2694,15 +2694,15 @@ static void testCustomBoardNodesAndReadout()
             return loadedProfile.getPinInfo(addr).alias;
         };
 
-        TEST_ASSERT(getEff("%I0") == "CUSTOM_OVERRIDE_START", "Effective alias for %I0 uses project override");
-        TEST_ASSERT(getEff("%I1") == "STOP_PB", "Effective alias for %I1 uses new config board default");
-        TEST_ASSERT(getEff("%Q0") == "MOTOR_RUN", "Effective alias for %Q0 uses new config board default");
+        TEST_ASSERT(getEff("%DIN0") == "CUSTOM_OVERRIDE_START", "Effective alias for %DIN0 uses project override");
+        TEST_ASSERT(getEff("%DIN1") == "STOP_PB", "Effective alias for %DIN1 uses new config board default");
+        TEST_ASSERT(getEff("%DOUT0") == "MOTOR_RUN", "Effective alias for %DOUT0 uses new config board default");
         TEST_ASSERT(getEff("%AIN0") == "TACH_INPUT", "Effective alias for %AIN0 uses new config board default");
         TEST_ASSERT(getEff("%AOUT0") == "SPEED_REF", "Effective alias for %AOUT0 uses new config board default");
 
-        din0->setAlias(getEff("%I0"));
-        din1->setAlias(getEff("%I1"));
-        dout0->setAlias(getEff("%Q0"));
+        din0->setAlias(getEff("%DIN0"));
+        din1->setAlias(getEff("%DIN1"));
+        dout0->setAlias(getEff("%DOUT0"));
         ainNode->setAlias(getEff("%AIN0"));
         aoutNode->setAlias(getEff("%AOUT0"));
 
@@ -2723,10 +2723,10 @@ static void testCanonicalCompilerJsonInterface()
     QString circuitJson = R"({
         "name": "JsonCompileTest",
         "elements": [
-            { "name": "IN0", "type": "DIGITALINPUT", "address": "%I0" },
-            { "name": "IN1", "type": "DIGITALINPUT", "address": "%I1" },
+            { "name": "IN0", "type": "DIGITALINPUT", "address": "%DIN0" },
+            { "name": "IN1", "type": "DIGITALINPUT", "address": "%DIN1" },
             { "name": "AND0", "type": "AND" },
-            { "name": "OUT0", "type": "DIGITALOUTPUT", "address": "%Q0" }
+            { "name": "OUT0", "type": "DIGITALOUTPUT", "address": "%DOUT0" }
         ],
         "nets": [
             { "output": { "name": "IN0", "port": "out" }, "inputs": [ { "name": "AND0", "port": "a" } ] },
@@ -2770,12 +2770,12 @@ static void testCanonicalCompilerJsonInterface()
         proj.addGraph(g);
 
         DigitalInputNode* din = new DigitalInputNode();
-        din->setAddress("%I0");
+        din->setAddress("%DIN0");
         din->setNodeId("DIN_OPT");
         g->addNode(din);
 
         DigitalOutputNode* dout = new DigitalOutputNode();
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         dout->setNodeId("DOUT_OPT");
         g->addNode(dout);
 
@@ -3004,7 +3004,7 @@ static void testDspFilterNodesAndCompilation()
         AnalogInputNode* ain = new AnalogInputNode();
         ain->setMode("float");
         ain->setChannel(0);
-        ain->setNodeId("AIN0");
+        ain->setNodeId("%AIN0");
         g->addNode(ain);
 
         LpfNode* lpf = new LpfNode();
@@ -3019,7 +3019,7 @@ static void testDspFilterNodesAndCompilation()
         g->addNode(rate);
 
         FloatRegisterNode* freg = new FloatRegisterNode();
-        freg->setAddress("%R0");
+        freg->setAddress("%F0");
         freg->setNodeId("FREG0");
         g->addNode(freg);
 
@@ -3278,7 +3278,7 @@ static void testVariableAndAliasSerializationAndCompilation()
         // Digital output with alias
         DigitalOutputNode* dout = new DigitalOutputNode();
         dout->setNodeId("DOUT_0");
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         dout->setAlias("VALVE1");
         g->addNode(dout);
 
@@ -3299,7 +3299,7 @@ static void testVariableAndAliasSerializationAndCompilation()
         testVars["OMEGA"] = "%FREQ% * 2 * %PI_VAL%";
 
         QMap<QString, QString> testAliases;
-        testAliases["%Q0"] = "VALVE1";
+        testAliases["%DOUT0"] = "VALVE1";
         testAliases["%B0"] = "START";
 
         BoardProfile stm32 = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
@@ -3398,7 +3398,7 @@ static void testPulseProtocolPacketFraming()
 
         // Test DOUT node with alias
         DigitalOutputNode dout;
-        dout.setAddress("%Q2");
+        dout.setAddress("%DOUT2");
         dout.setAlias("PUMP_A");
         panel.setNode(&dout);
 
@@ -3416,7 +3416,7 @@ static void testPulseProtocolPacketFraming()
         TEST_ASSERT(pulseBtn != nullptr, "PropertiesPanel created Pulse button for DigitalOutputNode");
         if (pulseBtn) {
             pulseBtn->click();
-            TEST_ASSERT(receivedTarget == "%Q2", QString("The pulse goes to the output itself, whose name the board may not know (got '%1')").arg(receivedTarget));
+            TEST_ASSERT(receivedTarget == "%DOUT2", QString("The pulse goes to the output itself, whose name the board may not know (got '%1')").arg(receivedTarget));
             TEST_ASSERT(std::abs(receivedSecs - 1.0f) < 0.01f, "Emitted pulse duration is 1.0s");
         }
 
@@ -3538,10 +3538,10 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
     // 4. CircuitCompiler RAM workspace budgeting in CompileResult
     {
         NodeGraph graph("TestGraphRAM");
-        DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%I0");
-        DigitalInputNode* din2 = new DigitalInputNode(); din2->setAddress("%I1");
+        DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%DIN0");
+        DigitalInputNode* din2 = new DigitalInputNode(); din2->setAddress("%DIN1");
         AndNode* andGate = new AndNode();
-        DigitalOutputNode* dout1 = new DigitalOutputNode(); dout1->setAddress("%Q0");
+        DigitalOutputNode* dout1 = new DigitalOutputNode(); dout1->setAddress("%DOUT0");
 
         graph.addNode(din1);
         graph.addNode(din2);
@@ -3963,7 +3963,7 @@ static void testComplexElementsProtectionAndMath()
 
         // Node 6: DigitalOutput for Trip
         DigitalOutputNode* dout0 = new DigitalOutputNode();
-        dout0->setAddress("%Q0");
+        dout0->setAddress("%DOUT0");
         dout0->setAlias("87_TRIP");
         graph.addNode(dout0);
 
@@ -4439,33 +4439,33 @@ void testCompileErrorLoggingToConsole()
 
         // Introduce a duplicate output error into the circuit
         DigitalInputNode* dinTest = new DigitalInputNode();
-        dinTest->setAddress("%I0");
+        dinTest->setAddress("%DIN0");
         mainWindow.currentScene()->addNode(dinTest);
 
         DigitalOutputNode* dout1 = new DigitalOutputNode();
-        dout1->setAddress("%Q0");
+        dout1->setAddress("%DOUT0");
         dout1->setTitle("Output Block 1");
         mainWindow.currentScene()->addNode(dout1);
 
         DigitalOutputNode* dout2 = new DigitalOutputNode();
-        dout2->setAddress("%Q0"); // Same physical output %Q0 causes compiler conflict
+        dout2->setAddress("%DOUT0"); // Same physical output %DOUT0 causes compiler conflict
         dout2->setTitle("Output Block 2");
         mainWindow.currentScene()->addNode(dout2);
 
-        // Compile circuit - should fail due to duplicate %Q0 output without opening modal message box
+        // Compile circuit - should fail due to duplicate %DOUT0 output without opening modal message box
         mainWindow.compileCircuit();
 
         QString log = mainWindow.consolePanel()->toPlainText();
         TEST_ASSERT(log.contains("COMPILATION FAILED"), "System Log contains 'COMPILATION FAILED' banner");
         TEST_ASSERT(log.contains("[Error]"), "System Log contains detailed error prefix '[Error]'");
-        TEST_ASSERT(log.contains("Duplicate Output Error") || log.contains("%Q0") || log.contains("conflict"),
+        TEST_ASSERT(log.contains("Duplicate Output Error") || log.contains("%DOUT0") || log.contains("conflict"),
                     "System Log contains detailed compiler error explanation");
         TEST_ASSERT(log.contains("Circuit Scope:"), "System Log contains circuit scope details");
         TEST_ASSERT(!mainWindow.consoleDock()->isHidden(), "System Log dock is not hidden on compilation failure");
 
         // 3. Test compilation recovery & success
         mainWindow.consolePanel()->clear();
-        dout2->setAddress("%Q1");
+        dout2->setAddress("%DOUT1");
         dout2->setTitle("Output Block 2 Fixed");
 
         mainWindow.compileCircuit();
@@ -4538,7 +4538,7 @@ static void testDeterministicTimingAndAdvancedProtection()
 
         // Digital Input for ANSI 67 Directional / Trip Enable
         DigitalInputNode* dinEn = new DigitalInputNode();
-        dinEn->setAddress("%I0");
+        dinEn->setAddress("%DIN0");
         dinEn->setAlias("67_ENABLE");
         graph.addNode(dinEn);
 
@@ -4562,9 +4562,9 @@ static void testDeterministicTimingAndAdvancedProtection()
         graph.addNode(ocC);
 
         // 3 Digital Outputs for Trip
-        DigitalOutputNode* doutA = new DigitalOutputNode(); doutA->setAddress("%Q0"); doutA->setAlias("TRIP_A"); graph.addNode(doutA);
-        DigitalOutputNode* doutB = new DigitalOutputNode(); doutB->setAddress("%Q1"); doutB->setAlias("TRIP_B"); graph.addNode(doutB);
-        DigitalOutputNode* doutC = new DigitalOutputNode(); doutC->setAddress("%Q2"); doutC->setAlias("TRIP_C"); graph.addNode(doutC);
+        DigitalOutputNode* doutA = new DigitalOutputNode(); doutA->setAddress("%DOUT0"); doutA->setAlias("TRIP_A"); graph.addNode(doutA);
+        DigitalOutputNode* doutB = new DigitalOutputNode(); doutB->setAddress("%DOUT1"); doutB->setAlias("TRIP_B"); graph.addNode(doutB);
+        DigitalOutputNode* doutC = new DigitalOutputNode(); doutC->setAddress("%DOUT2"); doutC->setAlias("TRIP_C"); graph.addNode(doutC);
 
         // Wiring:
         // ainA -> fest Sample
@@ -4723,13 +4723,13 @@ static void testAnalogPinAliasesAndDistanceProtection()
     // 1. AnalogInputNode address & channel synchronization
     AnalogInputNode ainTest;
     TEST_ASSERT(ainTest.channel() == 0, "AnalogInputNode default channel is 0");
-    TEST_ASSERT(ainTest.address() == "AIN0", "AnalogInputNode default address is AIN0");
+    TEST_ASSERT(ainTest.address() == "%AIN0", "AnalogInputNode default address is %AIN0");
     ainTest.setChannel(3);
     TEST_ASSERT(ainTest.channel() == 3, "AnalogInputNode channel updated to 3");
-    TEST_ASSERT(ainTest.address() == "AIN3", "AnalogInputNode address synchronized to AIN3");
-    ainTest.setAddress("AIN5");
-    TEST_ASSERT(ainTest.channel() == 5, "AnalogInputNode channel updated from setAddress(AIN5)");
-    TEST_ASSERT(ainTest.address() == "AIN5", "AnalogInputNode address matches AIN5");
+    TEST_ASSERT(ainTest.address() == "%AIN3", "AnalogInputNode address synchronized to %AIN3");
+    ainTest.setAddress("%AIN5");
+    TEST_ASSERT(ainTest.channel() == 5, "AnalogInputNode channel updated from setAddress(%AIN5)");
+    TEST_ASSERT(ainTest.address() == "%AIN5", "AnalogInputNode address matches %AIN5");
 
     // 2. End-to-end distance protection circuit matching user scenario
     NodeGraph graph("Dist21_Protection");
@@ -4767,7 +4767,7 @@ static void testAnalogPinAliasesAndDistanceProtection()
 
     // Element 6: Digital Output for Trip
     DigitalOutputNode* doutTrip = new DigitalOutputNode();
-    doutTrip->setAddress("%Q0");
+    doutTrip->setAddress("%DOUT0");
     doutTrip->setAlias("TRIP_21");
     graph.addNode(doutTrip);
 
@@ -4791,7 +4791,7 @@ static void testAnalogPinAliasesAndDistanceProtection()
     // d21 -> doutTrip In
     graph.addConnection(new NodeConnection(d21->outputPins()[0], doutTrip->inputPins()[0]));
 
-    // 3. Test graphToJson: ensure alias target is AIN0, NOT GUID {uuid}
+    // 3. Test graphToJson: ensure alias target is %AIN0, NOT GUID {uuid}
     QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), stm32, "Dist21Project");
     QJsonDocument doc = QJsonDocument::fromJson(jsonStr.toUtf8());
     TEST_ASSERT(!doc.isNull(), "Dist21 circuit graphToJson produces valid JSON");
@@ -4799,11 +4799,11 @@ static void testAnalogPinAliasesAndDistanceProtection()
     TEST_ASSERT(root.contains("aliases"), "JSON contains aliases section");
     QJsonObject als = root["aliases"].toObject();
     TEST_ASSERT(als.contains("AIN_A0"), "Aliases includes AIN_A0");
-    TEST_ASSERT(als["AIN_A0"].toString() == "AIN0", "Alias AIN_A0 targets AIN0 (not element GUID)");
+    TEST_ASSERT(als["AIN_A0"].toString() == "%AIN0", "Alias AIN_A0 targets %AIN0 (not element GUID)");
     TEST_ASSERT(als.contains("AIN_A1"), "Aliases includes AIN_A1");
-    TEST_ASSERT(als["AIN_A1"].toString() == "AIN1", "Alias AIN_A1 targets AIN1 (not element GUID)");
+    TEST_ASSERT(als["AIN_A1"].toString() == "%AIN1", "Alias AIN_A1 targets %AIN1 (not element GUID)");
     TEST_ASSERT(als.contains("TRIP_21"), "Aliases includes TRIP_21");
-    TEST_ASSERT(als["TRIP_21"].toString() == "%Q0", "Alias TRIP_21 targets %Q0");
+    TEST_ASSERT(als["TRIP_21"].toString() == "%DOUT0", "Alias TRIP_21 targets %DOUT0");
 
     // 4. Test compilation: must succeed cleanly without 'not a valid register or element' error
     CircuitCompiler compiler;
@@ -4871,7 +4871,7 @@ static void testClipboardUniqueNodeIdsAndMultiOutputRouting()
     graph.addNode(d21);
 
     DigitalOutputNode* dout = new DigitalOutputNode();
-    dout->setAddress("%Q1");
+    dout->setAddress("%DOUT1");
     dout->setAlias("MOTOR_FWD");
     graph.addNode(dout);
 
@@ -4916,8 +4916,8 @@ static void testClipboardUniqueNodeIdsAndMultiOutputRouting()
     TEST_ASSERT(res.disassemblyText.contains("%C[0] %C[1]"), "DIST_21 receives distinct Pa (%C[0]) and Pb (%C[1]) phasor inputs");
     TEST_ASSERT(!res.disassemblyText.contains("%C[0] %C[0]"), "DIST_21 does NOT receive duplicate %C[0] %C[0]!");
 
-    // Digital output %OUT[1] must receive trip command
-    TEST_ASSERT(res.disassemblyText.contains("%OUT[1]"), "Trip output routes to %OUT[1]");
+    // Digital output %DOUT[1] must receive trip command
+    TEST_ASSERT(res.disassemblyText.contains("%DOUT[1]"), "Trip output routes to %DOUT[1]");
 
     // 6. Verify that FREQ_EST is classified as Protection & Control, NOT DSP
     bool testUsesProt = false, testUsesDsp = false;
@@ -5063,11 +5063,11 @@ static void testBoardConfigFolderAndEmbeddedProjectProfiles()
     lim.analogInputs = 8;
     lim.workspaceBytes = 4096;
     myCustom.setLimits(lim);
-    myCustom.setPinMapping(false, "%I0", "EMERGENCY_STOP", "PC13", "E-Stop Contact", "Pull-Up", 15);
-    for (int i = 1; i < 24; ++i) myCustom.setPinMapping(false, QString("%I%1").arg(i), QString("IN%1").arg(i), QString("PC%1").arg(i));
-    for (int i = 0; i < 24; ++i) myCustom.setPinMapping(true, QString("%Q%1").arg(i), QString("OUT%1").arg(i), QString("PB%1").arg(i));
-    myCustom.setAnalogPinMapping("AIN0", "TANK_PRESSURE", "PA0", "Pressure transducer");
-    for (int i = 1; i < 8; ++i) myCustom.setAnalogPinMapping(QString("AIN%1").arg(i), QString("AIN%1").arg(i), QString("PA%1").arg(i));
+    myCustom.setPinMapping(false, "%DIN0", "EMERGENCY_STOP", "PC13", "E-Stop Contact", "Pull-Up", 15);
+    for (int i = 1; i < 24; ++i) myCustom.setPinMapping(false, QString("%DIN%1").arg(i), QString("IN%1").arg(i), QString("PC%1").arg(i));
+    for (int i = 0; i < 24; ++i) myCustom.setPinMapping(true, QString("%DOUT%1").arg(i), QString("OUT%1").arg(i), QString("PB%1").arg(i));
+    myCustom.setAnalogPinMapping("%AIN0", "TANK_PRESSURE", "PA0", "Pressure transducer");
+    for (int i = 1; i < 8; ++i) myCustom.setAnalogPinMapping(QString("%AIN%1").arg(i), QString("%AIN%1").arg(i), QString("PA%1").arg(i));
 
     bool saved = BoardProfile::saveUserConfig(myCustom, "PumpStation.leconfig", tempDir.path());
     TEST_ASSERT(saved, "Custom board profile saved to user configs directory");
@@ -5079,8 +5079,8 @@ static void testBoardConfigFolderAndEmbeddedProjectProfiles()
         const auto& loaded = loadedConfigs["PumpStation_Nucleo_F401"];
         TEST_ASSERT(loaded.limits().digitalInputs == 24, "Loaded profile digitalInputs is 24");
         TEST_ASSERT(loaded.limits().analogInputs == 8, "Loaded profile analogInputs is 8");
-        TEST_ASSERT(loaded.getPinAlias("%I0") == "EMERGENCY_STOP", "Loaded profile pin %I0 alias is EMERGENCY_STOP");
-        TEST_ASSERT(loaded.getPinAlias("AIN0") == "TANK_PRESSURE", "Loaded profile pin AIN0 alias is TANK_PRESSURE");
+        TEST_ASSERT(loaded.getPinAlias("%DIN0") == "EMERGENCY_STOP", "Loaded profile pin %DIN0 alias is EMERGENCY_STOP");
+        TEST_ASSERT(loaded.getPinAlias("%AIN0") == "TANK_PRESSURE", "Loaded profile pin %AIN0 alias is TANK_PRESSURE");
     }
 
     // Restore original configs directory
@@ -5122,7 +5122,7 @@ static void testBoardConfigFolderAndEmbeddedProjectProfiles()
 
         NodeGraph* g = new NodeGraph("MainSheet");
         DigitalInputNode* din = new DigitalInputNode();
-        din->setAddress("%I0");
+        din->setAddress("%DIN0");
         din->setAlias("EMERGENCY_STOP");
         g->addNode(din);
         model.addGraph(g);
@@ -5155,7 +5155,7 @@ static void testBoardConfigFolderAndEmbeddedProjectProfiles()
         TEST_ASSERT(loadOk, "Project file loaded into fresh ProjectModel successfully");
         TEST_ASSERT(loadedModel.boardProfile().name() == "PumpStation_Nucleo_F401", "Loaded ProjectModel restored embedded board profile name");
         TEST_ASSERT(loadedModel.boardProfile().limits().digitalInputs == 24, "Loaded ProjectModel restored digitalInputs=24");
-        TEST_ASSERT(loadedModel.boardProfile().getPinAlias("%I0") == "EMERGENCY_STOP", "Loaded ProjectModel restored pin %I0 alias");
+        TEST_ASSERT(loadedModel.boardProfile().getPinAlias("%DIN0") == "EMERGENCY_STOP", "Loaded ProjectModel restored pin %DIN0 alias");
     }
 
     // 4. BoardPanel Board Discovery Banner & Selection Controls
@@ -5620,7 +5620,7 @@ static void testHostCommsMigrationAndCliDecoupling()
         TEST_ASSERT(rp2350.limits().digitalOutputs == 3, "RP2350 digital outputs is 3, as in its firmware");
         TEST_ASSERT(rp2350.limits().analogInputs == 4 && rp2350.limits().analogOutputs == 0, "RP2350 has 4 analog inputs and no outputs");
         TEST_ASSERT(rp2350.limits().configSlots == 2, "RP2350 has 2 slots, as in its firmware");
-        TEST_ASSERT(rp2350.inputPins().size() == 4 && rp2350.outputPins().size() == 3 && !rp2350.hasPin("%I4") && !rp2350.hasPin("%Q3"), "And a pin for each, no more");
+        TEST_ASSERT(rp2350.inputPins().size() == 4 && rp2350.outputPins().size() == 3 && !rp2350.hasPin("%DIN4") && !rp2350.hasPin("%DOUT3"), "And a pin for each, no more");
         TEST_ASSERT(rp2350.limits().workspaceBytes == 262144, "RP2350 workspace bytes is 262144 (256 kB)");
         TEST_ASSERT(rp2350.limits().slotSizeBytes == 1048576, "RP2350 slot size is 1048576 (1 MB)");
         TEST_ASSERT(rp2350.limits().nsPerAbstractCycle == 100, "RP2350 timing benchmark is 100 ns/cycle, as in its firmware");
@@ -5911,11 +5911,11 @@ static void testSilSimulationAndNonBlockingComms()
     // 2. Compile a simple test circuit to verify SIL compatibility
     NodeGraph graph("SIL_Verification_Test");
     DigitalInputNode* din0 = new DigitalInputNode();
-    din0->setAddress("%I0");
+    din0->setAddress("%DIN0");
     din0->setTitle("START_PB");
 
     DigitalOutputNode* dout0 = new DigitalOutputNode();
-    dout0->setAddress("%Q0");
+    dout0->setAddress("%DOUT0");
     dout0->setTitle("MOTOR_RUN");
 
     graph.addNode(din0);
@@ -6090,7 +6090,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
 
         EventRecorderConfig recCfg = model.eventRecorderConfig();
         TEST_ASSERT(recCfg.enabled == false, "Default ProjectModel Event Recorder config is disabled");
-        TEST_ASSERT(recCfg.trigger.isEmpty() || recCfg.trigger == "%I0", "Default Event Recorder trigger initialized");
+        TEST_ASSERT(recCfg.trigger.isEmpty() || recCfg.trigger == "%DIN0", "Default Event Recorder trigger initialized");
         TEST_ASSERT(recCfg.levels.size() == 3, "Event Recorder provides exactly 3 multi-rate recording levels");
 
         // Test budget calculation with retentive, SER, and Event Recorder
@@ -6150,7 +6150,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
     // 5. Circuit Compiler emits top-level ser and event_recorder blocks
     {
         BoolRegisterNode* bNode = new BoolRegisterNode();
-        bNode->setAddress("%M0");
+        bNode->setAddress("%B0");
         bNode->setAlias("B0");
         bNode->setSerEnabled(true);
         bNode->setSerTrigger("rising");
@@ -6376,14 +6376,14 @@ static void testSerAndEventRecorderOverlayAndSettings()
         TEST_ASSERT(graph != nullptr, "Current graph exists");
 
         BoolRegisterNode* breg = new BoolRegisterNode();
-        breg->setAddress("%M0");
+        breg->setAddress("%B0");
         breg->setAlias("FAULT_A");
         breg->setSerEnabled(true);
         breg->setSerTrigger("both");
         graph->addNode(breg);
 
         FloatRegisterNode* freg = new FloatRegisterNode();
-        freg->setAddress("%R0");
+        freg->setAddress("%F0");
         freg->setAlias("BUS_VOLTS");
         freg->setEventRecEnabled(true);
         freg->setEventRecLevel(1);
@@ -6457,7 +6457,7 @@ static void testAnalogOutputsAndProjectSettingsTabs()
     {
         AnalogOutputNode node;
         TEST_ASSERT(node.channel() == 0, "AnalogOutputNode default channel is 0");
-        TEST_ASSERT(node.address() == "AOUT0", "AnalogOutputNode default address is AOUT0");
+        TEST_ASSERT(node.address() == "%AOUT0", "AnalogOutputNode default address is %AOUT0");
         TEST_ASSERT(node.inputPins().size() == 1, "AnalogOutputNode has exactly 1 input pin");
         TEST_ASSERT(node.inputPins().first()->name() == "Val", "AnalogOutputNode input pin named 'Val'");
         TEST_ASSERT(node.inputPins().first()->dataType() == DataType::Float, "AnalogOutputNode input pin is Float type");
@@ -6465,7 +6465,7 @@ static void testAnalogOutputsAndProjectSettingsTabs()
 
         node.setChannel(3);
         TEST_ASSERT(node.channel() == 3, "AnalogOutputNode setChannel updates channel");
-        TEST_ASSERT(node.address() == "AOUT3", "AnalogOutputNode address reflects channel 3 (AOUT3)");
+        TEST_ASSERT(node.address() == "%AOUT3", "AnalogOutputNode address reflects channel 3 (%AOUT3)");
 
         node.setAlias("VALVE_POS");
         TEST_ASSERT(node.alias() == "VALVE_POS", "AnalogOutputNode setAlias sets alias");
@@ -6481,7 +6481,7 @@ static void testAnalogOutputsAndProjectSettingsTabs()
         if (createdAout) {
             createdAout->setChannel(5);
             TEST_ASSERT(createdAout->channel() == 5, "Created node channel set to 5");
-            TEST_ASSERT(createdAout->address() == "AOUT5", "Created node address is AOUT5");
+            TEST_ASSERT(createdAout->address() == "%AOUT5", "Created node address is %AOUT5");
         }
         delete createdNode;
     }
@@ -6507,8 +6507,8 @@ static void testAnalogOutputsAndProjectSettingsTabs()
         lim.analogOutputs = 8;
         profile.setLimits(lim);
 
-        profile.setPinAlias("AOUT0", "SERVO_A");
-        profile.setPinAlias("AOUT1", "SERVO_B");
+        profile.setPinAlias("%AOUT0", "SERVO_A");
+        profile.setPinAlias("%AOUT1", "SERVO_B");
 
         ProjectSettingsDialog dlg(&projModel, profile);
 
@@ -6538,7 +6538,7 @@ static void testAnalogOutputsAndProjectSettingsTabs()
         dlg.accept();
 
         // Verify updated alias
-        PinInfo pInfo = dlg.selectedProfile().getPinInfo("AOUT0");
+        PinInfo pInfo = dlg.selectedProfile().getPinInfo("%AOUT0");
         TEST_ASSERT(pInfo.alias == "DAC_SERVO_MODIFIED", "Accepted dialog saved modified Analog Output alias");
     }
 
@@ -6546,7 +6546,7 @@ static void testAnalogOutputsAndProjectSettingsTabs()
     {
         NodeGraph graph("Main");
         AnalogInputNode* ain = new AnalogInputNode();
-        ain->setAddress("AIN0");
+        ain->setAddress("%AIN0");
         graph.addNode(ain);
 
         AnalogOutputNode* aout = new AnalogOutputNode();
@@ -6560,7 +6560,7 @@ static void testAnalogOutputsAndProjectSettingsTabs()
         BoardProfile simProf = BoardProfile::createDefaultSimulator();
         QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), simProf);
         TEST_ASSERT(jsonStr.contains("\"ANALOGOUTPUT\""), "Canonical JSON contains ANALOGOUTPUT block");
-        TEST_ASSERT(jsonStr.contains("\"AOUT2\""), "Canonical JSON contains AOUT2 address");
+        TEST_ASSERT(jsonStr.contains("\"%AOUT2\""), "Canonical JSON contains %AOUT2 address");
         TEST_ASSERT(jsonStr.contains("\"HTR_CMD\""), "Canonical JSON contains HTR_CMD alias");
     }
 }
@@ -6633,9 +6633,9 @@ static void testSerViewerAndSessionPersistence()
     std::cout << "\n=== Test 43: Sequence of Events Recorder (SER) Viewer ===" << std::endl;
 
     ProjectModel model;
-    model.setPinAlias("%I0", "ESTOP");
-    model.setPinAlias("%Q0", "MOTOR_RUN");
-    model.setPinAlias("%M0", "FAULT_FLAG");
+    model.setPinAlias("%DIN0", "ESTOP");
+    model.setPinAlias("%DOUT0", "MOTOR_RUN");
+    model.setPinAlias("%B0", "FAULT_FLAG");
 
     SerViewerDialog dlg(nullptr, nullptr, &model);
 
@@ -6663,7 +6663,7 @@ static void testSerViewerAndSessionPersistence()
     e1.sequenceId = 1;
     e1.timestampUs = 1000000;
     e1.dateTime = QDateTime::currentDateTime();
-    e1.address = "%I0";
+    e1.address = "%DIN0";
     e1.alias = "ESTOP";
     e1.direction = "Falling";
     e1.value = 0;
@@ -6673,7 +6673,7 @@ static void testSerViewerAndSessionPersistence()
     e2.sequenceId = 2;
     e2.timestampUs = 1005000;
     e2.dateTime = QDateTime::currentDateTime().addMSecs(5);
-    e2.address = "%Q0";
+    e2.address = "%DOUT0";
     e2.alias = "MOTOR_RUN";
     e2.direction = "Falling";
     e2.value = 0;
@@ -6683,7 +6683,7 @@ static void testSerViewerAndSessionPersistence()
     e3.sequenceId = 3;
     e3.timestampUs = 1012000;
     e3.dateTime = QDateTime::currentDateTime().addMSecs(12);
-    e3.address = "%M0";
+    e3.address = "%B0";
     e3.alias = "FAULT_FLAG";
     e3.direction = "Rising";
     e3.value = 1;
@@ -6699,7 +6699,7 @@ static void testSerViewerAndSessionPersistence()
     // Check row contents
     TEST_ASSERT(dlg.tableWidget()->item(0, 0)->text() == "1", "Row 0 sequence is 1");
     TEST_ASSERT(dlg.tableWidget()->item(0, 2)->text() == "ESTOP", "Row 0 alias is ESTOP");
-    TEST_ASSERT(dlg.tableWidget()->item(0, 3)->text() == "%I0", "Row 0 address is %I0");
+    TEST_ASSERT(dlg.tableWidget()->item(0, 3)->text() == "%DIN0", "Row 0 address is %DIN0");
     TEST_ASSERT(dlg.tableWidget()->item(0, 4)->text().contains("Falling"), "Row 0 direction is Falling");
 
     TEST_ASSERT(dlg.tableWidget()->item(2, 2)->text() == "FAULT_FLAG", "Row 2 alias is FAULT_FLAG");
@@ -6753,13 +6753,13 @@ static void testSerViewerAndSessionPersistence()
     QByteArray bool1(16, 0);
     dlg.onLiveProcessImageReceived(din1, dout1, bool1); // baseline
 
-    // Toggle DOUT bit 1 (%Q1) high
+    // Toggle DOUT bit 1 (%DOUT1) high
     QByteArray dout2(2, 0);
-    dout2[0] = 0x02; // bit 1 = %Q1
+    dout2[0] = 0x02; // bit 1 = %DOUT1
     dlg.onLiveProcessImageReceived(din1, dout2, bool1);
 
-    TEST_ASSERT(dlg.eventCount() == 1, "Live process image generated 1 event on %Q1 rising edge");
-    TEST_ASSERT(dlg.tableWidget()->item(0, 3)->text() == "%Q1", "Generated event address is %Q1");
+    TEST_ASSERT(dlg.eventCount() == 1, "Live process image generated 1 event on %DOUT1 rising edge");
+    TEST_ASSERT(dlg.tableWidget()->item(0, 3)->text() == "%DOUT1", "Generated event address is %DOUT1");
     TEST_ASSERT(dlg.tableWidget()->item(0, 4)->text().contains("Rising"), "Generated event direction is Rising");
 
     QFile::remove(tempExport);
@@ -6770,9 +6770,9 @@ static void testEventViewerAndModularGraphs()
     std::cout << "\n=== Test 44: Event Recorder (Oscillography) Viewer & Modular Graphs ===" << std::endl;
 
     ProjectModel model;
-    model.setPinAlias("%I0", "ESTOP");
+    model.setPinAlias("%DIN0", "ESTOP");
     model.setPinAlias("%AIN0", "BUS_VOLTS");
-    model.setPinAlias("%Q0", "TRIP_RELAY");
+    model.setPinAlias("%DOUT0", "TRIP_RELAY");
 
     EventViewerDialog dlg(nullptr, nullptr, &model);
 
@@ -6803,19 +6803,19 @@ static void testEventViewerAndModularGraphs()
     TEST_ASSERT(plot1->activeSignalAddresses().isEmpty(), "Graph plot starts empty (nothing displayed by default)");
 
     // 5. Add/drag signals to plot 1
-    plot1->addSignal("%I0");
-    TEST_ASSERT(plot1->activeSignalAddresses().size() == 1, "Signal %I0 added to graph plot 1");
-    TEST_ASSERT(plot1->hasSignal("%I0") == true, "Plot 1 has %I0 signal");
+    plot1->addSignal("%DIN0");
+    TEST_ASSERT(plot1->activeSignalAddresses().size() == 1, "Signal %DIN0 added to graph plot 1");
+    TEST_ASSERT(plot1->hasSignal("%DIN0") == true, "Plot 1 has %DIN0 signal");
 
     // Test color customization in legend
-    plot1->setSignalColor("%I0", QColor("#00E676"));
-    TEST_ASSERT(plot1->signalColor("%I0") == QColor("#00E676"), "Signal %I0 custom color set to emerald green");
+    plot1->setSignalColor("%DIN0", QColor("#00E676"));
+    TEST_ASSERT(plot1->signalColor("%DIN0") == QColor("#00E676"), "Signal %DIN0 custom color set to emerald green");
 
     // Test visibility toggle
-    TEST_ASSERT(plot1->isSignalVisible("%I0") == true, "Signal is initially visible");
-    plot1->setSignalVisible("%I0", false);
-    TEST_ASSERT(plot1->isSignalVisible("%I0") == false, "Signal visibility toggled to false");
-    plot1->setSignalVisible("%I0", true);
+    TEST_ASSERT(plot1->isSignalVisible("%DIN0") == true, "Signal is initially visible");
+    plot1->setSignalVisible("%DIN0", false);
+    TEST_ASSERT(plot1->isSignalVisible("%DIN0") == false, "Signal visibility toggled to false");
+    plot1->setSignalVisible("%DIN0", true);
 
     // 6. Test modular graph display addition
     auto* plot2 = tab->addGraphPlot("Analog Telemetry Plot");
@@ -6876,8 +6876,8 @@ static void testEventViewerAndModularGraphs()
     auto* restoredTab0 = qobject_cast<EventTabWidget*>(dlg.eventTabWidget()->widget(0));
     TEST_ASSERT(restoredTab0 != nullptr, "Restored tab 0 is valid");
     TEST_ASSERT(restoredTab0->graphPlots().size() == 2, "Restored tab 0 has 2 modular graph displays");
-    TEST_ASSERT(restoredTab0->graphPlots().at(0)->hasSignal("%I0") == true, "Restored plot 0 has %I0");
-    TEST_ASSERT(restoredTab0->graphPlots().at(0)->signalColor("%I0") == QColor("#00E676"), "Restored plot 0 preserved custom color #00E676");
+    TEST_ASSERT(restoredTab0->graphPlots().at(0)->hasSignal("%DIN0") == true, "Restored plot 0 has %DIN0");
+    TEST_ASSERT(restoredTab0->graphPlots().at(0)->signalColor("%DIN0") == QColor("#00E676"), "Restored plot 0 preserved custom color #00E676");
     TEST_ASSERT(restoredTab0->graphPlots().at(1)->hasSignal("%AIN0") == true, "Restored plot 1 has %AIN0");
 
     // Verify left signal list contains all signals including unseen ones
@@ -6936,7 +6936,7 @@ public:
             NodeBase* source = nullptr;
             if (pin->dataType() == DataType::Boolean) {
                 auto* in = new DigitalInputNode();
-                in->setAddress(QString("%I%1").arg(digital));
+                in->setAddress(QString("%DIN%1").arg(digital));
                 m_inputs[name] = {false, digital++};
                 source = in;
             } else {
@@ -7688,14 +7688,14 @@ static void testSafeOutputsRun()
     logMessage("\n=== Outputs take their safe values, on the real runtime ===");
     NodeGraph graph("Main");
     auto* in = new DigitalInputNode();
-    in->setAddress("%I0");
+    in->setAddress("%DIN0");
     auto* level = new AnalogInputNode();
     level->setMode("float");
     graph.addNode(in);
     graph.addNode(level);
     auto digital = [&](int pin, int safe) {
         auto* out = new DigitalOutputNode();
-        out->setAddress(QString("%Q%1").arg(pin));
+        out->setAddress(QString("%DOUT%1").arg(pin));
         if (safe >= 0) out->setSafeState(safe);
         graph.addNode(out);
         graph.addConnection(new NodeConnection(in->outputPins().first(), out->inputPins().first()));
@@ -7768,13 +7768,13 @@ static void testOldNameMigration()
 static void testCompilerNames()
 {
     logMessage("\n=== The names of the IDE and those of the compiler ===");
-    const QByteArray json = withCompilerNames(R"({"elements":[{"name":"%I0","type":"CODE_BLOCK","code":"%Q1","address":"%Q1"},)"
-                                              R"({"address":"%M2","other":"%R3 * 2"}],"pin_map":{"%I0":{"alias":"%I9"}},"aliases":{"X":"%R3"}})");
+    const QByteArray json = withCompilerNames(R"({"elements":[{"name":"%DIN0","type":"CODE_BLOCK","code":"%DOUT1","address":"%DOUT1"},)"
+                                              R"({"address":"%B2","other":"%F3 * 2"}],"pin_map":{"%DIN0":{"alias":"%DIN9"}},"aliases":{"X":"%F3"}})");
     const QJsonObject root = QJsonDocument::fromJson(json).object();
     const QJsonObject block = root["elements"].toArray()[0].toObject(), reg = root["elements"].toArray()[1].toObject();
-    TEST_ASSERT(block["address"] == "%OUT1" && block["type"] == "HDL_BLOCK" && reg["address"] == "%B2", "Addresses and types are renamed");
-    TEST_ASSERT(block["name"] == "%I0" && block["code"] == "%Q1" && reg["other"] == "%R3 * 2", "Names, code, and formulas stay");
-    TEST_ASSERT(root["pin_map"].toObject()["%IN0"].toObject()["alias"] == "%I9" && root["aliases"].toObject()["X"] == "%F3", "So are the pins of the board");
+    TEST_ASSERT(block["address"] == "%DOUT1" && block["type"] == "HDL_BLOCK" && reg["address"] == "%B2", "Addresses and types are renamed");
+    TEST_ASSERT(block["name"] == "%DIN0" && block["code"] == "%DOUT1" && reg["other"] == "%F3 * 2", "Names, code, and formulas stay");
+    TEST_ASSERT(root["pin_map"].toObject()["%DIN0"].toObject()["alias"] == "%DIN9" && root["aliases"].toObject()["X"] == "%F3", "So are the pins of the board");
     TEST_ASSERT(withCompilerNames("{broken") == "{broken", "Broken JSON goes to the compiler as it is");
 
     const BoardProfile board = BoardProfile::createDefaultSimulator();
@@ -7783,8 +7783,8 @@ static void testCompilerNames()
     BoardProfile read;
     TEST_ASSERT(board.saveToFile(path) && read.loadFromFile(path), "A board profile can be saved and read");
     QFile file(path);
-    TEST_ASSERT(file.open(QIODevice::ReadOnly) && file.readAll().contains("\"%IN0\""), "The file has the compiler's names, for le.exe");
-    TEST_ASSERT(!read.getPinInfo("%I0").address.isEmpty() && read.getPinInfo("%I0").alias == board.getPinInfo("%I0").alias, "The IDE finds its pins again");
+    TEST_ASSERT(file.open(QIODevice::ReadOnly) && file.readAll().contains("\"%DIN0\""), "The file has the compiler's names, for le.exe");
+    TEST_ASSERT(!read.getPinInfo("%DIN0").address.isEmpty() && read.getPinInfo("%DIN0").alias == board.getPinInfo("%DIN0").alias, "The IDE finds its pins again");
 }
 
 static void testLimitsOfCompiler()
@@ -7816,7 +7816,7 @@ static void testLimitsOfCompiler()
     input->setProperty("alias", "LEVEL");
     input->setProperty("mode", "scaled");
     auto* reg = new FloatRegisterNode();
-    reg->setAddress("%R7");
+    reg->setAddress("%F7");
     reg->setAlias("SAVED");
     graph.addNode(input);
     graph.addNode(reg);
@@ -7856,7 +7856,7 @@ static void testRelayWith32AnalogInputs()
                 limit->setValue(inputs - 1.5 + k);
                 auto* above = NodeFactory::instance()->createNode("CMP_GT");
                 auto* output = new DigitalOutputNode();
-                output->setAddress(QString("%Q%1").arg(k));
+                output->setAddress(QString("%DOUT%1").arg(k));
                 graph.addNode(limit);
                 graph.addNode(above);
                 graph.addNode(output);
@@ -7880,7 +7880,7 @@ static void testRelayWith32AnalogInputs()
     simulator.start(BoardComms::findCliExecutable(), {"sim", program.fileName(), "5"});
     simulator.waitForFinished(10000);
     const QString output = QString::fromUtf8(simulator.readAllStandardOutput());
-    TEST_ASSERT(simulator.exitCode() == 0 && output.contains("%OUT[0]=1, %OUT[1]=0"), "The simulator runs it, input 31 included: " + output.right(200));
+    TEST_ASSERT(simulator.exitCode() == 0 && output.contains("%DOUT[0]=1, %DOUT[1]=0"), "The simulator runs it, input 31 included: " + output.right(200));
 }
 
 static void testVariableFormulasCompile()
@@ -7922,15 +7922,15 @@ static NodeGraph* buildRecordedSheet(ProjectModel& model)
     auto* graph = new NodeGraph("Main", &model);
     model.addGraph(graph);
     auto* start = new DigitalInputNode();
-    start->setProperty("address", "%I0");
+    start->setProperty("address", "%DIN0");
     start->setProperty("alias", "START");
     auto* other = new DigitalInputNode();
-    other->setProperty("address", "%I1");
+    other->setProperty("address", "%DIN1");
     auto* run = new BoolRegisterNode();
-    run->setAddress("%M9"); // the compiler numbers registers itself, so this isn't where RUN ends up
+    run->setAddress("%B9"); // the compiler numbers registers itself, so this isn't where RUN ends up
     run->setAlias("RUN");
     auto* spare = new BoolRegisterNode();
-    spare->setAddress("%M3");
+    spare->setAddress("%B3");
     spare->setAlias("SPARE");
     auto* block = new EventRecTriggerNode();
     for (NodeBase* node : QList<NodeBase*>{start, other, run, spare, block}) graph->addNode(node);
@@ -8078,7 +8078,7 @@ static void testRecordsFromBoard()
     board.exchange();
     TEST_ASSERT(viewer.eventCount() == 8 && compiles == 2, "Viewer compiles the project to look for names");
     const RecordedEventData unnamed = viewer.events().last();
-    TEST_ASSERT(unnamed.unnamed && unnamed.signalList.first().alias.startsWith("%M"), "Signals are called by their registers, not by wrong names");
+    TEST_ASSERT(unnamed.unnamed && unnamed.signalList.first().alias.startsWith("%B"), "Signals are called by their registers, not by wrong names");
     TEST_ASSERT(RecordedEventData::fromJson(unnamed.toJson()).unnamed, "That survives saving");
     EventTabWidget tab(unnamed);
     TEST_ASSERT(tab.findChild<QLabel*>("eventNotice") && tab.findChild<QLabel*>("eventNotice")->text().contains("No names"), "Tab says why");
@@ -8189,11 +8189,11 @@ static void testChangesFromBoard()
     auto* second = new NodeGraph("Second", &model);
     model.addGraph(second);
     auto* again = new DigitalInputNode();
-    again->setProperty("address", "%I0");
+    again->setProperty("address", "%DIN0");
     again->setSerEnabled(true);
     again->setSerTrigger("falling");
     auto* out = new DigitalOutputNode();
-    out->setProperty("address", "%Q0");
+    out->setProperty("address", "%DOUT0");
     out->setProperty("alias", "LAMP");
     out->setSerEnabled(true);
     out->setSerTrigger("both");
@@ -8251,7 +8251,7 @@ static void testChangesFromBoard()
     TEST_ASSERT(events[3].timestampUs - events[0].timestampUs == 3000 && events[3].deltaMs == 3.0 && events[1].deltaMs == 0.0, "Times are exact to the scan");
     TEST_ASSERT(qAbs(events[0].dateTime.msecsTo(QDateTime::currentDateTime())) < 60000, "And have a time of day");
     TEST_ASSERT(events[0].byBoard && SerEventItem::fromJson(events[0].toJson()).byBoard && !SerEventItem::fromJson({}).byBoard, "A saved list says whose clock it was");
-    TEST_ASSERT(viewer.tableWidget()->item(0, 3)->text() == "%I0" && viewer.tableWidget()->item(5, 3)->text() == "%Q0", "Table shows the registers");
+    TEST_ASSERT(viewer.tableWidget()->item(0, 3)->text() == "%DIN0" && viewer.tableWidget()->item(5, 3)->text() == "%DOUT0", "Table shows the registers");
     TEST_ASSERT(compiles == 0, "Names come from the last compile");
     poll();
     TEST_ASSERT(viewer.eventCount() == 6, "A change is read once");
@@ -8319,7 +8319,7 @@ static void testChangesFromBoard()
     pulse(1, 1);
     poll();
     TEST_ASSERT(viewer.eventCount() == 16 && compiles == 1, "The viewer compiles the project once to look for names");
-    TEST_ASSERT(viewer.events().last().alias == "%Q0" && viewer.boardState().contains("No names"), "Signals are called by their registers, not by wrong names");
+    TEST_ASSERT(viewer.events().last().alias == "%DOUT0" && viewer.boardState().contains("No names"), "Signals are called by their registers, not by wrong names");
     TEST_ASSERT(viewer.events().last().sequenceId > viewer.events()[11].sequenceId, "Numbers go on");
     programs.prepend(other.ser);
     pulse(1, 1);
@@ -8528,7 +8528,7 @@ static void testRegisterAutoAliasAndTitleEditing()
         QJsonObject root = doc.object();
         QJsonObject aliasesObj = root["aliases"].toObject();
         TEST_ASSERT(aliasesObj.contains("SYS_OK"), "aliases object contains SYS_OK");
-        TEST_ASSERT(aliasesObj["SYS_OK"].toString() == "BREG_ELEM_1", "SYS_OK maps to register element ID BREG_ELEM_1 (not hardcoded %M0)");
+        TEST_ASSERT(aliasesObj["SYS_OK"].toString() == "BREG_ELEM_1", "SYS_OK maps to register element ID BREG_ELEM_1 (not hardcoded %B0)");
 
         // The alias goes out only once, in the aliases object
         QJsonArray elements = root["elements"].toArray();
@@ -8541,11 +8541,11 @@ static void testCombinatorialFeedbackLogic()
     std::cout << "\n=== Test 46: Feedback Combinatorial Logic (SR Latch) ===" << std::endl;
     DigitalInputNode in0;
     in0.setNodeId("IN0_NODE");
-    in0.setAddress("%I0");
+    in0.setAddress("%DIN0");
 
     DigitalInputNode in4;
     in4.setNodeId("IN4_NODE");
-    in4.setAddress("%I4");
+    in4.setAddress("%DIN4");
 
     NotNode notGate;
     notGate.setNodeId("NOT_NODE");
@@ -8558,7 +8558,7 @@ static void testCombinatorialFeedbackLogic()
 
     DigitalOutputNode out0;
     out0.setNodeId("OUT0_NODE");
-    out0.setAddress("%Q0");
+    out0.setAddress("%DOUT0");
 
     NodeConnection c1(in0.getPinByName("Out", PinType::Output), orGate.getPinByName("A", PinType::Input));
     NodeConnection c2(in4.getPinByName("Out", PinType::Output), notGate.getPinByName("In", PinType::Input));
@@ -8606,7 +8606,7 @@ static void testCombinatorialFeedbackLogic()
         addFloat.setArithmeticDataType(DataType::Float);
 
         AnalogOutputNode aout0;
-        aout0.setNodeId("AOUT0_NODE");
+        aout0.setNodeId("%AOUT0_NODE");
         aout0.setChannel(0);
 
         NodeConnection ca1(cstFloat.getPinByName("Out", PinType::Output), addFloat.getPinByName("A", PinType::Input));
@@ -8629,7 +8629,7 @@ static void testCombinatorialFeedbackLogic()
     {
         DigitalInputNode in1;
         in1.setNodeId("IN1_NODE");
-        in1.setAddress("%I1");
+        in1.setAddress("%DIN1");
 
         CtuNode ctu;
         ctu.setNodeId("CTU_NODE");
@@ -8848,14 +8848,14 @@ static void testReusableProjectModulesAndHierarchicalElaboration()
 
     // 4. Hierarchical Elaboration Pass (CircuitCompiler::elaborateModules)
     DigitalInputNode* din0 = new DigitalInputNode();
-    din0->setAddress("%I0");
+    din0->setAddress("%DIN0");
     DigitalOutputNode* dout0 = new DigitalOutputNode();
-    dout0->setAddress("%Q0");
+    dout0->setAddress("%DOUT0");
 
     DigitalInputNode* din1 = new DigitalInputNode();
-    din1->setAddress("%I1");
+    din1->setAddress("%DIN1");
     DigitalOutputNode* dout1 = new DigitalOutputNode();
-    dout1->setAddress("%Q1");
+    dout1->setAddress("%DOUT1");
 
     mainGraph->addNode(din0);
     mainGraph->addNode(dout0);
@@ -9010,11 +9010,11 @@ static void testModuleCreationFromSelectionAndTabLifecycle()
     scene.setOverlayMode(OverlayMode::Normal);
 
     DigitalInputNode* extIn = new DigitalInputNode();
-    extIn->setAddress("%I0");
+    extIn->setAddress("%DIN0");
     NodeBase* nodeA = NodeFactory::instance()->createNode("AND");
     NodeBase* nodeB = NodeFactory::instance()->createNode("OR");
     DigitalOutputNode* extOut = new DigitalOutputNode();
-    extOut->setAddress("%Q0");
+    extOut->setAddress("%DOUT0");
 
     TEST_ASSERT(extIn && nodeA && nodeB && extOut, "Created test nodes");
     if (!extIn || !nodeA || !nodeB || !extOut) return;
@@ -10339,6 +10339,80 @@ static void testFeederRelayVariables()
                 QString("An import brings back %1 of %2 names").arg(names().size()).arg(all.size()));
     vm->clearVariables();
     vm->saveVariables(); // a timer of an earlier test may have saved them, and the next window would load them
+}
+
+static void testOldAddressNames()
+{
+    logMessage("\n--- Suite: Older names of pins and registers ---");
+    // Every spelling an older project or board used leads to the one name of the library
+    const QPair<const char*, const char*> names[] = {
+        {"%I3", "%DIN3"}, {"%IN3", "%DIN3"}, {"IN3", "%DIN3"}, {"I3", "%DIN3"}, {"DIN3", "%DIN3"}, {"%DIN[3]", "%DIN3"}, {"Input 3", "%DIN3"},
+        {"%Q3", "%DOUT3"}, {"%OUT3", "%DOUT3"}, {"Q3", "%DOUT3"}, {"Output 3", "%DOUT3"}, {"%DOUT3", "%DOUT3"},
+        {"AIN3", "%AIN3"}, {"%AI3", "%AIN3"}, {"Analog In 3", "%AIN3"}, {"AOUT3", "%AOUT3"}, {"%AQ3", "%AOUT3"},
+        {"%M3", "%B3"}, {"%R3", "%F3"}, {"%N3", "%N3"}, {"ESTOP", "ESTOP"}, {"INTAKE", "INTAKE"}, {"M3", "M3"}};
+    QStringList wrong;
+    for (const auto& [old, now] : names) {
+        if (BoardProfile::normalizeAddressKey(old) != now) wrong << QString("%1 -> %2").arg(old, BoardProfile::normalizeAddressKey(old));
+    }
+    TEST_ASSERT(wrong.isEmpty(), "Old names lead to the new ones: " + wrong.join(", "));
+
+    // A project that was saved with the old names opens with the new ones, and compiles
+    QTemporaryDir folder;
+    const QString file = folder.filePath("old.lep");
+    {
+        ProjectModel project;
+        auto* graph = new NodeGraph("Main", &project);
+        project.addGraph(graph);
+        auto* in = new DigitalInputNode;
+        auto* out = new DigitalOutputNode;
+        auto* flag = new BoolRegisterNode;
+        graph->addNode(in);
+        graph->addNode(out);
+        graph->addNode(flag);
+        graph->addConnection(new NodeConnection(in->outputPins().first(), out->inputPins().first()));
+        TEST_ASSERT(JsonSerializer().saveProjectToFile(&project, file), "A project is saved");
+    }
+    QFile text(file);
+    TEST_ASSERT(text.open(QIODevice::ReadOnly), "And can be read");
+    QByteArray saved = text.readAll();
+    text.close();
+    TEST_ASSERT(saved.contains("\"%DIN0\"") && saved.contains("\"%DOUT0\"") && !saved.contains("\"%I0\"") && !saved.contains("\"%Q0\""),
+                "New projects have the names of the library");
+    saved.replace("\"%DIN0\"", "\"%I0\"").replace("\"%DOUT0\"", "\"%Q0\"").replace("\"%B0\"", "\"%M0\"");
+    TEST_ASSERT(text.open(QIODevice::WriteOnly | QIODevice::Truncate) && text.write(saved) > 0, "The old names are written in");
+    text.close();
+    ProjectModel opened;
+    TEST_ASSERT(JsonSerializer().loadProjectFromFile(&opened, file), "The old project opens");
+    QStringList addresses;
+    for (NodeBase* node : opened.graphs().first()->nodes()) addresses << node->getProperty("address").toString();
+    addresses.sort();
+    TEST_ASSERT(addresses.join(" ") == "%B0 %DIN0 %DOUT0", "Its pins and registers have the new names: " + addresses.join(" "));
+    const CompileResult result = CircuitCompiler().compile(&opened, opened.boardProfile());
+    TEST_ASSERT(result.success, "And it compiles: " + result.errorMessage);
+}
+
+static void testTransformerRelay()
+{
+    logMessage("\n--- Suite: The Transformer Relay ---");
+    VariableManager* vm = VariableManager::instance();
+    vm->clearVariables();
+    ProjectModel project;
+    JsonSerializer serializer;
+    TEST_ASSERT(serializer.loadProjectFromFile(&project, "examples/Transformer_Relay.lep"), "The transformer relay opens");
+
+    const CompileResult whole = compileFeeder(project);
+    TEST_ASSERT(whole.success && whole.warnings.isEmpty(), "The transformer relay compiles without warnings: " + whole.errorMessage + whole.warnings.join("; "));
+    TEST_ASSERT(whole.eventRecorderBytes > 0 && whole.serBytes > 0, "It records events and their sequence");
+
+    // Each switch and site value reaches the program, also through the parameters of a module
+    QStringList deaf;
+    for (const char* name : {"E87T", "E87B", "EBYP", "EREF", "E24", "E32", "E50BF", "LT_LAGS", "CT_LT", "CT_FDR", "C51_HT", "P51_NEU"}) {
+        const CompileResult other = compileFeeder(project, name, QByteArray(name).startsWith("C51") ? 4.0 : 0.5);
+        if (!other.success || other.binaryData == whole.binaryData) deaf << name;
+    }
+    TEST_ASSERT(deaf.isEmpty(), "Every switch and site value changes the program: " + deaf.join(", "));
+    vm->clearVariables();
+    vm->saveVariables();
 }
 
 void testVariableScopeCollisionsOrderingAndModuleProperties()
@@ -12524,7 +12598,7 @@ static void testScopeAliasUniquenessAndCrossScopeSynthesis()
     {
         NodeGraph g("DupRegAndInput");
         DigitalInputNode* din = new DigitalInputNode();
-        din->setAddress("%I0");
+        din->setAddress("%DIN0");
         din->setAlias("SYS_RESET");
         BoolRegisterNode* reg = new BoolRegisterNode();
         reg->setAlias("SYS_RESET"); // Conflicts with DigitalInput in same scope!
@@ -12540,10 +12614,10 @@ static void testScopeAliasUniquenessAndCrossScopeSynthesis()
     {
         NodeGraph g("DupInputs");
         DigitalInputNode* in1 = new DigitalInputNode();
-        in1->setAddress("%I0");
+        in1->setAddress("%DIN0");
         in1->setAlias("START");
         DigitalInputNode* in2 = new DigitalInputNode();
-        in2->setAddress("%I1");
+        in2->setAddress("%DIN1");
         in2->setAlias("START"); // Duplicate alias!
         g.addNode(in1);
         g.addNode(in2);
@@ -12605,7 +12679,7 @@ static void testScopeAliasUniquenessAndCrossScopeSynthesis()
         mainG->addNode(topReg);
 
         DigitalInputNode* din = new DigitalInputNode();
-        din->setAddress("%I0");
+        din->setAddress("%DIN0");
         mainG->addNode(din);
 
         ModuleNode* mn1 = new ModuleNode(goodMod);
@@ -12613,7 +12687,7 @@ static void testScopeAliasUniquenessAndCrossScopeSynthesis()
         mainG->addNode(mn1);
 
         DigitalOutputNode* dout = new DigitalOutputNode();
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         mainG->addNode(dout);
 
         mainG->addConnection(new NodeConnection(din->outputPins().first(), mn1->getPinByName("In", PinType::Input)));
@@ -12648,10 +12722,10 @@ static void testScopeAliasUniquenessAndCrossScopeSynthesis()
         NodeGraph* mainG = new NodeGraph("MultiInstanceSheet", &proj);
         proj.addGraph(mainG);
 
-        DigitalInputNode* din0 = new DigitalInputNode(); din0->setAddress("%I0");
-        DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%I1");
-        DigitalOutputNode* dout0 = new DigitalOutputNode(); dout0->setAddress("%Q0");
-        DigitalOutputNode* dout1 = new DigitalOutputNode(); dout1->setAddress("%Q1");
+        DigitalInputNode* din0 = new DigitalInputNode(); din0->setAddress("%DIN0");
+        DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%DIN1");
+        DigitalOutputNode* dout0 = new DigitalOutputNode(); dout0->setAddress("%DOUT0");
+        DigitalOutputNode* dout1 = new DigitalOutputNode(); dout1->setAddress("%DOUT1");
         mainG->addNode(din0);
         mainG->addNode(din1);
         mainG->addNode(dout0);
@@ -12672,50 +12746,50 @@ static void testScopeAliasUniquenessAndCrossScopeSynthesis()
         TEST_ASSERT(res.floatCount >= 2, "Both module instances allocated float registers");
     }
 
-    // 7. Equivalent address representations (%AIN0 and AIN0) with same alias do not trigger duplicate alias error
+    // 7. Equivalent address representations (%AIN0 and %AIN0) with same alias do not trigger duplicate alias error
     {
         ProjectModel proj;
         NodeGraph* mainG = new NodeGraph("MainSheet", &proj);
         proj.addGraph(mainG);
 
         AnalogInputNode* ain = new AnalogInputNode();
-        ain->setProperty("address", "AIN0");
+        ain->setProperty("address", "%AIN0");
         ain->setProperty("alias", "POT_INPUT");
         ain->setTitle("POT_INPUT");
         mainG->addNode(ain);
 
         DigitalOutputNode* dout = new DigitalOutputNode();
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         mainG->addNode(dout);
 
         QMap<QString, QString> aliases;
         aliases["%AIN0"] = "POT_INPUT";
-        aliases["AIN0"] = "POT_INPUT"; // Equivalent representation of same physical pin
+        aliases["%AIN0"] = "POT_INPUT"; // Equivalent representation of same physical pin
         proj.setPinAliases(aliases);
 
         BoardProfile disco = BoardProfile::builtinProfiles()["STM32F746G-DISCO"];
         CompileResult res = compiler.compile(&proj, disco);
-        TEST_ASSERT(res.success == true, QString("Equivalent pin alias representations (%AIN0 and AIN0) pass validation without duplicate alias error: %1").arg(res.errorMessage));
+        TEST_ASSERT(res.success == true, QString("Equivalent pin alias representations (%AIN0 and %AIN0) pass validation without duplicate alias error: %1").arg(res.errorMessage));
     }
 
-    // 8. Truly conflicting pins (AIN0 and AIN1) assigned same alias must fail
+    // 8. Truly conflicting pins (%AIN0 and %AIN1) assigned same alias must fail
     {
         ProjectModel proj;
         NodeGraph* mainG = new NodeGraph("MainSheet", &proj);
         proj.addGraph(mainG);
 
         DigitalOutputNode* dout = new DigitalOutputNode();
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         mainG->addNode(dout);
 
         QMap<QString, QString> aliases;
         aliases["%AIN0"] = "POT_INPUT";
-        aliases["AIN1"] = "POT_INPUT"; // Different physical pin with same alias
+        aliases["%AIN1"] = "POT_INPUT"; // Different physical pin with same alias
         proj.setPinAliases(aliases);
 
         BoardProfile disco = BoardProfile::builtinProfiles()["STM32F746G-DISCO"];
         CompileResult res = compiler.compile(&proj, disco);
-        TEST_ASSERT(res.success == false, "Truly conflicting pin aliases (AIN0 and AIN1) rejected");
+        TEST_ASSERT(res.success == false, "Truly conflicting pin aliases (%AIN0 and %AIN1) rejected");
         TEST_ASSERT(res.errorMessage.contains("Duplicate Alias Error"), "Duplicate alias error message emitted");
     }
 
@@ -12794,10 +12868,10 @@ void testModuleAliasHierarchicalSynthesisAndPasteAtCursor()
         NodeGraph* mainG = new NodeGraph("MainSheet", &proj);
         proj.addGraph(mainG);
 
-        DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%I0");
-        DigitalInputNode* din2 = new DigitalInputNode(); din2->setAddress("%I1");
-        DigitalOutputNode* dout1 = new DigitalOutputNode(); dout1->setAddress("%Q0");
-        DigitalOutputNode* dout2 = new DigitalOutputNode(); dout2->setAddress("%Q1");
+        DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%DIN0");
+        DigitalInputNode* din2 = new DigitalInputNode(); din2->setAddress("%DIN1");
+        DigitalOutputNode* dout1 = new DigitalOutputNode(); dout1->setAddress("%DOUT0");
+        DigitalOutputNode* dout2 = new DigitalOutputNode(); dout2->setAddress("%DOUT1");
         mainG->addNode(din1);
         mainG->addNode(din2);
         mainG->addNode(dout1);
@@ -12857,8 +12931,8 @@ void testModuleAliasHierarchicalSynthesisAndPasteAtCursor()
         // Main circuit: contains instance of FeederUnit
         NodeGraph* mainG = new NodeGraph("NestedSheet", &proj);
         proj.addGraph(mainG);
-        DigitalInputNode* din = new DigitalInputNode(); din->setAddress("%I0");
-        DigitalOutputNode* dout = new DigitalOutputNode(); dout->setAddress("%Q0");
+        DigitalInputNode* din = new DigitalInputNode(); din->setAddress("%DIN0");
+        DigitalOutputNode* dout = new DigitalOutputNode(); dout->setAddress("%DOUT0");
         ModuleNode* outerInst = new ModuleNode(outerDef);
         outerInst->setAlias("FDR1");
         mainG->addNode(din);
@@ -13273,7 +13347,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         QList<DigitalInputNode*> inputs;
         for (int i = 0; i < 8; ++i) {
             auto* din = new DigitalInputNode();
-            din->setAddress(QString("%I%1").arg(i));
+            din->setAddress(QString("%DIN%1").arg(i));
             din->setNodeId(QString("IN_%1").arg(i));
             saveGraph.addNode(din);
             inputs.append(din);
@@ -13283,7 +13357,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         }
 
         auto* dout = new DigitalOutputNode();
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         dout->setNodeId("OUT_0");
         saveGraph.addNode(dout);
         NodeConnection* outConn = new NodeConnection(andGate->outputPins().first(), dout->inputPins().first());
@@ -13339,7 +13413,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         QList<DigitalInputNode*> orIns;
         for (int i = 0; i < 8; ++i) {
             auto* din = new DigitalInputNode();
-            din->setAddress(QString("%I%1").arg(i));
+            din->setAddress(QString("%DIN%1").arg(i));
             din->setNodeId(QString("DIN%1").arg(i));
             orGraph.addNode(din);
             orIns.append(din);
@@ -13355,7 +13429,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         }
 
         auto* orOut = new DigitalOutputNode();
-        orOut->setAddress("%Q0");
+        orOut->setAddress("%DOUT0");
         orOut->setNodeId("DOUT0");
         orGraph.addNode(orOut);
         orGraph.addConnection(new NodeConnection(or8->outputPins().first(), orOut->inputPins().first()));
@@ -13374,7 +13448,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         QList<DigitalInputNode*> nandIns;
         for (int i = 0; i < 4; ++i) {
             auto* din = new DigitalInputNode();
-            din->setAddress(QString("%I%1").arg(i));
+            din->setAddress(QString("%DIN%1").arg(i));
             din->setNodeId(QString("NDIN%1").arg(i));
             nandGraph.addNode(din);
             nandIns.append(din);
@@ -13390,7 +13464,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         }
 
         auto* nandOut = new DigitalOutputNode();
-        nandOut->setAddress("%Q1");
+        nandOut->setAddress("%DOUT1");
         nandOut->setNodeId("NDOUT1");
         nandGraph.addNode(nandOut);
         nandGraph.addConnection(new NodeConnection(nand4->outputPins().first(), nandOut->inputPins().first()));
@@ -13717,15 +13791,15 @@ static void testLogicElementsIntegrationFeatures()
     // 3. Build a simple test circuit to compile (IN0 -> NOT -> OUT0)
     NodeGraph* g = new NodeGraph("Sheet 1");
     auto* in0 = new DigitalInputNode();
-    in0->setTitle("%I0");
-    in0->setAddress("%I0");
+    in0->setTitle("%DIN0");
+    in0->setAddress("%DIN0");
     in0->setNodeId("NODE_DIN_0");
     auto* notGate = new NotNode();
     notGate->setTitle("NOT_0");
     notGate->setNodeId("NODE_NOT_0");
     auto* out0 = new DigitalOutputNode();
-    out0->setTitle("%Q0");
-    out0->setAddress("%Q0");
+    out0->setTitle("%DOUT0");
+    out0->setAddress("%DOUT0");
     out0->setNodeId("NODE_DOUT_0");
 
     g->addNode(in0);
@@ -13957,7 +14031,7 @@ static void testCodeBlockAndExtendedMathElements()
 
         auto* aOut = new AnalogOutputNode();
         aOut->setNodeId("NODE_AOUT_0");
-        aOut->setAddress("%AQ0");
+        aOut->setAddress("%AOUT0");
 
         g->addNode(cNode);
         g->addNode(serCb);
@@ -14018,7 +14092,7 @@ static void testCodeBlockAndExtendedMathElements()
 
         auto* aOut2 = new AnalogOutputNode();
         aOut2->setNodeId("NODE_AOUT_1");
-        aOut2->setAddress("%AQ1");
+        aOut2->setAddress("%AOUT1");
 
         mathGraph->addNode(cA);
         mathGraph->addNode(cB);
@@ -14072,7 +14146,7 @@ static void testCodeBlockAndExtendedMathElements()
 
         auto* aOutScoped = new AnalogOutputNode();
         aOutScoped->setNodeId("NODE_AOUT_SCOPED");
-        aOutScoped->setAddress("%AQ2");
+        aOutScoped->setAddress("%AOUT2");
 
         scopedGraph->addNode(cX);
         scopedGraph->addNode(scopedCb);
@@ -14133,7 +14207,7 @@ static void testCodeBlockAndExtendedMathElements()
 
         auto* cX = new ConstantNode(); cX->setNodeId("CX"); cX->setValue(1.0);
         auto* cY = new ConstantNode(); cY->setNodeId("CY"); cY->setValue(2.0);
-        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_MATH"); aOut->setAddress("%AQ0");
+        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_MATH"); aOut->setAddress("%AOUT0");
 
         g->addNode(cX); g->addNode(cY); g->addNode(cb); g->addNode(aOut);
         g->addConnection(new NodeConnection(cX->getPinByName("Out", PinType::Output), cb->getPinByName("x", PinType::Input)));
@@ -14182,7 +14256,7 @@ static void testCodeBlockAndExtendedMathElements()
 
         auto* cA = new ConstantNode(); cA->setNodeId("CA"); cA->setValue(12.0);
         auto* cB = new ConstantNode(); cB->setNodeId("CB"); cB->setValue(3.0);
-        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_IF"); aOut->setAddress("%AQ0");
+        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_IF"); aOut->setAddress("%AOUT0");
 
         g->addNode(cA); g->addNode(cB); g->addNode(cb); g->addNode(aOut);
         g->addConnection(new NodeConnection(cA->getPinByName("Out", PinType::Output), cb->getPinByName("a", PinType::Input)));
@@ -14226,7 +14300,7 @@ static void testCodeBlockAndExtendedMathElements()
         cb->setCode(arrDlg.code());
 
         auto* cIn = new ConstantNode(); cIn->setNodeId("CIN"); cIn->setValue(2.0);
-        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_ARR"); aOut->setAddress("%AQ0");
+        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_ARR"); aOut->setAddress("%AOUT0");
 
         g->addNode(cIn); g->addNode(cb); g->addNode(aOut);
         g->addConnection(new NodeConnection(cIn->getPinByName("Out", PinType::Output), cb->getPinByName("in_val", PinType::Input)));
@@ -14263,7 +14337,7 @@ static void testCodeBlockAndExtendedMathElements()
         cb->setCode(staticDlg.code());
 
         auto* cIn = new ConstantNode(); cIn->setNodeId("CIN_S"); cIn->setValue(5.0);
-        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_S"); aOut->setAddress("%AQ0");
+        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_S"); aOut->setAddress("%AOUT0");
 
         g->addNode(cIn); g->addNode(cb); g->addNode(aOut);
         g->addConnection(new NodeConnection(cIn->getPinByName("Out", PinType::Output), cb->getPinByName("in_val", PinType::Input)));
@@ -14304,7 +14378,7 @@ static void testCodeBlockAndExtendedMathElements()
         cb->setCode(funcDlg.code());
 
         auto* cIn = new ConstantNode(); cIn->setNodeId("CIN_F"); cIn->setValue(150.0);
-        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_F"); aOut->setAddress("%AQ0");
+        auto* aOut = new AnalogOutputNode(); aOut->setNodeId("AOUT_F"); aOut->setAddress("%AOUT0");
 
         g->addNode(cIn); g->addNode(cb); g->addNode(aOut);
         g->addConnection(new NodeConnection(cIn->getPinByName("Out", PinType::Output), cb->getPinByName("in_val", PinType::Input)));
@@ -14348,12 +14422,12 @@ static void testCodeBlockAndExtendedMathElements()
                             QVariantMap{{"name", "float_out"}, {"type", "float"}}});
         cb->setCode(hetDlg.code());
 
-        auto* dIn = new DigitalInputNode(); dIn->setNodeId("DIN"); dIn->setAddress("%I0");
+        auto* dIn = new DigitalInputNode(); dIn->setNodeId("DIN"); dIn->setAddress("%DIN0");
         auto* cInt = new ConstantNode(); cInt->setNodeId("CINT"); cInt->setValue(5);
         auto* cFloat = new ConstantNode(); cFloat->setNodeId("CFLOAT"); cFloat->setValue(3.14);
 
-        auto* dOut = new DigitalOutputNode(); dOut->setNodeId("DOUT"); dOut->setAddress("%Q0");
-        auto* aOutFloat = new AnalogOutputNode(); aOutFloat->setNodeId("AOUT_FLT"); aOutFloat->setAddress("%AQ0");
+        auto* dOut = new DigitalOutputNode(); dOut->setNodeId("DOUT"); dOut->setAddress("%DOUT0");
+        auto* aOutFloat = new AnalogOutputNode(); aOutFloat->setNodeId("AOUT_FLT"); aOutFloat->setAddress("%AOUT0");
 
         g->addNode(dIn); g->addNode(cInt); g->addNode(cFloat);
         g->addNode(cb);
@@ -14448,7 +14522,7 @@ static void testCodeBlockAndExtendedMathElements()
                 CircuitCompiler compiler;
                 auto fullRes = compiler.compile(&testProj, testProj.boardProfile(), testProj.optLevel());
                 TEST_ASSERT(fullRes.success, QString("test_code_block.lep compiles cleanly: %1").arg(fullRes.errorMessage));
-                TEST_ASSERT(fullRes.disassemblyText.contains("-> %OUT[0]"), "test_code_block.lep drives LED_USER output %OUT[0]");
+                TEST_ASSERT(fullRes.disassemblyText.contains("-> %DOUT[0]"), "test_code_block.lep drives LED_USER output %DOUT[0]");
                 TEST_ASSERT(fullRes.binaryData.size() > 0, "test_code_block.lep produces binary bytecode");
             }
         }
@@ -14661,30 +14735,30 @@ static void testCodeBlockAndExtendedMathElements()
             "-----------------------------------------------------------------------\n"
             "INDEX   OPCODE         MOD       IN_A         IN_B         OUT         \n"
             "-----------------------------------------------------------------------\n"
-            "[0000]  AND            -         %IN[0]       %IN[1]       %B[0]       \n"
-            "[0001]  OR             -         %B[0]        %IN[2]       %B[1]       \n"
-            "[0002]  MOVE           -         %B[0]        -            %OUT[0]     \n";
+            "[0000]  AND            -         %DIN[0]       %DIN[1]       %B[0]       \n"
+            "[0001]  OR             -         %B[0]        %DIN[2]       %B[1]       \n"
+            "[0002]  MOVE           -         %B[0]        -            %DOUT[0]     \n";
 
         QMap<QString, QString> testAliases;
-        testAliases["%I0"] = "START_PB";
-        testAliases["%I1"] = "STOP_PB";
-        testAliases["%Q0"] = "MOTOR_RUN";
+        testAliases["%DIN0"] = "START_PB";
+        testAliases["%DIN1"] = "STOP_PB";
+        testAliases["%DOUT0"] = "MOTOR_RUN";
         testAliases["%B0"] = "MOTOR_LATCH";
 
         viewer.setDisassembly(sampleDisasm, testAliases);
 
         // Verify plain text matches original disassembly structure
         TEST_ASSERT(viewer.toPlainText().contains("[0000]  AND"), "toPlainText() preserves instruction text");
-        TEST_ASSERT(viewer.toPlainText().contains("%IN[0]"), "toPlainText() preserves %IN[0]");
+        TEST_ASSERT(viewer.toPlainText().contains("%DIN[0]"), "toPlainText() preserves %DIN[0]");
         TEST_ASSERT(viewer.toPlainText().contains("%B[0]"), "toPlainText() preserves %B[0]");
 
         // Verify precalculated highlight cache for registers
         const auto& ranges = viewer.highlightRanges();
         TEST_ASSERT(ranges.contains("%B[0]"), "Highlight cache contains %B[0]");
         TEST_ASSERT(ranges.value("%B[0]").size() == 3, "Highlight cache found all 3 occurrences of %B[0]");
-        TEST_ASSERT(ranges.contains("%IN[0]"), "Highlight cache contains %IN[0]");
-        TEST_ASSERT(ranges.value("%IN[0]").size() == 1, "Highlight cache found 1 occurrence of %IN[0]");
-        TEST_ASSERT(ranges.contains("%OUT[0]"), "Highlight cache contains %OUT[0]");
+        TEST_ASSERT(ranges.contains("%DIN[0]"), "Highlight cache contains %DIN[0]");
+        TEST_ASSERT(ranges.value("%DIN[0]").size() == 1, "Highlight cache found 1 occurrence of %DIN[0]");
+        TEST_ASSERT(ranges.contains("%DOUT[0]"), "Highlight cache contains %DOUT[0]");
 
         // Verify anchor hover on %B[0]
         viewer.onAnchorHighlighted(QUrl("reg:%B[0]"));
@@ -14693,11 +14767,11 @@ static void testCodeBlockAndExtendedMathElements()
         TEST_ASSERT(viewer.extraSelections().size() == 3, "3 ExtraSelections created highlighting all %B[0] instances");
         TEST_ASSERT(viewer.extraSelections().first().format.underlineStyle() == QTextCharFormat::NoUnderline, "Register highlight has no underline");
 
-        // Verify anchor hover on %IN[0]
-        viewer.onAnchorHighlighted(QUrl("reg:%IN[0]"));
-        TEST_ASSERT(viewer.activeHoveredRegister() == "%IN[0]", "Active hovered register is %IN[0]");
-        TEST_ASSERT(viewer.toolTip() == "START_PB", "Tooltip resolves to START_PB for %IN[0]");
-        TEST_ASSERT(viewer.extraSelections().size() == 1, "1 ExtraSelection created for %IN[0]");
+        // Verify anchor hover on %DIN[0]
+        viewer.onAnchorHighlighted(QUrl("reg:%DIN[0]"));
+        TEST_ASSERT(viewer.activeHoveredRegister() == "%DIN[0]", "Active hovered register is %DIN[0]");
+        TEST_ASSERT(viewer.toolTip() == "START_PB", "Tooltip resolves to START_PB for %DIN[0]");
+        TEST_ASSERT(viewer.extraSelections().size() == 1, "1 ExtraSelection created for %DIN[0]");
 
         // Verify leaving anchor
         viewer.onAnchorHighlighted(QUrl(""));
@@ -14960,7 +15034,7 @@ static void testModularUnitsAndDecompositionVerification()
         ev.title = "Overcurrent Fault Event";
         ev.timestamp = QDateTime::currentDateTime();
         ev.triggerTimeUs = 500000;
-        ev.triggerAddress = "%I0";
+        ev.triggerAddress = "%DIN0";
         ev.triggerAlias = "MAIN_BREAKER";
         ev.triggerEdge = "rising";
         ev.sampleRateHz = 2000;
@@ -14968,8 +15042,8 @@ static void testModularUnitsAndDecompositionVerification()
         ev.postTriggerSamples = 32;
 
         EventSignalData sig1;
-        sig1.name = "%I0 (TRIP_CMD)";
-        sig1.address = "%I0";
+        sig1.name = "%DIN0 (TRIP_CMD)";
+        sig1.address = "%DIN0";
         sig1.alias = "TRIP_CMD";
         sig1.isDigital = true;
         sig1.timestampsUs = {0, 1000, 2000, 3000};
@@ -15105,11 +15179,11 @@ static void testArchitecturalDecompositionPhase2()
     {
         BoolRegisterNode boolReg;
         TEST_ASSERT(boolReg.nodeType() == "BoolRegister", "BoolRegisterNode nodeType matches");
-        TEST_ASSERT(boolReg.address() == "%M0", "BoolRegisterNode default address is %M0");
+        TEST_ASSERT(boolReg.address() == "%B0", "BoolRegisterNode default address is %B0");
         TEST_ASSERT(boolReg.registerMode() == "Normal", "BoolRegisterNode default mode is Normal");
-        boolReg.setAddress("%M15");
+        boolReg.setAddress("%B15");
         boolReg.setAlias("MOTOR_PERMISSIVE");
-        TEST_ASSERT(boolReg.address() == "%M15", "BoolRegisterNode mutated address is %M15");
+        TEST_ASSERT(boolReg.address() == "%B15", "BoolRegisterNode mutated address is %B15");
         TEST_ASSERT(boolReg.alias() == "MOTOR_PERMISSIVE", "BoolRegisterNode alias matches");
         TEST_ASSERT(boolReg.title() == "MOTOR_PERMISSIVE", "BoolRegisterNode title tracks alias");
 
@@ -15123,7 +15197,7 @@ static void testArchitecturalDecompositionPhase2()
 
         FloatRegisterNode floatReg;
         TEST_ASSERT(floatReg.nodeType() == "FloatRegister", "FloatRegisterNode nodeType matches");
-        TEST_ASSERT(floatReg.address() == "%R0", "FloatRegisterNode default address is %R0");
+        TEST_ASSERT(floatReg.address() == "%F0", "FloatRegisterNode default address is %F0");
         floatReg.setInitialValue(42.5);
         TEST_ASSERT(qFuzzyCompare(floatReg.initialValue(), 42.5), "FloatRegisterNode initial value preserved");
 
@@ -15166,13 +15240,13 @@ static void testArchitecturalDecompositionPhase2()
         NodeGraph graph("GraphSerializerTest", &proj);
         DigitalInputNode* din = new DigitalInputNode();
         din->setNodeId("N_DIN_0");
-        din->setAddress("%I0");
+        din->setAddress("%DIN0");
         din->setAlias("START_CMD");
         graph.addNode(din);
 
         DigitalOutputNode* dout = new DigitalOutputNode();
         dout->setNodeId("N_DOUT_0");
-        dout->setAddress("%Q0");
+        dout->setAddress("%DOUT0");
         dout->setAlias("VALVE_SOLENOID");
         graph.addNode(dout);
 
@@ -15673,7 +15747,7 @@ static void testArchitecturalDecompositionPhase5()
         // Enable EventRecorder config
         EventRecorderConfig erCfg;
         erCfg.enabled = true;
-        erCfg.trigger = "%I0";
+        erCfg.trigger = "%DIN0";
         erCfg.triggerEdge = "rising";
         project.setEventRecorderConfig(erCfg);
         TEST_ASSERT(project.calculateTotalNvramBytes() == 37, "Event records are kept in RAM, not in NVRAM");
@@ -15726,7 +15800,7 @@ static void testArchitecturalDecompositionPhase5()
         rev.title = "Test Trip Event";
         rev.timestamp = QDateTime::currentDateTime();
         rev.triggerTimeUs = 1234567890;
-        rev.triggerAddress = "%I0";
+        rev.triggerAddress = "%DIN0";
         rev.triggerAlias = "ESTOP";
         rev.triggerEdge = "rising";
         rev.levelId = 1;
@@ -15735,8 +15809,8 @@ static void testArchitecturalDecompositionPhase5()
         rev.postTriggerSamples = 24;
 
         EventSignalData sig;
-        sig.name = "%I0 (ESTOP)";
-        sig.address = "%I0";
+        sig.name = "%DIN0 (ESTOP)";
+        sig.address = "%DIN0";
         sig.alias = "ESTOP";
         sig.isDigital = true;
         sig.timestampsUs << 1000 << 2000 << 3000;
@@ -15745,12 +15819,12 @@ static void testArchitecturalDecompositionPhase5()
 
         QJsonObject revJson = rev.toJson();
         TEST_ASSERT(revJson["id"].toString() == "EVT_TEST_42", "RecordedEventData toJson serialized id");
-        TEST_ASSERT(revJson["trigger_address"].toString() == "%I0", "RecordedEventData toJson serialized trigger_address");
+        TEST_ASSERT(revJson["trigger_address"].toString() == "%DIN0", "RecordedEventData toJson serialized trigger_address");
         TEST_ASSERT(revJson["trigger_alias"].toString() == "ESTOP", "RecordedEventData toJson serialized trigger_alias");
 
         RecordedEventData restoredRev = RecordedEventData::fromJson(revJson);
         TEST_ASSERT(restoredRev.id == "EVT_TEST_42", "RecordedEventData fromJson restored id");
-        TEST_ASSERT(restoredRev.triggerAddress == "%I0", "RecordedEventData fromJson restored triggerAddress");
+        TEST_ASSERT(restoredRev.triggerAddress == "%DIN0", "RecordedEventData fromJson restored triggerAddress");
         TEST_ASSERT(restoredRev.signalList.size() == 1, "RecordedEventData fromJson restored signalList count");
         TEST_ASSERT(restoredRev.signalList.first().alias == "ESTOP", "RecordedEventData fromJson restored signal alias");
 
@@ -15957,16 +16031,16 @@ static void testArchitecturalDecompositionPhase6()
 
         // Populate mock signals (digital + analog)
         EventSignalData dSig;
-        dSig.name = "%I0 (ESTOP)";
-        dSig.address = "%I0";
+        dSig.name = "%DIN0 (ESTOP)";
+        dSig.address = "%DIN0";
         dSig.alias = "ESTOP";
         dSig.isDigital = true;
         dSig.timestampsUs = { 0, 1000, 2500, 5000, 7500 };
         dSig.values = { 0.0f, 1.0f, 1.0f, 0.0f, 0.0f };
 
         EventSignalData aSig;
-        aSig.name = "AIN0 (Current Phase A)";
-        aSig.address = "AIN0";
+        aSig.name = "%AIN0 (Current Phase A)";
+        aSig.address = "%AIN0";
         aSig.alias = "IA";
         aSig.isDigital = false;
         aSig.timestampsUs = { 0, 1000, 2500, 5000, 7500 };
@@ -15976,22 +16050,22 @@ static void testArchitecturalDecompositionPhase6()
         sigMap.insert(dSig.address, dSig);
         sigMap.insert(aSig.address, aSig);
 
-        QStringList activeList = { "%I0", "AIN0" };
+        QStringList activeList = { "%DIN0", "%AIN0" };
         QMap<QString, QColor> colMap;
-        colMap.insert("%I0", QColor("#FF5722"));
-        colMap.insert("AIN0", QColor("#2196F3"));
+        colMap.insert("%DIN0", QColor("#FF5722"));
+        colMap.insert("%AIN0", QColor("#2196F3"));
 
         QMap<QString, bool> visMap;
-        visMap.insert("%I0", true);
-        visMap.insert("AIN0", true);
+        visMap.insert("%DIN0", true);
+        visMap.insert("%AIN0", true);
 
         canvas.setSignals(sigMap, activeList, colMap, visMap, 2500);
 
         TEST_ASSERT(canvas.signalMap().size() == 2, "WaveformCanvas signalMap populated with 2 signals");
         TEST_ASSERT(canvas.activeAddresses().size() == 2, "WaveformCanvas activeAddresses populated with 2 signals");
         TEST_ASSERT(canvas.triggerTimeUs() == 2500, "WaveformCanvas triggerTimeUs set to 2500 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµs");
-        TEST_ASSERT(canvas.colors().value("%I0") == QColor("#FF5722"), "WaveformCanvas color map preserved for %I0");
-        TEST_ASSERT(canvas.visibility().value("AIN0") == true, "WaveformCanvas visibility preserved for AIN0");
+        TEST_ASSERT(canvas.colors().value("%DIN0") == QColor("#FF5722"), "WaveformCanvas color map preserved for %DIN0");
+        TEST_ASSERT(canvas.visibility().value("%AIN0") == true, "WaveformCanvas visibility preserved for %AIN0");
 
         // Hover cursor tracking
         canvas.setHoverCursorUs(1800);
@@ -16579,62 +16653,62 @@ static void testArchitecturalDecompositionPhase9()
     // Pin mapping, address normalization, alias resolution, debounce, and pin modes
     {
         // Test normalizeAddressKey
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("%I0") == "%I0", "normalizeAddressKey handles %I0");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("DIN3") == "%I3", "normalizeAddressKey DIN3 -> %I3");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("Input 7") == "%I7", "normalizeAddressKey Input 7 -> %I7");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("I4") == "%I4", "normalizeAddressKey I4 -> %I4");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("DOUT2") == "%Q2", "normalizeAddressKey DOUT2 -> %Q2");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("Output 5") == "%Q5", "normalizeAddressKey Output 5 -> %Q5");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("Q1") == "%Q1", "normalizeAddressKey Q1 -> %Q1");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("Analog In 0") == "AIN0", "normalizeAddressKey Analog In 0 -> AIN0");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("Analog Out 1") == "AOUT1", "normalizeAddressKey Analog Out 1 -> AOUT1");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("AI2") == "AIN2", "normalizeAddressKey AI2 -> AIN2");
-        TEST_ASSERT(BoardProfile::normalizeAddressKey("AO0") == "AOUT0", "normalizeAddressKey AO0 -> AOUT0");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("%DIN0") == "%DIN0", "normalizeAddressKey handles %DIN0");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("DIN3") == "%DIN3", "normalizeAddressKey DIN3 -> %DIN3");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Input 7") == "%DIN7", "normalizeAddressKey Input 7 -> %DIN7");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("I4") == "%DIN4", "normalizeAddressKey I4 -> %DIN4");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("DOUT2") == "%DOUT2", "normalizeAddressKey DOUT2 -> %DOUT2");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Output 5") == "%DOUT5", "normalizeAddressKey Output 5 -> %DOUT5");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Q1") == "%DOUT1", "normalizeAddressKey Q1 -> %DOUT1");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Analog In 0") == "%AIN0", "normalizeAddressKey Analog In 0 -> %AIN0");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("Analog Out 1") == "%AOUT1", "normalizeAddressKey Analog Out 1 -> %AOUT1");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("AI2") == "%AIN2", "normalizeAddressKey AI2 -> %AIN2");
+        TEST_ASSERT(BoardProfile::normalizeAddressKey("AO0") == "%AOUT0", "normalizeAddressKey AO0 -> %AOUT0");
 
         BoardProfile prof("PinDecompBoard");
-        prof.setPinMapping(false, "%I0", "ESTOP", "PA0", "Emergency Stop Contact", "Pull-Up", 50);
-        prof.setPinMapping(true, "%Q1", "PUMP_RUN", "PC13", "Main Water Pump", "Push-Pull", 20);
-        prof.setAnalogPinMapping("AIN0", "TEMP_SENS", "PA4", "Boiler Temperature Sensor");
+        prof.setPinMapping(false, "%DIN0", "ESTOP", "PA0", "Emergency Stop Contact", "Pull-Up", 50);
+        prof.setPinMapping(true, "%DOUT1", "PUMP_RUN", "PC13", "Main Water Pump", "Push-Pull", 20);
+        prof.setAnalogPinMapping("%AIN0", "TEMP_SENS", "PA4", "Boiler Temperature Sensor");
 
         // Test getPinInfo
-        PinInfo i0 = prof.getPinInfo("%I0");
-        TEST_ASSERT(i0.address == "%I0", "PinInfo address matches %I0");
+        PinInfo i0 = prof.getPinInfo("%DIN0");
+        TEST_ASSERT(i0.address == "%DIN0", "PinInfo address matches %DIN0");
         TEST_ASSERT(i0.alias == "ESTOP", "PinInfo alias matches ESTOP");
         TEST_ASSERT(i0.pin == "PA0", "PinInfo physical pin matches PA0");
         TEST_ASSERT(i0.mode == "Pull-Up", "PinInfo mode matches Pull-Up");
         TEST_ASSERT(i0.debounceMs == 50, "PinInfo debounceMs matches 50");
 
         PinInfo estopInfo = prof.getPinInfo("ESTOP");
-        TEST_ASSERT(estopInfo.address == "%I0", "getPinInfo resolves alias ESTOP to %I0");
+        TEST_ASSERT(estopInfo.address == "%DIN0", "getPinInfo resolves alias ESTOP to %DIN0");
 
-        PinInfo q1 = prof.getPinInfo("%Q1");
-        TEST_ASSERT(q1.address == "%Q1", "PinInfo address matches %Q1");
+        PinInfo q1 = prof.getPinInfo("%DOUT1");
+        TEST_ASSERT(q1.address == "%DOUT1", "PinInfo address matches %DOUT1");
         TEST_ASSERT(q1.alias == "PUMP_RUN", "PinInfo alias matches PUMP_RUN");
         TEST_ASSERT(q1.pin == "PC13", "PinInfo physical pin matches PC13");
         TEST_ASSERT(q1.mode == "Push-Pull", "PinInfo mode matches Push-Pull");
 
         PinInfo ain0 = prof.getPinInfo("TEMP_SENS");
-        TEST_ASSERT(ain0.address == "AIN0", "getPinInfo resolves alias TEMP_SENS to AIN0");
+        TEST_ASSERT(ain0.address == "%AIN0", "getPinInfo resolves alias TEMP_SENS to %AIN0");
         TEST_ASSERT(ain0.pin == "PA4", "PinInfo physical pin matches PA4");
 
         // Test resolvePinAlias
-        TEST_ASSERT(prof.resolvePinAlias("ESTOP") == "%I0", "resolvePinAlias ESTOP -> %I0");
-        TEST_ASSERT(prof.resolvePinAlias("PUMP_RUN") == "%Q1", "resolvePinAlias PUMP_RUN -> %Q1");
-        TEST_ASSERT(prof.resolvePinAlias("TEMP_SENS") == "AIN0", "resolvePinAlias TEMP_SENS -> AIN0");
-        TEST_ASSERT(prof.resolvePinAlias("%I0") == "%I0", "resolvePinAlias %I0 returns %I0");
+        TEST_ASSERT(prof.resolvePinAlias("ESTOP") == "%DIN0", "resolvePinAlias ESTOP -> %DIN0");
+        TEST_ASSERT(prof.resolvePinAlias("PUMP_RUN") == "%DOUT1", "resolvePinAlias PUMP_RUN -> %DOUT1");
+        TEST_ASSERT(prof.resolvePinAlias("TEMP_SENS") == "%AIN0", "resolvePinAlias TEMP_SENS -> %AIN0");
+        TEST_ASSERT(prof.resolvePinAlias("%DIN0") == "%DIN0", "resolvePinAlias %DIN0 returns %DIN0");
 
         // Test getPinAlias and setPinAlias
-        TEST_ASSERT(prof.getPinAlias("%I0") == "ESTOP", "getPinAlias %I0 -> ESTOP");
-        TEST_ASSERT(prof.getPinAlias("%Q1") == "PUMP_RUN", "getPinAlias %Q1 -> PUMP_RUN");
-        prof.setPinAlias("%I0", "SAFETY_GATE");
-        TEST_ASSERT(prof.getPinAlias("%I0") == "SAFETY_GATE", "setPinAlias updated %I0 alias to SAFETY_GATE");
-        TEST_ASSERT(prof.resolvePinAlias("SAFETY_GATE") == "%I0", "resolvePinAlias updated after setPinAlias");
+        TEST_ASSERT(prof.getPinAlias("%DIN0") == "ESTOP", "getPinAlias %DIN0 -> ESTOP");
+        TEST_ASSERT(prof.getPinAlias("%DOUT1") == "PUMP_RUN", "getPinAlias %DOUT1 -> PUMP_RUN");
+        prof.setPinAlias("%DIN0", "SAFETY_GATE");
+        TEST_ASSERT(prof.getPinAlias("%DIN0") == "SAFETY_GATE", "setPinAlias updated %DIN0 alias to SAFETY_GATE");
+        TEST_ASSERT(prof.resolvePinAlias("SAFETY_GATE") == "%DIN0", "resolvePinAlias updated after setPinAlias");
 
         // Test debounce and mode overrides
-        prof.setPinDebounce("%I0", 120);
-        TEST_ASSERT(prof.getPinDebounce("%I0") == 120, "getPinDebounce matches 120 ms");
-        prof.setPinMode("%I0", "Floating");
-        TEST_ASSERT(prof.getPinMode("%I0") == "Floating", "getPinMode matches Floating");
+        prof.setPinDebounce("%DIN0", 120);
+        TEST_ASSERT(prof.getPinDebounce("%DIN0") == 120, "getPinDebounce matches 120 ms");
+        prof.setPinMode("%DIN0", "Floating");
+        TEST_ASSERT(prof.getPinMode("%DIN0") == "Floating", "getPinMode matches Floating");
     }
 
     // 2. Verify BoardPanel_Theme (src/boards/BoardPanel_Theme.cpp):
@@ -17088,7 +17162,7 @@ static void testArchitecturalDecompositionPhase11()
         TEST_ASSERT(g != nullptr, "ProjectModel has currentGraph");
         if (g) {
             BoolRegisterNode* bNode = new BoolRegisterNode();
-            bNode->setProperty("address", "%M10");
+            bNode->setProperty("address", "%B10");
             bNode->setProperty("alias", "ALARM_LATCH");
             bNode->setProperty("retentive", true);
             bNode->setSerEnabled(true);
@@ -17154,7 +17228,7 @@ static void testArchitecturalDecompositionPhase11()
     {
         PropertiesPanel panel;
         BoolRegisterNode boolNode;
-        boolNode.setProperty("address", "%M42");
+        boolNode.setProperty("address", "%B42");
         boolNode.setProperty("alias", "CRITICAL_TRIP");
 
         panel.setNode(&boolNode);
@@ -18717,12 +18791,12 @@ static void testBoardPinNames()
     std::cout << "\n=== Suite: Board Pin Names ===" << std::endl;
     const QJsonObject config = QJsonDocument::fromJson(R"({"device": {"name": "Relay Card"},
         "limits": {"digital_inputs": 8, "digital_outputs": 4, "analog_inputs": 2, "analog_outputs": 1},
-        "pin_map": {"digital": {"inputs": {"%IN0": {"alias": "IN_A", "pin": 2}, "%IN1": {"alias": "IN_B"}}, "outputs": {"%OUT0": {"alias": "TRIP"}}},
+        "pin_map": {"digital": {"inputs": {"%DIN0": {"alias": "IN_A", "pin": 2}, "%DIN1": {"alias": "IN_B"}}, "outputs": {"%DOUT0": {"alias": "TRIP"}}},
                     "analog": {"inputs": {"%AIN0": {"alias": "CT_A"}, "%AIN1": {"alias": "CT_B"}}, "outputs": {"%AOUT0": {"alias": "METER"}}}}})").object();
     const BoardProfile card = BoardProfile::fromJson(config);
-    TEST_ASSERT(card.getPinAlias("%I0") == "IN_A" && card.getPinAlias("%Q0") == "TRIP", "A board names its digital pins");
-    TEST_ASSERT(card.getPinAlias("AIN1") == "CT_B" && card.getPinAlias("AOUT0") == "METER", "and its analog ones");
-    TEST_ASSERT(card.getPinInfo("%I0").pin == "2", "A pin can be a number");
+    TEST_ASSERT(card.getPinAlias("%DIN0") == "IN_A" && card.getPinAlias("%DOUT0") == "TRIP", "A board names its digital pins");
+    TEST_ASSERT(card.getPinAlias("%AIN1") == "CT_B" && card.getPinAlias("%AOUT0") == "METER", "and its analog ones");
+    TEST_ASSERT(card.getPinInfo("%DIN0").pin == "2", "A pin can be a number");
     const BoardLimits again = BoardProfile::fromJson(card.toJson()).limits();
     TEST_ASSERT(again.digitalInputs == 8 && again.digitalOutputs == 4 && again.analogInputs == 2 && again.analogOutputs == 1,
                 QString("The board keeps its number of pins when it is saved (%1, %2, %3, %4)")
@@ -18730,13 +18804,13 @@ static void testBoardPinNames()
 
     // Names of the project
     BoardProfile named = card;
-    named.applyOverrides({{"%I1", "START"}, {"AIN0", "LOAD"}, {"AIN5", "GONE"}}, {{"%I1", 50}});
+    named.applyOverrides({{"%DIN1", "START"}, {"%AIN0", "LOAD"}, {"%AIN5", "GONE"}}, {{"%DIN1", 50}});
     TEST_ASSERT(named.pinName(PinKind::DigitalInput, 1) == "START" && named.pinName(PinKind::AnalogInput, 0) == "LOAD", "The project can give other names");
     TEST_ASSERT(named.pinName(PinKind::DigitalInput, 0) == "IN_A" && named.pinName(PinKind::DigitalInput, 5) == "Input 5",
                 "The others keep the name from the board, or their number");
-    TEST_ASSERT((named.nameOverrides() == QMap<QString, QString>({{"%I1", "START"}, {"AIN0", "LOAD"}})), "Only those belong to the project");
+    TEST_ASSERT((named.nameOverrides() == QMap<QString, QString>({{"%DIN1", "START"}, {"%AIN0", "LOAD"}})), "Only those belong to the project");
     TEST_ASSERT(named.limits().analogInputs == 2 && BoardProfile::fromJson(named.toJson()).limits().analogInputs == 2, "A name doesn't add a pin to the board");
-    named.setPinAlias("%I1", "");
+    named.setPinAlias("%DIN1", "");
     TEST_ASSERT(named.pinName(PinKind::DigitalInput, 1) == "IN_B", "Without its own name, a pin has the one from the board again");
 
     const auto names = [](const ProjectSettingsDialog& dialog, PinKind kind, int row) {
@@ -18745,7 +18819,7 @@ static void testBoardPinNames()
     };
     {
         ProjectModel project;
-        project.setPinAliases({{"%I1", "START"}, {"%I7", "FAR"}});
+        project.setPinAliases({{"%DIN1", "START"}, {"%DIN7", "FAR"}});
         ProjectSettingsDialog dialog(&project, card);
         TEST_ASSERT(names(dialog, PinKind::DigitalInput, 0) == "IN_A|" && names(dialog, PinKind::DigitalInput, 1) == "IN_B|START", "The settings show both names");
         TEST_ASSERT(names(dialog, PinKind::AnalogInput, 1) == "CT_B|" && names(dialog, PinKind::AnalogOutput, 0) == "METER|", "for analog pins too");
@@ -18756,11 +18830,11 @@ static void testBoardPinNames()
         auto* boards = dialog.findChild<TargetBoardPage*>()->boardCombo();
         boards->setCurrentIndex(boards->findData("builtin:Arduino Uno ATmega328P") >= 0 ? boards->findData("builtin:Arduino Uno ATmega328P") : boards->findData("builtin:STM32F401RE-Nucleo"));
         TEST_ASSERT(dialog.selectedProfile().name() != "Relay Card", "Another board was chosen: " + dialog.selectedProfile().name());
-        TEST_ASSERT(dialog.selectedProfile().getPinAlias("%I1") == "START" && dialog.selectedProfile().getPinAlias("AIN0") == "LOAD", "The names of the project stay");
+        TEST_ASSERT(dialog.selectedProfile().getPinAlias("%DIN1") == "START" && dialog.selectedProfile().getPinAlias("%AIN0") == "LOAD", "The names of the project stay");
         TEST_ASSERT(!names(dialog, PinKind::DigitalInput, 0).startsWith("IN_A") && names(dialog, PinKind::DigitalInput, 0).endsWith("|"), "Those of the former board don't");
         dialog.onApplyClicked(); // accept() would ask about the change of board
         TEST_ASSERT(dialog.boardChanged(), "Picking another board is a change to confirm");
-        TEST_ASSERT((dialog.nameOverrides() == QMap<QString, QString>({{"%I1", "START"}, {"%I7", "FAR"}, {"AIN0", "LOAD"}})), "Nothing from a board became a name of the project");
+        TEST_ASSERT((dialog.nameOverrides() == QMap<QString, QString>({{"%DIN1", "START"}, {"%DIN7", "FAR"}, {"%AIN0", "LOAD"}})), "Nothing from a board became a name of the project");
     }
     {
         BoardProfile small = card;
@@ -18769,16 +18843,16 @@ static void testBoardPinNames()
         limits.analogOutputs = 0;
         small.setLimits(limits);
         ProjectModel project;
-        project.setPinAliases({{"%I1", "START"}});
+        project.setPinAliases({{"%DIN1", "START"}});
         ProjectSettingsDialog dialog(&project, small);
         TEST_ASSERT(dialog.pinTable(PinKind::AnalogOutput)->rowCount() == 0, "A board without analog outputs shows none");
-        TEST_ASSERT(dialog.nameOverrides().value("%I1") == "START", "The name of a pin that this board lacks isn't lost");
+        TEST_ASSERT(dialog.nameOverrides().value("%DIN1") == "START", "The name of a pin that this board lacks isn't lost");
     }
 
     // The inspector lists the names
     {
         BoardProfile board = card;
-        board.applyOverrides({{"%I1", "START"}}, {});
+        board.applyOverrides({{"%DIN1", "START"}}, {});
         PropertiesPanel panel;
         panel.setBoardProfile(board);
         const auto list = [&panel](NodeBase* node) {
@@ -18793,10 +18867,10 @@ static void testBoardPinNames()
             return QString();
         };
         DigitalInputNode input;
-        input.setAddress("%I1");
+        input.setAddress("%DIN1");
         TEST_ASSERT(list(&input) == "IN_A,START,Input 2,Input 3,Input 4,Input 5,Input 6,Input 7>START", "The inspector lists inputs by name: " + list(&input));
         DigitalOutputNode output;
-        output.setAddress("%Q9");
+        output.setAddress("%DOUT9");
         TEST_ASSERT(list(&output) == "Output 9 (not on this board),TRIP,Output 1,Output 2,Output 3>Output 9 (not on this board)", "It says if the board lacks a pin: " + list(&output));
         AnalogInputNode analog;
         analog.setChannel(1);
@@ -18810,16 +18884,16 @@ static void testBoardPinNames()
     {
         ProjectModel project;
         BoardProfile board = card;
-        board.applyOverrides({{"%I1", "START"}}, {});
+        board.applyOverrides({{"%DIN1", "START"}}, {});
         project.setBoardProfile(board);
-        project.setPinAliases({{"%I1", "START"}});
+        project.setPinAliases({{"%DIN1", "START"}});
         JsonSerializer serializer;
         QJsonObject file = serializer.serializeProject(&project).object();
         TEST_ASSERT(file["pin_aliases"].toObject().size() == 1, "A file has only the names of the project");
-        TEST_ASSERT(BoardProfile::fromJson(file["board_profile"].toObject()).getPinAlias("%I1") == "IN_B", "Its board has the names from the board");
+        TEST_ASSERT(BoardProfile::fromJson(file["board_profile"].toObject()).getPinAlias("%DIN1") == "IN_B", "Its board has the names from the board");
         ProjectModel loaded;
         serializer.deserializeProject(&loaded, QJsonDocument(file));
-        TEST_ASSERT(loaded.boardProfile().getPinAlias("%I1") == "START" && loaded.boardProfile().getPinInfo("%I1").boardAlias == "IN_B", "Both come back");
+        TEST_ASSERT(loaded.boardProfile().getPinAlias("%DIN1") == "START" && loaded.boardProfile().getPinInfo("%DIN1").boardAlias == "IN_B", "Both come back");
 
         // Files used to have all names
         const BoardProfile nucleo = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
@@ -18827,11 +18901,11 @@ static void testBoardPinNames()
         BoardProfile::findByName(nucleo.name(), known);
         file["board_profile"] = nucleo.toJson();
         file.remove("pin_overrides_only");
-        file["pin_aliases"] = QJsonObject{{"%I0", known.getPinAlias("%I0")}, {"%I1", "START"}};
+        file["pin_aliases"] = QJsonObject{{"%DIN0", known.getPinAlias("%DIN0")}, {"%DIN1", "START"}};
         ProjectModel old;
         serializer.deserializeProject(&old, QJsonDocument(file));
-        TEST_ASSERT((old.pinAliases() == QMap<QString, QString>({{"%I1", "START"}})), "In an older file, names from the board are recognized");
-        TEST_ASSERT(old.boardProfile().getPinInfo("%I1").boardAlias == known.getPinAlias("%I1"), "The name that the board had is found again");
+        TEST_ASSERT((old.pinAliases() == QMap<QString, QString>({{"%DIN1", "START"}})), "In an older file, names from the board are recognized");
+        TEST_ASSERT(old.boardProfile().getPinInfo("%DIN1").boardAlias == known.getPinAlias("%DIN1"), "The name that the board had is found again");
     }
 
     // The same input at two places of the circuit
@@ -18842,7 +18916,7 @@ static void testBoardPinNames()
         auto* both = NodeFactory::instance()->createNode("AND");
         auto* out = new DigitalOutputNode;
         for (DigitalInputNode* in : {one, two}) {
-            in->setAddress("%I0");
+            in->setAddress("%DIN0");
             in->setAlias("IN_A");
         }
         for (NodeBase* node : QList<NodeBase*>{one, two, both, out}) graph.addNode(node);
@@ -18853,7 +18927,7 @@ static void testBoardPinNames()
         TEST_ASSERT(result.success, "An input can be used twice, although both then have its name: " + result.errorMessage);
 
         // A pin that the board lacks
-        two->setAddress("%I9");
+        two->setAddress("%DIN9");
         two->setAlias("");
         const CompileResult beyond = CircuitCompiler().compile(&graph, card);
         QStringList errors;
@@ -18876,14 +18950,14 @@ static void testBoardPinNames()
     }
 }
 
-// A sheet where %Q0 follows %I0, or its opposite
+// A sheet where %DOUT0 follows %DIN0, or its opposite
 static CompileResult compileFollower(bool inverted)
 {
     NodeGraph graph("Follower");
     auto* in = new DigitalInputNode;
-    in->setAddress("%I0");
+    in->setAddress("%DIN0");
     auto* out = new DigitalOutputNode;
-    out->setAddress("%Q0");
+    out->setAddress("%DOUT0");
     graph.addNode(in);
     graph.addNode(out);
     if (inverted) {
@@ -19096,10 +19170,10 @@ static void testSavedStatistics()
         BoardPanel* panel = window.boardPanel();
         TEST_ASSERT(panel->statisticsLabel()->text().contains("Estimate"), "Before a compile, the meters are an estimate: " + panel->statisticsLabel()->text());
         auto* in = new DigitalInputNode;
-        in->setAddress("%I0");
+        in->setAddress("%DIN0");
         window.currentScene()->addNode(in);
         auto* out = new DigitalOutputNode;
-        out->setAddress("%Q0");
+        out->setAddress("%DOUT0");
         window.currentScene()->addNode(out);
         window.projectModel()->setModified(false);
         window.compileCircuit();
@@ -19120,19 +19194,19 @@ static void testSavedStatistics()
         TEST_ASSERT(!panel->statisticsOutdated(), "Moving and selecting don't make the numbers out of date");
 
         // What the program does is
-        in->setAddress("%I1");
+        in->setAddress("%DIN1");
         window.syncCircuitUsage();
         TEST_ASSERT(panel->statisticsOutdated(), "Another address makes them out of date");
         TEST_ASSERT(panel->meterGroup()->title().endsWith(" *") && panel->timingGroup()->title().endsWith(" *"),
                     "The two groups get a *: " + panel->meterGroup()->title());
         TEST_ASSERT(panel->statisticsLabel()->text().startsWith("*"), "And the line says why");
         TEST_ASSERT(panel->statistics().programBytes == compiled.programBytes, "The numbers stay those of the compile");
-        in->setAddress("%I0");
+        in->setAddress("%DIN0");
         window.syncCircuitUsage();
         TEST_ASSERT(!panel->statisticsOutdated(), "Undoing the change makes them current again");
 
         auto* extra = new DigitalOutputNode;
-        extra->setAddress("%Q1");
+        extra->setAddress("%DOUT1");
         window.currentScene()->addNode(extra);
         window.syncCircuitUsage();
         TEST_ASSERT(panel->statisticsOutdated(), "A new element makes them out of date");
@@ -19167,7 +19241,7 @@ static void testSavedStatistics()
             if (auto* n = dynamic_cast<DigitalInputNode*>(item)) in = n;
         TEST_ASSERT(in != nullptr, "The input is there");
         if (in) {
-            static_cast<DigitalInputNode*>(in)->setAddress("%I2");
+            static_cast<DigitalInputNode*>(in)->setAddress("%DIN2");
             window.syncCircuitUsage();
             TEST_ASSERT(panel->statisticsOutdated(), "A change after opening makes them out of date");
         }
@@ -19201,17 +19275,17 @@ static void testChangeBoard()
     TEST_ASSERT(!nucleo.name().isEmpty() && zero.limits().digitalInputs < 11, "Two boards, the second with fewer inputs");
     window.useBoard(nucleo);
     auto* in = new DigitalInputNode;
-    in->setAddress("%I10");
+    in->setAddress("%DIN10");
     window.currentScene()->addNode(in);
     auto* out = new DigitalOutputNode;
-    out->setAddress("%Q0");
+    out->setAddress("%DOUT0");
     window.currentScene()->addNode(out);
     window.compileCircuit();
     TEST_ASSERT(!window.compilationController()->latestBinary().isEmpty(), "A compiled program for the Nucleo");
 
     // 1. The review
     const BoardChange change = window.reviewBoardChange(zero);
-    TEST_ASSERT(change.problems.join("|").contains("%I10"), "The input that the new board lacks is a problem: " + change.problems.join(" | "));
+    TEST_ASSERT(change.problems.join("|").contains("%DIN10"), "The input that the new board lacks is a problem: " + change.problems.join(" | "));
     TEST_ASSERT(change.differences.join("|").contains("Digital inputs"), "Fewer inputs is a difference");
     TEST_ASSERT(!change.resets.isEmpty(), "And it says what the change resets");
     TEST_ASSERT(window.reviewBoardChange(nucleo).problems.isEmpty(), "The same board has no problems");
@@ -19223,7 +19297,7 @@ static void testChangeBoard()
         whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
             open = true;
             review = dlg.boardChanged() && dlg.targetBoardPage()->reviewLabel()->isVisibleTo(&dlg)
-                  && dlg.targetBoardPage()->reviewLabel()->text().contains("%I10");
+                  && dlg.targetBoardPage()->reviewLabel()->text().contains("%DIN10");
             dlg.targetBoardPage()->keepButton()->click();
             kept = !dlg.boardChanged() && !dlg.targetBoardPage()->reviewLabel()->isVisibleTo(&dlg);
         });
@@ -19269,7 +19343,7 @@ static void testChangeBoard()
     TEST_ASSERT(window.compilationController()->latestBinary().isEmpty(), "The program for the old board is gone");
     TEST_ASSERT(window.projectModel()->isModified(), "The project has changed");
     const QString log = window.consolePanel()->toPlainText();
-    TEST_ASSERT(log.contains("is now " + zero.name()) && log.contains("%I10"), "The log says so, and what to fix");
+    TEST_ASSERT(log.contains("is now " + zero.name()) && log.contains("%DIN10"), "The log says so, and what to fix");
 
     // 4. Saving the pin pages doesn't make another board
     {
@@ -19316,10 +19390,10 @@ static void testConnectingKeepsTheProject()
 
         // The upload asks first, and Cancel sends nothing
         auto* in = new DigitalInputNode;
-        in->setAddress("%I0");
+        in->setAddress("%DIN0");
         window.currentScene()->addNode(in);
         auto* out = new DigitalOutputNode;
-        out->setAddress("%Q0");
+        out->setAddress("%DOUT0");
         window.currentScene()->addNode(out);
         QString asked;
         QTimer poll;
@@ -19397,18 +19471,18 @@ static void testBoardWindow()
 
         // The program
         auto* in = new DigitalInputNode;
-        in->setAddress("%I0");
+        in->setAddress("%DIN0");
         window.currentScene()->addNode(in);
         auto* out = new DigitalOutputNode;
-        out->setAddress("%Q0");
+        out->setAddress("%DOUT0");
         window.currentScene()->addNode(out);
         window.compileCircuit();
         TEST_ASSERT(bw->programLabel()->text().contains("Compiled") && !bw->programLabel()->text().contains("*"),
                     "The window shows the compile: " + bw->programLabel()->text());
-        in->setAddress("%I1");
+        in->setAddress("%DIN1");
         window.syncCircuitUsage();
         TEST_ASSERT(bw->state().outdated && bw->programLabel()->text().contains("*"), "And a * when the circuit has changed");
-        in->setAddress("%I0");
+        in->setAddress("%DIN0");
         window.syncCircuitUsage();
 
         // A program that doesn't fit blocks the upload
@@ -19546,10 +19620,10 @@ static void testNewProjectWizard()
     // 5. Making it
     LogicElementsIDE window;
     auto* in = new DigitalInputNode;
-    in->setAddress("%I0");
+    in->setAddress("%DIN0");
     window.currentScene()->addNode(in);
     auto* out = new DigitalOutputNode;
-    out->setAddress("%Q0");
+    out->setAddress("%DOUT0");
     window.currentScene()->addNode(out);
     window.compileCircuit();
     TEST_ASSERT(!window.compilationController()->latestBinary().isEmpty(), "The old project has a compiled program");
@@ -19687,6 +19761,8 @@ int runSelfTests()
     runSafe("testModuleDefinitionDialogAndInteraction", testModuleDefinitionDialogAndInteraction);
     runSafe("testVariableScopeCollisionsOrderingAndModuleProperties", testVariableScopeCollisionsOrderingAndModuleProperties);
     runSafe("testFeederRelayVariables", testFeederRelayVariables);
+    runSafe("testTransformerRelay", testTransformerRelay);
+    runSafe("testOldAddressNames", testOldAddressNames);
     runSafe("testProtectionHelpersAndPortNodeRestrictions", testProtectionHelpersAndPortNodeRestrictions);
     runSafe("testGridSnapAlignmentAndTagNavigation", testGridSnapAlignmentAndTagNavigation);
     runSafe("testUserDataFolderStructureAndPaletteModuleOperations", testUserDataFolderStructureAndPaletteModuleOperations);

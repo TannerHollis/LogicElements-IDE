@@ -34,6 +34,12 @@ static QString cleanAddressDisplay(const QString& defaultPrefix, const QString& 
         cleanAddr = QString("Input %1").arg(cleanAddr.mid(3).trimmed());
     } else if (cleanAddr.startsWith("DOUT", Qt::CaseInsensitive)) {
         cleanAddr = QString("Output %1").arg(cleanAddr.mid(4).trimmed());
+    } else if (cleanAddr.startsWith("B", Qt::CaseInsensitive) && cleanAddr.length() > 1 && cleanAddr[1].isDigit()) {
+        cleanAddr = QString("Bool Reg %1").arg(cleanAddr.mid(1));
+    } else if (cleanAddr.startsWith("F", Qt::CaseInsensitive) && cleanAddr.length() > 1 && cleanAddr[1].isDigit()) {
+        cleanAddr = QString("Float Reg %1").arg(cleanAddr.mid(1));
+    } else if (cleanAddr.startsWith("AOUT", Qt::CaseInsensitive)) {
+        cleanAddr = QString("Analog Out %1").arg(cleanAddr.mid(4).trimmed());
     } else if (cleanAddr.startsWith("AIN", Qt::CaseInsensitive)) {
         cleanAddr = QString("Analog In %1").arg(cleanAddr.mid(3).trimmed());
     } else if (!cleanAddr.contains(' ') && (cleanAddr.toInt() != 0 || cleanAddr == "0")) {
@@ -51,7 +57,7 @@ DigitalInputNode::DigitalInputNode(QGraphicsItem* parent)
 {
     addOutputPin("Out", DataType::Boolean);
     setTitle("Input 0");
-    setProperty("address", "%I0");
+    setProperty("address", "%DIN0");
     setProperty("alias", "");
     setBackgroundColor(QColor(46, 125, 50)); // Forest Green
 }
@@ -101,7 +107,7 @@ DigitalOutputNode::DigitalOutputNode(QGraphicsItem* parent)
 {
     addInputPin("In", DataType::Boolean);
     setTitle("Output 0");
-    setProperty("address", "%Q0");
+    setProperty("address", "%DOUT0");
     setProperty("alias", "");
     setProperty("safe_state", 0);
     setBackgroundColor(QColor(21, 101, 192)); // Cobalt Blue
@@ -152,7 +158,7 @@ AnalogInputNode::AnalogInputNode(QGraphicsItem* parent)
 {
     addOutputPin("Val", DataType::Integer);
     setProperty("channel", 0);
-    setProperty("address", "AIN0");
+    setProperty("address", "%AIN0");
     setProperty("mode", "raw");
     setProperty("raw_min", 0.0);
     setProperty("raw_max", 3.3); // volts: what the firmware of the boards supplies
@@ -173,7 +179,7 @@ int AnalogInputNode::channel() const
 void AnalogInputNode::setChannel(int ch)
 {
     setProperty("channel", ch);
-    setProperty("address", QString("AIN%1").arg(ch));
+    setProperty("address", QString("%AIN%1").arg(ch));
     updateAppearance();
 }
 
@@ -181,7 +187,7 @@ QString AnalogInputNode::address() const
 {
     QString a = getProperty("address").toString().trimmed();
     if (a.isEmpty()) {
-        return QString("AIN%1").arg(channel());
+        return QString("%AIN%1").arg(channel());
     }
     return a;
 }
@@ -327,7 +333,7 @@ AnalogOutputNode::AnalogOutputNode(QGraphicsItem* parent)
 {
     addInputPin("Val", DataType::Float);
     setProperty("channel", 0);
-    setProperty("address", "AOUT0");
+    setProperty("address", "%AOUT0");
     setProperty("alias", "");
     setProperty("safe_value", 0.0);
     setBackgroundColor(QColor(0, 105, 92)); // Dark Teal / Cyan
@@ -342,7 +348,7 @@ int AnalogOutputNode::channel() const
 void AnalogOutputNode::setChannel(int ch)
 {
     setProperty("channel", ch);
-    setProperty("address", QString("AOUT%1").arg(ch));
+    setProperty("address", QString("%AOUT%1").arg(ch));
     updateAppearance();
 }
 
@@ -350,7 +356,7 @@ QString AnalogOutputNode::address() const
 {
     QString a = getProperty("address").toString().trimmed();
     if (a.isEmpty()) {
-        return QString("AOUT%1").arg(channel());
+        return QString("%AOUT%1").arg(channel());
     }
     return a;
 }

@@ -69,7 +69,7 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
     showAnalogOutputs(lim.analogOutputs > 0 || aoutUsed > 0);
 
     if (m_dynamicRegsLabel) {
-        m_dynamicRegsLabel->setText(QString("Registers: %1 %M | %2 %R | %3 %I | %4 %C (Allocated in RAM)")
+        m_dynamicRegsLabel->setText(QString("Registers: %1 %B | %2 %F | %3 %N | %4 %C (Allocated in RAM)")
                                     .arg(boolRegsUsed).arg(floatsUsed).arg(intRegsUsed).arg(complexRegsUsed));
     }
 

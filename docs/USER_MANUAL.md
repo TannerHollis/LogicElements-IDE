@@ -73,7 +73,7 @@ LogicElements IDE employs the time-tested **Cyclic Scan Model** codified by IEC 
   ┌────────────────────────────────────────────────────────┐
   │                   1. READ INPUTS                       │
   │  Copy physical microcontroller GPIOs & ADCs to the     │
-  │  Process Image Input Table (%IN, %AIN).                │
+  │  Process Image Input Table (%DIN, %AIN).                │
   └──────────────────────────┬─────────────────────────────┘
                              │
                              ▼
@@ -87,7 +87,7 @@ LogicElements IDE employs the time-tested **Cyclic Scan Model** codified by IEC 
   ┌────────────────────────────────────────────────────────┐
   │                  3. WRITE OUTPUTS                      │
   │  Latch computed results from Process Image Output      │
-  │  Table (%OUT, %AOUT) directly onto hardware pins.      │
+  │  Table (%DOUT, %AOUT) directly onto hardware pins.      │
   └──────────────────────────┬─────────────────────────────┘
                              │
                              ▼
@@ -113,13 +113,13 @@ Microcontroller RAM is partitioned into isolated, strictly validated memory spac
 
 | Zone | Identifier | Type | Purpose | Persistence |
 | :--- | :--- | :--- | :--- | :--- |
-| **Digital Inputs** | `%IN0` .. `%INn` | Boolean | Mirrored physical digital input pins | Overwritten every scan from GPIO |
-| **Digital Outputs** | `%OUT0` .. `%OUTn` | Boolean | Commanded physical digital output relays | Latched to GPIO at end of scan |
+| **Digital Inputs** | `%DIN0` .. `%DINn` | Boolean | Mirrored physical digital input pins | Overwritten every scan from GPIO |
+| **Digital Outputs** | `%DOUT0` .. `%DOUTn` | Boolean | Commanded physical digital output relays | Latched to GPIO at end of scan |
 | **Analog Inputs** | `%AIN0` .. `%AINn` | Float | Scaled physical analog sensor inputs | Overwritten every scan from ADC |
 | **Analog Outputs** | `%AOUT0` .. `%AOUTn` | Float | Commanded physical DAC or PWM outputs | Latched to DAC/PWM at end of scan |
-| **Boolean Registers** | `%M0` .. `%Mn` | Boolean | Internal logic flags, latches, coils | Retentive across scans |
+| **Boolean Registers** | `%B0` .. `%Mn` | Boolean | Internal logic flags, latches, coils | Retentive across scans |
 | **Integer Registers** | `%N0` .. `%Nn` | Int32 | Counters, state machine states, offsets | Retentive across scans |
-| **Float Registers** | `%R0` .. `%Rn` | Float32 | Process variables, calculations, setpoints | Retentive across scans |
+| **Float Registers** | `%F0` .. `%Rn` | Float32 | Process variables, calculations, setpoints | Retentive across scans |
 | **Complex Registers**| `%C0` .. `%Cn` | Phasor | Complex electrical phasors (Real + Imag) | Retentive across scans |
 | **Scratchpad Temp** | `T_BOOL`, `T_FLT` | Temp | Intermediate net evaluation storage | Automatically recycled by compiler |
 
@@ -236,7 +236,7 @@ The config of the board (`.leconfig`) says how many digital and analog inputs an
 - **Change the board**: Your names stay with the project. All others come from the new board.
 - **Registers** have only a name. The compiler chooses their place in memory.
 
-The disassembly and the `.leconfig` files write pins as codes: `%IN0` is the first digital input, `%OUT0` the first digital output, `%AIN0` the first analog input, and `%AOUT0` the first analog output. You don't need them to draw a circuit.
+The disassembly and the `.leconfig` files write pins as codes: `%DIN0` is the first digital input, `%DOUT0` the first digital output, `%AIN0` the first analog input, and `%AOUT0` the first analog output. You don't need them to draw a circuit.
 
 ### Type-Safe Wiring & Automatic Conversions
 
@@ -574,8 +574,8 @@ Configure via **File → Project Settings**:
 
 When you compile a circuit (**Microcontroller → Compile Circuit**, or `F7`), the **Disassembly Panel** displays the lowered virtual machine bytecode in an interactive viewer:
 
-- **Register Cross-Highlighting**: Hovering over any register operand (such as `%B[0]`, `%IN[1]`, or `%R[3]`) immediately highlights every other occurrence of that register across the entire disassembly listing. This allows you to visually trace dataflow and signal dependencies through the execution sequence.
-- **Hardware Pin Alias Tooltips**: Pausing the cursor over a register displays a tooltip resolving its physical board alias (e.g., `%IN[0] → START_PB`, `%OUT[0] → MOTOR_RUN`), bridging the gap between low-level bytecode and physical schematic wiring.
+- **Register Cross-Highlighting**: Hovering over any register operand (such as `%B[0]`, `%DIN[1]`, or `%F[3]`) immediately highlights every other occurrence of that register across the entire disassembly listing. This allows you to visually trace dataflow and signal dependencies through the execution sequence.
+- **Hardware Pin Alias Tooltips**: Pausing the cursor over a register displays a tooltip resolving its physical board alias (e.g., `%DIN[0] → START_PB`, `%DOUT[0] → MOTOR_RUN`), bridging the gap between low-level bytecode and physical schematic wiring.
 - **Theme-Aware Syntax Styling**: The viewer automatically adapts to Light, Dark, and High-Contrast IDE color schemes with clear token differentiation for opcodes, registers, immediate constants, and comment annotations.
 
 ---
@@ -654,7 +654,7 @@ Under **File → Options → Theme & Appearance**:
 **A**: Terminal pins enforce strict data types. You cannot connect a 32-bit Float output directly into a 1-bit Boolean input without an explicit comparison (`CMP_GT`, `CMP_EQ`) or conversion block (`FLOAT_TO_BOOL`).
 
 ### Q: What is a "Combinatorial Feedback Loop" error?
-**A**: If the output of a logic gate connects back to its own input with zero intervening delay or latch, the value is mathematically undefined within a single scan period. Insert a `Latch`, `R_TRIG`, or a 1-cycle delay register (`%M`) to break the instantaneous loop.
+**A**: If the output of a logic gate connects back to its own input with zero intervening delay or latch, the value is mathematically undefined within a single scan period. Insert a `Latch`, `R_TRIG`, or a 1-cycle delay register (`%B`) to break the instantaneous loop.
 
 ### Q: The console reports "Hardware Budget Exceeded". What does this mean?
 **A**: Your circuit uses more physical inputs or outputs than your selected target board profile possesses (e.g., using 10 digital inputs when an Arduino Uno profile provides 8). Switch to a larger board profile (e.g., STM32 Nucleo) or reduce physical pin usage.

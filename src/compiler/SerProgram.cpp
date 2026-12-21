@@ -26,7 +26,7 @@ SerProgram serProgram(const QList<NodeBase*>& nodes, const SerConfig& config, co
                                   node->getProperty("address").toString().trimmed(), node->serTrigger()};
 
         // A pin can be on several sheets. It is still one signal.
-        const bool isPin = signal.address.startsWith("%I") || signal.address.startsWith("%Q");
+        const bool isPin = signal.address.startsWith("%DIN") || signal.address.startsWith("%DOUT");
         auto same = std::find_if(program.watched.begin(), program.watched.end(),
                                  [&](const auto& other) { return isPin && other.address == signal.address; });
         if (same == program.watched.end()) {

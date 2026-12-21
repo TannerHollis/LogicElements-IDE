@@ -130,7 +130,7 @@ reg int count = 0;
 
 When an identifier is declared `reg`:
 1. The compiler synthesizes a physical register element (`BOOLREGISTER`, `INTREGISTER`, `FLOATREGISTER`, or `COMPLEXREGISTER`).
-2. Its storage is allocated in the process image register region (`%B`, `%I`, `%F`, `%C`).
+2. Its storage is allocated in the process image register region (`%B`, `%N`, `%F`, `%C`).
 3. It retains its value across successive scan cycles.
 
 ### Non-Blocking Assignment and Unit Delay ($z^{-1}$)

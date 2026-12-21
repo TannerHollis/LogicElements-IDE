@@ -43,8 +43,7 @@ bool BoardProfile::saveToFile(const QString& filePath) const
         qWarning() << "Failed to save board profile file:" << filePath;
         return false;
     }
-    // le.exe reads these files too, and knows only the names of the compiler
-    file.write(QJsonDocument::fromJson(withCompilerNames(QJsonDocument(toJson()).toJson())).toJson(QJsonDocument::Indented));
+    file.write(QJsonDocument(toJson()).toJson(QJsonDocument::Indented)); // le.exe reads these files too
     file.close();
     return true;
 }
@@ -81,7 +80,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = inObj.begin(); it != inObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = idePinAddress(it.key());
+        info.address = normalizeAddressKey(it.key());
         info.alias = info.boardAlias = p["alias"].toString();
         info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
         info.desc = p["desc"].toString();
@@ -93,7 +92,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = outObj.begin(); it != outObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = idePinAddress(it.key());
+        info.address = normalizeAddressKey(it.key());
         info.alias = info.boardAlias = p["alias"].toString();
         info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
         info.desc = p["desc"].toString();
@@ -125,11 +124,11 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = ainObj.begin(); it != ainObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = normalizeAddressKey(it.key()); // configs write %AIN0
+        info.address = normalizeAddressKey(it.key());
         info.alias = info.boardAlias = p["alias"].toString();
         info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
         info.desc = p["desc"].toString();
-        if (info.address.startsWith("AOUT", Qt::CaseInsensitive)) {
+        if (info.address.startsWith("%AOUT")) {
             m_analogOutputPins[info.address] = info;
         } else {
             m_analogPins[info.address] = info;
@@ -139,7 +138,7 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     for (auto it = aoutObj.begin(); it != aoutObj.end(); ++it) {
         QJsonObject p = it.value().toObject();
         PinInfo info;
-        info.address = normalizeAddressKey(it.key()); // configs write %AIN0
+        info.address = normalizeAddressKey(it.key());
         info.alias = info.boardAlias = p["alias"].toString();
         info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
         info.desc = p["desc"].toString();

@@ -150,3 +150,22 @@ An element that is off also leaves the program, which makes it smaller.
 ![The variables of the sheet Reclosing. They exist only there, and SECOND comes from the project.](feeder-variables.png)
 
 ![Inside the module I: Phasor 3P and Symmetrical Components from the library. Ref is phase A of the voltage, so the phasors stand still at any frequency.](feeder-phasors.png)
+
+# A second example: a transformer relay {#transformer figure}
+
+`Transformer_Relay.lep` protects a 20 MVA, 69/12.47 kV transformer and the LT bus it feeds: two HT breakers, an LT breaker with a bypass switch, a bus tie, a capacitor bank and four feeders. It uses 31 analog inputs, so it is set up for the board **Generic-Relay-32AI**.
+
+- **87T**: transformer differential with harmonic restraint, and a check for faults outside the zone.
+- **87B**: bus differential, with an alarm for a broken wire.
+- **Backups**: overcurrent on both sides and on the tie, 51G, restricted earth fault 87N, 24, 27, 59, 81, reverse power 32, the contacts 63, 26 and 49, and breaker failure 50BF.
+- **Bypass**: while the LT breaker is bypassed, the relay treats transformer and bus as one zone.
+
+Open it, and read its **Read Me** sheet, as with the feeder relay. Switches such as `E87B`, and the settings of 24, 27, 59, 81 and 32 (0 off, 1 alarm, 2 trip), are in the **Variables** tab.
+
+The timing model estimates 317 µs per scan, of the 1042 µs that 960 scans a second allow. That includes the margin of 50 %. A Cortex-M7 at about 200 MHz is enough.
+
+> Like the feeder relay, it was tested in simulation only, and isn't certified.
+
+===
+
+![One phase of the transformer differential: the per-unit currents of all nine breakers, the harmonics of the operate current, and the check for a fault outside.](transformer-differential.png)

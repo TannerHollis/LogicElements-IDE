@@ -70,7 +70,7 @@ void RegistersPage::populateRegistersTable(ProjectModel* model)
                 if (!node) continue;
                 if (auto* breg = qobject_cast<BoolRegisterNode*>(node)) {
                     QString id = breg->address();
-                    if (id.startsWith("%M", Qt::CaseInsensitive)) {
+                    if (id.startsWith("%B", Qt::CaseInsensitive)) {
                         id = QString("Bool Reg %1").arg(id.mid(2));
                     }
                     rows.append({ "Boolean", id, breg->alias(), breg->registerMode(), sheetName, node });
@@ -79,7 +79,7 @@ void RegistersPage::populateRegistersTable(ProjectModel* model)
                     rows.append({ "Integer", id, ireg->alias(), QString("Val: %1").arg(ireg->initialValue()), sheetName, node });
                 } else if (auto* freg = qobject_cast<FloatRegisterNode*>(node)) {
                     QString id = freg->address();
-                    if (id.startsWith("%R", Qt::CaseInsensitive)) {
+                    if (id.startsWith("%F", Qt::CaseInsensitive)) {
                         id = QString("Float Reg %1").arg(id.mid(2));
                     } else {
                         id = QString("Float Reg %1").arg(id);

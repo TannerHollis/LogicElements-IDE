@@ -111,7 +111,7 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
             drv["name"] = drvName;
             if (typeStr.contains("bool")) {
                 drv["type"] = "DIGITALINPUT";
-                drv["address"] = QString("%IN%1").arg(drvIdx);
+                drv["address"] = QString("%DIN%1").arg(drvIdx);
             } else if (typeStr.contains("int")) {
                 drv["type"] = "INTREGISTER";
                 drv["value"] = 0;

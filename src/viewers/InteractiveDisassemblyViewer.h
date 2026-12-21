@@ -21,7 +21,7 @@ struct DisasmHighlightRange {
  *
  * Extends QTextBrowser to render syntax-colored bytecode disassembly with
  * real-time register cross-highlighting and hardware pin alias resolution.
- * When the user hovers over any register token (e.g. `%B[0]`, `%IN[1]`),
+ * When the user hovers over any register token (e.g. `%B[0]`, `%DIN[1]`),
  * all occurrences of that register across the entire disassembly listing
  * are highlighted with an accent backdrop, and a tooltip displays the
  * corresponding board pin alias (e.g. `MOTOR_RUN`).

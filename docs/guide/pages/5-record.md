@@ -83,7 +83,7 @@ A level stops when its record is full, and the board keeps that record. Click **
 
 ## Names
 
-The board knows registers, not names. The IDE takes the names from your project, if it compiles to the same recorder as the program on the board. If not, the signals are called by their registers, such as `%M3`, and the tab says so. Open the project that you uploaded.
+The board knows registers, not names. The IDE takes the names from your project, if it compiles to the same recorder as the program on the board. If not, the signals are called by their registers, such as `%B3`, and the tab says so. Open the project that you uploaded.
 
 ## Trying it without a board
 

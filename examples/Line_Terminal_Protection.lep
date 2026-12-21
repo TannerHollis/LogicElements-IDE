@@ -13,15 +13,15 @@
         "modifiedDate": "2026-10-13T22:45:00"
     },
     "pin_aliases": {
-        "%I0": "52A",
-        "%I1": "87B",
-        "%I2": "79",
-        "AIN0": "VA",
-        "AIN1": "VB",
-        "AIN2": "VC",
-        "AIN3": "IA",
-        "AIN4": "IB",
-        "AIN5": "IC"
+        "%DIN0": "52A",
+        "%DIN1": "87B",
+        "%DIN2": "79",
+        "%AIN0": "VA",
+        "%AIN1": "VB",
+        "%AIN2": "VC",
+        "%AIN3": "IA",
+        "%AIN4": "IB",
+        "%AIN5": "IC"
     },
     "graphs": [
         {
@@ -243,7 +243,7 @@
                         "y": 100
                     },
                     "properties": {
-                        "address": "AIN0",
+                        "address": "%AIN0",
                         "alias": "VA",
                         "channel": 0,
                         "clamp": true,
@@ -271,7 +271,7 @@
                         "y": 200
                     },
                     "properties": {
-                        "address": "AIN1",
+                        "address": "%AIN1",
                         "alias": "VB",
                         "channel": 1,
                         "clamp": true,
@@ -299,7 +299,7 @@
                         "y": 300
                     },
                     "properties": {
-                        "address": "AIN2",
+                        "address": "%AIN2",
                         "alias": "VC",
                         "channel": 2,
                         "clamp": true,
@@ -450,7 +450,7 @@
                         "y": 660
                     },
                     "properties": {
-                        "address": "AIN3",
+                        "address": "%AIN3",
                         "alias": "IA",
                         "channel": 3,
                         "clamp": true,
@@ -478,7 +478,7 @@
                         "y": 760
                     },
                     "properties": {
-                        "address": "AIN4",
+                        "address": "%AIN4",
                         "alias": "IB",
                         "channel": 4,
                         "clamp": true,
@@ -506,7 +506,7 @@
                         "y": 860
                     },
                     "properties": {
-                        "address": "AIN5",
+                        "address": "%AIN5",
                         "alias": "IC",
                         "channel": 5,
                         "clamp": true,
@@ -811,7 +811,7 @@
                         "y": 1060
                     },
                     "properties": {
-                        "address": "%I0",
+                        "address": "%DIN0",
                         "alias": "52A"
                     },
                     "type": "DigitalInput",
@@ -831,7 +831,7 @@
                         "y": 1160
                     },
                     "properties": {
-                        "address": "%I1",
+                        "address": "%DIN1",
                         "alias": "87B"
                     },
                     "type": "DigitalInput",
@@ -851,7 +851,7 @@
                         "y": 1260
                     },
                     "properties": {
-                        "address": "%I2",
+                        "address": "%DIN2",
                         "alias": "79"
                     },
                     "type": "DigitalInput",
@@ -890,133 +890,133 @@
         "pin_map": {
             "digital": {
                 "inputs": {
-                    "%I0": {
+                    "%DIN0": {
                         "alias": "52A",
                         "desc": "Contact input 0"
                     },
-                    "%I1": {
+                    "%DIN1": {
                         "alias": "87B",
                         "desc": "Contact input 1"
                     },
-                    "%I2": {
+                    "%DIN2": {
                         "alias": "79",
                         "desc": "Contact input 2"
                     },
-                    "%I3": {
+                    "%DIN3": {
                         "alias": "",
                         "desc": "Contact input 3"
                     },
-                    "%I4": {
+                    "%DIN4": {
                         "alias": "",
                         "desc": "Contact input 4"
                     },
-                    "%I5": {
+                    "%DIN5": {
                         "alias": "",
                         "desc": "Contact input 5"
                     },
-                    "%I6": {
+                    "%DIN6": {
                         "alias": "",
                         "desc": "Contact input 6"
                     },
-                    "%I7": {
+                    "%DIN7": {
                         "alias": "",
                         "desc": "Contact input 7"
                     },
-                    "%I8": {
+                    "%DIN8": {
                         "alias": "",
                         "desc": "Contact input 8"
                     },
-                    "%I9": {
+                    "%DIN9": {
                         "alias": "",
                         "desc": "Contact input 9"
                     },
-                    "%I10": {
+                    "%DIN10": {
                         "alias": "",
                         "desc": "Contact input 10"
                     },
-                    "%I11": {
+                    "%DIN11": {
                         "alias": "",
                         "desc": "Contact input 11"
                     },
-                    "%I12": {
+                    "%DIN12": {
                         "alias": "",
                         "desc": "Contact input 12"
                     },
-                    "%I13": {
+                    "%DIN13": {
                         "alias": "",
                         "desc": "Contact input 13"
                     },
-                    "%I14": {
+                    "%DIN14": {
                         "alias": "",
                         "desc": "Contact input 14"
                     },
-                    "%I15": {
+                    "%DIN15": {
                         "alias": "",
                         "desc": "Contact input 15"
                     }
                 },
                 "outputs": {
-                    "%Q0": {
+                    "%DOUT0": {
                         "alias": "",
                         "desc": "Trip output 0"
                     },
-                    "%Q1": {
+                    "%DOUT1": {
                         "alias": "",
                         "desc": "Trip output 1"
                     },
-                    "%Q2": {
+                    "%DOUT2": {
                         "alias": "",
                         "desc": "Trip output 2"
                     },
-                    "%Q3": {
+                    "%DOUT3": {
                         "alias": "",
                         "desc": "Trip output 3"
                     },
-                    "%Q4": {
+                    "%DOUT4": {
                         "alias": "",
                         "desc": "Trip output 4"
                     },
-                    "%Q5": {
+                    "%DOUT5": {
                         "alias": "",
                         "desc": "Trip output 5"
                     },
-                    "%Q6": {
+                    "%DOUT6": {
                         "alias": "",
                         "desc": "Trip output 6"
                     },
-                    "%Q7": {
+                    "%DOUT7": {
                         "alias": "",
                         "desc": "Trip output 7"
                     },
-                    "%Q8": {
+                    "%DOUT8": {
                         "alias": "",
                         "desc": "Trip output 8"
                     },
-                    "%Q9": {
+                    "%DOUT9": {
                         "alias": "",
                         "desc": "Trip output 9"
                     },
-                    "%Q10": {
+                    "%DOUT10": {
                         "alias": "",
                         "desc": "Trip output 10"
                     },
-                    "%Q11": {
+                    "%DOUT11": {
                         "alias": "",
                         "desc": "Trip output 11"
                     },
-                    "%Q12": {
+                    "%DOUT12": {
                         "alias": "",
                         "desc": "Trip output 12"
                     },
-                    "%Q13": {
+                    "%DOUT13": {
                         "alias": "",
                         "desc": "Trip output 13"
                     },
-                    "%Q14": {
+                    "%DOUT14": {
                         "alias": "",
                         "desc": "Trip output 14"
                     },
-                    "%Q15": {
+                    "%DOUT15": {
                         "alias": "",
                         "desc": "Trip output 15"
                     }
@@ -1024,35 +1024,35 @@
             },
             "analog": {
                 "inputs": {
-                    "AIN0": {
+                    "%AIN0": {
                         "alias": "VA",
                         "desc": "Analog input 0"
                     },
-                    "AIN1": {
+                    "%AIN1": {
                         "alias": "VB",
                         "desc": "Analog input 1"
                     },
-                    "AIN2": {
+                    "%AIN2": {
                         "alias": "VC",
                         "desc": "Analog input 2"
                     },
-                    "AIN3": {
+                    "%AIN3": {
                         "alias": "IA",
                         "desc": "Analog input 3"
                     },
-                    "AIN4": {
+                    "%AIN4": {
                         "alias": "IB",
                         "desc": "Analog input 4"
                     },
-                    "AIN5": {
+                    "%AIN5": {
                         "alias": "IC",
                         "desc": "Analog input 5"
                     },
-                    "AIN6": {
+                    "%AIN6": {
                         "alias": "",
                         "desc": "Analog input 6"
                     },
-                    "AIN7": {
+                    "%AIN7": {
                         "alias": "",
                         "desc": "Analog input 7"
                     }

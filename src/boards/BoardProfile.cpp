@@ -153,17 +153,17 @@ bool BoardProfile::validateCircuit(int dinUsed, int doutUsed, int boolRegsUsed, 
         errors.append(QString("Analog Outputs exceed limit: %1 used, %2 max allowed on %3")
                       .arg(aoutUsed).arg(m_limits.analogOutputs).arg(m_name));
     }
-    // Architectural Wire-Format Limits (internal registers %M, %R, %I, %C are dynamic within RAM)
+    // Architectural Wire-Format Limits (internal registers %B, %F, %N, %C are dynamic within RAM)
     if (boolRegsUsed > LogicElements::LE_ARCH_MAX_BOOL_REGS) {
-        errors.append(QString("Boolean Registers (%M) exceed architectural wire-format limit: %1 used, %2 max allowed")
+        errors.append(QString("Boolean Registers (%B) exceed architectural wire-format limit: %1 used, %2 max allowed")
                       .arg(boolRegsUsed).arg(LogicElements::LE_ARCH_MAX_BOOL_REGS));
     }
     if (intRegsUsed > LogicElements::LE_ARCH_MAX_INT_REGS) {
-        errors.append(QString("Integer Registers (%I) exceed architectural wire-format limit: %1 used, %2 max allowed")
+        errors.append(QString("Integer Registers (%N) exceed architectural wire-format limit: %1 used, %2 max allowed")
                       .arg(intRegsUsed).arg(LogicElements::LE_ARCH_MAX_INT_REGS));
     }
     if (floatsUsed > LogicElements::LE_ARCH_MAX_FLOATS) {
-        errors.append(QString("Float Registers (%R) exceed architectural wire-format limit: %1 used, %2 max allowed")
+        errors.append(QString("Float Registers (%F) exceed architectural wire-format limit: %1 used, %2 max allowed")
                       .arg(floatsUsed).arg(LogicElements::LE_ARCH_MAX_FLOATS));
     }
     if (complexRegsUsed > LogicElements::LE_ARCH_MAX_COMPLEX) {

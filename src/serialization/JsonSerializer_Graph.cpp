@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "JsonSerializer.h"
+#include "../boards/BoardProfile.h"
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
 #include "../nodes/NodeBase.h"
@@ -155,7 +156,9 @@ NodeBase* JsonSerializer::deserializeNode(const QJsonObject& object)
                 continue;
             }
         }
-        node->setProperty(it.key(), it.value().toVariant());
+        // An older project has %I0, %Q0, %M0, %R0, or AIN0, and the library %DIN0, %DOUT0, %B0, %F0, and %AIN0
+        const bool address = it.key() == "address" && it.value().isString();
+        node->setProperty(it.key(), address ? QVariant(BoardProfile::normalizeAddressKey(it.value().toString())) : it.value().toVariant());
     }
 
     // Restore variable bindings

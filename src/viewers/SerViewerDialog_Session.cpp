@@ -150,12 +150,12 @@ void SerViewerDialog::applyFilters()
             if (dirIndex == 2 && !dir.contains("Falling")) match = false;
         }
 
-        // Type check (1 = Inputs %I, 2 = Outputs %Q, 3 = Internal %M)
+        // Type check (1 = Inputs %DIN, 2 = Outputs %DOUT, 3 = Internal %B)
         if (match && typeIndex > 0) {
             QString addr = m_table->item(r, 3) ? m_table->item(r, 3)->text() : "";
-            if (typeIndex == 1 && !addr.startsWith("%I")) match = false;
-            if (typeIndex == 2 && !addr.startsWith("%Q")) match = false;
-            if (typeIndex == 3 && !addr.startsWith("%M")) match = false;
+            if (typeIndex == 1 && !addr.startsWith("%DIN")) match = false;
+            if (typeIndex == 2 && !addr.startsWith("%DOUT")) match = false;
+            if (typeIndex == 3 && !addr.startsWith("%B")) match = false;
         }
 
         m_table->setRowHidden(r, !match);

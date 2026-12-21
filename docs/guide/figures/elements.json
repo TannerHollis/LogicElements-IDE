@@ -69,7 +69,7 @@
         "category": "Registers & Memory",
         "name": "Bool Register",
         "type": "BoolRegister",
-        "what": "Internal boolean register (%M) for intermediate logic state and flags"
+        "what": "Internal boolean register (%B) for intermediate logic state and flags"
     },
     {
         "category": "Tags & Off-Page Links",
@@ -297,7 +297,7 @@
         "category": "Registers & Memory",
         "name": "Float Register",
         "type": "FloatRegister",
-        "what": "32-bit floating point storage register (%R) for sensor data and calculations"
+        "what": "32-bit floating point storage register (%F) for sensor data and calculations"
     },
     {
         "category": "Tags & Off-Page Links",
@@ -321,7 +321,7 @@
         "category": "Registers & Memory",
         "name": "Int Register",
         "type": "IntRegister",
-        "what": "Integer storage register (%I) for whole numbers, counters, and states"
+        "what": "Integer storage register (%N) for whole numbers, counters, and states"
     },
     {
         "category": "Tags & Off-Page Links",

@@ -169,7 +169,7 @@ QString InteractiveDisassemblyViewer::resolveAlias(const QString& reg) const
         return m_aliases.value(reg);
     }
 
-    // 2. Normalized address (e.g. %IN[0] -> %I0)
+    // 2. Normalized address (e.g. %DIN[0] -> %DIN0)
     QString norm = BoardProfile::normalizeAddressKey(reg);
     if (m_aliases.contains(norm) && !m_aliases.value(norm).isEmpty()) {
         return m_aliases.value(norm);
@@ -183,13 +183,13 @@ QString InteractiveDisassemblyViewer::resolveAlias(const QString& reg) const
         QString idxStr = m.captured(2);
 
         QStringList candidates;
-        if (prefix == "%IN" || prefix == "DIN") {
-            candidates << ("%I" + idxStr)
+        if (prefix == "%DIN" || prefix == "DIN") {
+            candidates << ("%DIN" + idxStr)
                        << ("P_IN" + idxStr)
                        << ("DIN" + idxStr)
                        << idxStr;
-        } else if (prefix == "%OUT" || prefix == "DOUT") {
-            candidates << ("%Q" + idxStr)
+        } else if (prefix == "%DOUT" || prefix == "DOUT") {
+            candidates << ("%DOUT" + idxStr)
                        << ("P_OUT" + idxStr)
                        << ("DOUT" + idxStr)
                        << idxStr;

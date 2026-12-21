@@ -117,99 +117,99 @@
         "pin_map": {
             "analog": {
                 "inputs": {
-                    "AIN0": {
+                    "%AIN0": {
                         "alias": "POT_INPUT",
                         "desc": "Arduino Header A0 (ADC3_IN0, 0-3.3V)",
                         "pin": "PA0"
                     },
-                    "AIN1": {
+                    "%AIN1": {
                         "alias": "ADC_CH1",
                         "desc": "Arduino Header A1 (ADC3_IN8, 0-3.3V)",
                         "pin": "PF10"
                     },
-                    "AIN2": {
+                    "%AIN2": {
                         "alias": "ADC_CH2",
                         "desc": "Arduino Header A2 (ADC3_IN7, 0-3.3V)",
                         "pin": "PF9"
                     },
-                    "AIN3": {
+                    "%AIN3": {
                         "alias": "ADC_CH3",
                         "desc": "Arduino Header A3 (ADC3_IN6, 0-3.3V)",
                         "pin": "PF8"
                     },
-                    "AIN4": {
+                    "%AIN4": {
                         "alias": "ADC_CH4",
                         "desc": "Arduino Header A4 (ADC3_IN5, 0-3.3V)",
                         "pin": "PF7"
                     },
-                    "AIN5": {
+                    "%AIN5": {
                         "alias": "ADC_CH5",
                         "desc": "Arduino Header A5 (ADC3_IN4, 0-3.3V)",
                         "pin": "PF6"
                     }
                 },
                 "outputs": {
-                    "AOUT0": {
+                    "%AOUT0": {
                         "alias": "AOUT0",
                         "desc": "Analog Output 0"
                     },
-                    "AOUT1": {
+                    "%AOUT1": {
                         "alias": "AOUT1",
                         "desc": "Analog Output 1"
                     },
-                    "AOUT10": {
+                    "%AOUT10": {
                         "alias": "AOUT10",
                         "desc": "Analog Output 10"
                     },
-                    "AOUT11": {
+                    "%AOUT11": {
                         "alias": "AOUT11",
                         "desc": "Analog Output 11"
                     },
-                    "AOUT12": {
+                    "%AOUT12": {
                         "alias": "AOUT12",
                         "desc": "Analog Output 12"
                     },
-                    "AOUT13": {
+                    "%AOUT13": {
                         "alias": "AOUT13",
                         "desc": "Analog Output 13"
                     },
-                    "AOUT14": {
+                    "%AOUT14": {
                         "alias": "AOUT14",
                         "desc": "Analog Output 14"
                     },
-                    "AOUT15": {
+                    "%AOUT15": {
                         "alias": "AOUT15",
                         "desc": "Analog Output 15"
                     },
-                    "AOUT2": {
+                    "%AOUT2": {
                         "alias": "AOUT2",
                         "desc": "Analog Output 2"
                     },
-                    "AOUT3": {
+                    "%AOUT3": {
                         "alias": "AOUT3",
                         "desc": "Analog Output 3"
                     },
-                    "AOUT4": {
+                    "%AOUT4": {
                         "alias": "AOUT4",
                         "desc": "Analog Output 4"
                     },
-                    "AOUT5": {
+                    "%AOUT5": {
                         "alias": "AOUT5",
                         "desc": "Analog Output 5"
                     },
-                    "AOUT6": {
+                    "%AOUT6": {
                         "alias": "AOUT6",
                         "desc": "Analog Output 6"
                     },
-                    "AOUT7": {
+                    "%AOUT7": {
                         "alias": "AOUT7",
                         "desc": "Analog Output 7"
                     },
-                    "AOUT8": {
+                    "%AOUT8": {
                         "alias": "AOUT8",
                         "desc": "Analog Output 8"
                     },
-                    "AOUT9": {
+                    "%AOUT9": {
                         "alias": "AOUT9",
                         "desc": "Analog Output 9"
                     }
@@ -217,175 +217,175 @@
             },
             "digital": {
                 "inputs": {
-                    "%I0": {
+                    "%DIN0": {
                         "alias": "BTN_USER",
                         "desc": "Onboard Blue Pushbutton B1 (active-high)",
                         "mode": "Pull-Up",
                         "pin": "PI11"
                     },
-                    "%I1": {
+                    "%DIN1": {
                         "alias": "LIMIT_SW_FWD",
                         "desc": "Arduino Header D2 Digital Input",
                         "mode": "Pull-Up",
                         "pin": "PG6"
                     },
-                    "%I10": {
+                    "%DIN10": {
                         "alias": "IN10",
                         "desc": "Digital Input 10",
                         "mode": "Pull-Up"
                     },
-                    "%I11": {
+                    "%DIN11": {
                         "alias": "IN11",
                         "desc": "Digital Input 11",
                         "mode": "Pull-Up"
                     },
-                    "%I12": {
+                    "%DIN12": {
                         "alias": "IN12",
                         "desc": "Digital Input 12",
                         "mode": "Pull-Up"
                     },
-                    "%I13": {
+                    "%DIN13": {
                         "alias": "IN13",
                         "desc": "Digital Input 13",
                         "mode": "Pull-Up"
                     },
-                    "%I14": {
+                    "%DIN14": {
                         "alias": "IN14",
                         "desc": "Digital Input 14",
                         "mode": "Pull-Up"
                     },
-                    "%I15": {
+                    "%DIN15": {
                         "alias": "IN15",
                         "desc": "Digital Input 15",
                         "mode": "Pull-Up"
                     },
-                    "%I2": {
+                    "%DIN2": {
                         "alias": "LIMIT_SW_REV",
                         "desc": "Arduino Header D4 Digital Input",
                         "mode": "Pull-Up",
                         "pin": "PG7"
                     },
-                    "%I3": {
+                    "%DIN3": {
                         "alias": "ESTOP",
                         "desc": "Arduino Header D7 Emergency Stop",
                         "mode": "Pull-Up",
                         "pin": "PI3"
                     },
-                    "%I4": {
+                    "%DIN4": {
                         "alias": "TOUCH_START",
                         "desc": "Screen Soft Button: START",
                         "mode": "Pull-Up",
                         "pin": "LCD_TOUCH"
                     },
-                    "%I5": {
+                    "%DIN5": {
                         "alias": "TOUCH_STOP",
                         "desc": "Screen Soft Button: STOP",
                         "mode": "Pull-Up",
                         "pin": "LCD_TOUCH"
                     },
-                    "%I6": {
+                    "%DIN6": {
                         "alias": "TOUCH_TRIP",
                         "desc": "Screen Soft Button: TRIP INJECT",
                         "mode": "Pull-Up",
                         "pin": "LCD_TOUCH"
                     },
-                    "%I7": {
+                    "%DIN7": {
                         "alias": "IN7",
                         "desc": "Digital Input 7",
                         "mode": "Pull-Up"
                     },
-                    "%I8": {
+                    "%DIN8": {
                         "alias": "IN8",
                         "desc": "Digital Input 8",
                         "mode": "Pull-Up"
                     },
-                    "%I9": {
+                    "%DIN9": {
                         "alias": "IN9",
                         "desc": "Digital Input 9",
                         "mode": "Pull-Up"
                     }
                 },
                 "outputs": {
-                    "%Q0": {
+                    "%DOUT0": {
                         "alias": "LED_USER",
                         "desc": "Onboard Green LED LD1",
                         "mode": "Push-Pull",
                         "pin": "PI1"
                     },
-                    "%Q1": {
+                    "%DOUT1": {
                         "alias": "RELAY_MOTOR",
                         "desc": "Arduino Header D8 Motor Contactor",
                         "mode": "Push-Pull",
                         "pin": "PI2"
                     },
-                    "%Q10": {
+                    "%DOUT10": {
                         "alias": "OUT10",
                         "desc": "Digital Output 10",
                         "mode": "Push-Pull"
                     },
-                    "%Q11": {
+                    "%DOUT11": {
                         "alias": "OUT11",
                         "desc": "Digital Output 11",
                         "mode": "Push-Pull"
                     },
-                    "%Q12": {
+                    "%DOUT12": {
                         "alias": "OUT12",
                         "desc": "Digital Output 12",
                         "mode": "Push-Pull"
                     },
-                    "%Q13": {
+                    "%DOUT13": {
                         "alias": "OUT13",
                         "desc": "Digital Output 13",
                         "mode": "Push-Pull"
                     },
-                    "%Q14": {
+                    "%DOUT14": {
                         "alias": "OUT14",
                         "desc": "Digital Output 14",
                         "mode": "Push-Pull"
                     },
-                    "%Q15": {
+                    "%DOUT15": {
                         "alias": "OUT15",
                         "desc": "Digital Output 15",
                         "mode": "Push-Pull"
                     },
-                    "%Q2": {
+                    "%DOUT2": {
                         "alias": "RELAY_AUX",
                         "desc": "Arduino Header D12 Auxiliary Relay",
                         "mode": "Push-Pull",
                         "pin": "PB14"
                     },
-                    "%Q3": {
+                    "%DOUT3": {
                         "alias": "ALARM_BEACON",
                         "desc": "Arduino Header D5 Alarm Indicator",
                         "mode": "Push-Pull",
                         "pin": "PI0"
                     },
-                    "%Q4": {
+                    "%DOUT4": {
                         "alias": "OUT4",
                         "desc": "Digital Output 4",
                         "mode": "Push-Pull"
                     },
-                    "%Q5": {
+                    "%DOUT5": {
                         "alias": "OUT5",
                         "desc": "Digital Output 5",
                         "mode": "Push-Pull"
                     },
-                    "%Q6": {
+                    "%DOUT6": {
                         "alias": "OUT6",
                         "desc": "Digital Output 6",
                         "mode": "Push-Pull"
                     },
-                    "%Q7": {
+                    "%DOUT7": {
                         "alias": "OUT7",
                         "desc": "Digital Output 7",
                         "mode": "Push-Pull"
                     },
-                    "%Q8": {
+                    "%DOUT8": {
                         "alias": "OUT8",
                         "desc": "Digital Output 8",
                         "mode": "Push-Pull"
                     },
-                    "%Q9": {
+                    "%DOUT9": {
                         "alias": "OUT9",
                         "desc": "Digital Output 9",
                         "mode": "Push-Pull"
@@ -485,7 +485,7 @@
                     },
                     "properties": {
                         "height": 210,
-                        "note": "The project is set up for the STM32F746 Discovery board, at 960 scans a second (16 per cycle at 60 Hz).\n\nAnalog 0 to 2: currents A, B, C. 0 V is -150 A, 1.65 V is zero, 3.3 V is +150 A (secondary, peak).\nAnalog 3 to 5: voltages A, B, C to ground, in the same way with 300 V.\nInputs %I0 to %I3: breaker contact 52A, open button, reset button, close button.\nInputs %I4 to %I6: switches GND_OFF, REC_OFF, HOTLINE.\nOutputs %Q0 to %Q2: trip coil, close coil, breaker failure.",
+                        "note": "The project is set up for the STM32F746 Discovery board, at 960 scans a second (16 per cycle at 60 Hz).\n\nAnalog 0 to 2: currents A, B, C. 0 V is -150 A, 1.65 V is zero, 3.3 V is +150 A (secondary, peak).\nAnalog 3 to 5: voltages A, B, C to ground, in the same way with 300 V.\nInputs %DIN0 to %DIN3: breaker contact 52A, open button, reset button, close button.\nInputs %DIN4 to %DIN6: switches GND_OFF, REC_OFF, HOTLINE.\nOutputs %DOUT0 to %DOUT2: trip coil, close coil, breaker failure.",
                         "subtitle": "Connections",
                         "width": 1000
                     },
@@ -987,7 +987,7 @@
                         "y": 80
                     },
                     "properties": {
-                        "address": "AIN0",
+                        "address": "%AIN0",
                         "alias": "IA",
                         "channel": 0,
                         "clamp": true,
@@ -1019,7 +1019,7 @@
                         "y": 180
                     },
                     "properties": {
-                        "address": "AIN1",
+                        "address": "%AIN1",
                         "alias": "IB",
                         "channel": 1,
                         "clamp": true,
@@ -1051,7 +1051,7 @@
                         "y": 280
                     },
                     "properties": {
-                        "address": "AIN2",
+                        "address": "%AIN2",
                         "alias": "IC",
                         "channel": 2,
                         "clamp": true,
@@ -1083,7 +1083,7 @@
                         "y": 680
                     },
                     "properties": {
-                        "address": "AIN3",
+                        "address": "%AIN3",
                         "alias": "VA",
                         "channel": 3,
                         "clamp": true,
@@ -1115,7 +1115,7 @@
                         "y": 780
                     },
                     "properties": {
-                        "address": "AIN4",
+                        "address": "%AIN4",
                         "alias": "VB",
                         "channel": 4,
                         "clamp": true,
@@ -1147,7 +1147,7 @@
                         "y": 880
                     },
                     "properties": {
-                        "address": "AIN5",
+                        "address": "%AIN5",
                         "alias": "VC",
                         "channel": 5,
                         "clamp": true,
@@ -1726,7 +1726,7 @@
                         "y": 350
                     },
                     "properties": {
-                        "address": "%R16",
+                        "address": "%F16",
                         "alias": "IA_W",
                         "event_rec_levels_mask": 1,
                         "initial_value": 0,
@@ -1754,7 +1754,7 @@
                         "y": 440
                     },
                     "properties": {
-                        "address": "%R17",
+                        "address": "%F17",
                         "alias": "IB_W",
                         "event_rec_levels_mask": 1,
                         "initial_value": 0,
@@ -1782,7 +1782,7 @@
                         "y": 530
                     },
                     "properties": {
-                        "address": "%R18",
+                        "address": "%F18",
                         "alias": "IC_W",
                         "event_rec_levels_mask": 1,
                         "initial_value": 0,
@@ -1810,7 +1810,7 @@
                         "y": 950
                     },
                     "properties": {
-                        "address": "%R19",
+                        "address": "%F19",
                         "alias": "VA_W",
                         "event_rec_levels_mask": 1,
                         "initial_value": 0,
@@ -1838,7 +1838,7 @@
                         "y": 1040
                     },
                     "properties": {
-                        "address": "%R20",
+                        "address": "%F20",
                         "alias": "VB_W",
                         "event_rec_levels_mask": 1,
                         "initial_value": 0,
@@ -1866,7 +1866,7 @@
                         "y": 1130
                     },
                     "properties": {
-                        "address": "%R21",
+                        "address": "%F21",
                         "alias": "VC_W",
                         "event_rec_levels_mask": 1,
                         "initial_value": 0,
@@ -1936,7 +1936,7 @@
                         "y": 210
                     },
                     "properties": {
-                        "address": "%R11",
+                        "address": "%F11",
                         "alias": "FREQ",
                         "event_rec_levels_mask": 2,
                         "initial_value": 0,
@@ -2001,7 +2001,7 @@
                         "y": 340
                     },
                     "properties": {
-                        "address": "%I0",
+                        "address": "%DIN0",
                         "alias": "52A",
                         "ser": true,
                         "serTrigger": "both"
@@ -2608,7 +2608,7 @@
                         "y": 80
                     },
                     "properties": {
-                        "address": "%R0",
+                        "address": "%F0",
                         "alias": "IA_A",
                         "event_rec_levels_mask": 2,
                         "initial_value": 0,
@@ -2636,7 +2636,7 @@
                         "y": 195
                     },
                     "properties": {
-                        "address": "%R1",
+                        "address": "%F1",
                         "alias": "IB_A",
                         "event_rec_levels_mask": 2,
                         "initial_value": 0,
@@ -2664,7 +2664,7 @@
                         "y": 310
                     },
                     "properties": {
-                        "address": "%R2",
+                        "address": "%F2",
                         "alias": "IC_A",
                         "event_rec_levels_mask": 2,
                         "initial_value": 0,
@@ -2692,7 +2692,7 @@
                         "y": 425
                     },
                     "properties": {
-                        "address": "%R3",
+                        "address": "%F3",
                         "alias": "IG_A",
                         "event_rec_levels_mask": 2,
                         "initial_value": 0,
@@ -2720,7 +2720,7 @@
                         "y": 540
                     },
                     "properties": {
-                        "address": "%R4",
+                        "address": "%F4",
                         "alias": "VA_KV",
                         "event_rec_levels_mask": 2,
                         "initial_value": 0,
@@ -2748,7 +2748,7 @@
                         "y": 655
                     },
                     "properties": {
-                        "address": "%R5",
+                        "address": "%F5",
                         "alias": "VB_KV",
                         "event_rec_levels_mask": 2,
                         "initial_value": 0,
@@ -2776,7 +2776,7 @@
                         "y": 770
                     },
                     "properties": {
-                        "address": "%R6",
+                        "address": "%F6",
                         "alias": "VC_KV",
                         "event_rec_levels_mask": 2,
                         "initial_value": 0,
@@ -2804,7 +2804,7 @@
                         "y": 885
                     },
                     "properties": {
-                        "address": "%R7",
+                        "address": "%F7",
                         "alias": "MW",
                         "event_rec_levels_mask": 0,
                         "initial_value": 0,
@@ -2832,7 +2832,7 @@
                         "y": 1000
                     },
                     "properties": {
-                        "address": "%R8",
+                        "address": "%F8",
                         "alias": "MVAR",
                         "event_rec_levels_mask": 0,
                         "initial_value": 0,
@@ -2860,7 +2860,7 @@
                         "y": 1115
                     },
                     "properties": {
-                        "address": "%R9",
+                        "address": "%F9",
                         "alias": "PF",
                         "event_rec_levels_mask": 0,
                         "initial_value": 0,
@@ -2888,7 +2888,7 @@
                         "y": 1230
                     },
                     "properties": {
-                        "address": "%R22",
+                        "address": "%F22",
                         "alias": "IA_DEG",
                         "event_rec_levels_mask": 0,
                         "initial_value": 0,
@@ -2916,7 +2916,7 @@
                         "y": 1345
                     },
                     "properties": {
-                        "address": "%R23",
+                        "address": "%F23",
                         "alias": "IB_DEG",
                         "event_rec_levels_mask": 0,
                         "initial_value": 0,
@@ -2944,7 +2944,7 @@
                         "y": 1460
                     },
                     "properties": {
-                        "address": "%R24",
+                        "address": "%F24",
                         "alias": "IC_DEG",
                         "event_rec_levels_mask": 0,
                         "initial_value": 0,
@@ -2972,7 +2972,7 @@
                         "y": 1575
                     },
                     "properties": {
-                        "address": "%R25",
+                        "address": "%F25",
                         "alias": "VB_DEG",
                         "event_rec_levels_mask": 0,
                         "initial_value": 0,
@@ -3000,7 +3000,7 @@
                         "y": 1690
                     },
                     "properties": {
-                        "address": "%R26",
+                        "address": "%F26",
                         "alias": "VC_DEG",
                         "event_rec_levels_mask": 0,
                         "initial_value": 0,
@@ -3879,7 +3879,7 @@
                         "y": 120
                     },
                     "properties": {
-                        "address": "%M0",
+                        "address": "%B0",
                         "alias": "51P1",
                         "event_rec_levels_mask": 3,
                         "register_mode": "Normal",
@@ -3963,7 +3963,7 @@
                         "y": 260
                     },
                     "properties": {
-                        "address": "%M1",
+                        "address": "%B1",
                         "alias": "51P1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -4013,7 +4013,7 @@
                         "y": 640
                     },
                     "properties": {
-                        "address": "%M2",
+                        "address": "%B2",
                         "alias": "51G1",
                         "event_rec_levels_mask": 3,
                         "register_mode": "Normal",
@@ -4063,7 +4063,7 @@
                         "y": 740
                     },
                     "properties": {
-                        "address": "%M3",
+                        "address": "%B3",
                         "alias": "51G1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -4113,7 +4113,7 @@
                         "y": 880
                     },
                     "properties": {
-                        "address": "%M4",
+                        "address": "%B4",
                         "alias": "51Q1",
                         "event_rec_levels_mask": 1,
                         "register_mode": "Normal",
@@ -4163,7 +4163,7 @@
                         "y": 980
                     },
                     "properties": {
-                        "address": "%M5",
+                        "address": "%B5",
                         "alias": "51Q1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -4473,7 +4473,7 @@
                         "y": 80
                     },
                     "properties": {
-                        "address": "%M6",
+                        "address": "%B6",
                         "alias": "50P1",
                         "event_rec_levels_mask": 1,
                         "register_mode": "Normal",
@@ -4523,7 +4523,7 @@
                         "y": 170
                     },
                     "properties": {
-                        "address": "%M7",
+                        "address": "%B7",
                         "alias": "50P1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -4638,7 +4638,7 @@
                         "y": 280
                     },
                     "properties": {
-                        "address": "%M8",
+                        "address": "%B8",
                         "alias": "50P2",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -4688,7 +4688,7 @@
                         "y": 370
                     },
                     "properties": {
-                        "address": "%M9",
+                        "address": "%B9",
                         "alias": "50P2T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -4803,7 +4803,7 @@
                         "y": 480
                     },
                     "properties": {
-                        "address": "%M10",
+                        "address": "%B10",
                         "alias": "50G1",
                         "event_rec_levels_mask": 1,
                         "register_mode": "Normal",
@@ -4853,7 +4853,7 @@
                         "y": 570
                     },
                     "properties": {
-                        "address": "%M11",
+                        "address": "%B11",
                         "alias": "50G1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -4968,7 +4968,7 @@
                         "y": 680
                     },
                     "properties": {
-                        "address": "%M12",
+                        "address": "%B12",
                         "alias": "50G2",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -5018,7 +5018,7 @@
                         "y": 770
                     },
                     "properties": {
-                        "address": "%M13",
+                        "address": "%B13",
                         "alias": "50G2T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -5133,7 +5133,7 @@
                         "y": 880
                     },
                     "properties": {
-                        "address": "%M14",
+                        "address": "%B14",
                         "alias": "50Q1",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -5183,7 +5183,7 @@
                         "y": 970
                     },
                     "properties": {
-                        "address": "%M15",
+                        "address": "%B15",
                         "alias": "50Q1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -5842,7 +5842,7 @@
                         "y": 120
                     },
                     "properties": {
-                        "address": "%M16",
+                        "address": "%B16",
                         "alias": "LOP",
                         "event_rec_levels_mask": 1,
                         "register_mode": "Normal",
@@ -6149,7 +6149,7 @@
                         "y": 720
                     },
                     "properties": {
-                        "address": "%M17",
+                        "address": "%B17",
                         "alias": "27P1",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -6199,7 +6199,7 @@
                         "y": 810
                     },
                     "properties": {
-                        "address": "%M18",
+                        "address": "%B18",
                         "alias": "27P1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -6293,7 +6293,7 @@
                         "y": 980
                     },
                     "properties": {
-                        "address": "%M19",
+                        "address": "%B19",
                         "alias": "59P1",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -6343,7 +6343,7 @@
                         "y": 1070
                     },
                     "properties": {
-                        "address": "%M20",
+                        "address": "%B20",
                         "alias": "59P1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -6672,7 +6672,7 @@
                         "y": 80
                     },
                     "properties": {
-                        "address": "%M21",
+                        "address": "%B21",
                         "alias": "81D1",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -6722,7 +6722,7 @@
                         "y": 170
                     },
                     "properties": {
-                        "address": "%M22",
+                        "address": "%B22",
                         "alias": "81D1T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -6816,7 +6816,7 @@
                         "y": 320
                     },
                     "properties": {
-                        "address": "%M23",
+                        "address": "%B23",
                         "alias": "81D2",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -6866,7 +6866,7 @@
                         "y": 410
                     },
                     "properties": {
-                        "address": "%M24",
+                        "address": "%B24",
                         "alias": "81D2T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -6960,7 +6960,7 @@
                         "y": 560
                     },
                     "properties": {
-                        "address": "%M25",
+                        "address": "%B25",
                         "alias": "81D3",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -7010,7 +7010,7 @@
                         "y": 650
                     },
                     "properties": {
-                        "address": "%M26",
+                        "address": "%B26",
                         "alias": "81D3T",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -7865,7 +7865,7 @@
                         "y": 740
                     },
                     "properties": {
-                        "address": "%M27",
+                        "address": "%B27",
                         "alias": "F32Q",
                         "event_rec_levels_mask": 1,
                         "register_mode": "Normal"
@@ -7913,7 +7913,7 @@
                         "y": 830
                     },
                     "properties": {
-                        "address": "%M28",
+                        "address": "%B28",
                         "alias": "R32Q",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal"
@@ -8091,7 +8091,7 @@
                         "y": 1040
                     },
                     "properties": {
-                        "address": "%M29",
+                        "address": "%B29",
                         "alias": "F32V",
                         "event_rec_levels_mask": 1,
                         "register_mode": "Normal"
@@ -8139,7 +8139,7 @@
                         "y": 1130
                     },
                     "properties": {
-                        "address": "%M30",
+                        "address": "%B30",
                         "alias": "R32V",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal"
@@ -8419,7 +8419,7 @@
                         "y": 80
                     },
                     "properties": {
-                        "address": "%M31",
+                        "address": "%B31",
                         "alias": "ZLOAD",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal"
@@ -8467,7 +8467,7 @@
                         "y": 170
                     },
                     "properties": {
-                        "address": "%M32",
+                        "address": "%B32",
                         "alias": "F32P",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal"
@@ -8515,7 +8515,7 @@
                         "y": 260
                     },
                     "properties": {
-                        "address": "%M33",
+                        "address": "%B33",
                         "alias": "R32P",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal"
@@ -10155,7 +10155,7 @@
                         "y": 1720
                     },
                     "properties": {
-                        "address": "%I1",
+                        "address": "%DIN1",
                         "alias": "OPEN",
                         "ser": true,
                         "serTrigger": "both"
@@ -10200,7 +10200,7 @@
                         "y": 1720
                     },
                     "properties": {
-                        "address": "%I2",
+                        "address": "%DIN2",
                         "alias": "RESET"
                     },
                     "title": "RESET",
@@ -10501,7 +10501,7 @@
                         "y": 60
                     },
                     "properties": {
-                        "address": "%M34",
+                        "address": "%B34",
                         "alias": "TRIP",
                         "event_rec_levels_mask": 3,
                         "register_mode": "Normal",
@@ -10546,7 +10546,7 @@
                         "y": 180
                     },
                     "properties": {
-                        "address": "%Q0",
+                        "address": "%DOUT0",
                         "alias": "TRIP_Q",
                         "safe_state": 0
                     },
@@ -10932,7 +10932,7 @@
                         "y": 680
                     },
                     "properties": {
-                        "address": "%M35",
+                        "address": "%B35",
                         "alias": "BFT",
                         "event_rec_levels_mask": 1,
                         "register_mode": "Normal",
@@ -10977,7 +10977,7 @@
                         "y": 800
                     },
                     "properties": {
-                        "address": "%Q2",
+                        "address": "%DOUT2",
                         "alias": "BFT_Q",
                         "safe_state": 0
                     },
@@ -11669,7 +11669,7 @@
                         "y": 80
                     },
                     "properties": {
-                        "address": "%M36",
+                        "address": "%B36",
                         "alias": "79RS",
                         "event_rec_levels_mask": 2,
                         "register_mode": "Normal",
@@ -11719,7 +11719,7 @@
                         "y": 200
                     },
                     "properties": {
-                        "address": "%M37",
+                        "address": "%B37",
                         "alias": "79CY",
                         "event_rec_levels_mask": 2,
                         "register_mode": "Normal",
@@ -11769,7 +11769,7 @@
                         "y": 320
                     },
                     "properties": {
-                        "address": "%M38",
+                        "address": "%B38",
                         "alias": "79LO",
                         "event_rec_levels_mask": 2,
                         "register_mode": "Normal",
@@ -11884,7 +11884,7 @@
                         "y": 1120
                     },
                     "properties": {
-                        "address": "%I3",
+                        "address": "%DIN3",
                         "alias": "CLOSE",
                         "ser": true,
                         "serTrigger": "both"
@@ -12242,7 +12242,7 @@
                         "y": 1160
                     },
                     "properties": {
-                        "address": "%Q1",
+                        "address": "%DOUT1",
                         "alias": "CLOSE_Q",
                         "safe_state": 0,
                         "ser": true,
@@ -12450,7 +12450,7 @@
                         "y": 80
                     },
                     "properties": {
-                        "address": "%I4",
+                        "address": "%DIN4",
                         "alias": "GND_OFF",
                         "ser": true,
                         "serTrigger": "both"
@@ -12493,7 +12493,7 @@
                         "y": 210
                     },
                     "properties": {
-                        "address": "%I5",
+                        "address": "%DIN5",
                         "alias": "REC_OFF",
                         "ser": true,
                         "serTrigger": "both"
@@ -12536,7 +12536,7 @@
                         "y": 340
                     },
                     "properties": {
-                        "address": "%I6",
+                        "address": "%DIN6",
                         "alias": "HOTLINE",
                         "ser": true,
                         "serTrigger": "both"
@@ -12948,7 +12948,7 @@
                         "y": 60
                     },
                     "properties": {
-                        "address": "%M39",
+                        "address": "%B39",
                         "alias": "CLP",
                         "event_rec_levels_mask": 0,
                         "register_mode": "Normal",
@@ -13846,7 +13846,7 @@
                         "y": 60
                     },
                     "properties": {
-                        "address": "%M40",
+                        "address": "%B40",
                         "alias": "T_A",
                         "register_mode": "Normal"
                     },
@@ -13872,7 +13872,7 @@
                         "y": 150
                     },
                     "properties": {
-                        "address": "%M41",
+                        "address": "%B41",
                         "alias": "T_B",
                         "register_mode": "Normal"
                     },
@@ -13898,7 +13898,7 @@
                         "y": 240
                     },
                     "properties": {
-                        "address": "%M42",
+                        "address": "%B42",
                         "alias": "T_C",
                         "register_mode": "Normal"
                     },
@@ -13924,7 +13924,7 @@
                         "y": 330
                     },
                     "properties": {
-                        "address": "%M43",
+                        "address": "%B43",
                         "alias": "T_G",
                         "register_mode": "Normal"
                     },
@@ -13950,7 +13950,7 @@
                         "y": 420
                     },
                     "properties": {
-                        "address": "%M44",
+                        "address": "%B44",
                         "alias": "T_INST",
                         "register_mode": "Normal"
                     },
@@ -13976,7 +13976,7 @@
                         "y": 510
                     },
                     "properties": {
-                        "address": "%M45",
+                        "address": "%B45",
                         "alias": "T_TIME",
                         "register_mode": "Normal"
                     },
@@ -14002,7 +14002,7 @@
                         "y": 600
                     },
                     "properties": {
-                        "address": "%M46",
+                        "address": "%B46",
                         "alias": "T_81",
                         "register_mode": "Normal"
                     },
@@ -14028,7 +14028,7 @@
                         "y": 690
                     },
                     "properties": {
-                        "address": "%M47",
+                        "address": "%B47",
                         "alias": "T_VOLT",
                         "register_mode": "Normal"
                     },
@@ -14054,7 +14054,7 @@
                         "y": 780
                     },
                     "properties": {
-                        "address": "%R12",
+                        "address": "%F12",
                         "alias": "FLT_A",
                         "initial_value": 0,
                         "units": "A"
@@ -14081,7 +14081,7 @@
                         "y": 870
                     },
                     "properties": {
-                        "address": "%R13",
+                        "address": "%F13",
                         "alias": "FLT_B",
                         "initial_value": 0,
                         "units": "A"
@@ -14108,7 +14108,7 @@
                         "y": 960
                     },
                     "properties": {
-                        "address": "%R14",
+                        "address": "%F14",
                         "alias": "FLT_C",
                         "initial_value": 0,
                         "units": "A"
@@ -14135,7 +14135,7 @@
                         "y": 1050
                     },
                     "properties": {
-                        "address": "%R15",
+                        "address": "%F15",
                         "alias": "FLT_G",
                         "initial_value": 0,
                         "units": "A"

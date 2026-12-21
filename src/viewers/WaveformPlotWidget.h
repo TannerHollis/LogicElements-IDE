@@ -14,8 +14,8 @@
 namespace LogicElements {
 
 struct EventSignalData {
-    QString name;           // e.g. "%I0 (ESTOP)"
-    QString address;        // e.g. "%I0"
+    QString name;           // e.g. "%DIN0 (ESTOP)"
+    QString address;        // e.g. "%DIN0"
     QString alias;          // e.g. "ESTOP"
     bool isDigital = true;
     QVector<qint64> timestampsUs;

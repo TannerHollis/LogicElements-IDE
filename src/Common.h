@@ -821,9 +821,9 @@ namespace LogicElements {
     constexpr quint16 ADDR_UNUSED    = 0xFFFF;
 
     // Architectural Wire-Format Limits (16-bit address encoding)
-    constexpr quint16 LE_ARCH_MAX_BOOL_REGS = 8192;   // %M: 0..8191, base 0x2000
-    constexpr quint16 LE_ARCH_MAX_FLOATS    = 16384;  // %R: 0..16383, base 0x4000
-    constexpr quint16 LE_ARCH_MAX_INT_REGS  = 4096;   // %I: 0..4095, base 0xA000
+    constexpr quint16 LE_ARCH_MAX_BOOL_REGS = 8192;   // %B: 0..8191, base 0x2000
+    constexpr quint16 LE_ARCH_MAX_FLOATS    = 16384;  // %F: 0..16383, base 0x4000
+    constexpr quint16 LE_ARCH_MAX_INT_REGS  = 4096;   // %N: 0..4095, base 0xA000
     constexpr quint16 LE_ARCH_MAX_COMPLEX   = 4096;   // %C: 0..4095, base 0xD000
 
     // Protocol Constants

@@ -15,7 +15,7 @@ BoolRegisterNode::BoolRegisterNode(QGraphicsItem* parent)
     addOutputPin("Out", DataType::Boolean);
     int regIdx = s_nextBoolRegId.fetch_add(1);
     QString defaultAlias = QString("B_REG%1").arg(regIdx);
-    setProperty("address", "%M0");
+    setProperty("address", "%B0");
     setProperty("alias", defaultAlias);
     setProperty("register_mode", "Normal");
     setTitle(defaultAlias);
@@ -118,7 +118,7 @@ FloatRegisterNode::FloatRegisterNode(QGraphicsItem* parent)
     addOutputPin("Out", DataType::Float);
     int regIdx = s_nextFloatRegId.fetch_add(1);
     QString defaultAlias = QString("F_REG%1").arg(regIdx);
-    setProperty("address", "%R0");
+    setProperty("address", "%F0");
     setProperty("alias", defaultAlias);
     setProperty("initial_value", 0.0);
     setProperty("units", "");
