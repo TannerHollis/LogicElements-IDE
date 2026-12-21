@@ -9888,6 +9888,65 @@ void testModuleDefinitionDialogAndInteraction()
     TEST_ASSERT(true, "ModuleDefinitionDialog and interaction tests completed successfully");
 }
 
+/// Changes one variable of the feeder relay, and compiles it.
+static CompileResult compileFeeder(ProjectModel& project, const char* name = nullptr, const QVariant& value = {})
+{
+    VariableManager* vm = VariableManager::instance();
+    VariableDefinition* variable = name ? vm->getVariableByName(name) : nullptr;
+    const QVariant before = variable ? variable->defaultValue() : QVariant();
+    if (variable) variable->setDefaultValue(value);
+    vm->evaluateAllVariables();
+    const CompileResult result = CircuitCompiler().compile(&project, project.boardProfile(), project.optLevel());
+    if (variable) variable->setDefaultValue(before);
+    vm->evaluateAllVariables();
+    return result;
+}
+
+static void testFeederRelayVariables()
+{
+    logMessage("\n--- Suite: Variables of the Feeder Relay ---");
+    VariableManager* vm = VariableManager::instance();
+    vm->clearVariables();
+    ProjectModel project;
+    JsonSerializer serializer;
+    TEST_ASSERT(serializer.loadProjectFromFile(&project, "examples/Feeder_Relay.lep"), "The feeder relay opens");
+
+    const CompileResult whole = compileFeeder(project);
+    TEST_ASSERT(whole.success && whole.warnings.isEmpty(), "The feeder relay compiles without warnings: " + whole.errorMessage + whole.warnings.join("; "));
+    const QJsonObject sent = QJsonDocument::fromJson(whole.jsonCircuit.toUtf8()).object()["variables"].toObject();
+    TEST_ASSERT(sent.contains("E51P") && sent.contains("_79OI1") && !sent.contains("ENABLED") && !sent.contains("CURVE_A"),
+                "Only variables of the project and its sheets are for the whole circuit");
+    TEST_ASSERT(qAbs(sent["_51P1P"].toDouble() - 6.0) < 1e-9 && qAbs(sent["CYCLE"].toDouble() - 1000.0 / 60) < 1e-3, "Equations arrive as values");
+
+    // An HDL block in a module gets the value of its copy, and not the default of the parameter
+    QStringList deaf;
+    for (const char* name : {"E51P", "E51G", "E51Q", "E50P1", "E50P2", "E50G1", "E50G2", "E50Q1", "E27P1", "E59P1", "E81D1", "E81D2", "E81D3",
+                             "ELOP", "E32", "ELOAD", "EBF", "E79", "ECLP", "_51P1C", "CT_PRI", "LOAD_A", "LINE_LEN"}) {
+        const CompileResult other = compileFeeder(project, name, QByteArray(name) == "_51P1C" ? 3.0 : 0.5); // another curve, less than on, and an odd site
+        if (!other.success || other.binaryData == whole.binaryData) deaf << name;
+    }
+    TEST_ASSERT(deaf.isEmpty(), "Every switch and site value changes the program: " + deaf.join(", "));
+
+    // A project with many variables fills the table once, and not once for each of them
+    {
+        VariablePanel panel;
+        QTableWidget* table = panel.tableWidget();
+        int fills = 0;
+        QObject::connect(table->model(), &QAbstractItemModel::rowsInserted, &panel, [&fills]() { ++fills; });
+        TEST_ASSERT(serializer.loadProjectFromFile(&project, "examples/Feeder_Relay.lep"), "The feeder relay opens again");
+        QCoreApplication::processEvents();
+        TEST_ASSERT(table->rowCount() > 0 && fills <= 1, QString("The table of variables was filled %1 times").arg(fills));
+    }
+
+    // A sheet takes its variables along when it gets another name
+    const int count = vm->getVariablesForScope(VariableScope::Circuit, "Reclosing").size();
+    vm->renameCircuit("Reclosing", "Auto-reclose");
+    TEST_ASSERT(count > 5 && vm->getVariablesForScope(VariableScope::Circuit, "Auto-reclose").size() == count
+                    && vm->getVariablesForScope(VariableScope::Circuit, "Reclosing").isEmpty(),
+                "The variables of a sheet follow its new name");
+    vm->clearVariables();
+}
+
 void testVariableScopeCollisionsOrderingAndModuleProperties()
 {
     logMessage("------------------------------------------------------------");
@@ -19230,6 +19289,7 @@ int runSelfTests()
     runSafe("testScopedVariablesAndModuleParameters", testScopedVariablesAndModuleParameters);
     runSafe("testModuleDefinitionDialogAndInteraction", testModuleDefinitionDialogAndInteraction);
     runSafe("testVariableScopeCollisionsOrderingAndModuleProperties", testVariableScopeCollisionsOrderingAndModuleProperties);
+    runSafe("testFeederRelayVariables", testFeederRelayVariables);
     runSafe("testProtectionHelpersAndPortNodeRestrictions", testProtectionHelpersAndPortNodeRestrictions);
     runSafe("testGridSnapAlignmentAndTagNavigation", testGridSnapAlignmentAndTagNavigation);
     runSafe("testUserDataFolderStructureAndPaletteModuleOperations", testUserDataFolderStructureAndPaletteModuleOperations);
