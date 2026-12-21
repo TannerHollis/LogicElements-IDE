@@ -222,7 +222,7 @@ void writeElementList(const QString& folder)
 
 } // namespace
 
-int captureGuideFigures(const QString& folder)
+int captureGuideFigures(const QString& folder, const QString& theme)
 {
     if (!QDir().mkpath(folder)) return 1;
     g_folder = folder;
@@ -230,8 +230,8 @@ int captureGuideFigures(const QString& folder)
     AppSettings::setHardwareAccelerationEnabled(false);
     LogicElementsIDE::setAutoLoadLastProject(false);
     TitleBar::installForDialogs();
-    ThemeManager::instance()->applyTheme("studio_light");
-    writeElementList(folder);
+    ThemeManager::instance()->applyTheme(theme);
+    if (theme == "studio_light") writeElementList(folder);
 
     { // The example project
         LogicElementsIDE window;

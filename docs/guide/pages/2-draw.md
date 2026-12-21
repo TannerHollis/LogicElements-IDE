@@ -75,7 +75,7 @@ To delete a wire, select it and press [[Delete]], or right-click it.
 | Float | Measurements and results | @swatch(float) green |
 | Complex | A phasor: size and angle | @swatch(complex) purple |
 
-These are the colors of the **Studio Light** theme, and of the wire along the edge of these pages. Other themes have others. {p:options}
+These are the colors of the **{theme}** theme, and of the wire along the edge of these pages. Other themes have others. {p:options}
 
 # Settings of an element {#inspector}
 
