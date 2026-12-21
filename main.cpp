@@ -98,7 +98,7 @@ int main(int argc, char *argv[])
             qputenv("QT_SCALE_FACTOR", "2"); // sharp enough to print
             QApplication app(argc, argv);
             app.setWindowIcon(QIcon(":/LogicElementsIDE/resources/icons/app_icon.svg"));
-            return LogicElements::captureGuideFigures(QString::fromLocal8Bit(argv[i + 1]));
+            return LogicElements::captureGuideFigures(QString::fromLocal8Bit(argv[i + 1]), i + 2 < argc ? argv[i + 2] : "studio_light");
         }
     }
 

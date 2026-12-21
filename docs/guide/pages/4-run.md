@@ -178,7 +178,7 @@ To see inside the logic, put a **Bool Register** on the wire that interests you,
 
 ![START is pressed and the latch is set. The timer is still counting, so the conveyor is off.](telemetry.png)
 
-*Drawn with example values, in the colors of Studio Light.*
+*Drawn with example values, in the colors of {theme}.*
 
 # Exporting {#export}
 

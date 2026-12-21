@@ -1,8 +1,9 @@
-"""Build the LogicElements IDE guide: pages/*.md and figures/ become one PDF.
+"""Build the LogicElements IDE guide: pages/*.md and figures/ become a PDF and a website.
 
-    python docs/guide/build.py
+    python docs/guide/build.py          # writes LogicElements-IDE-Guide.pdf and the website
+    python docs/guide/build.py --web    # only the website, in build/site
 
-Needs Microsoft Edge or Google Chrome, and the Python packages pillow and pypdfium2.
+The PDF needs Microsoft Edge or Google Chrome, and the Python packages pillow and pypdfium2. The website needs only pillow.
 README.md describes the Markdown that it understands.
 """
 
@@ -17,13 +18,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-import pypdfium2
 from PIL import Image
+
+from web import make
 
 HERE = Path(__file__).resolve().parent
 FIGURES = HERE / "figures"
 CROPPED = HERE / "build"
 NAME = "LogicElements-IDE-Guide"
+SITE = HERE.parents[1] / "build" / "site"
 
 # The signal colors of the Studio Light theme, one for each part
 WIRES = {"bool": "#CF222E", "int": "#0969DA", "float": "#1A7F37", "complex": "#8250DF", "live": "#9A6700", "plain": "#57606A"}
@@ -62,6 +65,7 @@ def inline(text: str) -> str:
     text = re.sub(r"\[\[(.+?)\]\]", lambda m: keep(keys(m[1])), text)
     text = re.sub(r"\{p:([\w-]+)\}", lambda m: keep(reference(m[1])), text)
     text = re.sub(r"@swatch\((\w+)\)", lambda m: keep(f'<i class="swatch" style="background:{WIRES[m[1]]}"></i>'), text)
+    text = text.replace("{theme}", keep('<span class="theme-name">Studio Light</span>'))
     text = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", lambda m: keep(f'<a href="{html.escape(m[2])}">{html.escape(m[1])}</a>'), text)
     text = html.escape(text, quote=False)
     text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
@@ -79,11 +83,13 @@ def figure(caption: str, name: str, options: str) -> str:
         problems.append(f"missing figure {name}")
         return ""
     if o.keys() & {"crop", "top", "zoom", "left"}:
-        picture = Image.open(source)
-        w, h = picture.size
         source = CROPPED / name
-        picture.crop((int(w * float(o.get("left", 0)) / 100), int(h * float(o.get("top", 0)) / 100), int(w * float(o.get("zoom", 100)) / 100),
-                      int(h * float(o.get("crop", 100)) / 100))).save(source)
+        for file in (name, f"dark/{name}"):  # the website shows the dark one too
+            if (FIGURES / file).exists():
+                picture = Image.open(FIGURES / file)
+                w, h = picture.size
+                picture.crop((int(w * float(o.get("left", 0)) / 100), int(h * float(o.get("top", 0)) / 100), int(w * float(o.get("zoom", 100)) / 100),
+                              int(h * float(o.get("crop", 100)) / 100))).save(CROPPED / file)
     style = "".join((f"width:{o['w']}%;" if "w" in o else "", f"max-height:{o['h']}in;" if "h" in o else ""))
     text = f"<figcaption>{inline(caption)}</figcaption>" if caption else ""
     return f'<figure><img src="{source.relative_to(HERE).as_posix()}" style="{style}" alt="">{text}</figure>'
@@ -177,13 +183,17 @@ def all_keys() -> str:
             + key_table("HDL editor", key_rows(editor, "Keys")) + "</div>")
 
 
-def elements() -> str:
-    groups: dict[str, list[str]] = {}
+def element_groups() -> dict[str, list[dict]]:
+    groups: dict[str, list[dict]] = {}
     for e in json.loads((FIGURES / "elements.json").read_text("utf-8")):
         if e["type"] not in ("Module", "CODE_BLOCK"):
-            groups.setdefault(e["category"], []).append(e["name"])
-    body = "".join(f'<div class="group"><h2>{html.escape(g)}</h2>' + "".join(f"<div>{html.escape(n)}</div>" for n in sorted(names, key=str.lower)) + "</div>"
-                   for g, names in groups.items())
+            groups.setdefault(e["category"], []).append(e)
+    return {g: sorted(found, key=lambda e: e["name"].lower()) for g, found in groups.items()}
+
+
+def elements() -> str:
+    body = "".join(f'<div class="group"><h2>{html.escape(g)}</h2>' + "".join(f"<div>{html.escape(e['name'])}</div>" for e in found) + "</div>"
+                   for g, found in element_groups().items())
     link = "https://github.com/TannerHollis/LogicElements-IDE/blob/main/docs/ELEMENTS.md"
     return f'<p>The <a href="{link}">element reference</a> describes the pins and settings of each one, and so does {keys("F1")} in the program.</p><div class="elements">{body}</div>'
 
@@ -268,9 +278,12 @@ def read_pages() -> list[dict]:
     return pages
 
 
+def columns(page: dict) -> list[str]:
+    return [blocks(c, page["id"]) for c in re.split(r"^===$", page["body"], flags=re.M)]
+
+
 def render(page: dict) -> str:
-    columns = re.split(r"^===$", page["body"], flags=re.M)
-    body = "".join(f"<div>{blocks(c, page['id'])}</div>" for c in columns)
+    body = "".join(f"<div>{c}</div>" for c in columns(page))
     return (f'<section id="{page["id"]}" style="--wire:{WIRES[page["wire"]]}"><i class="run"></i><i class="stub"></i>'
             f'<h1>{inline(page["title"])}</h1><div class="{page["layout"]}">{body}</div>'
             f'<b class="number">{page["number"]}</b><span class="part">{page["part"]}</span></section>')
@@ -295,9 +308,23 @@ def browser() -> str:
     sys.exit("Microsoft Edge, Google Chrome, or Chromium is needed to make the PDF.")
 
 
+def website(pages: list[dict]) -> None:
+    make.write([p | {"html": "\n".join(columns(p))} for p in pages], element_groups(), SITE, HERE / f"{NAME}.pdf", problems)
+
+
+def report() -> None:
+    for p in dict.fromkeys(problems):
+        print("problem:", p)
+
+
 def main() -> None:
-    CROPPED.mkdir(exist_ok=True)
+    (CROPPED / "dark").mkdir(parents=True, exist_ok=True)
     pages = read_pages()
+    if "--web" in sys.argv[1:]:
+        website(pages)
+        report()
+        sys.exit(bool(problems))
+    import pypdfium2  # only the PDF needs it
     body = cover() + contents(pages) + "".join(render(p) for p in pages)
     page = CROPPED.parent / f"{NAME}.html"
     page.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>LogicElements IDE guide</title>'
@@ -320,8 +347,8 @@ def main() -> None:
                 problems.append(f"page {p['number']} ({p['id']}) is too full")
                 break
         problems.append(f"{len(document)} pages instead of {expected}")
-    for p in problems:
-        print("problem:", p)
+    website(pages)
+    report()
     print(f"{pdf.name}: {len(document)} pages, {pdf.stat().st_size / 1e6:.1f} MB")
     sys.exit(bool(problems))
 
