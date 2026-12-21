@@ -99,7 +99,7 @@ cmake --build build
 ./build/LogicElements-IDE
 ```
 
-Then choose **File > Open Project**, open `examples/Line_Terminal_Protection.lep`, and look around in [the window](https://tannerhollis.github.io/LogicElements-IDE/window.html). To draw a circuit of your own, follow [Your first circuit](https://tannerhollis.github.io/LogicElements-IDE/first.html).
+Then choose **File > Open Project**, open `examples/Line_Terminal_Protection.lep`, and look around in [the window](https://tannerhollis.github.io/LogicElements-IDE/window.html). For a larger one, see [the feeder relay](https://tannerhollis.github.io/LogicElements-IDE/feeder.html). To draw a circuit of your own, follow [Your first circuit](https://tannerhollis.github.io/LogicElements-IDE/first.html).
 
 If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_TEST.md).
 
