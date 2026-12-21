@@ -554,6 +554,78 @@ void Dist21Node::setPrefaultDurationMs(int ms)
     setProperty("delay_ms", ms);
 }
 
+DirectionalNode::DirectionalNode(QGraphicsItem* parent)
+    : NodeBase("DIRECTIONAL_67", parent)
+{
+    addInputPin("V", DataType::Complex);
+    addInputPin("I", DataType::Complex);
+    addInputPin("Enable", DataType::Boolean);
+    addInputPin("Restraint", DataType::Complex);
+    addOutputPin("Forward", DataType::Boolean);
+    addOutputPin("Reverse", DataType::Boolean);
+    addOutputPin("Measured", DataType::Float);
+    setTitle("67 Direction");
+    setProperty("method", "Impedance");
+    setProperty("angle", 60.0);
+    setProperty("z_forward", 0.0);
+    setProperty("margin", 0.25);
+    setProperty("sector", 90.0);
+    setProperty("min_current", 0.1);
+    setProperty("min_voltage", 1.0);
+    setProperty("restraint_ratio", 0.0);
+    setProperty("memory_time", 0.1);
+    setProperty("without_voltage", "Neither");
+    setBackgroundColor(QColor(198, 40, 40));
+}
+
+bool DirectionalNode::usesAngle() const
+{
+    return getProperty("method").toString().compare("Angle", Qt::CaseInsensitive) == 0;
+}
+
+QStringList DirectionalNode::settings()
+{
+    return {"method", "angle", "z_forward", "z_reverse", "margin", "sector", "min_current", "min_current_reverse",
+            "min_voltage", "restraint_ratio", "memory_time", "without_voltage"};
+}
+
+RecloseNode::RecloseNode(QGraphicsItem* parent)
+    : NodeBase("RECLOSE_79", parent)
+{
+    for (const char* name : {"Start", "Closed", "Enable", "Block", "Pause", "Permit", "Advance", "Reset"}) addInputPin(name, DataType::Boolean);
+    addInputPin("Dead_Time", DataType::Float);
+    for (const char* name : {"Close", "Ready", "Cycle", "Lockout", "Success"}) addOutputPin(name, DataType::Boolean);
+    for (const char* name : {"Shot", "State", "Reason"}) addOutputPin(name, DataType::Integer);
+    addOutputPin("Time_Left", DataType::Float);
+    setTitle("79 Reclosing");
+    setProperty("shots", 2);
+    setProperty("open_time_1", 0.5);
+    setProperty("open_time_2", 10.0);
+    setProperty("reset_time", 30.0);
+    setProperty("lockout_reset_time", 10.0);
+    setProperty("close_time", 1.0);
+    setProperty("permit_timeout", 10.0);
+    setProperty("trip_timeout", 1.0);
+    setProperty("close_mode", "Until closed");
+    setProperty("open_time_from", "Breaker open");
+    setProperty("opened_without_start", "Lockout");
+    setProperty("power_up", "Lockout");
+    setBackgroundColor(QColor(198, 40, 40));
+}
+
+QString RecloseNode::openTimeKey(int shot)
+{
+    return QString("open_time_%1").arg(shot);
+}
+
+QStringList RecloseNode::settings()
+{
+    QStringList keys{"shots", "reset_time", "lockout_reset_time", "close_time", "permit_timeout", "trip_timeout",
+                     "close_mode", "open_time_from", "opened_without_start", "power_up"};
+    for (int shot = 1; shot <= MaxShots; ++shot) keys << openTimeKey(shot);
+    return keys;
+}
+
 PhaseCompNode::PhaseCompNode(QGraphicsItem* parent)
     : NodeBase("PHASE_COMP", parent)
 {

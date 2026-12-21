@@ -217,6 +217,12 @@
     },
     {
         "category": "Protection & Control",
+        "name": "Fault Direction (67)",
+        "type": "DIRECTIONAL_67",
+        "what": "Tells whether a fault is in front of or behind the relay, from an impedance or an angle"
+    },
+    {
+        "category": "Protection & Control",
         "name": "Distance Relay (21)",
         "type": "DIST_21",
         "what": "Mho transmission line impedance zone protection with directional security"
@@ -502,6 +508,12 @@
         "name": "Rate Limiter (Slew)",
         "type": "RATE_LIMITER",
         "what": "Limits maximum rising and falling rate-of-change per scan cycle"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "Reclosing Relay (79)",
+        "type": "RECLOSE_79",
+        "what": "Closes a breaker again after a trip, with up to eight shots, then goes to lockout"
     },
     {
         "category": "Complex Math & Phasors",

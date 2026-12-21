@@ -4,9 +4,11 @@
 #include "CustomNodeDefinition.h"
 #include "../boards/BoardProfile.h"
 #include "../Common.h"
+#include "../elements/LogicNodes.h"
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
 #include <QtCore/QMap>
+#include <QtCore/QSet>
 #include <QtCore/QString>
 
 void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
@@ -420,6 +422,14 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         QVariant vd = getProperty("prefault_duration_ms");
         if (!vd.isValid()) vd = getProperty("delay_ms");
         el["prefault_duration_ms"] = vd.isValid() ? vd.toInt() : 80;
+    } else if (type == "DIRECTIONAL_67" || type == "RECLOSE_79") {
+        el["type"] = type;
+        static const QSet<QString> words{"method", "without_voltage", "close_mode", "open_time_from", "opened_without_start", "power_up"};
+        for (const QString& key : type == "RECLOSE_79" ? RecloseNode::settings() : DirectionalNode::settings()) {
+            const QVariant value = getProperty(key);
+            if (!value.isValid() || value.toString().isEmpty()) continue; // the compiler knows what to use instead
+            el[key] = words.contains(key) ? QJsonValue(value.toString()) : QJsonValue(value.toDouble());
+        }
     } else if (type == "PHASE_COMP" || type == "TRANSFORM_33" || type == "TCOMP") {
         el["type"] = "PHASE_COMP";
         QVariant vc = getProperty("compensation");

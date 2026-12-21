@@ -509,7 +509,11 @@ Standard curves supported:
 - **IEC Very Inverse** ($A = 13.5, p = 1.0$)
 - **IEC Extremely Inverse** ($A = 80.0, p = 2.0$)
 - **IEEE Moderately Inverse**, **IEEE Very Inverse**, **IEEE Extremely Inverse**
-- **Definite Time**
+- **Definite Time**, where the time dial is the delay in seconds
+
+### ANSI 67 and 79: Direction and Reclosing
+
+`DIRECTIONAL_67` tells whether a fault is in front of or behind the relay. `RECLOSE_79` closes the breaker again after a trip, with up to eight shots, and has inputs and outputs for your own scheme. The [element reference](ELEMENTS.md#directional_67) describes both.
 
 ### ANSI 87: Percentage Differential Protection (Dual-Slope)
 

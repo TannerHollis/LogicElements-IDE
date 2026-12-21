@@ -107,11 +107,18 @@ void PropertiesPanel::populateOvercurrentProperties(NodeBase* node)
         node->setProperty("pickup", v.toDouble()); updatePlot();
     });
 
-    QDoubleSpinBox* tdSpin = new QDoubleSpinBox(); tdSpin->setRange(0.01, 100); tdSpin->setValue(timeDial);
+    const bool definite = curveType.compare("Definite Time", Qt::CaseInsensitive) == 0;
+    QDoubleSpinBox* tdSpin = new QDoubleSpinBox();
+    tdSpin->setRange(definite ? 0.0 : 0.01, definite ? 100000.0 : 100.0);
+    if (definite) {
+        tdSpin->setDecimals(3);
+        tdSpin->setSuffix(" s");
+    }
+    tdSpin->setValue(timeDial);
     connect(tdSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node, updatePlot](double v) {
         if (!m_updating) { node->setProperty("time_dial", v); notifyNodeChanged("time_dial", v); updatePlot(); }
     });
-    addBoundTableRow("Time Dial", "time_dial", tdSpin, [node, updatePlot](const QVariant& v) {
+    addBoundTableRow(definite ? "Delay" : "Time Dial", "time_dial", tdSpin, [node, updatePlot](const QVariant& v) {
         node->setProperty("time_dial", v.toDouble()); updatePlot();
     });
 
@@ -125,6 +132,7 @@ void PropertiesPanel::populateOvercurrentProperties(NodeBase* node)
         << "IEEE Extremely Inverse"
         << "IEEE Short-Time Inverse"
         << "IEEE Long-Time Inverse"
+        << "Definite Time"
         << "Custom");
     int cIdx = cCombo->findText(curveType);
     if (cIdx >= 0) cCombo->setCurrentIndex(cIdx);
@@ -338,6 +346,91 @@ void PropertiesPanel::populateDist21Properties(NodeBase* node)
 
     updatePlot();
     addPlotTableRow(plot, 140);
+}
+
+void PropertiesPanel::addNumberRow(NodeBase* node, const QString& label, const QString& key, double low, double high,
+                                   const QString& suffix, const QString& special, bool optional)
+{
+    const QVariant value = node->getProperty(key);
+    auto* spin = new QDoubleSpinBox();
+    spin->setRange(low, high);
+    spin->setDecimals(3);
+    spin->setSuffix(suffix);
+    spin->setSpecialValueText(special);
+    spin->setValue(value.isValid() && !value.toString().isEmpty() ? value.toDouble() : low);
+    connect(spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node, key, low, optional](double v) {
+        if (m_updating) return;
+        const QVariant set = optional && v <= low ? QVariant(QString()) : QVariant(v);
+        node->setProperty(key, set);
+        notifyNodeChanged(key, set);
+    });
+    addBoundTableRow(label, key, spin);
+}
+
+void PropertiesPanel::addChoiceRow(NodeBase* node, const QString& label, const QString& key, const QStringList& choices, bool changesRows)
+{
+    auto* combo = new QComboBox();
+    combo->addItems(choices);
+    combo->setCurrentIndex(qMax(0, combo->findText(node->getProperty(key).toString(), Qt::MatchFixedString)));
+    connect(combo, &QComboBox::currentTextChanged, this, [this, node, key, changesRows](const QString& text) {
+        if (m_updating) return;
+        node->setProperty(key, text);
+        notifyNodeChanged(key, text);
+        if (changesRows) scheduleUpdateProperties();
+    });
+    addBoundTableRow(label, key, combo);
+}
+
+void PropertiesPanel::populateDirectionalProperties(NodeBase* node)
+{
+    auto* direction = qobject_cast<DirectionalNode*>(node);
+    if (!direction) return;
+    const QString same = "Same as forward";
+    addChoiceRow(node, "Method", "method", {"Impedance", "Angle"}, true);
+    if (direction->usesAngle()) {
+        addNumberRow(node, "Current Lags By", "angle", -360, 360, " deg");
+        addNumberRow(node, "Sector (+/-)", "sector", 1, 90, " deg");
+        addNumberRow(node, "Min Current", "min_current", 0, 1e6);
+        addNumberRow(node, "Min Voltage", "min_voltage", 0, 1e6);
+        addNumberRow(node, "Voltage Memory", "memory_time", 0, 1000, " s", "Off");
+        addChoiceRow(node, "Without Voltage", "without_voltage", {"Neither", "Forward"});
+    } else {
+        addNumberRow(node, "Line Angle", "angle", -360, 360, " deg");
+        addNumberRow(node, "Forward Below", "z_forward", -1e6, 1e6, " Ohm");
+        addNumberRow(node, "Reverse Above", "z_reverse", -1e6, 1e6, " Ohm", same, true);
+        addNumberRow(node, "Margin", "margin", 0, 1);
+        addNumberRow(node, "Min Current Forward", "min_current", 0, 1e6);
+        addNumberRow(node, "Min Current Reverse", "min_current_reverse", -0.001, 1e6, {}, same, true);
+    }
+    addNumberRow(node, "Restraint Ratio", "restraint_ratio", 0, 1000, {}, "Off");
+}
+
+void PropertiesPanel::populateRecloseProperties(NodeBase* node)
+{
+    if (!node) return;
+    auto* shots = new QSpinBox();
+    shots->setRange(0, RecloseNode::MaxShots);
+    shots->setValue(node->getProperty("shots").toInt());
+    connect(shots, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) {
+        if (m_updating) return;
+        node->setProperty("shots", v);
+        notifyNodeChanged("shots", v);
+        scheduleUpdateProperties(); // each shot has a row for its open time
+    });
+    addBoundTableRow("Shots", "shots", shots);
+    for (int shot = 1; shot <= qMin(RecloseNode::MaxShots, node->getProperty("shots").toInt()); ++shot) {
+        addNumberRow(node, QString("Open Time %1").arg(shot), RecloseNode::openTimeKey(shot), shot == 1 ? 0 : -0.001, 1e6, " s",
+                     shot == 1 ? QString() : QString("Same as before"), shot > 1);
+    }
+    addChoiceRow(node, "Open Time From", "open_time_from", {"Breaker open", "Start"});
+    addNumberRow(node, "Reset Time", "reset_time", 0, 1e6, " s");
+    addNumberRow(node, "Lockout Reset Time", "lockout_reset_time", 0, 1e6, " s", "Only by input");
+    addChoiceRow(node, "Close Signal", "close_mode", {"Until closed", "Pulse"});
+    addNumberRow(node, "Close Time", "close_time", 0, 1e6, " s");
+    addNumberRow(node, "Max Wait For Permit", "permit_timeout", 0, 1e6, " s", "No limit");
+    addNumberRow(node, "Max Time To Open", "trip_timeout", 0, 1e6, " s", "No limit");
+    addChoiceRow(node, "Opened Without Start", "opened_without_start", {"Lockout", "Ignore", "Reclose"});
+    addChoiceRow(node, "At Power Up", "power_up", {"Lockout", "Ready"});
 }
 
 // Note: populatePhasorProperties(), populateFreqEstProperties(), and populatePhaseCompProperties()
