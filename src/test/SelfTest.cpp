@@ -11936,6 +11936,7 @@ static void testThemeColorsRegionsToolbarStateAndFixes()
 
         region->setRegionSize(300.0, 200.0);
         region->setSubtitle("Trip Logic Section");
+        region->setNote("Trips in one scan.\nHeld until the breaker is open.");
         TEST_ASSERT(qFuzzyCompare(region->regionWidth(), 300.0), "RegionNode width set to 300");
         TEST_ASSERT(qFuzzyCompare(region->regionHeight(), 200.0), "RegionNode height set to 200");
         TEST_ASSERT(region->subtitle() == "Trip Logic Section", "RegionNode subtitle updated");
@@ -11974,6 +11975,22 @@ static void testThemeColorsRegionsToolbarStateAndFixes()
         TEST_ASSERT(restoredRegion != nullptr, "RegionNode restored from project serialization");
         if (restoredRegion) {
             TEST_ASSERT(restoredRegion->subtitle() == "Trip Logic Section", "RegionNode subtitle preserved across project save/load");
+            TEST_ASSERT(restoredRegion->note() == "Trips in one scan.\nHeld until the breaker is open.", "RegionNode note preserved, with its lines, across project save/load");
+            auto picture = [&] {
+                QImage image(300, 200, QImage::Format_ARGB32);
+                image.fill(Qt::white);
+                QPainter painter(&image);
+                restoredRegion->paint(&painter, nullptr);
+                return image;
+            };
+            const QImage withNote = picture();
+            PropertiesPanel panel;
+            panel.setNode(restoredRegion);
+            auto* noteEdit = panel.findChild<QPlainTextEdit*>("regionNote");
+            TEST_ASSERT(noteEdit && noteEdit->toPlainText() == restoredRegion->note(), "Inspector shows the note of a region");
+            if (noteEdit) noteEdit->clear();
+            TEST_ASSERT(restoredRegion->note().isEmpty() && picture() != withNote, "Clearing the note in the inspector takes it off the sheet");
+            panel.setNode(nullptr);
             TEST_ASSERT(qFuzzyCompare(restoredRegion->regionWidth(), 300.0), "RegionNode width preserved across project save/load");
             TEST_ASSERT(qFuzzyCompare(restoredRegion->regionHeight(), 200.0), "RegionNode height preserved across project save/load");
         }
@@ -18060,6 +18077,7 @@ static void testHdlFormatter()
 static void testHdlEditorWidgets()
 {
     logMessage("\n--- Suite: HDL Editor Widgets ---");
+    VariableManager::instance()->clearVariables(); // The editor also lists the variables of a project
 
     CodeBlockEditorDialog dlg("out = in_a;", {QVariantMap{{"name", "in_a"}, {"type", "float[4]"}}, QVariantMap{{"name", "vec"}, {"type", "complex"}}},
                               {QVariantMap{{"name", "out"}, {"type", "float"}}});

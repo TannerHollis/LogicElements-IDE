@@ -1106,6 +1106,10 @@ public:
     QString subtitle() const;
     void setSubtitle(const QString& sub);
 
+    /// Text at the foot of the region, over as many lines as it needs. Empty for none.
+    QString note() const;
+    void setNote(const QString& text);
+
     qreal regionWidth() const;
     void setRegionWidth(qreal w);
 
