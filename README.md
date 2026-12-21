@@ -8,14 +8,16 @@
 
 A visual editor for control logic on microcontrollers, from motor interlocks to protective relays.
 
-[Guided tour](docs/GUIDED_TOUR.md) &nbsp;·&nbsp; [Get started](#get-started) &nbsp;·&nbsp; [Guide (PDF)](docs/guide/LogicElements-IDE-Guide.pdf) &nbsp;·&nbsp; [All documentation](docs/README.md) &nbsp;·&nbsp; [Element reference](docs/ELEMENTS.md)
+**[Read the guide](https://tannerhollis.github.io/LogicElements-IDE/)** &nbsp;·&nbsp; [PDF](docs/guide/LogicElements-IDE-Guide.pdf) &nbsp;·&nbsp; [Get started](#get-started)
 
 <br>
 
+<a href="https://tannerhollis.github.io/LogicElements-IDE/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
   <img src="docs/images/window-light.png" alt="The LogicElements IDE window with a line protection circuit. A distance relay is selected, and its reach is drawn in the inspector.">
 </picture>
+</a>
 
 </div>
 
@@ -70,7 +72,7 @@ trip = over >= 5;
   <img src="docs/images/hdl-completion-light.png" alt="The HDL block editor with a list of matching functions and a description of the selected one.">
 </picture>
 
-The editor completes names, shows the arguments of a function, and compiles as you type. Press **Shift+Alt+F** to tidy the code. See [The HDL editor](docs/HDL_EDITOR.md).
+The editor completes names, shows the arguments of a function, and compiles as you type. Press **Shift+Alt+F** to tidy the code. [Writing a block in HDL](https://tannerhollis.github.io/LogicElements-IDE/hdl.html) explains how.
 
 ## Know that it fits before you upload
 
@@ -97,20 +99,26 @@ cmake --build build
 ./build/LogicElements-IDE
 ```
 
-Then choose **File > Open Project**, open `examples/Line_Terminal_Protection.lep`, and follow the [guided tour](docs/GUIDED_TOUR.md).
+Then choose **File > Open Project**, open `examples/Line_Terminal_Protection.lep`, and look around in [the window](https://tannerhollis.github.io/LogicElements-IDE/window.html). To draw a circuit of your own, follow [Your first circuit](https://tannerhollis.github.io/LogicElements-IDE/first.html).
 
 If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_TEST.md).
 
 ## Learn more
 
+**[The LogicElements IDE guide](https://tannerhollis.github.io/LogicElements-IDE/)** covers the whole program, one subject per page, and has a search. It's also a [PDF](docs/guide/LogicElements-IDE-Guide.pdf) for reading offline.
+
 | If you want to | Read |
 | --- | --- |
-| Learn the whole program, one subject per page | [LogicElements IDE guide (PDF)](docs/guide/LogicElements-IDE-Guide.pdf) |
-| Find your way around in ten minutes | [Guided tour](docs/GUIDED_TOUR.md) |
-| Build five circuits, step by step | [User manual](docs/USER_MANUAL.md) |
-| Write code in a block | [The HDL editor](docs/HDL_EDITOR.md) and [the language](docs/HDL_BLOCK_GUIDE.md) |
-| Set up filters and relays | [DSP and protection](docs/DSP_AND_PROTECTION_GUIDE.md) |
-| Bring the runtime to your own board | [Platform guide](docs/PLATFORM_GUIDE.md) |
+| Find your way around | [The window](https://tannerhollis.github.io/LogicElements-IDE/window.html) |
+| Build a circuit, step by step | [Your first circuit](https://tannerhollis.github.io/LogicElements-IDE/first.html) |
+| Reuse a part of a circuit | [Making a module](https://tannerhollis.github.io/LogicElements-IDE/module.html) |
+| Write code in a block | [Writing a block in HDL](https://tannerhollis.github.io/LogicElements-IDE/hdl.html) and [the language](https://tannerhollis.github.io/LogicElements/hdl-blocks.html) |
+| Set up filters and relays | [Designing a filter](https://tannerhollis.github.io/LogicElements-IDE/filter.html) and [protection](https://tannerhollis.github.io/LogicElements/protection.html) |
+| Look up an element or a key | [Every element](https://tannerhollis.github.io/LogicElements-IDE/elements.html) and [every key](https://tannerhollis.github.io/LogicElements-IDE/keys.html) |
+| Put a circuit on a board | [Choosing a board](https://tannerhollis.github.io/LogicElements-IDE/board.html), [connecting](https://tannerhollis.github.io/LogicElements-IDE/connect.html), and [uploading](https://tannerhollis.github.io/LogicElements-IDE/upload.html) |
+| Record signals and see the waveforms | [Setting up the recorder](https://tannerhollis.github.io/LogicElements-IDE/recorder.html) and [the waveform viewer](https://tannerhollis.github.io/LogicElements-IDE/waveforms.html) |
+| Fix a problem | [When something goes wrong](https://tannerhollis.github.io/LogicElements-IDE/trouble.html) |
+| Bring the runtime to your own board | [Port a board](https://tannerhollis.github.io/LogicElements/port-a-board.html) |
 | Build, test, or change the program | [Build and test](docs/BUILD_AND_TEST.md) |
 
 > [!IMPORTANT]
