@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "HelpController.h"
+#include "../Version.h"
 #include "../utils/HelpManager.h"
 #include "../nodes/NodeBase.h"
 #include <QtWidgets/QMessageBox>
@@ -43,7 +44,7 @@ void HelpController::showAboutDialog()
 {
     QMessageBox::about(m_parentWidget, "About LogicElements",
         "<h3>LogicElements PLC CAD & Runtime</h3>"
-        "<p><b>Version 2.4.0</b></p>"
+        "<p><b>Version " LOGICELEMENTS_IDE_VERSION "</b></p>"
         "<p>A deterministic, real-time logic execution runtime and visual CAD environment "
         "designed for embedded microcontrollers (RP2040, RP2350, STM32, ESP32).</p>"
         "<p>Includes offline documentation, rich element tooltips, "

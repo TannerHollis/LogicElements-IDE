@@ -1,9 +1,14 @@
-# Builds LogicElements IDE on Linux. On Windows, use LogicElementsIDE.sln.
+# Builds LogicElements IDE on Linux and on Windows, together with LogicElements. The releases are built with it.
+# On Windows, LogicElementsIDE.sln works too.
 #
-#   cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<Qt>/6.9.0/gcc_64
-#   cmake --build build
+#   Linux:    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<Qt>/6.9.0/gcc_64
+#             cmake --build build
+#   Windows:  cmake -B build/cmake -DCMAKE_PREFIX_PATH=<Qt>/6.9.0/msvc2022_64
+#             cmake --build build/cmake --config Release --target LogicElements-IDE --parallel
 cmake_minimum_required(VERSION 3.21)
-project(LogicElementsIDE LANGUAGES C CXX)
+file(STRINGS src/Version.h IDE_VERSION REGEX "IDE_VERSION \"")
+string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" IDE_VERSION "${IDE_VERSION}")
+project(LogicElementsIDE VERSION ${IDE_VERSION} LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,6 +32,13 @@ list(FILTER IDE_SOURCES EXCLUDE REGEX "/traits/ValueEditable") # unused, and not
 file(GLOB IDE_MAIN_SOURCES CONFIGURE_DEPENDS main.cpp LogicElementsIDE*.cpp LogicElementsIDE*.h LogicElementsIDE.ui LogicElementsIDE.qrc)
 
 add_executable(LogicElements-IDE ${IDE_MAIN_SOURCES} ${IDE_SOURCES})
+if(WIN32)
+    target_sources(LogicElements-IDE PRIVATE LogicElementsIDE.rc)
+    set_target_properties(LogicElements-IDE PROPERTIES WIN32_EXECUTABLE ON) # no console window
+endif()
+if(MSVC)
+    target_compile_options(LogicElements-IDE PRIVATE /bigobj /MP)
+endif()
 target_precompile_headers(LogicElements-IDE PRIVATE stdafx.h)
 target_include_directories(LogicElements-IDE PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -40,4 +52,8 @@ target_link_libraries(LogicElements-IDE PRIVATE
 # The IDE starts the command line tool to simulate and upload, and looks for it next to itself first
 add_custom_command(TARGET LogicElements-IDE POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:le> $<TARGET_FILE_DIR:LogicElements-IDE>)
+if(WIN32) # there, le needs the compiler as a DLL beside it
+    add_custom_command(TARGET LogicElements-IDE POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:le_compiler> $<TARGET_FILE_DIR:LogicElements-IDE>)
+endif()
 add_dependencies(LogicElements-IDE le)

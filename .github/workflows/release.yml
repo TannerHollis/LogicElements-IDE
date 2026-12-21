@@ -1,0 +1,84 @@
+# Builds LogicElements IDE for Windows, tests it, and packs it. A tag such as v0.1.0 also makes a draft of a release,
+# which nobody sees until you publish it. docs/RELEASING.md describes the steps.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/release.yml", "packaging/**", "CMakeLists.txt", "LogicElementsIDE.rc", "src/Version.h"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The commit of LogicElements that goes into the program
+  LIBRARY: 1d8113333c6aae0c38d36f8bf40eb0613aa2825a
+  QT: 6.9.0
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: LogicElements-IDE
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: LogicElements-IDE
+      - uses: actions/checkout@v7
+        with:
+          repository: TannerHollis/LogicElements
+          ref: ${{ env.LIBRARY }}
+          path: LogicElements
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Check the version
+        if: github.ref_type == 'tag'
+        run: python packaging/package.py --check --tag "$env:GITHUB_REF_NAME"
+
+      - name: Install Qt
+        run: |
+          pip install aqtinstall==3.3.0
+          python -m aqt install-qt windows desktop $env:QT win64_msvc2022_64 -m qtserialport -O "$env:RUNNER_TEMP/Qt"
+
+      - name: Build
+        run: |
+          cmake -B build/cmake "-DCMAKE_PREFIX_PATH=$env:RUNNER_TEMP/Qt/$env:QT/msvc2022_64"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build/cmake --config Release --target LogicElements-IDE --parallel
+
+      - name: Pack
+        run: python packaging/package.py --build build/cmake --qt "$env:RUNNER_TEMP/Qt/$env:QT/msvc2022_64"
+
+      - name: Test what was packed
+        timeout-minutes: 15
+        run: ./packaging/test.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            LogicElements-IDE/dist/*.zip
+            LogicElements-IDE/dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  draft:
+    needs: windows
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --draft --prerelease --verify-tag --title "LogicElements IDE ${GITHUB_REF_NAME#v}" --notes-file packaging/RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ github.token }}
