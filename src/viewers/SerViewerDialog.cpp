@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "SerViewerDialog.h"
 #include "../comms/BoardComms.h"
+#include "../comms/SerReader.h"
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
 #include "../nodes/NodeBase.h"
@@ -20,7 +21,7 @@ namespace LogicElements {
 
 // Note: SerEventItem serialization, NumericTableWidgetItem, populateTableRow(),
 // applyFilters(), exportSession(), importSession(), onExportClicked(), and onImportClicked()
-// are implemented in SerViewerDialog_Session.cpp.
+// are implemented in SerViewerDialog_Session.cpp. SerViewerDialog_Board.cpp reads the list of the board.
 
 SerViewerDialog::SerViewerDialog(QWidget* parent, BoardComms* comms, ProjectModel* model)
     : QDialog(parent)
@@ -51,18 +52,6 @@ SerViewerDialog::~SerViewerDialog()
     if (m_pollTimer) {
         m_pollTimer->stop();
     }
-}
-
-void SerViewerDialog::setBoardComms(BoardComms* comms)
-{
-    if (m_comms) {
-        disconnect(m_comms, &BoardComms::processImageUpdated, this, &SerViewerDialog::onLiveProcessImageReceived);
-    }
-    m_comms = comms;
-    if (m_comms) {
-        connect(m_comms, &BoardComms::processImageUpdated, this, &SerViewerDialog::onLiveProcessImageReceived);
-    }
-    updateStatusBar();
 }
 
 void SerViewerDialog::setupUi()
@@ -96,19 +85,24 @@ void SerViewerDialog::setupUi()
     topBar->addWidget(m_rateCombo);
 
     m_pauseBtn = new QPushButton("Pause", this);
-    m_pauseBtn->setToolTip("Pause or resume periodic SER polling");
+    m_pauseBtn->setToolTip("Stop or start asking the board. It goes on noting changes meanwhile");
     connect(m_pauseBtn, &QPushButton::clicked, this, &SerViewerDialog::onTogglePauseClicked);
     topBar->addWidget(m_pauseBtn);
 
     m_pollNowBtn = new QPushButton("Poll Now", this);
-    m_pollNowBtn->setToolTip("Trigger a single manual poll query");
+    m_pollNowBtn->setToolTip("Ask the board for new changes now");
     connect(m_pollNowBtn, &QPushButton::clicked, this, &SerViewerDialog::pollDevice);
     topBar->addWidget(m_pollNowBtn);
 
     m_clearBtn = new QPushButton("Clear Events", this);
-    m_clearBtn->setToolTip("Clear the captured events list");
+    m_clearBtn->setToolTip("Empty this window. The board keeps its list");
     connect(m_clearBtn, &QPushButton::clicked, this, &SerViewerDialog::onClearClicked);
     topBar->addWidget(m_clearBtn);
+
+    m_clearBoardBtn = new QPushButton("Clear Board", this);
+    m_clearBoardBtn->setToolTip("Remove the changes that were read from the board's list");
+    connect(m_clearBoardBtn, &QPushButton::clicked, this, &SerViewerDialog::onClearBoardClicked);
+    topBar->addWidget(m_clearBoardBtn);
 
     topBar->addStretch();
 
@@ -116,6 +110,8 @@ void SerViewerDialog::setupUi()
     m_goLiveBtn->setToolTip("Switch back to live device monitoring from offline mode");
     m_goLiveBtn->setVisible(false);
     connect(m_goLiveBtn, &QPushButton::clicked, this, [this]() {
+        clearEvents(); // the saved session makes room for what the board has
+        if (m_comms) m_comms->serReader()->forget();
         setOffline(false);
     });
     topBar->addWidget(m_goLiveBtn);
@@ -177,7 +173,7 @@ void SerViewerDialog::setupUi()
     m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->horizontalHeader()->resizeSection(0, 75);  // Seq
-    m_table->horizontalHeader()->resizeSection(1, 190); // Timestamp
+    m_table->horizontalHeader()->resizeSection(1, 170); // Timestamp
     m_table->horizontalHeader()->resizeSection(2, 210); // Alias
     m_table->horizontalHeader()->resizeSection(3, 90);  // Address
     m_table->horizontalHeader()->resizeSection(4, 150); // Direction
@@ -268,18 +264,9 @@ void SerViewerDialog::triggerPollNow()
     pollDevice();
 }
 
-void SerViewerDialog::pollDevice()
-{
-    if (m_isOffline) return;
-
-    if (m_comms && m_comms->isConnected()) {
-        m_comms->requestProcessImage();
-    }
-}
-
 void SerViewerDialog::onLiveProcessImageReceived(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs)
 {
-    if (m_isOffline || (din.isEmpty() && dout.isEmpty() && boolRegs.isEmpty())) return;
+    if (m_isOffline || !comparesStates() || (din.isEmpty() && dout.isEmpty() && boolRegs.isEmpty())) return;
 
     qint64 nowUs = QDateTime::currentMSecsSinceEpoch() * 1000;
 
@@ -357,7 +344,6 @@ void SerViewerDialog::onLiveProcessImageReceived(const QByteArray& din, const QB
         m_prevDin = splitDin;
         m_prevDout = splitDout;
         m_prevBoolRegs = splitBool;
-        m_prevImage = din;
         return;
     }
 
@@ -372,6 +358,7 @@ void SerViewerDialog::onLiveProcessImageReceived(const QByteArray& din, const QB
 
 QString SerViewerDialog::resolveAlias(const QString& address) const
 {
+    if (address.startsWith("%M")) return address; // the compiler numbers registers itself, so the project can't tell
     if (m_projectModel) {
         if (m_projectModel->pinAliases().contains(address)) {
             return m_projectModel->pinAliases().value(address);
@@ -447,11 +434,16 @@ void SerViewerDialog::clearEvents()
     m_events.clear();
     m_table->setRowCount(0);
     m_lastTimestampUs = 0;
+    m_lastBoardUs = 0;
+    forgetStates();
+    updateStatusBar();
+}
+
+void SerViewerDialog::forgetStates()
+{
     m_prevDin.clear();
     m_prevDout.clear();
     m_prevBoolRegs.clear();
-    m_prevImage.clear();
-    updateStatusBar();
 }
 
 void SerViewerDialog::onClearClicked()
@@ -461,6 +453,11 @@ void SerViewerDialog::onClearClicked()
 
 void SerViewerDialog::updateStatusBar()
 {
+    if (m_clearBoardBtn) {
+        const SerReader* reader = m_comms ? m_comms->serReader() : nullptr;
+        m_clearBoardBtn->setEnabled(!m_isOffline && reader && m_comms->isConnected() &&
+                                    reader->board() == SerReader::Board::Ready && reader->status().count > 0);
+    }
     if (m_statusBadge) {
         if (m_isOffline) {
             m_statusBadge->setText(QString("Offline Session%1").arg(m_sessionName.isEmpty() ? "" : QString(": %1").arg(m_sessionName)));
@@ -476,7 +473,8 @@ void SerViewerDialog::updateStatusBar()
             );
         } else {
             bool connected = m_comms && m_comms->isConnected();
-            m_statusBadge->setText(connected ? QString("Live (%1)").arg(m_comms->currentPortName()) : "Live (Disconnected)");
+            const QString port = connected ? m_comms->currentPortName() : tr("Disconnected");
+            m_statusBadge->setText(port.isEmpty() ? tr("Live") : tr("Live (%1)").arg(port));
             m_statusBadge->setStyleSheet(
                 QString("background-color: %1; color: #FFFFFF; font-weight: bold; padding: 4px 10px; border-radius: 3px; font-size: 11px;")
                 .arg(connected ? "#0E639C" : "#E65100")

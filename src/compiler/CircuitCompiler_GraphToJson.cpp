@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CircuitCompiler.h"
 #include "RecordedLevel.h"
+#include "SerProgram.h"
 #include "ElementExpansion.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
@@ -233,46 +234,14 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
         root["aliases"] = aliasesObj;
     }
 
-    // SER Channels (Sequence of Events Recorder)
-    QJsonObject serObj;
-    int serCap = serCfg.capacity > 0 ? serCfg.capacity : 64;
-    QJsonArray serChansArr;
-    QSet<QString> addedSerAddrs;
-    for (const auto& ch : serCfg.channels) {
-        if (!ch.address.isEmpty()) {
-            QJsonObject co;
-            co["address"] = ch.address;
-            co["trigger"] = ch.trigger;
-            serChansArr.append(co);
-            addedSerAddrs.insert(ch.address);
+    // Sequence of events. The compiler keeps the order, so channel i on the board is signal i here.
+    const SerProgram ser = serProgram(nodes, serCfg, aliases);
+    if (!ser.watched.isEmpty()) {
+        QJsonArray channels;
+        for (const SerProgram::Signal& signal : ser.watched) {
+            channels.append(QJsonObject{{"address", signal.element}, {"trigger", signal.edge}});
         }
-    }
-    for (NodeBase* node : nodes) {
-        if (!node) continue;
-        QString explicitAddr = nodeAddresses.value(node).trimmed();
-        if (explicitAddr.isEmpty()) explicitAddr = node->getProperty("address").toString().trimmed();
-        if (explicitAddr.isEmpty()) explicitAddr = !node->nodeId().isEmpty() ? node->nodeId() : node->title();
-
-        QString nodeTypeUpper = node->nodeType().toUpper();
-        bool isDigitalOut = (nodeTypeUpper == "DIGITALOUTPUT" || nodeTypeUpper == "OUTPUT");
-        bool isDigitalIn = (nodeTypeUpper == "DIGITALINPUT" || nodeTypeUpper == "INPUT");
-
-        if (node->isSerEnabled() || (serCfg.enabled && (isDigitalOut || isDigitalIn))) {
-            if (!explicitAddr.isEmpty() && !addedSerAddrs.contains(explicitAddr)) {
-                QJsonObject co;
-                co["address"] = explicitAddr;
-                QString trig = node->isSerEnabled() ? node->serTrigger() : "both";
-                co["trigger"] = trig;
-                serChansArr.append(co);
-                addedSerAddrs.insert(explicitAddr);
-            }
-        }
-    }
-    if (!serChansArr.isEmpty() || serCfg.enabled) {
-        serObj["enabled"] = serCfg.enabled || !serChansArr.isEmpty();
-        serObj["capacity"] = serCap;
-        serObj["channels"] = serChansArr;
-        root["ser"] = serObj;
+        root["ser"] = QJsonObject{{"enabled", true}, {"capacity", ser.capacity}, {"channels", channels}};
     }
 
     // Event Recorder. Signals go by element name, because the compiler numbers the registers itself.

@@ -822,6 +822,24 @@
     <ClCompile Include="src\comms\EventRecordReader.cpp">
       <Filter>Comms</Filter>
     </ClCompile>
+    <QtMoc Include="src\comms\SerReader.h">
+      <Filter>Comms</Filter>
+    </QtMoc>
+    <ClCompile Include="src\comms\SerReader.cpp">
+      <Filter>Comms</Filter>
+    </ClCompile>
+    <ClInclude Include="src\comms\RegisterName.h">
+      <Filter>Comms</Filter>
+    </ClInclude>
+    <ClCompile Include="src\compiler\SerProgram.cpp">
+      <Filter>Compiler</Filter>
+    </ClCompile>
+    <ClInclude Include="src\compiler\SerProgram.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClCompile Include="src\viewers\SerViewerDialog_Board.cpp">
+      <Filter>Viewers</Filter>
+    </ClCompile>
     <ClCompile Include="src\compiler\RecordedLevel.cpp">
       <Filter>Compiler</Filter>
     </ClCompile>

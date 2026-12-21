@@ -29,6 +29,7 @@ struct LiveTimingReport {
 };
 
 class EventRecordReader;
+class SerReader;
 
 class BoardComms : public QObject
 {
@@ -70,6 +71,7 @@ public:
     void requestProcessImage();
     quint8 sendRequest(quint8 cmd, const QByteArray& payload); // returns the sequence number that the reply carries
     EventRecordReader* eventRecords() const { return m_eventRecords; }
+    SerReader* serReader() const { return m_serReader; }
     bool isUploading() const { return m_uploadState != UPLOAD_IDLE; }
 
     // Program Upload (Decoupled CLI & Threaded)
@@ -158,6 +160,7 @@ private:
     QSerialPort* m_serial;
     std::function<void(const QByteArray&)> m_loopback;
     EventRecordReader* m_eventRecords;
+    SerReader* m_serReader;
     QTimer* m_telemetryTimer;
     QTimer* m_uploadTimeoutTimer;
     QTimer* m_stabilizeTimer;

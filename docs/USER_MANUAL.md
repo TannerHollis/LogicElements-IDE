@@ -595,9 +595,13 @@ During hardware monitoring:
 
 ### SER Trip Logging
 
-Open the list via **Microcontroller → Sequence of Events**. While a board is connected, it adds a line when a digital input, a digital output, or a Boolean register changes. The times are those of your computer, and the board is asked every 500 ms at best, so shorter pulses can be missed.
+Mark digital inputs, digital outputs, and Boolean registers in the **SER Overlay** (rising, falling, or both), and upload. The board then compares them after every scan and keeps the newest changes in RAM, 64 unless you set another number in **Project Settings → Event Recorder & SER**.
 
-You can mark signals as **SER Channels** in the project. The board doesn't record by these marks yet.
+Open the list via **Microcontroller → Sequence of Events**:
+- While a board is connected, the window reads the new changes. Each has its number and the time of its scan, by the clock of the board.
+- The line at the bottom says how many changes were replaced before the IDE read them, and whether the names of the open project fit the program on the board.
+- **Clear Events** empties the window. **Clear Board** removes from the board what was read.
+- If the program marks no signals, or the firmware keeps no list, the window compares the state of the board at each poll. Those times are from your computer, and shorter pulses can be missed.
 
 ### Waveform Analysis with EventViewer
 

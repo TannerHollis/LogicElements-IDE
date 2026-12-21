@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "BoardComms.h"
 #include "EventRecordReader.h"
+#include "SerReader.h"
 #include <QtCore/QDebug>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
@@ -13,6 +14,7 @@ BoardComms::BoardComms(QObject* parent)
     : QObject(parent)
     , m_serial(new QSerialPort(this))
     , m_eventRecords(new EventRecordReader(this))
+    , m_serReader(new SerReader(this))
     , m_telemetryTimer(new QTimer(this))
     , m_uploadTimeoutTimer(new QTimer(this))
     , m_stabilizeTimer(new QTimer(this))
@@ -49,6 +51,8 @@ BoardComms::BoardComms(QObject* parent)
 
     connect(this, &BoardComms::connected, m_eventRecords, &EventRecordReader::reset);
     connect(this, &BoardComms::disconnected, m_eventRecords, &EventRecordReader::reset);
+    connect(this, &BoardComms::connected, m_serReader, &SerReader::reset);
+    connect(this, &BoardComms::disconnected, m_serReader, &SerReader::reset);
 }
 
 BoardComms::~BoardComms()

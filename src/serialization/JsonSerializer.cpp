@@ -102,18 +102,10 @@ QJsonDocument JsonSerializer::serializeProject(const ProjectModel* project)
 
     // Serialize SER config
     const auto& ser = project->serConfig();
-    if (ser.enabled) {
+    if (ser != SerConfig()) {
         QJsonObject serObj;
-        serObj["enabled"] = true;
+        serObj["off"] = ser.off;
         serObj["capacity"] = ser.capacity;
-        QJsonArray chansArr;
-        for (const auto& ch : ser.channels) {
-            QJsonObject chObj;
-            chObj["address"] = ch.address;
-            chObj["trigger"] = ch.trigger;
-            chansArr.append(chObj);
-        }
-        serObj["channels"] = chansArr;
         rootObject["ser"] = serObj;
     }
 
@@ -287,25 +279,12 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
     project->setEventRecorderConfig(er);
 
     // Deserialize SER config
-    if (rootObject.contains("ser") && rootObject["ser"].isObject()) {
-        QJsonObject serObj = rootObject["ser"].toObject();
-        SerConfig ser;
-        ser.enabled = serObj.value("enabled").toBool(true);
-        ser.capacity = serObj.value("capacity").toInt(64);
-        if (serObj.contains("channels") && serObj["channels"].isArray()) {
-            for (const auto& v : serObj["channels"].toArray()) {
-                if (v.isObject()) {
-                    QJsonObject co = v.toObject();
-                    SerChannelConfig sc;
-                    sc.address = co.value("address").toString();
-                    sc.trigger = co.value("trigger").toString("rising");
-                    ser.channels.append(sc);
-                }
-            }
-        }
-        project->setSerConfig(ser);
-    }
-    
+    SerConfig ser;
+    const QJsonObject serObj = rootObject.value("ser").toObject();
+    ser.off = serObj.value("off").toBool();
+    ser.capacity = serObj.value("capacity").toInt(64);
+    project->setSerConfig(ser);
+
     m_currentProject = nullptr;
     return true;
 }

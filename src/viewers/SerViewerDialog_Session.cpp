@@ -53,6 +53,7 @@ QJsonObject SerEventItem::toJson() const
     obj["direction"] = direction;
     obj["value"] = value;
     obj["delta_ms"] = deltaMs;
+    obj["clock"] = byBoard ? "board" : "computer";
     return obj;
 }
 
@@ -70,6 +71,7 @@ SerEventItem SerEventItem::fromJson(const QJsonObject& obj)
     item.direction = obj.value("direction").toString("Rising");
     item.value = obj.value("value").toInt(0);
     item.deltaMs = obj.value("delta_ms").toDouble(0.0);
+    item.byBoard = obj.value("clock").toString() == "board";
     return item;
 }
 
@@ -82,7 +84,9 @@ void SerViewerDialog::populateTableRow(int row, const SerEventItem& item)
 
     // 1. Timestamp
     QString timeText = item.dateTime.isValid() ? item.dateTime.toString("HH:mm:ss.zzz") : QString("+%1 us").arg(item.timestampUs);
+    if (item.byBoard && item.dateTime.isValid()) timeText += QString("%1").arg(item.timestampUs % 1000, 3, 10, QChar('0'));
     auto* timeItem = new NumericTableWidgetItem(timeText, item.timestampUs);
+    timeItem->setToolTip(item.byBoard ? tr("Timed by the board, in step with its scans") : tr("Timed by this computer when it saw the change"));
     timeItem->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_table->setItem(row, 1, timeItem);
 
@@ -114,7 +118,7 @@ void SerViewerDialog::populateTableRow(int row, const SerEventItem& item)
     m_table->setItem(row, 5, valItem);
 
     // 6. Delta (ms)
-    QString deltaText = QString("%1 ms").arg(QString::number(item.deltaMs, 'f', 2));
+    QString deltaText = QString("%1 ms").arg(QString::number(item.deltaMs, 'f', item.byBoard ? 3 : 2));
     auto* deltaItem = new NumericTableWidgetItem(deltaText, item.deltaMs);
     deltaItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_table->setItem(row, 6, deltaItem);
@@ -160,8 +164,9 @@ void SerViewerDialog::applyFilters()
 
     if (m_statsLabel) {
         QString pollState = m_isOffline ? "Offline" : (m_isPaused ? "Paused" : QString("%1 ms").arg(pollingIntervalMs()));
-        m_statsLabel->setText(QString("Events: %1 recorded (%2 displayed) | Polling: %3")
-                              .arg(m_events.size()).arg(visibleCount).arg(pollState));
+        QString text = QString("Events: %1 recorded (%2 displayed) | Polling: %3").arg(m_events.size()).arg(visibleCount).arg(pollState);
+        if (!m_isOffline) text += " | " + boardState();
+        m_statsLabel->setText(text);
     }
 }
 

@@ -98,6 +98,7 @@ BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& cap
     feat.analog = (caps.feature_flags & LogicElements::CAP_ANALOG) != 0;
     feat.fpu = (caps.feature_flags & LogicElements::CAP_FPU) != 0 || (caps.max_floats > 0);
     feat.eventRecorder = (caps.feature_flags & LogicElements::CAP_EVENT_REC) != 0;
+    feat.ser = (caps.feature_flags & LogicElements::CAP_SER) != 0;
     feat.safeOutputs = (caps.feature_flags & LogicElements::CAP_SAFE_OUTPUTS) != 0;
     prof.setFeatures(feat);
 

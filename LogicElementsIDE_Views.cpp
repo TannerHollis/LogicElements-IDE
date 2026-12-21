@@ -321,6 +321,10 @@ void LogicElementsIDE::openSerViewer()
 {
     if (!m_serViewer) {
         m_serViewer = new LogicElements::SerViewerDialog(this, m_comms, m_projectModel);
+        m_serViewer->setNameSource([this](bool compile) {
+            if (compile) compileCircuit();
+            return m_compilationController->serPrograms();
+        });
     } else {
         m_serViewer->setBoardComms(m_comms);
         m_serViewer->setProjectModel(m_projectModel);

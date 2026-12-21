@@ -342,6 +342,8 @@
     <ClCompile Include="src\compiler\CircuitCompiler_Elaboration.cpp" />
     <ClInclude Include="src\compiler\CircuitCompiler.h" />
     <ClInclude Include="src\compiler\RecordedLevel.h" />
+    <ClInclude Include="src\compiler\SerProgram.h" />
+    <ClInclude Include="src\comms\RegisterName.h" />
     <ClInclude Include="src\compiler\ElementExpansion.h" />
     <ClInclude Include="src\compiler\CompilerNames.h" />
     <ClInclude Include="src\test\SimulatedBoard.h" />
@@ -350,6 +352,9 @@
     <ClCompile Include="src\comms\BoardComms_Upload.cpp" />
     <ClCompile Include="src\comms\BoardComms_Packet.cpp" />
     <ClCompile Include="src\comms\EventRecordReader.cpp" />
+    <ClCompile Include="src\comms\SerReader.cpp" />
+    <ClCompile Include="src\compiler\SerProgram.cpp" />
+    <ClCompile Include="src\viewers\SerViewerDialog_Board.cpp" />
     <ClCompile Include="src\compiler\RecordedLevel.cpp" />
     <ClCompile Include="src\compiler\ElementExpansion.cpp" />
     <ClCompile Include="src\compiler\CompilerNames.cpp" />
@@ -416,6 +421,7 @@
     <QtMoc Include="src\elements\CustomNode.h" />
     <QtMoc Include="src\comms\BoardComms.h" />
     <QtMoc Include="src\comms\EventRecordReader.h" />
+    <QtMoc Include="src\comms\SerReader.h" />
     <QtMoc Include="src\canvas\NodeGraphicsScene.h" />
     <QtMoc Include="src\canvas\NodeGraphicsView.h" />
     <QtMoc Include="src\canvas\SelectionManager.h" />

@@ -9,23 +9,9 @@
 
 namespace {
 
-QString elementName(const NodeBase* node)
-{
-    return node->nodeId().isEmpty() ? node->title() : node->nodeId();
-}
-
 QString addressOf(const NodeBase* node)
 {
     return node->getProperty("address").toString().trimmed();
-}
-
-QString labelOf(const NodeBase* node, const QMap<QString, QString>& pinAliases)
-{
-    const QString address = addressOf(node);
-    for (const QString& name : {node->getProperty("alias").toString().trimmed(), pinAliases.value(address), node->title()}) {
-        if (!name.isEmpty()) return name;
-    }
-    return elementName(node);
 }
 
 int sampleSize(const NodeBase* node)
@@ -47,6 +33,20 @@ struct Trigger {
 };
 
 } // namespace
+
+QString recordedElementName(const NodeBase* node)
+{
+    return node->nodeId().isEmpty() ? node->title() : node->nodeId();
+}
+
+QString recordedLabel(const NodeBase* node, const QMap<QString, QString>& pinAliases)
+{
+    const QString address = addressOf(node);
+    for (const QString& name : {node->getProperty("alias").toString().trimmed(), pinAliases.value(address), node->title()}) {
+        if (!name.isEmpty()) return name;
+    }
+    return recordedElementName(node);
+}
 
 int RecordedLevel::sampleBytes() const
 {
@@ -84,10 +84,10 @@ QList<RecordedLevel> recordedLevels(const QList<NodeBase*>& nodes,
             const auto* source = dynamic_cast<const NodeBase*>(out->parentItem());
             if (in->parentItem() != node || !source) continue;
 
-            QString label = labelOf(source, pinAliases);
+            QString label = recordedLabel(source, pinAliases);
             if (source->outputPins().size() > 1) label += "." + out->name();
             const QString edge = node->getProperty("trigger_edge").toString().toLower();
-            triggers.append({node->getProperty("target_level").toInt(), elementName(source) + "." + out->name().toLower(),
+            triggers.append({node->getProperty("target_level").toInt(), recordedElementName(source) + "." + out->name().toLower(),
                              label, addressOf(source), edge.isEmpty() ? QString("rising") : edge});
             break;
         }
@@ -98,9 +98,9 @@ QList<RecordedLevel> recordedLevels(const QList<NodeBase*>& nodes,
     Trigger fromFile;
     for (const NodeBase* node : nodes) {
         if (!node || isTriggerBlock(node)) continue;
-        const QStringList names = {elementName(node), addressOf(node), node->getProperty("alias").toString().trimmed(), node->title()};
+        const QStringList names = {recordedElementName(node), addressOf(node), node->getProperty("alias").toString().trimmed(), node->title()};
         if (node->isEventRecTrigger() || (!config.trigger.isEmpty() && names.contains(config.trigger))) {
-            fromFile = {0, elementName(node), labelOf(node, pinAliases), addressOf(node), config.triggerEdge};
+            fromFile = {0, recordedElementName(node), recordedLabel(node, pinAliases), addressOf(node), config.triggerEdge};
             break;
         }
     }
@@ -115,7 +115,7 @@ QList<RecordedLevel> recordedLevels(const QList<NodeBase*>& nodes,
         level.preTrigger = settings.preTrigger;
         for (const NodeBase* node : nodes) {
             if (node && !isTriggerBlock(node) && node->isEventRecEnabledForLevel(level.levelId)) {
-                level.channels.append({elementName(node), labelOf(node, pinAliases), addressOf(node), sampleSize(node)});
+                level.channels.append({recordedElementName(node), recordedLabel(node, pinAliases), addressOf(node), sampleSize(node)});
             }
         }
 
