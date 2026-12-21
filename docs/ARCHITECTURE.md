@@ -121,6 +121,17 @@ function ids `>= 0x80` are dispatched to the board HAL `ext_call`:
 | `0x05` | `LE_FUNC_PHASOR_1P` | `[sample, sync_cplx] -> [cplx]` |
 | `0x10` | `LE_FUNC_PHASOR_3P` | `[a, b, c, sync_cplx, freq_hz] -> [pa, pb, pc]` |
 | `0x11` | `LE_FUNC_FREQ_EST` | `[sample] -> [freq_hz, valid]` |
+| `0x12` | `LE_FUNC_MUX_SELECT_F` | `[sel, in0_f, in1_f] -> [out_f]` (Float MUX) |
+| `0x13` | `LE_FUNC_MUX_SELECT_I` | `[sel, in0_i, in1_i] -> [out_i]` (Int32 MUX) |
+| `0x14` | `LE_FUNC_MUX_SELECT_C` | `[sel, in0_c, in1_c] -> [out_c]` (Complex MUX) |
+| `0x15` | `LE_FUNC_SYM_COMP` | `[c_a, c_b, c_c] -> [c_0, c_1, c_2]` |
+| `0x16` | `LE_FUNC_DIRECTIONAL_67` | `[v_c, i_c, enable, restraint_c] -> [forward, reverse, value]` (ANSI 67) |
+| `0x17` | `LE_FUNC_RECLOSE_79` | `[start, closed, enable, block, pause, permit, advance, reset, dead_time] -> [close, ready, cycle, lockout, success, shot, state, reason, time_left]` (ANSI 79) |
+| `0x18` | `LE_FUNC_PHASOR_1P_HARMONIC` | As `0x0B`, for a multiple of the frequency |
+| `0x19` | `LE_FUNC_PHASOR_3P_HARMONIC` | As `0x10`, for a multiple of the frequency |
+| `0x1A` | `LE_FUNC_OVERCURRENT_51_PICKUP` | `[i_c, enable] -> [trip, pickup]` (ANSI 51) |
+| `0x1B` | `LE_FUNC_DIFF_87_HARMONIC` | `[cph0..cphN-1, second, fourth, fifth, enable, block] -> [trip, restrained, unrestrained, blocked, operate, restraint]` (ANSI 87) |
+| `0x1C` | `LE_FUNC_BREAKER_FAILURE_50BF` | `[start, c_a, c_b, c_c, closed, enable, reset] -> [trip, retrip, timing, flowing, time_left]` (ANSI 50BF) |
 | `0x06` | `LE_FUNC_COMPLEX2POLAR` | `[cplx] -> [mag, angle]` |
 | `0x07` | `LE_FUNC_COMPLEX2RECT` | `[cplx] -> [real, imag]` |
 | `0x0B` | `LE_FUNC_RECT2COMPLEX` | `[real, imag] -> [cplx]` |
@@ -1485,13 +1496,13 @@ RegisterProtectionNodes decouples ANSI protection and control relay element regi
 ```
 src/nodes/
 ├── RegisterDspNodes.cpp         (Digital filters [LPF, BIQUAD, FIR], rate limiters, RMS, deadband, washout, peak detector, median filter, LUT 1D, totalizers)
-└── RegisterProtectionNodes.cpp  (ANSI Protective Relays: OVERCURRENT_51, PHASOR_1P, PHASOR_3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
+└── RegisterProtectionNodes.cpp  (ANSI Protective Relays: OVERCURRENT_51, DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, PHASOR_1P, PHASOR_3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **RegisterDspNodes.cpp** | Registration of DSP signal processing blocks: LPF, BIQUAD, FIR_FILTER, MOVING_AVG, RATE_LIMITER, RMS, DEADBAND, WASHOUT, DERIVATIVE, PEAK_DETECTOR, MEDIAN_FILTER, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD. | registerDspNodes |
-| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas. | registerProtectionNodes |
+| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `DIRECTIONAL_67`, `RECLOSE_79`, `BREAKER_FAILURE_50BF`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas. | registerProtectionNodes |
 
 ---
 
