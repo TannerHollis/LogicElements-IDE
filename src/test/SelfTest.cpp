@@ -7253,7 +7253,8 @@ static void testInspectorSettingsMatter()
                 else differs = after != before[t % 4];
             }
             if (label.isEmpty()) break;
-            if (label == "SER Monitored" || label == "Event Recorder Levels" || elsewhere.contains(type + "/" + label)) continue;
+            // Retentive shows only after a restart: testRetentiveReachesCompiler checks it
+            if (label == "SER Monitored" || label == "Event Recorder Levels" || label == "Retentive" || elsewhere.contains(type + "/" + label)) continue;
             ++settings;
             TEST_ASSERT(differs, QString("%1: '%2' has an effect %3").arg(type, label, error));
         }
@@ -10389,6 +10390,47 @@ static void testOldAddressNames()
     TEST_ASSERT(addresses.join(" ") == "%B0 %DIN0 %DOUT0", "Its pins and registers have the new names: " + addresses.join(" "));
     const CompileResult result = CircuitCompiler().compile(&opened, opened.boardProfile());
     TEST_ASSERT(result.success, "And it compiles: " + result.errorMessage);
+}
+
+static void testRetentiveReachesCompiler()
+{
+    logMessage("\n--- Suite: Retentive registers and latches ---");
+    // IN0 sets a latch, which drives OUT0 and a register
+    NodeGraph graph("Keep");
+    auto* set = new DigitalInputNode;
+    set->setAddress("%DIN0");
+    auto* reset = new DigitalInputNode;
+    reset->setAddress("%DIN1");
+    auto* latch = new LatchNode;
+    latch->setNodeId("LOCK");
+    auto* flag = new BoolRegisterNode;
+    flag->setNodeId("FLAG");
+    auto* out = new DigitalOutputNode;
+    out->setAddress("%DOUT0");
+    for (NodeBase* node : QList<NodeBase*>{set, reset, latch, flag, out}) graph.addNode(node);
+    graph.addConnection(new NodeConnection(set->outputPins().first(), latch->inputPins().at(0)));
+    graph.addConnection(new NodeConnection(reset->outputPins().first(), latch->inputPins().at(1)));
+    graph.addConnection(new NodeConnection(latch->outputPins().first(), flag->inputPins().first()));
+    graph.addConnection(new NodeConnection(latch->outputPins().first(), out->inputPins().first()));
+
+    const BoardProfile board = BoardProfile::builtinProfiles().value("Generic-Relay-32AI");
+    const auto marked = [](const CompileResult& r) {
+        QStringList names;
+        for (const QJsonValue& v : QJsonDocument::fromJson(r.jsonCircuit.toUtf8()).object()["elements"].toArray()) {
+            if (v.toObject()["retentive"].toBool()) names << v.toObject()["name"].toString();
+        }
+        return names.join(" ");
+    };
+    const CompileResult plain = CircuitCompiler().compile(&graph, board);
+    TEST_ASSERT(plain.success && marked(plain).isEmpty(), "Nothing is retentive unless it is marked: " + plain.errorMessage);
+
+    latch->setProperty("retentive", true);
+    flag->setProperty("retentive", true);
+    out->setProperty("retentive", true); // can't be, so it stays out
+    const CompileResult kept = CircuitCompiler().compile(&graph, board);
+    TEST_ASSERT(kept.success, "A retentive latch and register compile: " + kept.errorMessage);
+    TEST_ASSERT(marked(kept) == "LOCK FLAG", "The compiler is told which: " + marked(kept));
+    TEST_ASSERT(kept.binaryData != plain.binaryData, "And the program lists them for the board");
 }
 
 static void testTransformerRelay()
@@ -19762,6 +19804,7 @@ int runSelfTests()
     runSafe("testVariableScopeCollisionsOrderingAndModuleProperties", testVariableScopeCollisionsOrderingAndModuleProperties);
     runSafe("testFeederRelayVariables", testFeederRelayVariables);
     runSafe("testTransformerRelay", testTransformerRelay);
+    runSafe("testRetentiveReachesCompiler", testRetentiveReachesCompiler);
     runSafe("testOldAddressNames", testOldAddressNames);
     runSafe("testProtectionHelpersAndPortNodeRestrictions", testProtectionHelpersAndPortNodeRestrictions);
     runSafe("testGridSnapAlignmentAndTagNavigation", testGridSnapAlignmentAndTagNavigation);

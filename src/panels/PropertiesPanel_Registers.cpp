@@ -4,6 +4,7 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QLabel>
+#include <QtWidgets/QCheckBox>
 #include <cmath>
 
 using namespace LogicElements;
@@ -11,6 +12,20 @@ using namespace LogicElements;
 // =============================================================================
 // Memory Register and Constant Element Properties
 // =============================================================================
+
+void PropertiesPanel::addRetentiveRow(NodeBase* node)
+{
+    auto* keep = new QCheckBox("Keep through a restart");
+    keep->setChecked(node->getProperty("retentive").toBool());
+    keep->setToolTip("The board restores the value when it loads the program. Its firmware has to save the values, "
+                     "for example with le_nvram_save_regs.");
+    connect(keep, &QCheckBox::toggled, this, [this, node](bool on) {
+        if (m_updating) return;
+        node->setProperty("retentive", on);
+        notifyNodeChanged("retentive", on);
+    });
+    addTableRow("Retentive", keep);
+}
 
 void PropertiesPanel::populateBoolRegisterProperties(BoolRegisterNode* node)
 {
@@ -27,6 +42,7 @@ void PropertiesPanel::populateBoolRegisterProperties(BoolRegisterNode* node)
         }
     });
     addTableRow("Alias", aliasEdit);
+    addRetentiveRow(node);
 }
 
 void PropertiesPanel::populateIntRegisterProperties(IntRegisterNode* node)
@@ -44,6 +60,7 @@ void PropertiesPanel::populateIntRegisterProperties(IntRegisterNode* node)
         }
     });
     addTableRow("Alias", aliasEdit);
+    addRetentiveRow(node);
 }
 
 void PropertiesPanel::populateFloatRegisterProperties(FloatRegisterNode* node)
@@ -61,6 +78,7 @@ void PropertiesPanel::populateFloatRegisterProperties(FloatRegisterNode* node)
         }
     });
     addTableRow("Alias", aliasEdit);
+    addRetentiveRow(node);
 }
 
 void PropertiesPanel::populateComplexRegisterProperties(ComplexRegisterNode* node)
@@ -78,6 +96,7 @@ void PropertiesPanel::populateComplexRegisterProperties(ComplexRegisterNode* nod
         }
     });
     addTableRow("Alias", aliasEdit);
+    addRetentiveRow(node);
 }
 
 void PropertiesPanel::populateConstantProperties(ConstantNode* node)

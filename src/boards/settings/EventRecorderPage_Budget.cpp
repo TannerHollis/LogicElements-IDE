@@ -262,7 +262,7 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
         if (!g) continue;
         for (NodeBase* n : g->nodes()) {
             if (!n) continue;
-            if (n->property("retentive").toBool()) {
+            if (n->getProperty("retentive").toBool()) {
                 retCount++;
                 QString t = n->nodeType().toUpper();
                 if (t.contains("BOOL")) retentiveBytes += 1;
