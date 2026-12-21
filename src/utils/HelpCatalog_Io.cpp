@@ -52,8 +52,8 @@ void HelpManager::initializeCatalogIo()
         d.outputs = { {"out", "Float", "Analog measurement scaled to engineering units"} };
         d.parameters = {
             {"channel", "String", "AIN0", "Hardware ADC channel index"},
-            {"raw_min", "Float", "0.0", "ADC raw minimum count"},
-            {"raw_max", "Float", "4095.0", "ADC raw maximum count (e.g. 4095 for 12-bit ADC)"},
+            {"raw_min", "Float", "0.0", "Smallest value from the board, in volts for most boards"},
+            {"raw_max", "Float", "3.3", "Largest value from the board (e.g. 3.3 for volts, or 4095 for the counts of a 12-bit ADC)"},
             {"scale_min", "Float", "0.0", "Engineering unit minimum (e.g. 0.0 V)"},
             {"scale_max", "Float", "10.0", "Engineering unit maximum (e.g. 10.0 V)"}
         };

@@ -155,7 +155,7 @@ AnalogInputNode::AnalogInputNode(QGraphicsItem* parent)
     setProperty("address", "AIN0");
     setProperty("mode", "raw");
     setProperty("raw_min", 0.0);
-    setProperty("raw_max", 4095.0);
+    setProperty("raw_max", 3.3); // volts: what the firmware of the boards supplies
     setProperty("scale_min", 0.0);
     setProperty("scale_max", 100.0);
     setProperty("units", "%");
@@ -309,7 +309,7 @@ void AnalogInputNode::updateAppearance()
     if (m == "float") {
         toolTipText += QString(" [Scaled %1..%2 %3]").arg(scaleMin(), 0, 'f', 1).arg(scaleMax(), 0, 'f', 1).arg(units());
     } else {
-        toolTipText += " [Raw ADC counts]";
+        toolTipText += " [Unscaled]";
     }
     if (!al.trimmed().isEmpty()) {
         toolTipText += QString(" (%1)").arg(al.trimmed());

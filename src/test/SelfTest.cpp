@@ -7406,9 +7406,10 @@ static void testSafeOutputsRun()
     SimulatedBoard board(comms);
     TEST_ASSERT(board.load(program.binaryData), "The board loads it");
     board.setInput(0, true);
-    board.setAnalog(0, 4095.0f);
+    board.setAnalog(0, 1.65f); // volts, as a board supplies them
     board.scan();
-    TEST_ASSERT(board.output(0) && board.output(1) && board.analogOutput(0) > 50.0, "The program controls the outputs");
+    TEST_ASSERT(board.output(0) && board.output(1), "The program controls the outputs");
+    TEST_ASSERT(qAbs(board.analogOutput(0) - 50.0) < 0.01, "Half of 3.3 V is half of the scale of an input as placed");
     board.stop();
     TEST_ASSERT(!board.output(0) && board.output(1) && board.analogOutput(0) == 12.5, "After a stop, they have their safe values");
     board.start();
