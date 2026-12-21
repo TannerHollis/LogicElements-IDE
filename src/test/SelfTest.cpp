@@ -3804,7 +3804,7 @@ static void testComplexElementsProtectionAndMath()
         TEST_ASSERT(ovc51.inputPins().size() == 2, "OvercurrentNode has 2 inputs (Current, Enable)");
         TEST_ASSERT(ovc51.inputPins()[0]->name() == "Current" && ovc51.inputPins()[0]->dataType() == DataType::Complex, "Current input is Complex");
         TEST_ASSERT(ovc51.inputPins()[1]->name() == "Enable" && ovc51.inputPins()[1]->dataType() == DataType::Boolean, "Enable input is Boolean");
-        TEST_ASSERT(ovc51.outputPins().size() == 1 && ovc51.outputPins()[0]->name() == "Trip" && ovc51.outputPins()[0]->dataType() == DataType::Boolean, "Trip output is Boolean");
+        TEST_ASSERT(ovc51.outputPins().size() == 2 && ovc51.outputPins()[0]->name() == "Trip" && ovc51.outputPins()[1]->name() == "Pickup" && ovc51.outputPins()[0]->dataType() == DataType::Boolean, "Trip output is Boolean, and Pickup comes after it");
         ovc51.setPickup(6.25);
         ovc51.setTimeDial(0.5);
         ovc51.setCurveType("IEEE Extremely Inverse");
@@ -5895,7 +5895,7 @@ void testElementTooltipsDocsAndOvercurrentDeduplication()
         ElementDocInfo p1Info = HelpManager::getElementInfo("PHASOR_1P");
         TEST_ASSERT(p1Info.inputs.size() == 3,    "PHASOR_1P has 3 documented inputs (Sample, Sync, Freq)");
         TEST_ASSERT(p1Info.outputs.size() == 1,   "PHASOR_1P has 1 documented output (Phasor)");
-        TEST_ASSERT(p1Info.parameters.size() == 1, "PHASOR_1P has the self_sync parameter");
+        TEST_ASSERT(p1Info.parameters.size() == 2, "PHASOR_1P has the parameters self_sync and harmonic");
     }
 }
 
@@ -7211,7 +7211,7 @@ static void testInspectorSettingsMatter()
     int elements = 0, settings = 0;
     for (const QString& type : NodeFactory::instance()->getAvailableNodeTypes()) {
         if (NodeFactory::instance()->isCustomNodeType(type)) continue; // the inspector says that their values aren't sent
-        if (type == "DIRECTIONAL_67" || type == "RECLOSE_79") continue; // see testDirectionAndReclosing: they need a fault and a breaker
+        if (type == "DIRECTIONAL_67" || type == "RECLOSE_79" || type == "BREAKER_FAILURE_50BF") continue; // see testDirectionAndReclosing: they need a fault and a breaker
         auto run = [&](int change, QString& label, int pins, int size) {
             NodeBase* node = NodeFactory::instance()->createNode(type);
             PropertiesPanel panel;
@@ -7319,7 +7319,12 @@ static void testDirectionAndReclosing()
     QStringList unused = unusedRows([] { return new DirectionalNode(); }, tried);
     unused += unusedRows([] { auto* n = new DirectionalNode(); n->setProperty("method", "Angle"); return n; }, tried);
     unused += unusedRows([] { auto* n = new RecloseNode(); n->setProperty("shots", 7); return n; }, tried);
-    TEST_ASSERT(tried == 8 + 8 + 17 && unused.isEmpty(), QString("%1 settings reach the compiler, except: %2").arg(tried).arg(unused.join(", ")));
+    unused += unusedRows([] { return new BreakerFailureNode(); }, tried);
+    unused += unusedRows([] { auto* n = new Diff87Node(); n->setProperty("more_pins", true); n->syncConfiguration(); return n; }, tried);
+    unused += unusedRows([] { return new Phasor1PNode(); }, tried);
+    unused += unusedRows([] { return new Phasor3PNode(); }, tried);
+    unused.removeOne("More Pins"); // it changes the pins, not the program
+    TEST_ASSERT(tried == 8 + 8 + 17 + 8 + 13 + 2 + 2 && unused.isEmpty(), QString("%1 settings reach the compiler, except: %2").arg(tried).arg(unused.join(", ")));
 
     // The bench gives both phasors the imaginary part 3
     auto* direction = new DirectionalNode();
@@ -7373,6 +7378,185 @@ static void testDirectionAndReclosing()
     TEST_ASSERT(bench.out("LOCKOUT") == 1.0 && bench.out("REASON") == 1.0 && bench.out("STATE") == 7.0, "Lockout after the last shot");
 }
 
+static void testTransformerElements()
+{
+    logMessage("\n=== Differential with harmonics, breaker failure, and the pickup of the 51 ===");
+    auto pinNames = [](const QList<NodePin*>& pins) {
+        QStringList names;
+        for (NodePin* pin : pins) names << pin->name();
+        return names.join(",");
+    };
+    auto jsonOf = [](NodeBase* node) {
+        QJsonObject json;
+        int digitalIn = 0, digitalOut = 0;
+        QMap<NodeBase*, QString> addresses;
+        node->serializeToJson(json, BoardProfile::createDefaultSimulator(), addresses, digitalIn, digitalOut);
+        return json;
+    };
+
+    // Pins of the differential element, through changes and through a file
+    {
+        NodeGraph sheet("Bus");
+        auto* diff = new Diff87Node();
+        diff->setNodeId("BUS");
+        diff->setInputCount(5);
+        sheet.addNode(diff);
+        TEST_ASSERT(pinNames(diff->inputPins()) == "A,B,C,D,E" && pinNames(diff->outputPins()) == "Trip", "Without more pins, it only has the currents and the trip");
+        for (int i = 0; i < 5; ++i) {
+            auto* source = new ComplexRegisterNode();
+            source->setNodeId(QString("I%1").arg(i));
+            sheet.addNode(source);
+            sheet.addConnection(new NodeConnection(source->outputPins().first(), diff->inputPins()[i]));
+        }
+        NodePin* fifth = diff->inputPins()[4];
+        diff->setProperty("more_pins", true);
+        diff->syncConfiguration();
+        TEST_ASSERT(pinNames(diff->inputPins()) == "A,B,C,D,E,Second,Fourth,Fifth,Enable,Block", "More pins come after the currents");
+        TEST_ASSERT(pinNames(diff->outputPins()) == "Trip,Restrained,Unrestrained,Blocked,Operate,Restraint", "And after the trip");
+        TEST_ASSERT(diff->inputPins()[4] == fifth && fifth->connections().size() == 1, "The pins that were there keep their wires");
+        auto* block = new BoolRegisterNode();
+        block->setNodeId("BLOCK");
+        sheet.addNode(block);
+        sheet.addConnection(new NodeConnection(block->outputPins().first(), diff->getPinByName("Block", PinType::Input)));
+
+        JsonSerializer files;
+        NodeGraph loaded("Loaded");
+        TEST_ASSERT(files.deserializeGraph(&loaded, files.serializeGraph(&sheet)) && loaded.connections().size() == 6, "A file brings back all six wires");
+        NodeBase* again = loaded.getNode("BUS");
+        TEST_ASSERT(again && pinNames(again->inputPins()) == pinNames(diff->inputPins()) && pinNames(again->outputPins()) == pinNames(diff->outputPins()), "And all pins");
+
+        diff->setInputCount(6);
+        TEST_ASSERT(pinNames(diff->inputPins()) == "A,B,C,D,E,F,Second,Fourth,Fifth,Enable,Block" && fifth->connections().size() == 1, "Another current goes before them");
+        Diff87Node bus;
+        bus.setInputCount(30);
+        TEST_ASSERT(bus.inputPins()[25]->name() == "Z" && bus.inputPins()[29]->name() == "In_29", "After Z, the pins have the names that the compiler knows");
+    }
+    {
+        NodeGraphicsScene scene;
+        auto* diff = new Diff87Node();
+        auto* source = new ComplexRegisterNode();
+        diff->setInputCount(3);
+        scene.addNode(diff);
+        scene.addNode(source);
+        scene.addConnection(new NodeConnection(source->outputPins().first(), diff->inputPins()[0]));
+        scene.addConnection(new NodeConnection(source->outputPins().first(), diff->inputPins()[2]));
+        diff->setInputCount(2);
+        TEST_ASSERT(source->outputPins().first()->connections().size() == 1 && diff->inputPins()[0]->connections().size() == 1, "A pin that goes takes its wire along");
+    }
+
+    // What the compiler gets
+    {
+        Diff87Node diff;
+        TEST_ASSERT(jsonOf(&diff).keys() == QStringList({"input_count", "irs1", "o87p", "slp1", "slp2", "type"}), "A plain differential still compiles to the plain form");
+        diff.setProperty("second_ratio", 0.2);
+        TEST_ASSERT(!jsonOf(&diff).contains("second_ratio"), "Harmonic ratios need the pins");
+        diff.setProperty("more_pins", true);
+        diff.setProperty("slope_from", "Zero");
+        TEST_ASSERT(jsonOf(&diff)["second_ratio"].toDouble() == 0.2 && jsonOf(&diff)["slope_from"].toString() == "Zero" && !jsonOf(&diff).contains("u87p"),
+                    "It gets the settings that aren't at their default");
+        Phasor3PNode phasor;
+        TEST_ASSERT(!jsonOf(&phasor).contains("harmonic"), "The fundamental needs no setting");
+        phasor.setProperty("harmonic", 5);
+        TEST_ASSERT(jsonOf(&phasor)["harmonic"].toInt() == 5, "The fifth harmonic does");
+    }
+
+    // The plot shows what the element does. The bench adds an imaginary part of 3 to each current
+    for (bool zero : {false, true}) {
+        DspPlotWidget plot;
+        plot.setDiff87Data(20.0, 0.25, 0.6, 100.0, 300.0, zero);
+        bool same = true;
+        QStringList seen;
+        for (double restraint : {60.0, 150.0, 400.0}) {
+            for (double side : {0.9, 1.1}) {
+                auto* diff = new Diff87Node();
+                diff->setO87p(20.0);
+                diff->setSlp1(0.25);
+                diff->setSlp2(0.6);
+                diff->setIrs1(100.0);
+                diff->setProperty("u87p", 300.0);
+                diff->setProperty("slope_from", zero ? "Zero" : "Pickup");
+                diff->setProperty("more_pins", true);
+                diff->syncConfiguration();
+                ElementBench bench(diff, {"A", "B"});
+                const double operate = plot.diff87Threshold(restraint) * side;
+                bench.set("A", (restraint + operate) / 2.0);
+                bench.set("B", -(restraint - operate) / 2.0);
+                bench.scan();
+                const bool trips = bench.out("TRIP") != 0.0;
+                same = same && bench.ok && trips == (side > 1.0);
+                seen << QString("%1/%2:%3").arg(bench.out("OPERATE"), 0, 'f', 1).arg(bench.out("RESTRAINT"), 0, 'f', 1).arg(trips);
+            }
+        }
+        TEST_ASSERT(same, QString("Trips just above the line of the plot, and not just below it: %1").arg(seen.join(" ")));
+        QPixmap picture(300, 140);
+        plot.resize(300, 140);
+        plot.render(&picture);
+        TEST_ASSERT(!picture.isNull(), "The plot also draws it");
+    }
+    {
+        auto* diff = new Diff87Node();
+        diff->setO87p(20.0);
+        diff->setProperty("u87p", 500.0);
+        diff->setProperty("more_pins", true);
+        diff->syncConfiguration();
+        ElementBench bench(diff, {"A", "SECOND", "BLOCK"});
+        auto state = [&](double current, double second, double block) {
+            bench.set("A", current);
+            bench.set("SECOND", second);
+            bench.set("BLOCK", block);
+            bench.scan();
+            QString result;
+            for (const char* pin : {"TRIP", "RESTRAINED", "UNRESTRAINED", "BLOCKED"}) result += bench.out(pin) != 0.0 ? '1' : '0';
+            return result;
+        };
+        diff->setProperty("slp1", 0.0);
+        TEST_ASSERT(bench.ok && state(200, 10, 0) == "1100", "A current that only flows in trips: " + state(200, 10, 0));
+        TEST_ASSERT(state(200, 60, 0) == "0001", "A second harmonic of 30% blocks it: " + state(200, 60, 0));
+        TEST_ASSERT(state(200, 10, 1) == "0000", "So does the input: " + state(200, 10, 1));
+        TEST_ASSERT(state(700, 300, 1) == "1011", "Nothing holds back the unrestrained trip: " + state(700, 300, 1));
+    }
+
+    // Pickup of the 51
+    {
+        auto* relay = new OvercurrentNode();
+        relay->setPickup(100.0);
+        relay->setCurveType("Definite Time");
+        relay->setTimeDial(0.05);
+        ElementBench bench(relay, {"CURRENT"});
+        bench.set("CURRENT", 200.0);
+        for (int i = 0; i < 20; ++i) bench.scan();
+        TEST_ASSERT(bench.ok && bench.out("PICKUP") == 1.0 && bench.out("TRIP") == 0.0, "The pickup is on before the trip");
+        for (int i = 0; i < 40; ++i) bench.scan();
+        TEST_ASSERT(bench.out("TRIP") == 1.0, "Then it trips");
+        bench.set("CURRENT", 50.0);
+        bench.scan();
+        TEST_ASSERT(bench.out("PICKUP") == 0.0, "The pickup is off below the setting");
+    }
+
+    // Breaker failure
+    auto breaker = [](double openAfter, bool& retrip) {
+        auto* element = new BreakerFailureNode();
+        element->setProperty("pickup", 50.0);
+        element->setProperty("trip_time", 0.1);
+        ElementBench bench(element, {"START", "A"});
+        bench.set("A", 400.0);
+        bench.scan();
+        bench.set("START", 1.0);
+        int trip = -1;
+        for (int ms = 0; ms < 300 && trip < 0; ++ms) {
+            if (ms >= openAfter) bench.set("A", 0.0);
+            bench.scan();
+            if (ms == 5) retrip = bench.out("RETRIP") == 1.0 && bench.out("TIMING") == 1.0 && bench.out("FLOWING") == 1.0;
+            if (bench.out("TRIP") != 0.0) trip = ms;
+        }
+        return bench.ok ? trip : -2;
+    };
+    bool retrip = false;
+    const int failed = breaker(1000, retrip);
+    TEST_ASSERT(std::abs(failed - 100) <= 2 && retrip, QString("A breaker that stays closed gets a retrip, and its neighbors a trip after 100 ms: %1").arg(failed));
+    TEST_ASSERT(breaker(60, retrip) == -1, "One that opens in time doesn't");
+}
+
 static void testInspectorSettingsAreRight()
 {
     logMessage("\n=== Curves, hysteresis, filters, and inverted gates do the right thing, on the real runtime ===");
@@ -7381,7 +7565,10 @@ static void testInspectorSettingsAreRight()
     for (const Curve& curve : {Curve{"IEC Standard Inverse", 0.14, 0.0, 0.02}, Curve{"IEC Very Inverse", 13.5, 0.0, 1.0}, Curve{"IEC Extremely Inverse", 80.0, 0.0, 2.0},
                                Curve{"IEEE Moderately Inverse", 0.0515, 0.1140, 0.02}, Curve{"IEEE Very Inverse", 19.61, 0.491, 2.0},
                                Curve{"IEEE Extremely Inverse", 28.2, 0.1217, 2.0}, Curve{"IEEE Short-Time Inverse", 0.00342, 0.00262, 0.02},
-                               Curve{"IEEE Long-Time Inverse", 26.13, 0.349, 2.0}, Curve{"Definite Time", 0.0, 1.0, 1.0}, Curve{"Custom", 4.0, 0.5, 1.0}}) {
+                               Curve{"IEEE Long-Time Inverse", 26.13, 0.349, 2.0}, Curve{"IEC Short-Time Inverse", 0.05, 0.0, 0.04},
+                               Curve{"US Moderately Inverse", 0.0104, 0.0226, 0.02}, Curve{"US Inverse", 5.95, 0.18, 2.0}, Curve{"US Very Inverse", 3.88, 0.0963, 2.0},
+                               Curve{"US Extremely Inverse", 5.67, 0.0352, 2.0}, Curve{"US Short-Time Inverse", 0.00342, 0.00262, 0.02}, Curve{"IEC Long-Time Inverse", 120.0, 0.0, 1.0},
+                               Curve{"Definite Time", 0.0, 1.0, 1.0}, Curve{"Custom", 4.0, 0.5, 1.0}}) {
         auto* relay = new OvercurrentNode();
         relay->setCurveType(curve.name);
         if (QString(curve.name) == "Custom") {
@@ -7393,8 +7580,10 @@ static void testInspectorSettingsAreRight()
         const QString trip = relay->outputPins().first()->name().toUpper();
         bench.set(relay->inputPins().first()->name().toUpper(), 5.0);
         int ms = 0;
-        while (ms < 20000 && bench.out(trip) == 0.0) { bench.scan(); ++ms; }
+        while (ms < 30000 && bench.out(trip) == 0.0) { bench.scan(); ++ms; }
         const double expected = 1000.0 * (curve.a / (std::pow(std::hypot(5.0, 3.0), curve.p) - 1.0) + curve.b);
+        double a = 0.0, b = 0.0, p = 0.0;
+        TEST_ASSERT(!DspPlotWidget::overcurrentCurve(curve.name, a, b, p) || (a == curve.a && b == curve.b && p == curve.p), QString("The plot of %1 uses the same numbers").arg(curve.name));
         TEST_ASSERT(std::abs(ms - expected) <= 3.0 + expected * 0.005, QString("%1 trips after %2 ms at 5.8 times pickup, expected %3 ms").arg(curve.name).arg(ms).arg(expected, 0, 'f', 0));
     }
     auto states = [](const char* type, const QList<double>& values) {
@@ -17632,7 +17821,7 @@ static void testArchitecturalDecompositionPhase14()
 
         // Verify all 8 protection elements are registered
         const QStringList protTypes = {
-            "OVERCURRENT_51", "DIRECTIONAL_67", "RECLOSE_79", "PHASOR_1P", "PHASOR_3P", "FREQ_EST",
+            "OVERCURRENT_51", "DIRECTIONAL_67", "RECLOSE_79", "BREAKER_FAILURE_50BF", "PHASOR_1P", "PHASOR_3P", "FREQ_EST",
             "SYM_COMP", "DIFF_87", "DIST_21", "PHASE_COMP"
         };
         for (const QString& typeId : protTypes) {
@@ -17649,7 +17838,7 @@ static void testArchitecturalDecompositionPhase14()
         TEST_ASSERT(ocNode != nullptr, "Factory created OVERCURRENT_51 node");
         TEST_ASSERT(dynamic_cast<OvercurrentNode*>(ocNode) != nullptr, "OVERCURRENT_51 casts to OvercurrentNode");
         TEST_ASSERT(ocNode->inputPins().size() == 2, "OVERCURRENT_51 has 2 inputs (Current, Enable)");
-        TEST_ASSERT(ocNode->outputPins().size() == 1, "OVERCURRENT_51 has 1 output (Trip)");
+        TEST_ASSERT(ocNode->outputPins().size() == 2, "OVERCURRENT_51 has 2 outputs (Trip, Pickup)");
         delete ocNode;
 
         // Test Diff87Node creation and pin topology
@@ -17695,7 +17884,7 @@ static void testArchitecturalDecompositionPhase14()
         TEST_ASSERT(ocDoc.displayName.contains("Overcurrent"), "OVERCURRENT_51 display name contains Overcurrent");
         TEST_ASSERT(!ocDoc.formulaOrTiming.isEmpty(), "OVERCURRENT_51 formula is populated");
         TEST_ASSERT(ocDoc.inputs.size() == 2, "OVERCURRENT_51 doc inputs count is 2");
-        TEST_ASSERT(ocDoc.outputs.size() == 1, "OVERCURRENT_51 doc outputs count is 1");
+        TEST_ASSERT(ocDoc.outputs.size() == 2, "OVERCURRENT_51 doc outputs count is 2");
 
         TEST_ASSERT(HelpManager::hasElementInfo("DIFF_87"), "HelpManager has DIFF_87 doc");
         TEST_ASSERT(HelpManager::getElementInfo("DIFF_87").standard == "ANSI 87", "DIFF_87 standard is ANSI 87");
@@ -19397,6 +19586,7 @@ int runSelfTests()
     runSafe("testExpandedElementsRun", testExpandedElementsRun);
     runSafe("testInspectorSettingsMatter", testInspectorSettingsMatter);
     runSafe("testDirectionAndReclosing", testDirectionAndReclosing);
+    runSafe("testTransformerElements", testTransformerElements);
     runSafe("testInspectorSettingsAreRight", testInspectorSettingsAreRight);
     runSafe("testSafeOutputsRun", testSafeOutputsRun);
     runSafe("testOldNameMigration", testOldNameMigration);

@@ -105,6 +105,7 @@ OvercurrentNode::OvercurrentNode(QGraphicsItem* parent)
     addInputPin("Current", DataType::Complex);
     addInputPin("Enable", DataType::Boolean);
     addOutputPin("Trip", DataType::Boolean);
+    addOutputPin("Pickup", DataType::Boolean);
     setTitle("51 Overcurrent");
     setProperty("pickup", 1.0);
     setProperty("time_dial", 1.0);
@@ -203,6 +204,7 @@ Phasor1PNode::Phasor1PNode(QGraphicsItem* parent)
     setTitle("Phasor 1P");
     setProperty("samples_per_cycle", 16);
     setProperty("self_sync", false);
+    setProperty("harmonic", 1);
     setBackgroundColor(QColor(198, 40, 40));
 }
 
@@ -242,6 +244,7 @@ Phasor3PNode::Phasor3PNode(QGraphicsItem* parent)
     setTitle("Phasor 3P");
     setProperty("samples_per_cycle", 16);
     setProperty("self_sync", false);
+    setProperty("harmonic", 1);
     setBackgroundColor(QColor(198, 40, 40));
 }
 
@@ -365,32 +368,64 @@ Diff87Node::Diff87Node(QGraphicsItem* parent)
     setProperty("slope2", 0.60);
     setBackgroundColor(QColor(198, 40, 40));
 
-    rebuildInputPins(2);
-    addOutputPin("Trip", DataType::Boolean);
+    for (const auto& [key, value] : moreSettings()) setProperty(key, value);
+    setProperty("more_pins", false);
+    syncConfiguration();
 }
 
-void Diff87Node::rebuildInputPins(int count)
+bool Diff87Node::hasMorePins() const
 {
-    if (count < 2) count = 2;
-    if (count > 30) count = 30;
+    return getProperty("more_pins").toBool();
+}
 
-    for (NodePin* pin : m_inputPins) {
-        if (pin) {
+QList<QPair<QString, QVariant>> Diff87Node::moreSettings()
+{
+    return {{"u87p", 0.0}, {"slope_from", "Pickup"}, {"restraint_mode", "Sum"},
+            {"harmonics", "Block"}, {"second_ratio", 0.15}, {"fourth_ratio", 0.15}, {"fifth_ratio", 0.35}};
+}
+
+void Diff87Node::syncConfiguration()
+{
+    using Pins = QList<QPair<QString, DataType>>;
+    Pins inputs, outputs{{"Trip", DataType::Boolean}};
+    const int count = qBound(2, inputCount(), 30);
+    for (int k = 0; k < count; ++k) inputs.append({k < 26 ? QString(QChar('A' + k)) : QString("In_%1").arg(k), DataType::Complex});
+    if (hasMorePins()) {
+        inputs += Pins{{"Second", DataType::Complex}, {"Fourth", DataType::Complex}, {"Fifth", DataType::Complex},
+                       {"Enable", DataType::Boolean}, {"Block", DataType::Boolean}};
+        outputs += Pins{{"Restrained", DataType::Boolean}, {"Unrestrained", DataType::Boolean}, {"Blocked", DataType::Boolean},
+                        {"Operate", DataType::Float}, {"Restraint", DataType::Float}};
+    }
+
+    // Pins that stay keep their wires
+    auto match = [this](QList<NodePin*>& pins, const Pins& wanted, bool input) {
+        QList<NodePin*> old = pins;
+        pins.clear();
+        for (const auto& [name, type] : wanted) {
+            const auto same = std::find_if(old.begin(), old.end(), [&name = name](const NodePin* pin) { return pin->name() == name; });
+            if (same != old.end()) {
+                pins.append(*same);
+                old.erase(same);
+            } else if (input) {
+                addInputPin(name, type);
+            } else {
+                addOutputPin(name, type);
+            }
+        }
+        for (NodePin* pin : old) {
+            if (auto* sheet = dynamic_cast<NodeGraphicsScene*>(scene())) {
+                const auto wires = pin->connections();
+                for (NodeConnection* wire : wires) sheet->removeConnection(wire);
+            }
             if (scene()) scene()->removeItem(pin);
             delete pin;
         }
-    }
-    m_inputPins.clear();
-
-    for (int k = 0; k < count; ++k) {
-        QString pinName;
-        if (k < 26) {
-            pinName = QString(QChar('A' + k));
-        } else {
-            pinName = QString("In%1").arg(k);
-        }
-        addInputPin(pinName, DataType::Complex);
-    }
+    };
+    match(m_inputPins, inputs, true);
+    match(m_outputPins, outputs, false);
+    updateNodeSize();
+    layoutPins();
+    update();
 }
 
 int Diff87Node::inputCount() const
@@ -405,7 +440,7 @@ void Diff87Node::setInputCount(int count)
     if (count > 30) count = 30;
     if (inputCount() != count) {
         setProperty("input_count", count);
-        rebuildInputPins(count);
+        syncConfiguration();
     }
 }
 
@@ -624,6 +659,31 @@ QStringList RecloseNode::settings()
                      "close_mode", "open_time_from", "opened_without_start", "power_up"};
     for (int shot = 1; shot <= MaxShots; ++shot) keys << openTimeKey(shot);
     return keys;
+}
+
+BreakerFailureNode::BreakerFailureNode(QGraphicsItem* parent)
+    : NodeBase("BREAKER_FAILURE_50BF", parent)
+{
+    addInputPin("Start", DataType::Boolean);
+    for (const char* name : {"A", "B", "C"}) addInputPin(name, DataType::Complex);
+    for (const char* name : {"Closed", "Enable", "Reset"}) addInputPin(name, DataType::Boolean);
+    for (const char* name : {"Trip", "Retrip", "Timing", "Flowing"}) addOutputPin(name, DataType::Boolean);
+    addOutputPin("Time_Left", DataType::Float);
+    setTitle("50BF Breaker Failure");
+    setProperty("check", "Current");
+    setProperty("pickup", 0.5);
+    setProperty("ground_pickup", 0.0);
+    setProperty("trip_time", 0.2);
+    setProperty("retrip_time", 0.0);
+    setProperty("hold_time", 0.1);
+    setProperty("seal_in", false);
+    setProperty("reset_mode", "Breaker open");
+    setBackgroundColor(QColor(198, 40, 40));
+}
+
+QStringList BreakerFailureNode::settings()
+{
+    return {"check", "pickup", "ground_pickup", "trip_time", "retrip_time", "hold_time", "seal_in", "reset_mode"};
 }
 
 PhaseCompNode::PhaseCompNode(QGraphicsItem* parent)

@@ -127,6 +127,13 @@ void PropertiesPanel::populateOvercurrentProperties(NodeBase* node)
         << "IEC Standard Inverse"
         << "IEC Very Inverse"
         << "IEC Extremely Inverse"
+        << "IEC Long-Time Inverse"
+        << "IEC Short-Time Inverse"
+        << "US Moderately Inverse"
+        << "US Inverse"
+        << "US Very Inverse"
+        << "US Extremely Inverse"
+        << "US Short-Time Inverse"
         << "IEEE Moderately Inverse"
         << "IEEE Very Inverse"
         << "IEEE Extremely Inverse"
@@ -193,7 +200,8 @@ void PropertiesPanel::populateDiff87Properties(NodeBase* node)
         double slp1Val = node->getProperty("slp1", node->getProperty("slope1", 0.25)).toDouble();
         double irs1Val = node->getProperty("irs1", 1.50).toDouble();
         double slp2Val = node->getProperty("slp2", node->getProperty("slope2", 0.60)).toDouble();
-        plot->setDiff87Data(o87pVal, slp1Val, slp2Val, irs1Val);
+        plot->setDiff87Data(o87pVal, slp1Val, slp2Val, irs1Val, node->getProperty("u87p", 0.0).toDouble(),
+                            node->getProperty("slope_from").toString().compare("Zero", Qt::CaseInsensitive) == 0);
     };
 
     QSpinBox* inCount = new QSpinBox(); inCount->setRange(2, 30); inCount->setValue(inCountVal);
@@ -214,6 +222,17 @@ void PropertiesPanel::populateDiff87Properties(NodeBase* node)
     addBoundTableRow("Input Count (2..30)", "input_count", inCount, [applyInputCount](const QVariant& v) {
         applyInputCount(v.toInt());
     });
+
+    auto* morePins = new QCheckBox("Harmonics, block, currents");
+    morePins->setChecked(diff && diff->hasMorePins());
+    connect(morePins, &QCheckBox::toggled, this, [this, node](bool on) {
+        if (m_updating) return;
+        node->setProperty("more_pins", on);
+        node->syncConfiguration();
+        notifyNodeChanged("more_pins", on);
+        scheduleUpdateProperties();
+    });
+    addTableRow("More Pins", morePins);
 
     QDoubleSpinBox* pk = new QDoubleSpinBox(); pk->setRange(0.05, 5.0); pk->setSingleStep(0.05); pk->setValue(o87pVal);
     connect(pk, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node, updatePlot](double v) {
@@ -272,6 +291,17 @@ void PropertiesPanel::populateDiff87Properties(NodeBase* node)
         node->setProperty("slope2", v.toDouble());
         updatePlot();
     });
+
+    addChoiceRow(node, "Slope Starts At", "slope_from", {"Pickup", "Zero"});
+    addChoiceRow(node, "Restraint Current", "restraint_mode", {"Sum", "Half sum", "Average", "Largest"});
+    addNumberRow(node, "Unrestrained (U87P pu)", "u87p", 0, 1000, {}, "Off");
+    if (diff && diff->hasMorePins()) {
+        addChoiceRow(node, "2nd and 4th Harmonic", "harmonics", {"Block", "Restrain"});
+        addNumberRow(node, "2nd Harmonic Ratio", "second_ratio", 0, 10, {}, "Off");
+        addNumberRow(node, "4th Harmonic Ratio", "fourth_ratio", 0, 10, {}, "Off");
+        addNumberRow(node, "5th Harmonic Ratio", "fifth_ratio", 0, 10, {}, "Off");
+    }
+    connect(node, &NodeBase::propertyChanged, plot, updatePlot);
 
     updatePlot();
     addPlotTableRow(plot, 140);
@@ -379,6 +409,31 @@ void PropertiesPanel::addChoiceRow(NodeBase* node, const QString& label, const Q
         if (changesRows) scheduleUpdateProperties();
     });
     addBoundTableRow(label, key, combo);
+}
+
+void PropertiesPanel::addCheckRow(NodeBase* node, const QString& label, const QString& key, const QString& text)
+{
+    auto* check = new QCheckBox(text);
+    check->setChecked(node->getProperty(key).toBool());
+    connect(check, &QCheckBox::toggled, this, [this, node, key](bool on) {
+        if (m_updating) return;
+        node->setProperty(key, on);
+        notifyNodeChanged(key, on);
+    });
+    addBoundTableRow(label, key, check);
+}
+
+void PropertiesPanel::populateBreakerFailureProperties(NodeBase* node)
+{
+    if (!node) return;
+    addChoiceRow(node, "Still Closed If", "check", {"Current", "Contact", "Either", "None"});
+    addNumberRow(node, "Pickup Current", "pickup", 0, 1e6);
+    addNumberRow(node, "Ground Pickup", "ground_pickup", 0, 1e6, {}, "Off");
+    addNumberRow(node, "Trip Time", "trip_time", 0, 1e6, " s");
+    addNumberRow(node, "Retrip Time", "retrip_time", 0, 1e6, " s", "At once");
+    addNumberRow(node, "Shortest Trip", "hold_time", 0, 1e6, " s");
+    addCheckRow(node, "Seal In", "seal_in", "A short start is enough");
+    addChoiceRow(node, "Trip Ends By", "reset_mode", {"Breaker open", "Reset input"});
 }
 
 void PropertiesPanel::populateDirectionalProperties(NodeBase* node)

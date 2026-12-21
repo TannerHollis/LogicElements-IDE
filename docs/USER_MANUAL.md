@@ -508,18 +508,24 @@ Standard curves supported:
 - **IEC Normal Inverse** ($A = 0.14, p = 0.02$)
 - **IEC Very Inverse** ($A = 13.5, p = 1.0$)
 - **IEC Extremely Inverse** ($A = 80.0, p = 2.0$)
+- **IEC Long-Time Inverse**, **IEC Short-Time Inverse**
+- **US** curves U1 to U5: **Moderately Inverse**, **Inverse**, **Very Inverse**, **Extremely Inverse**, **Short-Time Inverse**
 - **IEEE Moderately Inverse**, **IEEE Very Inverse**, **IEEE Extremely Inverse**
 - **Definite Time**, where the time dial is the delay in seconds
 
-### ANSI 67 and 79: Direction and Reclosing
+The output **Pickup** is on as soon as the current is above the pickup, before the trip.
 
-`DIRECTIONAL_67` tells whether a fault is in front of or behind the relay. `RECLOSE_79` closes the breaker again after a trip, with up to eight shots, and has inputs and outputs for your own scheme. The [element reference](ELEMENTS.md#directional_67) describes both.
+### ANSI 67, 79, and 50BF: Direction, Reclosing, and Breaker Failure
+
+`DIRECTIONAL_67` tells whether a fault is in front of or behind the relay. `RECLOSE_79` closes the breaker again after a trip, with up to eight shots, and has inputs and outputs for your own scheme. `BREAKER_FAILURE_50BF` trips the breakers around one that got a trip and didn't open. The [element reference](ELEMENTS.md#directional_67) describes all three.
 
 ### ANSI 87: Percentage Differential Protection (Dual-Slope)
 
 Provides high-speed phase differential protection for transformers, generators, and busbars with dual-slope restraint:
 - **Slope 1**: Guards against normal CT mismatch and tap-changer variations during through-faults.
 - **Slope 2**: Guards against severe CT saturation under heavy external fault currents.
+- **Unrestrained**: Trips above this operate current, whatever the harmonics are.
+- **More Pins**: Adds inputs for the second, fourth, and fifth harmonic, which hold back the trip when a transformer is switched on, and outputs for the measured currents. The [protection guide](DSP_AND_PROTECTION_GUIDE.md) explains how to use them.
 
 ---
 

@@ -50,22 +50,34 @@ $$t_{reset}(M) = \text{TimeDial} \times \left( \frac{t_{reset\_constant}}{1 - M^
 
 | Curve Name | Standard | $A$ | $B$ | $p$ | Reset Const | Typical Application |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **IEC Normal Inverse** | IEC 60255 | 0.14 | 0.00 | 0.02 | 13.5 | General feeder protection |
+| **IEC Normal Inverse** | IEC 60255 | 0.14 | 0.00 | 0.02 | 4.6 | General feeder protection |
 | **IEC Very Inverse** | IEC 60255 | 13.50 | 0.00 | 1.00 | 4.6 | Feeders with high through-faults |
 | **IEC Extremely Inverse**| IEC 60255 | 80.00 | 0.00 | 2.00 | 4.6 | Transformer inrush / grading |
-| **IEEE Moderately Inv** | IEEE C37 | 0.0515| 0.114| 0.02 | 4.85 | Coordinated industrial breakers |
-| **IEEE Very Inverse** | IEEE C37 | 19.61 | 0.491| 2.00 | 21.6 | Fast coordination with fuses |
-| **IEEE Extremely Inv** | IEEE C37 | 28.2 | 0.1217| 2.00 | 29.1 | Distribution transformer protection |
+| **IEC Long-Time Inverse** | IEC 60255 | 120.00 | 0.00 | 1.00 | 4.6 | Neutral resistors and other slow heating |
+| **IEC Short-Time Inverse** | IEC 60255 | 0.05 | 0.00 | 0.04 | 4.6 | Short lines and fast backup |
+| **US Moderately Inverse** (U1) | U.S. | 0.0104 | 0.0226 | 0.02 | 4.6 | Coordination with relays in North America |
+| **US Inverse** (U2) | U.S. | 5.95 | 0.18 | 2.00 | 4.6 | The same |
+| **US Very Inverse** (U3) | U.S. | 3.88 | 0.0963 | 2.00 | 4.6 | The same |
+| **US Extremely Inverse** (U4) | U.S. | 5.67 | 0.0352 | 2.00 | 4.6 | The same, with fuses |
+| **US Short-Time Inverse** (U5) | U.S. | 0.00342 | 0.00262 | 0.02 | 4.6 | Fast backup |
+| **IEEE Moderately Inv** | IEEE C37 | 0.0515| 0.114| 0.02 | 4.6 | Coordinated industrial breakers |
+| **IEEE Very Inverse** | IEEE C37 | 19.61 | 0.491| 2.00 | 4.6 | Fast coordination with fuses |
+| **IEEE Extremely Inv** | IEEE C37 | 28.2 | 0.1217| 2.00 | 4.6 | Distribution transformer protection |
 | **Definite Time** | Custom | 0.00 | 1.00 | 0.00 | 0.0 | A fixed delay. The time dial is the delay in seconds, and 0 trips at once |
+
+### Pickup
+
+The output **Pickup** is on as soon as the current is above the pickup, long before **Trip**. Use it to start an event recording, to hold a recloser, or as an alarm.
 
 ### Gated Directional Supervision
 
 The element features a dedicated boolean **Enable** pin. In directional overcurrent schemes, connect a directional element (such as an impedance or reverse power detector) to this pin. When `Enable = FALSE`, the element will immediately halt forward integration and cool along its reset curve.
 
-### Direction (ANSI 67) and reclosing (ANSI 79)
+### Direction (ANSI 67), reclosing (ANSI 79), and breaker failure (ANSI 50BF)
 
 - **`DIRECTIONAL_67`** compares a voltage with a current, and has the outputs `Forward` and `Reverse`. Use the method `Impedance` for the negative and zero sequence, and `Angle` for phases and the positive sequence. Connect one of the outputs to the `Enable` pin of an `OVERCURRENT_51`.
 - **`RECLOSE_79`** closes a breaker again after a trip. It needs a trip at `Start` and a breaker contact at `Closed`. Everything else is optional: up to eight shots, inputs to hold, permit, skip, and block, and the outputs `Shot`, `State`, and `Reason` to build your own scheme around it.
+- **`BREAKER_FAILURE_50BF`** trips the breakers around one that didn't open. Connect the trip of the breaker to `Start`, and its currents to `A`, `B`, and `C`. If a current still flows after the trip time, `Trip` comes on. `Retrip` gives the same breaker a second chance.
 
 The [element reference](ELEMENTS.md#directional_67) lists all their pins and settings.
 
@@ -81,7 +93,9 @@ For an $N$-terminal differential zone with complex phasor currents $\vec{I}_1, \
 
 $$\vec{I}_{operate} = \left| \sum_{k=1}^N \vec{I}_k \right|$$
 
-$$I_{restraint} = \frac{1}{2} \sum_{k=1}^N |\vec{I}_k|$$
+$$I_{restraint} = \sum_{k=1}^N |\vec{I}_k|$$
+
+Many relays use *half* the sum, or the largest current. Choose that with **Restraint Current** in the inspector, or convert settings that come from another relay.
 
 ### Dual-Slope Characteristic
 
@@ -104,6 +118,19 @@ $$I_{restraint} = \frac{1}{2} \sum_{k=1}^N |\vec{I}_k|$$
 1. **Minimum Pickup ($o87p$)**: Guards against small magnetizing currents and zero-load noise.
 2. **Slope 1 ($slp1$)**: Operates up to breakpoint $irs1$ (typically $1.5 \dots 2.5\text{ pu}$). Compares differential current against restraint to compensate for nominal CT ratio errors and transformer off-nominal tap changer positions.
 3. **Slope 2 ($slp2$)**: Active above $irs1$ (typically $50\% \dots 80\%$). Highly desensitized against severe external through-faults causing deep CT core saturation.
+
+In many relays, the first slope starts at zero, and the pickup is only a floor. Set **Slope Starts At** to `Zero` for that. The plot in the inspector shows the result.
+
+### Transformers: harmonics and the unrestrained trip
+
+When a transformer is switched on, it can draw several times its rated current, and only on one side. This *inrush* looks like a fault, but it has a large second harmonic, and often a fourth. With too much voltage, a transformer draws a fifth harmonic.
+
+1. Turn on **More Pins** in the inspector of the `DIFF_87`.
+2. Measure the harmonics of the operate current with `PHASOR_1P` or `PHASOR_3P` elements. Set their **Harmonic** to 2, 4, and 5.
+3. Connect them to `Second`, `Fourth`, and `Fifth`, with the same phase compensation as the currents.
+4. Set **Unrestrained** above the largest inrush, such as 8 to 10 times the rated current. Faults above it trip whatever the harmonics are, because a saturated current transformer makes harmonics too.
+
+A harmonic needs more than two scans in each of its cycles: at 60 Hz, that's 300 scans per second for the second one, and 660 for the fifth. The compiler warns if the scan rate is too low.
 
 ---
 

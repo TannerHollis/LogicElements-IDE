@@ -376,11 +376,13 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         el["mode"] = vm.isValid() ? vm.toInt() : 0;
     } else if (type == "PHASOR_1P" || type == "LE_PHASOR_1P") {
         el["type"] = "PHASOR_1P";
+        if (const int harmonic = getProperty("harmonic", 1).toInt(); harmonic != 1) el["harmonic"] = harmonic;
         if (getProperty("self_sync").isValid()) {
             el["self_sync"] = getProperty("self_sync").toBool();
         }
     } else if (type == "PHASOR_3P" || type == "LE_PHASOR_3P") {
         el["type"] = "PHASOR_3P";
+        if (const int harmonic = getProperty("harmonic", 1).toInt(); harmonic != 1) el["harmonic"] = harmonic;
         if (getProperty("self_sync").isValid()) {
             el["self_sync"] = getProperty("self_sync").toBool();
         }
@@ -406,6 +408,18 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         QVariant vs2 = getProperty("slp2");
         if (!vs2.isValid()) vs2 = getProperty("slope2");
         el["slp2"] = vs2.isValid() ? vs2.toDouble() : 0.60;
+        // One of these is enough to need newer firmware, so they only go out when they change something
+        const auto* diff = dynamic_cast<const Diff87Node*>(this);
+        static const QSet<QString> needPins{"harmonics", "second_ratio", "fourth_ratio", "fifth_ratio"};
+        for (const auto& [key, standard] : Diff87Node::moreSettings()) {
+            const QVariant value = getProperty(key);
+            if (!value.isValid() || value.toString().isEmpty() || (needPins.contains(key) && !(diff && diff->hasMorePins()))) continue;
+            if (standard.typeId() == QMetaType::QString) {
+                if (value.toString().compare(standard.toString(), Qt::CaseInsensitive) != 0) el[key] = value.toString();
+            } else if (std::abs(value.toDouble() - standard.toDouble()) > 1e-9) {
+                el[key] = value.toDouble();
+            }
+        }
     } else if (type == "DIST_21" || type == "LE_DIST_21") {
         el["type"] = "DIST_21";
         QVariant vr = getProperty("reach");
@@ -422,10 +436,11 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         QVariant vd = getProperty("prefault_duration_ms");
         if (!vd.isValid()) vd = getProperty("delay_ms");
         el["prefault_duration_ms"] = vd.isValid() ? vd.toInt() : 80;
-    } else if (type == "DIRECTIONAL_67" || type == "RECLOSE_79") {
+    } else if (type == "DIRECTIONAL_67" || type == "RECLOSE_79" || type == "BREAKER_FAILURE_50BF") {
         el["type"] = type;
-        static const QSet<QString> words{"method", "without_voltage", "close_mode", "open_time_from", "opened_without_start", "power_up"};
-        for (const QString& key : type == "RECLOSE_79" ? RecloseNode::settings() : DirectionalNode::settings()) {
+        static const QSet<QString> words{"method", "without_voltage", "close_mode", "open_time_from", "opened_without_start", "power_up", "check", "reset_mode"};
+        for (const QString& key : type == "RECLOSE_79" ? RecloseNode::settings() : type == "DIRECTIONAL_67" ? DirectionalNode::settings()
+                                                                                                              : BreakerFailureNode::settings()) {
             const QVariant value = getProperty(key);
             if (!value.isValid() || value.toString().isEmpty()) continue; // the compiler knows what to use instead
             el[key] = words.contains(key) ? QJsonValue(value.toString()) : QJsonValue(value.toDouble());

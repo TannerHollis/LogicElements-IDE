@@ -626,6 +626,7 @@ class Phasor1PNode : public NodeBase
 {
     Q_OBJECT
 public:
+    static constexpr int MaxHarmonic = 31;
     explicit Phasor1PNode(QGraphicsItem* parent = nullptr);
     int samplesPerCycle() const;
     void setSamplesPerCycle(int spc);
@@ -675,6 +676,11 @@ public:
     explicit Diff87Node(QGraphicsItem* parent = nullptr);
     int inputCount() const;
     void setInputCount(int count);
+    /** Whether it also has the pins for harmonics, enable, block, and the measured currents. */
+    bool hasMorePins() const;
+    /** Settings beyond the slopes, with their defaults. The compiler only gets those that aren't at their default. */
+    static QList<QPair<QString, QVariant>> moreSettings();
+    void syncConfiguration() override;
     double o87p() const;
     void setO87p(double val);
     double slp1() const;
@@ -691,9 +697,6 @@ public:
     void setSlope2(double val) { setSlp2(val); }
     double pickup() const { return o87p(); }
     void setPickup(double val) { setO87p(val); }
-
-private:
-    void rebuildInputPins(int count);
 };
 
 class Dist21Node : public NodeBase
@@ -739,6 +742,15 @@ public:
     static constexpr int MaxShots = 8;
     explicit RecloseNode(QGraphicsItem* parent = nullptr);
     static QString openTimeKey(int shot);
+    static QStringList settings();
+};
+
+/** Trips the breakers around one that didn't open. */
+class BreakerFailureNode : public NodeBase
+{
+    Q_OBJECT
+public:
+    explicit BreakerFailureNode(QGraphicsItem* parent = nullptr);
     static QStringList settings();
 };
 

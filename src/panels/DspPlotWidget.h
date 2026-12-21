@@ -34,7 +34,12 @@ public:
     void setLpfStepResponse(double alpha, double sampleRateHz = 1000.0);
     void setWashoutStepResponse(double alpha, double sampleRateHz = 1000.0);
     void setOvercurrentData(double pickup, double timeDial, const QString& curveType, double a = 0.14, double b = 0.0, double p = 0.02);
-    void setDiff87Data(double o87p, double slp1, double slp2, double irs1);
+    /** u87p = 0 means that there is no unrestrained trip. */
+    void setDiff87Data(double o87p, double slp1, double slp2, double irs1, double u87p = 0.0, bool slopeFromZero = false);
+    /** Operate current above which the 87 element trips at this restraint current. */
+    double diff87Threshold(double restraint) const;
+    /** Coefficients A, B, and p of a standard overcurrent curve. False if there is no curve with this name. */
+    static bool overcurrentCurve(const QString& name, double& a, double& b, double& p);
     void setDist21Data(double reach, double lineAngleDeg, double offset = 0.0, double offsetAngleDeg = 75.0);
     void clearPlot();
 
@@ -78,6 +83,8 @@ private:
     double m_diffSlp1 = 0.25;
     double m_diffSlp2 = 0.60;
     double m_diffIrs1 = 1.50;
+    double m_diffU87p = 0.0;
+    bool m_diffFromZero = false;
 
     // Distance (21) Mho
     double m_distReach = 10.0;

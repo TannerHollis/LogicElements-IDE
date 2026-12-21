@@ -8,6 +8,24 @@
 
 namespace LogicElements {
 
+bool DspPlotWidget::overcurrentCurve(const QString& name, double& a, double& b, double& p)
+{
+    struct Curve { const char* name; double a, b, p; };
+    static constexpr Curve curves[] = {
+        {"IEC Standard Inverse", 0.14, 0.0, 0.02}, {"IEC Very Inverse", 13.5, 0.0, 1.0}, {"IEC Extremely Inverse", 80.0, 0.0, 2.0},
+        {"IEC Long-Time Inverse", 120.0, 0.0, 1.0}, {"IEC Short-Time Inverse", 0.05, 0.0, 0.04},
+        {"US Moderately Inverse", 0.0104, 0.0226, 0.02}, {"US Inverse", 5.95, 0.18, 2.0}, {"US Very Inverse", 3.88, 0.0963, 2.0},
+        {"US Extremely Inverse", 5.67, 0.0352, 2.0}, {"US Short-Time Inverse", 0.00342, 0.00262, 0.02},
+        {"IEEE Moderately Inverse", 0.0515, 0.114, 0.02}, {"IEEE Very Inverse", 19.61, 0.491, 2.0}, {"IEEE Extremely Inverse", 28.2, 0.1217, 2.0},
+        {"IEEE Short-Time Inverse", 0.00342, 0.00262, 0.02}, {"IEEE Long-Time Inverse", 26.13, 0.349, 2.0}};
+    for (const Curve& curve : curves) {
+        if (name.compare(QLatin1String(curve.name), Qt::CaseInsensitive) != 0) continue;
+        a = curve.a; b = curve.b; p = curve.p;
+        return true;
+    }
+    return false;
+}
+
 void DspPlotWidget::setOvercurrentData(double pickup, double timeDial, const QString& curveType, double a, double b, double p)
 {
     m_mode = DspPlotMode::OvercurrentTcc;
@@ -20,23 +38,7 @@ void DspPlotWidget::setOvercurrentData(double pickup, double timeDial, const QSt
     if (definite) {
         m_ocTimeDial = qMax(0.0, timeDial);
         m_ocA = 0.0; m_ocB = 1.0; m_ocP = 1.0;
-    } else if (curveType.compare("IEC Standard Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 0.14; m_ocB = 0.0; m_ocP = 0.02;
-    } else if (curveType.compare("IEC Very Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 13.5; m_ocB = 0.0; m_ocP = 1.0;
-    } else if (curveType.compare("IEC Extremely Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 80.0; m_ocB = 0.0; m_ocP = 2.0;
-    } else if (curveType.compare("IEEE Moderately Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 0.0515; m_ocB = 0.114; m_ocP = 0.02;
-    } else if (curveType.compare("IEEE Very Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 19.61; m_ocB = 0.491; m_ocP = 2.0;
-    } else if (curveType.compare("IEEE Extremely Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 28.2; m_ocB = 0.1217; m_ocP = 2.0;
-    } else if (curveType.compare("IEEE Short-Time Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 0.00342; m_ocB = 0.00262; m_ocP = 0.02;
-    } else if (curveType.compare("IEEE Long-Time Inverse", Qt::CaseInsensitive) == 0) {
-        m_ocA = 26.13; m_ocB = 0.349; m_ocP = 2.0;
-    } else {
+    } else if (!overcurrentCurve(curveType, m_ocA, m_ocB, m_ocP)) {
         m_ocA = (a > 0.0) ? a : 0.14;
         m_ocB = (b >= 0.0) ? b : 0.0;
         m_ocP = (p > 0.0) ? p : 0.02;
@@ -64,20 +66,31 @@ void DspPlotWidget::setOvercurrentData(double pickup, double timeDial, const QSt
     update();
 }
 
-void DspPlotWidget::setDiff87Data(double o87p, double slp1, double slp2, double irs1)
+void DspPlotWidget::setDiff87Data(double o87p, double slp1, double slp2, double irs1, double u87p, bool slopeFromZero)
 {
     m_mode = DspPlotMode::Diff87Restraint;
     m_diffO87p = qMax(0.01, o87p);
     m_diffSlp1 = qMax(0.0, slp1);
     m_diffSlp2 = qMax(0.0, slp2);
     m_diffIrs1 = qMax(0.1, irs1);
+    m_diffU87p = qMax(0.0, u87p);
+    m_diffFromZero = slopeFromZero;
 
-    m_infoText = QString("87 Restraint | O87P: %1 pu | SLP1: %2% | SLP2: %3% | Knee: %4 pu")
+    m_infoText = QString(m_diffU87p > 0.0 ? "87 | O87P: %1 pu | SLP1: %2% | SLP2: %3% | Knee: %4 pu"
+                                          : "87 Restraint | O87P: %1 pu | SLP1: %2% | SLP2: %3% | Knee: %4 pu")
         .arg(m_diffO87p, 0, 'g', 3)
         .arg(m_diffSlp1 * 100.0, 0, 'f', 0)
         .arg(m_diffSlp2 * 100.0, 0, 'f', 0)
         .arg(m_diffIrs1, 0, 'g', 3);
+    if (m_diffU87p > 0.0) m_infoText += QString(" | U87P: %1 pu").arg(m_diffU87p, 0, 'g', 3);
     update();
+}
+
+double DspPlotWidget::diff87Threshold(double restraint) const
+{
+    const double slope = restraint <= m_diffIrs1 ? m_diffSlp1 * restraint : m_diffSlp1 * m_diffIrs1 + m_diffSlp2 * (restraint - m_diffIrs1);
+    const double restrained = m_diffFromZero ? qMax(m_diffO87p, slope) : m_diffO87p + slope;
+    return m_diffU87p > 0.0 ? qMin(restrained, m_diffU87p) : restrained;
 }
 
 void DspPlotWidget::setDist21Data(double reach, double lineAngleDeg, double offset, double offsetAngleDeg)
@@ -204,9 +217,9 @@ void DspPlotWidget::paintDiff87Restraint(QPainter& p, const QRect& r)
 {
     p.setFont(QFont("Segoe UI", 7));
 
-    double irstMax = qMax(3.5, m_diffIrs1 * 2.2);
-    double iopTripMax = m_diffO87p + (irstMax < m_diffIrs1 ? m_diffSlp1 * irstMax : m_diffSlp1 * m_diffIrs1 + m_diffSlp2 * (irstMax - m_diffIrs1));
-    double iopMax = qMax(2.5, iopTripMax * 1.25);
+    double irstMax = qMax(qMax(3.5, m_diffIrs1 * 2.2), m_diffU87p * 1.2); // the unrestrained trip has to fit in
+    double iopTripMax = diff87Threshold(irstMax);
+    double iopMax = qMax(qMax(2.5, iopTripMax * 1.25), m_diffU87p * 1.1);
 
     auto toX = [&](double irst) -> double {
         return r.left() + qBound(0.0, irst / irstMax, 1.0) * r.width();
@@ -233,34 +246,26 @@ void DspPlotWidget::paintDiff87Restraint(QPainter& p, const QRect& r)
         p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
     }
 
-    // Characteristic inflection points
-    double px0 = toX(0.0);
-    double py0 = toY(m_diffO87p);
-    double kneeIop = m_diffO87p + m_diffSlp1 * m_diffIrs1;
+    // The limit as a line. Its corners are the knee, and where the slope leaves the pickup or reaches the unrestrained trip
+    QPolygonF limit;
+    const int steps = qMax(2, r.width());
+    for (int i = 0; i <= steps; ++i) {
+        const double irst = irstMax * i / steps;
+        limit << QPointF(toX(irst), toY(diff87Threshold(irst)));
+    }
     double pxKnee = toX(m_diffIrs1);
-    double pyKnee = toY(kneeIop);
-    double pxEnd = toX(irstMax);
-    double pyEnd = toY(iopTripMax);
+    double pyKnee = toY(diff87Threshold(m_diffIrs1));
 
     // Fill Trip Region (above boundary)
-    QPolygonF tripPoly;
-    tripPoly << QPointF(r.left(), r.top())
-             << QPointF(r.right(), r.top())
-             << QPointF(pxEnd, pyEnd)
-             << QPointF(pxKnee, pyKnee)
-             << QPointF(px0, py0)
-             << QPointF(r.left(), py0);
+    QPolygonF tripPoly = limit;
+    tripPoly << QPointF(r.right(), r.top()) << QPointF(r.left(), r.top());
     p.setBrush(QColor(230, 80, 80, 35)); // Soft red
     p.setPen(Qt::NoPen);
     p.drawPolygon(tripPoly);
 
     // Fill Restraint Region (below boundary)
-    QPolygonF restPoly;
-    restPoly << QPointF(px0, py0)
-             << QPointF(pxKnee, pyKnee)
-             << QPointF(pxEnd, pyEnd)
-             << QPointF(r.right(), r.bottom())
-             << QPointF(r.left(), r.bottom());
+    QPolygonF restPoly = limit;
+    restPoly << QPointF(r.right(), r.bottom()) << QPointF(r.left(), r.bottom());
     p.setBrush(QColor(40, 160, 220, 20)); // Soft cyan
     p.drawPolygon(restPoly);
 
@@ -268,10 +273,16 @@ void DspPlotWidget::paintDiff87Restraint(QPainter& p, const QRect& r)
     p.setPen(QPen(QColor(180, 180, 80, 120), 1, Qt::DashLine));
     p.drawLine(QPointF(pxKnee, r.bottom()), QPointF(pxKnee, pyKnee));
 
+    // Draw the unrestrained trip
+    if (m_diffU87p > 0.0) {
+        p.setPen(QPen(QColor(230, 80, 80, 160), 1, Qt::DotLine));
+        p.drawLine(QPointF(r.left(), toY(m_diffU87p)), QPointF(r.right(), toY(m_diffU87p)));
+    }
+
     // Draw Characteristic Line
     p.setPen(QPen(QColor(230, 80, 80), 2));
-    p.drawLine(QPointF(px0, py0), QPointF(pxKnee, pyKnee));
-    p.drawLine(QPointF(pxKnee, pyKnee), QPointF(pxEnd, pyEnd));
+    p.setBrush(Qt::NoBrush);
+    p.drawPolyline(limit);
 
     // Draw Knee Point Dot
     p.setBrush(QColor(255, 215, 0));
@@ -289,8 +300,7 @@ void DspPlotWidget::paintDiff87Restraint(QPainter& p, const QRect& r)
     if (m_hasHover && r.contains(m_hoverPos)) {
         double hIrst = (double)(m_hoverPos.x() - r.left()) / r.width() * irstMax;
         double hIop = (double)(r.bottom() - m_hoverPos.y()) / r.height() * iopMax;
-        double thresh = m_diffO87p + (hIrst < m_diffIrs1 ? m_diffSlp1 * hIrst : m_diffSlp1 * m_diffIrs1 + m_diffSlp2 * (hIrst - m_diffIrs1));
-        bool trip = (hIop >= thresh);
+        bool trip = (hIop >= diff87Threshold(hIrst));
 
         p.setPen(QPen(QColor(180, 180, 180, 150), 1, Qt::DashLine));
         p.drawLine(m_hoverPos.x(), r.top(), m_hoverPos.x(), r.bottom());

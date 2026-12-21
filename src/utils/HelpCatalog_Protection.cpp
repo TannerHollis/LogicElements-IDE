@@ -23,12 +23,13 @@ void HelpManager::initializeCatalogProtection()
             {"Enable", "Bool", "Directional / supervisory enable. When FALSE, cools along reset curve and never trips"}
         };
         d.outputs = {
-            {"Trip", "Bool", "Trip command signal (TRUE when cumulative operate accumulator reaches 1.0)"}
+            {"Trip", "Bool", "Trip command signal (TRUE when cumulative operate accumulator reaches 1.0)"},
+            {"Pickup", "Bool", "On as soon as the current is above the pickup and Enable is on, long before the trip"}
         };
         d.parameters = {
             {"pickup", "Float", "5.0", "Current pickup threshold in primary Amperes (|i_c| > pickup triggers timing)"},
             {"time_dial", "Float", "1.0", "Time dial multiplier scaling operating and reset curves. With Definite Time, the delay in seconds, or 0 to trip at once"},
-            {"curve_type", "String", "IEC Very Inverse", "Standard curve selection: IEC Standard, Very, and Extremely Inverse; IEEE Moderately, Very, Extremely, Short-Time, and Long-Time Inverse; Definite Time, which trips time_dial seconds after the pickup and resets at once; Custom"},
+            {"curve_type", "String", "IEC Very Inverse", "Standard curve selection: IEC Standard, Very, Extremely, Long-Time, and Short-Time Inverse; US Moderately, plain, Very, Extremely, and Short-Time Inverse, which are the curves U1 to U5; IEEE Moderately, Very, Extremely, Short-Time, and Long-Time Inverse; Definite Time, which trips time_dial seconds after the pickup and resets at once; Custom"},
             {"param_a", "Float", "13.5", "Custom curve parameter A (used when curve_type is Custom)"},
             {"param_b", "Float", "0.0", "Custom curve parameter B (used when curve_type is Custom)"},
             {"param_p", "Float", "1.0", "Custom curve exponent parameter p (used when curve_type is Custom)"}
@@ -137,6 +138,47 @@ void HelpManager::initializeCatalogProtection()
 
     {
         ElementDocInfo d;
+        d.typeId = "BREAKER_FAILURE_50BF";
+        d.displayName = "Breaker Failure (50BF)";
+        d.category = "Protection & Control";
+        d.standard = "ANSI 50BF";
+        d.summary = "Trips the breakers around one that got a trip and didn't open in time";
+        d.detailedDescription = "Connect the trip of the breaker to Start, and the currents through it to A, B, and C. If a current still flows after the trip time, the output Trip comes on, for the breakers around. Retrip gives the same breaker a second chance. For trips without much current, such as a mechanical trip of a transformer, set Still Closed If to Either, and connect a contact to Closed. The trip time has to be longer than the breaker needs to open, plus one period for the phasor, plus a margin.";
+        d.formulaOrTiming = "Example at 60 Hz: 3 periods for the breaker + 1 for the phasor + 5 as a margin = 9 periods = 0.15 s";
+        d.inputs = {
+            {"Start", "Bool", "The breaker got a trip"},
+            {"A", "Complex Phasor", "Current through the breaker. One phase is enough"},
+            {"B", "Complex Phasor", "Current of the second phase"},
+            {"C", "Complex Phasor", "Current of the third phase"},
+            {"Closed", "Bool", "A contact of the breaker. Only used if check is Contact or Either"},
+            {"Enable", "Bool", "FALSE ends the time and the trip at once. On if not connected"},
+            {"Reset", "Bool", "Ends the trip, if reset_mode is Reset input"}
+        };
+        d.outputs = {
+            {"Trip", "Bool", "Trip the breakers around"},
+            {"Retrip", "Bool", "Trip the same breaker again, from retrip_time on until it opens"},
+            {"Timing", "Bool", "Started, and the breaker is still closed"},
+            {"Flowing", "Bool", "A current is above its pickup"},
+            {"Time_Left", "Float", "Seconds until the trip"}
+        };
+        d.parameters = {
+            {"check", "String", "Current", "What shows that the breaker is still closed: Current, Contact, Either of them, or None, so that only the start and the time count"},
+            {"pickup", "Float", "0.5", "A phase current above this flows"},
+            {"ground_pickup", "Float", "0.0", "The same for the sum of the three phases. 0: not used"},
+            {"trip_time", "Float", "0.2", "Time from the start to the trip, in seconds"},
+            {"retrip_time", "Float", "0.0", "Time from the start to the retrip, in seconds. 0: at once"},
+            {"hold_time", "Float", "0.1", "Shortest length of the trip, in seconds"},
+            {"seal_in", "Bool", "false", "TRUE: a short start is enough. It then lasts until the breaker is open"},
+            {"reset_mode", "String", "Breaker open", "What ends the trip: Breaker open, or Reset input, which also waits for the input Reset"}
+        };
+        d.markdownFile = "ELEMENTS.md";
+        d.markdownAnchor = "breaker_failure_50bf";
+        d.exampleJson = "{\n  \"name\": \"50BF\",\n  \"type\": \"BREAKER_FAILURE_50BF\",\n  \"pickup\": 0.5,\n  \"trip_time\": 0.2,\n  \"seal_in\": true\n}";
+        registerDoc(d);
+    }
+
+    {
+        ElementDocInfo d;
         d.typeId = "PID";
         d.displayName = "PID Controller";
         d.category = "DSP & Filtering";
@@ -171,23 +213,40 @@ void HelpManager::initializeCatalogProtection()
         d.category = "Protection & Control";
         d.standard = "ANSI 87";
         d.summary = "Dual-slope percentage restrained differential protection relay element";
-        d.detailedDescription = "Phase percentage differential element with dual-slope restraint. Evaluates operating current (vector difference) versus restraint current (scalar average). Operates if I_op exceeds pickup threshold and the dual-slope boundary.";
-        d.formulaOrTiming = 
-            "I_op  = |I_w1 + I_w2|\n"
-            "I_rst = (|I_w1| + |I_w2|) / 2\n"
-            "Restraint boundary: Slope 1 up to I_break; Slope 2 beyond I_break.";
+        d.detailedDescription = "Adds the currents of all sides of a zone, each counted into the zone. In a healthy zone, the sum is close to 0. The element trips if the sum is above a limit that grows with the size of the currents, so that errors of the current transformers don't count as a fault. For a transformer, turn on More Pins in the inspector, and connect the harmonics of the sum: switching on a transformer draws a current that looks like a fault, but has a large second harmonic. Set Unrestrained above the largest such current, and faults above it trip whatever the harmonics are. Use one element for each phase. More Pins also has the inputs Enable and Block, and the measured currents. A program that uses any of this needs firmware built with the library of this version, or a newer one.";
+        d.formulaOrTiming =
+            "Operate   = |A + B + ...|\n"
+            "Restraint = |A| + |B| + ...   (or half of it, the average, or the largest)\n"
+            "Limit     = o87p + slp1 * Restraint                               up to irs1\n"
+            "Limit     = o87p + slp1 * irs1 + slp2 * (Restraint - irs1)        above it\n"
+            "If the slope starts at zero, o87p is the lowest limit instead of a part of the sum.";
         d.inputs = {
-            {"Winding1", "Complex Phasor", "Winding 1 (primary) complex current phasor"},
-            {"Winding2", "Complex Phasor", "Winding 2 (secondary) complex current phasor"}
+            {"A, B, ...", "Complex Phasor", "Current of each side, counted into the zone. 2 to 30 of them"},
+            {"Second, Fourth, Fifth", "Complex Phasor", "Harmonics of the operate current. With More Pins"},
+            {"Enable", "Bool", "FALSE: no trip, but it still measures. On if not connected. With More Pins"},
+            {"Block", "Bool", "Holds back the restrained trip, but not the unrestrained one. With More Pins"}
         };
         d.outputs = {
-            {"Trip", "Bool", "Differential trip flag (TRUE when operating current exceeds restraint boundary)"}
+            {"Trip", "Bool", "Restrained or unrestrained trip"},
+            {"Restrained", "Bool", "The operate current is above the limit, and nothing blocks. With More Pins"},
+            {"Unrestrained", "Bool", "The operate current is above u87p. With More Pins"},
+            {"Blocked", "Bool", "A harmonic blocks now. With More Pins"},
+            {"Operate", "Float", "Operate current. With More Pins"},
+            {"Restraint", "Float", "Restraint current. With More Pins"}
         };
         d.parameters = {
-            {"pickup", "Float", "0.3", "Minimum operating current pickup in per-unit"},
-            {"slope1", "Float", "0.25", "Slope 1 restraint ratio (low-current region, e.g. 25%)"},
-            {"slope2", "Float", "0.70", "Slope 2 restraint ratio (high-current CT saturation region, e.g. 70%)"},
-            {"break_point", "Float", "2.0", "Restraint current breakpoint where Slope 2 takes effect (per-unit)"}
+            {"input_count", "Integer", "2", "Number of currents, 2 to 30"},
+            {"o87p", "Float", "0.3", "Lowest operate current that trips"},
+            {"slp1", "Float", "0.25", "First slope, as a part of the restraint current"},
+            {"irs1", "Float", "1.5", "Restraint current where the second slope begins"},
+            {"slp2", "Float", "0.6", "Second slope, for large currents that saturate the current transformers"},
+            {"slope_from", "String", "Pickup", "Where the first slope starts: Pickup (at o87p) or Zero"},
+            {"restraint_mode", "String", "Sum", "Restraint current: Sum, Half sum, Average, or Largest"},
+            {"u87p", "Float", "0.0", "Pickup of the unrestrained trip. 0: off"},
+            {"harmonics", "String", "Block", "What the second and fourth harmonic do. Block: one above its ratio blocks the trip. Restrain: both raise the limit"},
+            {"second_ratio", "Float", "0.15", "Second harmonic, as a part of the operate current, that counts as inrush. 0: not used"},
+            {"fourth_ratio", "Float", "0.15", "The same for the fourth harmonic"},
+            {"fifth_ratio", "Float", "0.35", "The same for the fifth harmonic, which comes from too much voltage. It always blocks"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
@@ -239,7 +298,8 @@ void HelpManager::initializeCatalogProtection()
             {"Phasor", "Complex Phasor", "Extracted fundamental complex phasor"}
         };
         d.parameters = {
-            {"self_sync", "Bool", "false", "When true, output angle is 0-degree self-referenced; when false, referenced to Sync"}
+            {"self_sync", "Bool", "false", "When true, output angle is 0-degree self-referenced; when false, referenced to Sync"},
+            {"harmonic", "Integer", "1", "Which multiple of Freq to measure, such as 2 for the second harmonic. It needs more than two scans in each cycle of the harmonic: at 60 Hz, 300 scans per second for the second one, and 660 for the fifth"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
@@ -266,7 +326,8 @@ void HelpManager::initializeCatalogProtection()
             {"Pc", "Complex Phasor", "Phase C fundamental complex phasor"}
         };
         d.parameters = {
-            {"self_sync", "Bool", "false", "When true, output angles are 0-degree self-referenced; when false, referenced to Sync"}
+            {"self_sync", "Bool", "false", "When true, output angles are 0-degree self-referenced; when false, referenced to Sync"},
+            {"harmonic", "Integer", "1", "Which multiple of Freq to measure, such as 2 for the second harmonic. It needs more than two scans in each cycle of the harmonic: at 60 Hz, 300 scans per second for the second one, and 660 for the fifth"}
         };
         d.markdownFile = "ELEMENTS.md";
         registerDoc(d);
