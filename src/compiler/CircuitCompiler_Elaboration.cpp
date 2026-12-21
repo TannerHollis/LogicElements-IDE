@@ -158,36 +158,12 @@ bool CircuitCompiler::elaborateModules(const QList<NodeBase*>& nodes,
     }
 
     QList<NodeGraph*> tempGraphs;
-    std::function<bool(const QList<NodeBase*>&, const QList<NodeConnection*>&, QSet<QString>&, int, QList<NodeBase*>&, QList<NodeConnection*>&)> expandRecursive;
+    // The modules that a copied element is in, from outside to inside. A module inside itself never ends.
+    QHash<NodeBase*, QStringList> insideOf;
 
-    expandRecursive = [&](const QList<NodeBase*>& inNodes,
-                          const QList<NodeConnection*>& inConnections,
-                          QSet<QString>& activeModuleIds,
-                          int depth,
-                          QList<NodeBase*>& flatNodes,
-                          QList<NodeConnection*>& flatConnections) -> bool {
-        if (depth > 32) {
-            errorMessage = "Maximum module nesting depth exceeded (potential circular reference).";
-            return false;
-        }
-
-        bool hasModule = false;
-        for (NodeBase* n : inNodes) {
-            if (n && (qobject_cast<ModuleNode*>(n) || n->nodeType().compare("Module", Qt::CaseInsensitive) == 0)) {
-                hasModule = true;
-                break;
-            }
-        }
-
-        if (!hasModule) {
-            flatNodes = inNodes;
-            flatConnections = inConnections;
-            return true;
-        }
-
-        QList<NodeBase*> stepNodes = inNodes;
-        QList<NodeConnection*> stepConnections = inConnections;
-
+    // Replaces one module by its elements. Finished when there was none left.
+    auto expandOne = [&](QList<NodeBase*>& stepNodes, QList<NodeConnection*>& stepConnections, bool& finished) -> bool {
+        finished = true;
         for (int i = 0; i < stepNodes.size(); ++i) {
             NodeBase* cand = stepNodes[i];
             ModuleNode* modNode = qobject_cast<ModuleNode*>(cand);
@@ -205,12 +181,11 @@ bool CircuitCompiler::elaborateModules(const QList<NodeBase*>& nodes,
                 return false;
             }
 
-            if (activeModuleIds.contains(def->moduleId())) {
+            const QStringList outer = insideOf.value(modNode);
+            if (outer.contains(def->moduleId())) {
                 errorMessage = QString("Circular module dependency detected involving module '%1'.").arg(def->moduleName());
                 return false;
             }
-
-            activeModuleIds.insert(def->moduleId());
 
             NodeGraph* modGraph = def->graph();
             NodeGraph* tempGraph = nullptr;
@@ -223,7 +198,6 @@ bool CircuitCompiler::elaborateModules(const QList<NodeBase*>& nodes,
             }
 
             if (!validateScopeAliases(modGraph->nodes(), QString("Module '%1'").arg(def->moduleName()), {}, errorMessage)) {
-                activeModuleIds.remove(def->moduleId());
                 return false;
             }
 
@@ -358,7 +332,6 @@ bool CircuitCompiler::elaborateModules(const QList<NodeBase*>& nodes,
                 NodeBase* clonedNode = ser.deserializeNode(nodeObj);
                 if (!clonedNode) {
                     errorMessage = QString("Failed to instantiate internal node '%1' in module '%2'.").arg(origId, def->moduleName());
-                    activeModuleIds.remove(def->moduleId());
                     return false;
                 }
                 if (!synthAlias.isEmpty()) {
@@ -575,16 +548,18 @@ bool CircuitCompiler::elaborateModules(const QList<NodeBase*>& nodes,
 
             stepNodes.append(clonedNonPortNodes);
             stepConnections.append(clonedInternalConns);
+            for (NodeBase* made : clonedNonPortNodes) insideOf.insert(made, outer + QStringList{def->moduleId()});
 
-            activeModuleIds.remove(def->moduleId());
+            finished = false;
             break;
         }
-
-        return expandRecursive(stepNodes, stepConnections, activeModuleIds, depth + 1, flatNodes, flatConnections);
+        return true;
     };
 
-    QSet<QString> activeModuleIds;
-    bool success = expandRecursive(nodes, connections, activeModuleIds, 0, outNodes, outConnections);
+    outNodes = nodes;
+    outConnections = connections;
+    bool success = true;
+    for (bool finished = false; success && !finished;) success = expandOne(outNodes, outConnections, finished);
     qDeleteAll(tempGraphs);
     return success;
 }
