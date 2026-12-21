@@ -394,7 +394,7 @@
             }
         }
     },
-    "created": "2026-12-21T11:45:41",
+    "created": "2026-12-21T12:06:36",
     "format": "LogicElementsProject",
     "graphs": [
         {
@@ -538,6 +538,24 @@
                     "toPinName": "In"
                 },
                 {
+                    "fromNodeId": "{3a7dcbea-8cf0-5f99-be85-f984be057dae}",
+                    "fromPinName": "Freq",
+                    "toNodeId": "{8ef7152c-8a90-5368-af32-d2fd10c25cec}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{3a7dcbea-8cf0-5f99-be85-f984be057dae}",
+                    "fromPinName": "Lock",
+                    "toNodeId": "{9a7981ce-2a73-5f59-9a14-77c302a2b2b1}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{6648cfa4-4c7c-53b8-89f2-d5a13e03eba1}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{0a99256b-802c-5330-ae07-8591c5855f40}",
+                    "toPinName": "In"
+                },
+                {
                     "fromNodeId": "{9a13b9be-ecab-5c89-a83d-355f83beda6d}",
                     "fromPinName": "Out",
                     "toNodeId": "{e1a8f4ed-7766-5f1e-b300-437ca8b21cab}",
@@ -659,7 +677,7 @@
                     "type": "REGION"
                 },
                 {
-                    "id": "{63fc6ef2-f8ce-59b2-b987-33612e46b0ae}",
+                    "id": "{d4bac264-2a98-5bec-8147-7c4d98698c36}",
                     "pins": [
                     ],
                     "position": {
@@ -667,11 +685,11 @@
                         "y": 0
                     },
                     "properties": {
-                        "height": 340,
-                        "subtitle": "Start and frequency",
+                        "height": 480,
+                        "subtitle": "Start, frequency and breaker",
                         "width": 860
                     },
-                    "title": "Start and frequency",
+                    "title": "Start, frequency and breaker",
                     "type": "REGION"
                 },
                 {
@@ -1435,6 +1453,91 @@
                     },
                     "title": "FREQ",
                     "type": "FloatRegister"
+                },
+                {
+                    "id": "{8ef7152c-8a90-5368-af32-d2fd10c25cec}",
+                    "pins": [
+                        {
+                            "dataType": 2,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1580,
+                        "y": 340
+                    },
+                    "properties": {
+                        "data_type": 2,
+                        "direction": "send",
+                        "tag_name": "HZ"
+                    },
+                    "title": "[HZ >>]",
+                    "type": "FloatTag"
+                },
+                {
+                    "id": "{9a7981ce-2a73-5f59-9a14-77c302a2b2b1}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1400,
+                        "y": 340
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "HZ_OK"
+                    },
+                    "title": "[HZ_OK >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{6648cfa4-4c7c-53b8-89f2-d5a13e03eba1}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 980,
+                        "y": 340
+                    },
+                    "properties": {
+                        "address": "%I0",
+                        "alias": "52A",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "52A",
+                    "type": "DigitalInput"
+                },
+                {
+                    "id": "{0a99256b-802c-5330-ae07-8591c5855f40}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1160,
+                        "y": 340
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "CLOSED"
+                    },
+                    "title": "[CLOSED >>]",
+                    "type": "BoolTag"
                 },
                 {
                     "id": "{e1a8f4ed-7766-5f1e-b300-437ca8b21cab}",
@@ -4056,6 +4159,1809 @@
                     "type": "BoolTag"
                 }
             ]
+        },
+        {
+            "connections": [
+                {
+                    "fromNodeId": "{0ac4d36d-c937-5a7d-b377-bba24cc16b36}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "toPinName": "v1"
+                },
+                {
+                    "fromNodeId": "{d76faade-44af-50c2-ab80-9db1a0b811ab}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "toPinName": "v0x3"
+                },
+                {
+                    "fromNodeId": "{96377cb4-19ba-58c3-a90f-3537ca273482}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "toPinName": "i1"
+                },
+                {
+                    "fromNodeId": "{72cc8844-4ca7-5b88-8fb6-b81ce1986ba5}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "toPinName": "i0x3"
+                },
+                {
+                    "fromNodeId": "{0dbb1998-fe6e-5c24-b8ac-4c3f7eeaa975}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "toPinName": "closed"
+                },
+                {
+                    "fromNodeId": "{fe8a53ff-96fb-59f8-9b60-662d5df13041}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "toPinName": "ready"
+                },
+                {
+                    "fromNodeId": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "fromPinName": "lost",
+                    "toNodeId": "{e76ffc0b-e827-5c95-b964-256c86ab74e8}",
+                    "toPinName": "S"
+                },
+                {
+                    "fromNodeId": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "fromPinName": "healthy",
+                    "toNodeId": "{e76ffc0b-e827-5c95-b964-256c86ab74e8}",
+                    "toPinName": "R"
+                },
+                {
+                    "fromNodeId": "{e76ffc0b-e827-5c95-b964-256c86ab74e8}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{435f026e-0a11-5388-81b0-ef14ca32d3c0}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{435f026e-0a11-5388-81b0-ef14ca32d3c0}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{f07153a6-1a0b-5e44-9977-e3af586dc75b}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{eb158fb0-92f8-5488-90b3-cd9677dd1b32}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{57952c24-49d2-5384-a822-8325ba0255f9}",
+                    "toPinName": "a"
+                },
+                {
+                    "fromNodeId": "{1588db90-7f7c-5b53-b1ff-d109b502a3d5}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{57952c24-49d2-5384-a822-8325ba0255f9}",
+                    "toPinName": "b"
+                },
+                {
+                    "fromNodeId": "{b1e001f4-4624-520b-8c66-2bcd11751264}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{57952c24-49d2-5384-a822-8325ba0255f9}",
+                    "toPinName": "c"
+                },
+                {
+                    "fromNodeId": "{39eea94c-9722-511a-92ea-d9b13c4da029}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{fe8bf048-4c3c-5637-9470-5802b98fdf7c}",
+                    "toPinName": "ready"
+                },
+                {
+                    "fromNodeId": "{7f0bd46b-bf1e-5f5a-8bca-3c7dda74dfaa}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{fe8bf048-4c3c-5637-9470-5802b98fdf7c}",
+                    "toPinName": "lop"
+                },
+                {
+                    "fromNodeId": "{57952c24-49d2-5384-a822-8325ba0255f9}",
+                    "fromPinName": "lowest",
+                    "toNodeId": "{2b62eda2-77db-551b-a5cd-2add01634595}",
+                    "toPinName": "Size"
+                },
+                {
+                    "fromNodeId": "{fe8bf048-4c3c-5637-9470-5802b98fdf7c}",
+                    "fromPinName": "ok",
+                    "toNodeId": "{2b62eda2-77db-551b-a5cd-2add01634595}",
+                    "toPinName": "Enable"
+                },
+                {
+                    "fromNodeId": "{2b62eda2-77db-551b-a5cd-2add01634595}",
+                    "fromPinName": "PU",
+                    "toNodeId": "{0bda6e75-83b7-55ce-be15-abb077484e80}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{0bda6e75-83b7-55ce-be15-abb077484e80}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{53763634-3b51-5d8a-99d8-a110c3b0dcfe}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{2b62eda2-77db-551b-a5cd-2add01634595}",
+                    "fromPinName": "Trip",
+                    "toNodeId": "{1ff16e30-db10-5e74-9915-10418da55e93}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{1ff16e30-db10-5e74-9915-10418da55e93}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{6d1a4095-7a53-52df-a26b-3d3036eff9a8}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{57952c24-49d2-5384-a822-8325ba0255f9}",
+                    "fromPinName": "highest",
+                    "toNodeId": "{2df965b9-c24d-589d-87bb-585c9aee1bbe}",
+                    "toPinName": "Size"
+                },
+                {
+                    "fromNodeId": "{fe8bf048-4c3c-5637-9470-5802b98fdf7c}",
+                    "fromPinName": "ok",
+                    "toNodeId": "{2df965b9-c24d-589d-87bb-585c9aee1bbe}",
+                    "toPinName": "Enable"
+                },
+                {
+                    "fromNodeId": "{2df965b9-c24d-589d-87bb-585c9aee1bbe}",
+                    "fromPinName": "PU",
+                    "toNodeId": "{8dac8c41-8958-5a1b-bbcf-de37c2f12c29}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{8dac8c41-8958-5a1b-bbcf-de37c2f12c29}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{2465efc3-678a-59e2-bd1d-bc557df58bff}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{2df965b9-c24d-589d-87bb-585c9aee1bbe}",
+                    "fromPinName": "Trip",
+                    "toNodeId": "{36943c75-04a9-5637-a13a-8983782b415c}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{36943c75-04a9-5637-a13a-8983782b415c}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{e971c065-8f80-5164-8062-f4bc29491fdb}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{012e820b-99fa-5bba-8ab4-9e38269d3ea7}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{291e9e74-4dc6-5284-95d4-367c099959c2}",
+                    "toPinName": "lock"
+                },
+                {
+                    "fromNodeId": "{a618be92-e5da-5704-b627-62e706852ec5}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{291e9e74-4dc6-5284-95d4-367c099959c2}",
+                    "toPinName": "ready"
+                },
+                {
+                    "fromNodeId": "{216ea250-5416-5efe-9c6c-650ad59928d6}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{291e9e74-4dc6-5284-95d4-367c099959c2}",
+                    "toPinName": "a"
+                },
+                {
+                    "fromNodeId": "{8716acc2-7432-538b-97da-45ce12ccfb7e}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{291e9e74-4dc6-5284-95d4-367c099959c2}",
+                    "toPinName": "b"
+                },
+                {
+                    "fromNodeId": "{826283f1-b6c4-5246-ae94-fb58726b5726}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{291e9e74-4dc6-5284-95d4-367c099959c2}",
+                    "toPinName": "c"
+                },
+                {
+                    "fromNodeId": "{291e9e74-4dc6-5284-95d4-367c099959c2}",
+                    "fromPinName": "ok",
+                    "toNodeId": "{92b81f39-454e-5f6e-9d7d-a355cbac586f}",
+                    "toPinName": "IN"
+                },
+                {
+                    "fromNodeId": "{49f0d130-7f64-5db3-91f0-e01a7d69d2b4}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{ef64d8dd-1b11-5d65-9e86-bc22235c8731}",
+                    "toPinName": "Hz"
+                },
+                {
+                    "fromNodeId": "{92b81f39-454e-5f6e-9d7d-a355cbac586f}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{ef64d8dd-1b11-5d65-9e86-bc22235c8731}",
+                    "toPinName": "Enable"
+                },
+                {
+                    "fromNodeId": "{ef64d8dd-1b11-5d65-9e86-bc22235c8731}",
+                    "fromPinName": "PU",
+                    "toNodeId": "{ce981b20-9bfe-56b3-ae62-05b7c0ce67a3}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{ce981b20-9bfe-56b3-ae62-05b7c0ce67a3}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{59de1d63-14e8-5957-88be-d7dec30a0e48}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{ef64d8dd-1b11-5d65-9e86-bc22235c8731}",
+                    "fromPinName": "Trip",
+                    "toNodeId": "{49bc7da3-4188-53bb-9445-f8b7eb0e4627}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{49bc7da3-4188-53bb-9445-f8b7eb0e4627}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{223cfee4-5aa1-5b3f-afc2-d3bd5b8c6251}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{49f0d130-7f64-5db3-91f0-e01a7d69d2b4}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{de76464e-c67c-50c9-95ae-913e09ff635d}",
+                    "toPinName": "Hz"
+                },
+                {
+                    "fromNodeId": "{92b81f39-454e-5f6e-9d7d-a355cbac586f}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{de76464e-c67c-50c9-95ae-913e09ff635d}",
+                    "toPinName": "Enable"
+                },
+                {
+                    "fromNodeId": "{de76464e-c67c-50c9-95ae-913e09ff635d}",
+                    "fromPinName": "PU",
+                    "toNodeId": "{7d2f4d6c-be7c-54c6-8711-83748153027f}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{7d2f4d6c-be7c-54c6-8711-83748153027f}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{51274296-51c1-56fb-9f2c-f1d477639108}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{de76464e-c67c-50c9-95ae-913e09ff635d}",
+                    "fromPinName": "Trip",
+                    "toNodeId": "{e76cf0e4-3ddd-5a2f-b8ff-844d09411272}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{e76cf0e4-3ddd-5a2f-b8ff-844d09411272}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{a9da3f98-64ff-51b9-925f-262fa311041f}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{49f0d130-7f64-5db3-91f0-e01a7d69d2b4}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{5c7d86d6-9886-5518-bb1b-3602db08c329}",
+                    "toPinName": "Hz"
+                },
+                {
+                    "fromNodeId": "{92b81f39-454e-5f6e-9d7d-a355cbac586f}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{5c7d86d6-9886-5518-bb1b-3602db08c329}",
+                    "toPinName": "Enable"
+                },
+                {
+                    "fromNodeId": "{5c7d86d6-9886-5518-bb1b-3602db08c329}",
+                    "fromPinName": "PU",
+                    "toNodeId": "{4894ed21-ee53-5883-9d1a-e411c4ac2d81}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{4894ed21-ee53-5883-9d1a-e411c4ac2d81}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{70b35968-727e-5f0c-9b2a-304d13c1dea0}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{5c7d86d6-9886-5518-bb1b-3602db08c329}",
+                    "fromPinName": "Trip",
+                    "toNodeId": "{e636794c-4028-52a6-9c00-7c6795082313}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{e636794c-4028-52a6-9c00-7c6795082313}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{2135475c-034c-5384-9ddf-1711352f7247}",
+                    "toPinName": "In"
+                }
+            ],
+            "name": "Voltage & Frequency",
+            "nodes": [
+                {
+                    "id": "{e62df49d-0ac2-5e44-83a4-8e27ed6e10ae}",
+                    "pins": [
+                    ],
+                    "position": {
+                        "x": 1280,
+                        "y": 0
+                    },
+                    "properties": {
+                        "height": 880,
+                        "subtitle": "Frequency (81)",
+                        "width": 1320
+                    },
+                    "title": "Frequency (81)",
+                    "type": "REGION"
+                },
+                {
+                    "id": "{f71e6739-600c-5af2-846d-e8097c1a82db}",
+                    "pins": [
+                    ],
+                    "position": {
+                        "x": 0,
+                        "y": 660
+                    },
+                    "properties": {
+                        "height": 620,
+                        "subtitle": "Undervoltage and overvoltage (27, 59)",
+                        "width": 1240
+                    },
+                    "title": "Undervoltage and overvoltage (27, 59)",
+                    "type": "REGION"
+                },
+                {
+                    "id": "{066f0522-bfb9-5f21-adb4-ae695e0ddfc1}",
+                    "pins": [
+                    ],
+                    "position": {
+                        "x": 0,
+                        "y": 0
+                    },
+                    "properties": {
+                        "height": 620,
+                        "subtitle": "Loss of potential (60)",
+                        "width": 1240
+                    },
+                    "title": "Loss of potential (60)",
+                    "type": "REGION"
+                },
+                {
+                    "id": "{9a7f4c72-11b0-5f2f-a474-4da716839fac}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "v1",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "v0x3",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "i1",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "i0x3",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "closed",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "ready",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "lost",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "healthy",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 320,
+                        "y": 100
+                    },
+                    "properties": {
+                        "code": "// Keep the sizes from one to two cycles ago to compare with (16 scans are one cycle)\nreg int n = 0;\nreg float v_new = 0.0;\nreg float v_old = 0.0;\nreg float i_new = 0.0;\nreg float i_old = 0.0;\nreg float g_new = 0.0;\nreg float g_old = 0.0;\nwire float v = v1.mag;\nwire float i = i1.mag;\nwire float g = i0x3.mag;\nwire bool cycle = n >= 15;\nn = cycle ? 0 : n + 1;\nv_old = cycle ? v_new : v_old;\nv_new = cycle ? v : v_new;\ni_old = cycle ? i_new : i_old;\ni_new = cycle ? i : i_new;\ng_old = cycle ? g_new : g_old;\ng_new = cycle ? g : g_new;\n\n// Lost: V1 falls by 10 %, and neither I1 nor 3I0 changes\nwire bool drop = v < 0.9 * v_old && v_old > 20.0;\nwire bool steady = abs(i - i_old) < 0.1 + 0.02 * i_old && abs(g - g_old) < 0.1 + 0.02 * g_old;\nlost = ready && closed && drop && steady;\n\n// Back: V1 above 50 V and V0 below 5 V\nhealthy = v > 50.0 && v0x3.mag < 15.0;\n",
+                        "inputs": [
+                            {
+                                "name": "v1",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "v0x3",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "i1",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "i0x3",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "closed",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "ready",
+                                "type": "bool"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "lost",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "healthy",
+                                "type": "bool"
+                            }
+                        ]
+                    },
+                    "title": "Compare with a cycle ago",
+                    "type": "HDL_BLOCK"
+                },
+                {
+                    "id": "{0ac4d36d-c937-5a7d-b377-bba24cc16b36}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 60
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "V1"
+                    },
+                    "title": "[>> V1]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{d76faade-44af-50c2-ab80-9db1a0b811ab}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 150
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "3V0"
+                    },
+                    "title": "[>> 3V0]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{96377cb4-19ba-58c3-a90f-3537ca273482}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 240
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "I1"
+                    },
+                    "title": "[>> I1]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{72cc8844-4ca7-5b88-8fb6-b81ce1986ba5}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 330
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "3I0"
+                    },
+                    "title": "[>> 3I0]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{0dbb1998-fe6e-5c24-b8ac-4c3f7eeaa975}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 420
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "CLOSED"
+                    },
+                    "title": "[>> CLOSED]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{fe8a53ff-96fb-59f8-9b60-662d5df13041}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 510
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "READY"
+                    },
+                    "title": "[>> READY]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{e76ffc0b-e827-5c95-b964-256c86ab74e8}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "S",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "R",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Q",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 660,
+                        "y": 120
+                    },
+                    "properties": {
+                        "dominant": "Reset Dominant"
+                    },
+                    "title": "Until the voltage is back",
+                    "type": "Latch"
+                },
+                {
+                    "id": "{435f026e-0a11-5388-81b0-ef14ca32d3c0}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 880,
+                        "y": 120
+                    },
+                    "properties": {
+                        "address": "%M16",
+                        "alias": "LOP",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "LOP",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{f07153a6-1a0b-5e44-9977-e3af586dc75b}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 120
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "LOP"
+                    },
+                    "title": "[LOP >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{57952c24-49d2-5384-a822-8325ba0255f9}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "a",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "b",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "c",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 2,
+                            "name": "lowest",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 2,
+                            "name": "highest",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 260,
+                        "y": 720
+                    },
+                    "properties": {
+                        "code": "lowest = min(min(a.mag, b.mag), c.mag);\nhighest = max(max(a.mag, b.mag), c.mag);\n",
+                        "inputs": [
+                            {
+                                "name": "a",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "b",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "c",
+                                "type": "complex"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "lowest",
+                                "type": "float"
+                            },
+                            {
+                                "name": "highest",
+                                "type": "float"
+                            }
+                        ]
+                    },
+                    "title": "Lowest and highest",
+                    "type": "HDL_BLOCK"
+                },
+                {
+                    "id": "{eb158fb0-92f8-5488-90b3-cd9677dd1b32}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 720
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "VA"
+                    },
+                    "title": "[>> VA]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{1588db90-7f7c-5b53-b1ff-d109b502a3d5}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 810
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "VB"
+                    },
+                    "title": "[>> VB]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{b1e001f4-4624-520b-8c66-2bcd11751264}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 900
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "VC"
+                    },
+                    "title": "[>> VC]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{fe8bf048-4c3c-5637-9470-5802b98fdf7c}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "ready",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "lop",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "ok",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 260,
+                        "y": 1060
+                    },
+                    "properties": {
+                        "code": "ok = ready && !lop;\n",
+                        "inputs": [
+                            {
+                                "name": "ready",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "lop",
+                                "type": "bool"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "ok",
+                                "type": "bool"
+                            }
+                        ]
+                    },
+                    "title": "Voltages can be trusted",
+                    "type": "HDL_BLOCK"
+                },
+                {
+                    "id": "{39eea94c-9722-511a-92ea-d9b13c4da029}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 1030
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "READY"
+                    },
+                    "title": "[>> READY]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{7f0bd46b-bf1e-5f5a-8bca-3c7dda74dfaa}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 1130
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "LOP"
+                    },
+                    "title": "[>> LOP]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{2b62eda2-77db-551b-a5cd-2add01634595}",
+                    "module_id": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+                    "pins": [
+                        {
+                            "dataType": 2,
+                            "name": "Size",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Enable",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "PU",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Trip",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 600,
+                        "y": 740
+                    },
+                    "properties": {
+                        "DELAY_MS": "@_27P1D",
+                        "PICKUP": "@_27P1P",
+                        "alias": "27P level 1",
+                        "width": 200
+                    },
+                    "title": "27P level 1",
+                    "type": "Module",
+                    "variable_bindings": {
+                        "DELAY_MS": "_27P1D",
+                        "PICKUP": "_27P1P"
+                    }
+                },
+                {
+                    "id": "{0bda6e75-83b7-55ce-be15-abb077484e80}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 880,
+                        "y": 720
+                    },
+                    "properties": {
+                        "address": "%M17",
+                        "alias": "27P1",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "27P1",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{53763634-3b51-5d8a-99d8-a110c3b0dcfe}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 720
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "27P1"
+                    },
+                    "title": "[27P1 >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{1ff16e30-db10-5e74-9915-10418da55e93}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 880,
+                        "y": 810
+                    },
+                    "properties": {
+                        "address": "%M18",
+                        "alias": "27P1T",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "27P1T",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{6d1a4095-7a53-52df-a26b-3d3036eff9a8}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 810
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "27P1T"
+                    },
+                    "title": "[27P1T >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{2df965b9-c24d-589d-87bb-585c9aee1bbe}",
+                    "module_id": "{1b59101d-a2df-579b-9db6-f9a2c39068c9}",
+                    "pins": [
+                        {
+                            "dataType": 2,
+                            "name": "Size",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Enable",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "PU",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Trip",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 600,
+                        "y": 1000
+                    },
+                    "properties": {
+                        "DELAY_MS": "@_59P1D",
+                        "PICKUP": "@_59P1P",
+                        "alias": "59P level 1",
+                        "width": 200
+                    },
+                    "title": "59P level 1",
+                    "type": "Module",
+                    "variable_bindings": {
+                        "DELAY_MS": "_59P1D",
+                        "PICKUP": "_59P1P"
+                    }
+                },
+                {
+                    "id": "{8dac8c41-8958-5a1b-bbcf-de37c2f12c29}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 880,
+                        "y": 980
+                    },
+                    "properties": {
+                        "address": "%M19",
+                        "alias": "59P1",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "59P1",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{2465efc3-678a-59e2-bd1d-bc557df58bff}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 980
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "59P1"
+                    },
+                    "title": "[59P1 >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{36943c75-04a9-5637-a13a-8983782b415c}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 880,
+                        "y": 1070
+                    },
+                    "properties": {
+                        "address": "%M20",
+                        "alias": "59P1T",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "59P1T",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{e971c065-8f80-5164-8062-f4bc29491fdb}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 1070
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "59P1T"
+                    },
+                    "title": "[59P1T >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{49f0d130-7f64-5db3-91f0-e01a7d69d2b4}",
+                    "pins": [
+                        {
+                            "dataType": 2,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1740,
+                        "y": 500
+                    },
+                    "properties": {
+                        "data_type": 2,
+                        "direction": "receive",
+                        "tag_name": "HZ"
+                    },
+                    "title": "[>> HZ]",
+                    "type": "FloatTag"
+                },
+                {
+                    "id": "{291e9e74-4dc6-5284-95d4-367c099959c2}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "lock",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "ready",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "a",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "b",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "c",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "ok",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1540,
+                        "y": 200
+                    },
+                    "properties": {
+                        "code": "ok = lock && ready && min(min(a.mag, b.mag), c.mag) > _27B81P;\n",
+                        "inputs": [
+                            {
+                                "name": "lock",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "ready",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "a",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "b",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "c",
+                                "type": "complex"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "ok",
+                                "type": "bool"
+                            }
+                        ]
+                    },
+                    "title": "Good for frequency",
+                    "type": "HDL_BLOCK"
+                },
+                {
+                    "id": "{012e820b-99fa-5bba-8ab4-9e38269d3ea7}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1320,
+                        "y": 120
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "HZ_OK"
+                    },
+                    "title": "[>> HZ_OK]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{a618be92-e5da-5704-b627-62e706852ec5}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1320,
+                        "y": 220
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "READY"
+                    },
+                    "title": "[>> READY]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{216ea250-5416-5efe-9c6c-650ad59928d6}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1320,
+                        "y": 320
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "VA"
+                    },
+                    "title": "[>> VA]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{8716acc2-7432-538b-97da-45ce12ccfb7e}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1320,
+                        "y": 420
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "VB"
+                    },
+                    "title": "[>> VB]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{826283f1-b6c4-5246-ae94-fb58726b5726}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1320,
+                        "y": 520
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "VC"
+                    },
+                    "title": "[>> VC]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{92b81f39-454e-5f6e-9d7d-a355cbac586f}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "IN",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 1,
+                            "name": "PT",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Q",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 1,
+                            "name": "ET",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1740,
+                        "y": 200
+                    },
+                    "properties": {
+                        "preset_ms": "@_81SETD"
+                    },
+                    "title": "Has settled",
+                    "type": "TON",
+                    "variable_bindings": {
+                        "preset_ms": "_81SETD"
+                    }
+                },
+                {
+                    "id": "{ef64d8dd-1b11-5d65-9e86-bc22235c8731}",
+                    "module_id": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+                    "pins": [
+                        {
+                            "dataType": 2,
+                            "name": "Hz",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Enable",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "PU",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Trip",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1960,
+                        "y": 100
+                    },
+                    "properties": {
+                        "DELAY_MS": "@_81D1D",
+                        "PICKUP": "@_81D1P",
+                        "alias": "81 level 1",
+                        "width": 200
+                    },
+                    "title": "81 level 1",
+                    "type": "Module",
+                    "variable_bindings": {
+                        "DELAY_MS": "_81D1D",
+                        "PICKUP": "_81D1P"
+                    }
+                },
+                {
+                    "id": "{ce981b20-9bfe-56b3-ae62-05b7c0ce67a3}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 2240,
+                        "y": 80
+                    },
+                    "properties": {
+                        "address": "%M21",
+                        "alias": "81D1",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "81D1",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{59de1d63-14e8-5957-88be-d7dec30a0e48}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 2400,
+                        "y": 80
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "81D1"
+                    },
+                    "title": "[81D1 >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{49bc7da3-4188-53bb-9445-f8b7eb0e4627}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 2240,
+                        "y": 170
+                    },
+                    "properties": {
+                        "address": "%M22",
+                        "alias": "81D1T",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "81D1T",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{223cfee4-5aa1-5b3f-afc2-d3bd5b8c6251}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 2400,
+                        "y": 170
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "81D1T"
+                    },
+                    "title": "[81D1T >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{de76464e-c67c-50c9-95ae-913e09ff635d}",
+                    "module_id": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+                    "pins": [
+                        {
+                            "dataType": 2,
+                            "name": "Hz",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Enable",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "PU",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Trip",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1960,
+                        "y": 340
+                    },
+                    "properties": {
+                        "DELAY_MS": "@_81D2D",
+                        "PICKUP": "@_81D2P",
+                        "alias": "81 level 2",
+                        "width": 200
+                    },
+                    "title": "81 level 2",
+                    "type": "Module",
+                    "variable_bindings": {
+                        "DELAY_MS": "_81D2D",
+                        "PICKUP": "_81D2P"
+                    }
+                },
+                {
+                    "id": "{7d2f4d6c-be7c-54c6-8711-83748153027f}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 2240,
+                        "y": 320
+                    },
+                    "properties": {
+                        "address": "%M23",
+                        "alias": "81D2",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "81D2",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{51274296-51c1-56fb-9f2c-f1d477639108}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 2400,
+                        "y": 320
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "81D2"
+                    },
+                    "title": "[81D2 >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{e76cf0e4-3ddd-5a2f-b8ff-844d09411272}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 2240,
+                        "y": 410
+                    },
+                    "properties": {
+                        "address": "%M24",
+                        "alias": "81D2T",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "81D2T",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{a9da3f98-64ff-51b9-925f-262fa311041f}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 2400,
+                        "y": 410
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "81D2T"
+                    },
+                    "title": "[81D2T >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{5c7d86d6-9886-5518-bb1b-3602db08c329}",
+                    "module_id": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+                    "pins": [
+                        {
+                            "dataType": 2,
+                            "name": "Hz",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Enable",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "PU",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Trip",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1960,
+                        "y": 580
+                    },
+                    "properties": {
+                        "DELAY_MS": "@_81D3D",
+                        "PICKUP": "@_81D3P",
+                        "alias": "81 level 3",
+                        "width": 200
+                    },
+                    "title": "81 level 3",
+                    "type": "Module",
+                    "variable_bindings": {
+                        "DELAY_MS": "_81D3D",
+                        "PICKUP": "_81D3P"
+                    }
+                },
+                {
+                    "id": "{4894ed21-ee53-5883-9d1a-e411c4ac2d81}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 2240,
+                        "y": 560
+                    },
+                    "properties": {
+                        "address": "%M25",
+                        "alias": "81D3",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "81D3",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{70b35968-727e-5f0c-9b2a-304d13c1dea0}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 2400,
+                        "y": 560
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "81D3"
+                    },
+                    "title": "[81D3 >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{e636794c-4028-52a6-9c00-7c6795082313}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 2240,
+                        "y": 650
+                    },
+                    "properties": {
+                        "address": "%M26",
+                        "alias": "81D3T",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "81D3T",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{2135475c-034c-5384-9ddf-1711352f7247}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 2400,
+                        "y": 650
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "81D3T"
+                    },
+                    "title": "[81D3T >>]",
+                    "type": "BoolTag"
+                }
+            ]
         }
     ],
     "modules": [
@@ -4906,7 +6812,7 @@
                 },
                 {
                     "created": "",
-                    "currentValue": 0,
+                    "currentValue": 200,
                     "dataType": 2,
                     "defaultValue": 0,
                     "description": "Delay in milliseconds, 0 for none",
@@ -4925,6 +6831,475 @@
             "variables": [
             ],
             "version": "1.0"
+        },
+        {
+            "created": "",
+            "description": "27: pickup below a level, and a trip after a delay",
+            "inputPins": [
+                {
+                    "connectedToInternalNodeId": "{e94467a8-80a1-568a-a3e6-39ff155589a7}",
+                    "connectedToInternalPinName": "out",
+                    "dataType": 2,
+                    "name": "Size"
+                },
+                {
+                    "connectedToInternalNodeId": "{ca564cef-a77b-53ce-9e1e-b5fe56817396}",
+                    "connectedToInternalPinName": "out",
+                    "dataType": 0,
+                    "name": "Enable"
+                }
+            ],
+            "internalGraph": {
+                "connections": [
+                    {
+                        "fromNodeId": "{e94467a8-80a1-568a-a3e6-39ff155589a7}",
+                        "fromPinName": "out",
+                        "toNodeId": "{1da07f70-b5a0-5557-b2a1-32f421847bbc}",
+                        "toPinName": "A"
+                    },
+                    {
+                        "fromNodeId": "{3b5d416c-9bc8-5277-88f7-7627d065217e}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{1da07f70-b5a0-5557-b2a1-32f421847bbc}",
+                        "toPinName": "B"
+                    },
+                    {
+                        "fromNodeId": "{1da07f70-b5a0-5557-b2a1-32f421847bbc}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{6f349c2f-ec22-5073-8bea-2ba74ed1e36a}",
+                        "toPinName": "A"
+                    },
+                    {
+                        "fromNodeId": "{ca564cef-a77b-53ce-9e1e-b5fe56817396}",
+                        "fromPinName": "out",
+                        "toNodeId": "{6f349c2f-ec22-5073-8bea-2ba74ed1e36a}",
+                        "toPinName": "B"
+                    },
+                    {
+                        "fromNodeId": "{6f349c2f-ec22-5073-8bea-2ba74ed1e36a}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{3902dfa1-19a4-5891-bc7b-8bfce121bfd7}",
+                        "toPinName": "IN"
+                    },
+                    {
+                        "fromNodeId": "{6f349c2f-ec22-5073-8bea-2ba74ed1e36a}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{dc23af3f-a0f7-58cd-8d61-4e8d92564db4}",
+                        "toPinName": "in"
+                    },
+                    {
+                        "fromNodeId": "{3902dfa1-19a4-5891-bc7b-8bfce121bfd7}",
+                        "fromPinName": "Q",
+                        "toNodeId": "{851168da-1bd7-52f1-8592-c06399be6e96}",
+                        "toPinName": "in"
+                    }
+                ],
+                "name": "LowTimer",
+                "nodes": [
+                    {
+                        "id": "{e94467a8-80a1-568a-a3e6-39ff155589a7}",
+                        "position": {
+                            "x": 0,
+                            "y": 40
+                        },
+                        "properties": {
+                            "data_type": 2,
+                            "port_name": "Size"
+                        },
+                        "title": "Size",
+                        "type": "PortInput"
+                    },
+                    {
+                        "id": "{ca564cef-a77b-53ce-9e1e-b5fe56817396}",
+                        "position": {
+                            "x": 0,
+                            "y": 240
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "Enable"
+                        },
+                        "title": "Enable",
+                        "type": "PortInput"
+                    },
+                    {
+                        "id": "{3b5d416c-9bc8-5277-88f7-7627d065217e}",
+                        "position": {
+                            "x": 0,
+                            "y": 140
+                        },
+                        "properties": {
+                            "dataType": 2
+                        },
+                        "title": "Pickup",
+                        "type": "Constant",
+                        "variable_bindings": {
+                            "value": "PICKUP"
+                        }
+                    },
+                    {
+                        "id": "{1da07f70-b5a0-5557-b2a1-32f421847bbc}",
+                        "position": {
+                            "x": 200,
+                            "y": 60
+                        },
+                        "properties": {
+                        },
+                        "title": "Below pickup",
+                        "type": "CMP_LT"
+                    },
+                    {
+                        "id": "{6f349c2f-ec22-5073-8bea-2ba74ed1e36a}",
+                        "position": {
+                            "x": 400,
+                            "y": 100
+                        },
+                        "properties": {
+                        },
+                        "title": "Picked up",
+                        "type": "AND"
+                    },
+                    {
+                        "id": "{3902dfa1-19a4-5891-bc7b-8bfce121bfd7}",
+                        "position": {
+                            "x": 600,
+                            "y": 160
+                        },
+                        "properties": {
+                        },
+                        "title": "Delay",
+                        "type": "TON",
+                        "variable_bindings": {
+                            "preset_ms": "DELAY_MS"
+                        }
+                    },
+                    {
+                        "id": "{dc23af3f-a0f7-58cd-8d61-4e8d92564db4}",
+                        "position": {
+                            "x": 860,
+                            "y": 60
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "PU"
+                        },
+                        "title": "PU",
+                        "type": "PortOutput"
+                    },
+                    {
+                        "id": "{851168da-1bd7-52f1-8592-c06399be6e96}",
+                        "position": {
+                            "x": 860,
+                            "y": 160
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "Trip"
+                        },
+                        "title": "Trip",
+                        "type": "PortOutput"
+                    }
+                ]
+            },
+            "modified": "",
+            "moduleId": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+            "moduleName": "LowTimer",
+            "outputPins": [
+                {
+                    "connectedToInternalNodeId": "{dc23af3f-a0f7-58cd-8d61-4e8d92564db4}",
+                    "connectedToInternalPinName": "in",
+                    "dataType": 0,
+                    "name": "PU"
+                },
+                {
+                    "connectedToInternalNodeId": "{851168da-1bd7-52f1-8592-c06399be6e96}",
+                    "connectedToInternalPinName": "in",
+                    "dataType": 0,
+                    "name": "Trip"
+                }
+            ],
+            "parameters": [
+                {
+                    "created": "",
+                    "currentValue": 10,
+                    "dataType": 2,
+                    "defaultValue": 100,
+                    "description": "Pickup, secondary volts",
+                    "isParameter": true,
+                    "is_parameter": true,
+                    "modified": "",
+                    "name": "PICKUP",
+                    "scope": "ModuleParameter",
+                    "scopeTarget": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+                    "scope_int": 3,
+                    "scope_target": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+                    "variableId": "{97cc4706-ea40-55b5-b944-dcb5d6559263}",
+                    "version": "1.0"
+                },
+                {
+                    "created": "",
+                    "currentValue": 200,
+                    "dataType": 2,
+                    "defaultValue": 1000,
+                    "description": "Delay in milliseconds, 0 for none",
+                    "isParameter": true,
+                    "is_parameter": true,
+                    "modified": "",
+                    "name": "DELAY_MS",
+                    "scope": "ModuleParameter",
+                    "scopeTarget": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+                    "scope_int": 3,
+                    "scope_target": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+                    "variableId": "{8332de5e-6d0a-5e63-adb8-d0a0c1f88f82}",
+                    "version": "1.0"
+                }
+            ],
+            "variables": [
+            ],
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "description": "81: below 60 Hz an underfrequency element, above it an overfrequency element",
+            "inputPins": [
+                {
+                    "connectedToInternalNodeId": "{14e92cb8-8a2f-5927-8de3-5c8638e5c343}",
+                    "connectedToInternalPinName": "out",
+                    "dataType": 2,
+                    "name": "Hz"
+                },
+                {
+                    "connectedToInternalNodeId": "{f5d4fa09-0e79-5ad6-8dd7-48e97a9d33c4}",
+                    "connectedToInternalPinName": "out",
+                    "dataType": 0,
+                    "name": "Enable"
+                }
+            ],
+            "internalGraph": {
+                "connections": [
+                    {
+                        "fromNodeId": "{14e92cb8-8a2f-5927-8de3-5c8638e5c343}",
+                        "fromPinName": "out",
+                        "toNodeId": "{26ff8d73-eb6e-5c1d-8a5e-e361ee72749f}",
+                        "toPinName": "hz"
+                    },
+                    {
+                        "fromNodeId": "{b858d7cb-5688-5561-864d-ad190815926b}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{26ff8d73-eb6e-5c1d-8a5e-e361ee72749f}",
+                        "toPinName": "limit"
+                    },
+                    {
+                        "fromNodeId": "{26ff8d73-eb6e-5c1d-8a5e-e361ee72749f}",
+                        "fromPinName": "out",
+                        "toNodeId": "{09c09aca-3f37-5300-8069-47b448e45430}",
+                        "toPinName": "A"
+                    },
+                    {
+                        "fromNodeId": "{f5d4fa09-0e79-5ad6-8dd7-48e97a9d33c4}",
+                        "fromPinName": "out",
+                        "toNodeId": "{09c09aca-3f37-5300-8069-47b448e45430}",
+                        "toPinName": "B"
+                    },
+                    {
+                        "fromNodeId": "{09c09aca-3f37-5300-8069-47b448e45430}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{87536ff2-0eaa-5f9a-9dfb-ace48a93e742}",
+                        "toPinName": "IN"
+                    },
+                    {
+                        "fromNodeId": "{09c09aca-3f37-5300-8069-47b448e45430}",
+                        "fromPinName": "Out",
+                        "toNodeId": "{ad3b994d-f4cb-550f-812b-0392f134d6a1}",
+                        "toPinName": "in"
+                    },
+                    {
+                        "fromNodeId": "{87536ff2-0eaa-5f9a-9dfb-ace48a93e742}",
+                        "fromPinName": "Q",
+                        "toNodeId": "{7e7ef781-c95f-55a7-a967-0e5fcebe0665}",
+                        "toPinName": "in"
+                    }
+                ],
+                "name": "FrequencyTimer",
+                "nodes": [
+                    {
+                        "id": "{14e92cb8-8a2f-5927-8de3-5c8638e5c343}",
+                        "position": {
+                            "x": 0,
+                            "y": 40
+                        },
+                        "properties": {
+                            "data_type": 2,
+                            "port_name": "Hz"
+                        },
+                        "title": "Hz",
+                        "type": "PortInput"
+                    },
+                    {
+                        "id": "{f5d4fa09-0e79-5ad6-8dd7-48e97a9d33c4}",
+                        "position": {
+                            "x": 0,
+                            "y": 240
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "Enable"
+                        },
+                        "title": "Enable",
+                        "type": "PortInput"
+                    },
+                    {
+                        "id": "{b858d7cb-5688-5561-864d-ad190815926b}",
+                        "position": {
+                            "x": 0,
+                            "y": 140
+                        },
+                        "properties": {
+                            "dataType": 2
+                        },
+                        "title": "Pickup",
+                        "type": "Constant",
+                        "variable_bindings": {
+                            "value": "PICKUP"
+                        }
+                    },
+                    {
+                        "id": "{26ff8d73-eb6e-5c1d-8a5e-e361ee72749f}",
+                        "position": {
+                            "x": 200,
+                            "y": 60
+                        },
+                        "properties": {
+                            "code": "out = limit < 60.0 ? hz < limit : hz > limit;\n",
+                            "inputs": [
+                                {
+                                    "name": "hz",
+                                    "type": "float"
+                                },
+                                {
+                                    "name": "limit",
+                                    "type": "float"
+                                }
+                            ],
+                            "outputs": [
+                                {
+                                    "name": "out",
+                                    "type": "bool"
+                                }
+                            ]
+                        },
+                        "title": "Beyond pickup",
+                        "type": "HDL_BLOCK"
+                    },
+                    {
+                        "id": "{09c09aca-3f37-5300-8069-47b448e45430}",
+                        "position": {
+                            "x": 400,
+                            "y": 100
+                        },
+                        "properties": {
+                        },
+                        "title": "Picked up",
+                        "type": "AND"
+                    },
+                    {
+                        "id": "{87536ff2-0eaa-5f9a-9dfb-ace48a93e742}",
+                        "position": {
+                            "x": 600,
+                            "y": 160
+                        },
+                        "properties": {
+                        },
+                        "title": "Delay",
+                        "type": "TON",
+                        "variable_bindings": {
+                            "preset_ms": "DELAY_MS"
+                        }
+                    },
+                    {
+                        "id": "{ad3b994d-f4cb-550f-812b-0392f134d6a1}",
+                        "position": {
+                            "x": 860,
+                            "y": 60
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "PU"
+                        },
+                        "title": "PU",
+                        "type": "PortOutput"
+                    },
+                    {
+                        "id": "{7e7ef781-c95f-55a7-a967-0e5fcebe0665}",
+                        "position": {
+                            "x": 860,
+                            "y": 160
+                        },
+                        "properties": {
+                            "data_type": 0,
+                            "port_name": "Trip"
+                        },
+                        "title": "Trip",
+                        "type": "PortOutput"
+                    }
+                ]
+            },
+            "modified": "",
+            "moduleId": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+            "moduleName": "FrequencyTimer",
+            "outputPins": [
+                {
+                    "connectedToInternalNodeId": "{ad3b994d-f4cb-550f-812b-0392f134d6a1}",
+                    "connectedToInternalPinName": "in",
+                    "dataType": 0,
+                    "name": "PU"
+                },
+                {
+                    "connectedToInternalNodeId": "{7e7ef781-c95f-55a7-a967-0e5fcebe0665}",
+                    "connectedToInternalPinName": "in",
+                    "dataType": 0,
+                    "name": "Trip"
+                }
+            ],
+            "parameters": [
+                {
+                    "created": "",
+                    "currentValue": 10,
+                    "dataType": 2,
+                    "defaultValue": 59.3,
+                    "description": "Pickup in hertz",
+                    "isParameter": true,
+                    "is_parameter": true,
+                    "modified": "",
+                    "name": "PICKUP",
+                    "scope": "ModuleParameter",
+                    "scopeTarget": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+                    "scope_int": 3,
+                    "scope_target": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+                    "variableId": "{3d0346b6-15f8-544a-9dfd-50fd5360f1cb}",
+                    "version": "1.0"
+                },
+                {
+                    "created": "",
+                    "currentValue": 200,
+                    "dataType": 2,
+                    "defaultValue": 200,
+                    "description": "Delay in milliseconds, 0 for none",
+                    "isParameter": true,
+                    "is_parameter": true,
+                    "modified": "",
+                    "name": "DELAY_MS",
+                    "scope": "ModuleParameter",
+                    "scopeTarget": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+                    "scope_int": 3,
+                    "scope_target": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+                    "variableId": "{e3e3dd3e-7411-5ecd-9cb1-29f32cb6acf6}",
+                    "version": "1.0"
+                }
+            ],
+            "variables": [
+            ],
+            "version": "1.0"
         }
     ],
     "pin_aliases": {
@@ -4935,7 +7310,7 @@
     "project": {
         "createdDate": "2026-12-21T00:00:00",
         "description": "Protection and reclosing for a 12.47 kV distribution feeder.",
-        "modifiedDate": "2026-12-21T11:45:41",
+        "modifiedDate": "2026-12-21T12:06:36",
         "name": "Feeder Relay",
         "optLevel": 2,
         "safety_margin_pct": 150,
@@ -5337,6 +7712,210 @@
         },
         {
             "created": "",
+            "currentValue": 96,
+            "dataType": 2,
+            "defaultValue": 96,
+            "description": "Undervoltage: pickup, secondary volts (80 % of 120 V)",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_27P1P",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{b347e0dc-ea36-5539-9157-93095b34037a}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 2000,
+            "dataType": 2,
+            "defaultValue": 2000,
+            "description": "Undervoltage: delay in milliseconds",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_27P1D",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{85f1a0d0-81df-53e8-b0a9-1bd30438665c}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 132,
+            "dataType": 2,
+            "defaultValue": 132,
+            "description": "Overvoltage: pickup, secondary volts (110 % of 120 V)",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_59P1P",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{0a06252e-f119-5bb7-8ec5-35e9d831f91a}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 1000,
+            "dataType": 2,
+            "defaultValue": 1000,
+            "description": "Overvoltage: delay in milliseconds",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_59P1D",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{c23c2159-f845-59c7-8e79-ec455fab350b}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 80,
+            "dataType": 2,
+            "defaultValue": 80,
+            "description": "Frequency elements work only with all phases above this, secondary volts",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_27B81P",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{67970e18-fe5f-5580-b60c-df8846d0f04f}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 1000,
+            "dataType": 2,
+            "defaultValue": 1000,
+            "description": "Time that the voltages have to be good before the frequency elements work, in milliseconds",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_81SETD",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{0587d582-f0b0-5a61-ad50-5b2a1b34bb04}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 59.3,
+            "dataType": 2,
+            "defaultValue": 59.3,
+            "description": "Frequency level 1: pickup in hertz. Below 60 is under, above 60 is over",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_81D1P",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{23195c25-74d5-52bd-be70-5e5540435e07}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 200,
+            "dataType": 2,
+            "defaultValue": 200,
+            "description": "Frequency level 1: delay in milliseconds",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_81D1D",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{8575d94b-47fc-534a-b21e-afedd9a139b1}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 58.5,
+            "dataType": 2,
+            "defaultValue": 58.5,
+            "description": "Frequency level 2: pickup in hertz",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_81D2P",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{b7a0e7a6-90c1-522b-989b-7ca50d26e54e}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 100,
+            "dataType": 2,
+            "defaultValue": 100,
+            "description": "Frequency level 2: delay in milliseconds",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_81D2D",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{231b3c8c-9a2a-5e09-9307-21b09b49a98f}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 61.5,
+            "dataType": 2,
+            "defaultValue": 61.5,
+            "description": "Frequency level 3: pickup in hertz",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_81D3P",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{4e3ae51b-e052-5c24-9261-bfe0f07f6df9}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 1000,
+            "dataType": 2,
+            "defaultValue": 1000,
+            "description": "Frequency level 3: delay in milliseconds",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_81D3D",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{1fb2c25d-57d9-54bc-adef-8172bc5330fb}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
             "currentValue": 10,
             "dataType": 2,
             "defaultValue": 5,
@@ -5388,7 +7967,7 @@
         },
         {
             "created": "",
-            "currentValue": 0,
+            "currentValue": 200,
             "dataType": 2,
             "defaultValue": 0,
             "description": "Delay in milliseconds, 0 for none",
@@ -5401,6 +7980,74 @@
             "scope_int": 3,
             "scope_target": "{1b59101d-a2df-579b-9db6-f9a2c39068c9}",
             "variableId": "{dd7388fc-53a9-5b26-b797-c749c823844e}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 10,
+            "dataType": 2,
+            "defaultValue": 100,
+            "description": "Pickup, secondary volts",
+            "isParameter": true,
+            "is_parameter": true,
+            "modified": "",
+            "name": "PICKUP",
+            "scope": "ModuleParameter",
+            "scopeTarget": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+            "scope_int": 3,
+            "scope_target": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+            "variableId": "{97cc4706-ea40-55b5-b944-dcb5d6559263}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 200,
+            "dataType": 2,
+            "defaultValue": 1000,
+            "description": "Delay in milliseconds, 0 for none",
+            "isParameter": true,
+            "is_parameter": true,
+            "modified": "",
+            "name": "DELAY_MS",
+            "scope": "ModuleParameter",
+            "scopeTarget": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+            "scope_int": 3,
+            "scope_target": "{385b5162-4f23-50ac-b5eb-3fe55d958abd}",
+            "variableId": "{8332de5e-6d0a-5e63-adb8-d0a0c1f88f82}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 10,
+            "dataType": 2,
+            "defaultValue": 59.3,
+            "description": "Pickup in hertz",
+            "isParameter": true,
+            "is_parameter": true,
+            "modified": "",
+            "name": "PICKUP",
+            "scope": "ModuleParameter",
+            "scopeTarget": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+            "scope_int": 3,
+            "scope_target": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+            "variableId": "{3d0346b6-15f8-544a-9dfd-50fd5360f1cb}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 200,
+            "dataType": 2,
+            "defaultValue": 200,
+            "description": "Delay in milliseconds, 0 for none",
+            "isParameter": true,
+            "is_parameter": true,
+            "modified": "",
+            "name": "DELAY_MS",
+            "scope": "ModuleParameter",
+            "scopeTarget": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+            "scope_int": 3,
+            "scope_target": "{8d0678ed-59bc-5d0b-8d06-27b464008ee4}",
+            "variableId": "{e3e3dd3e-7411-5ecd-9cb1-29f32cb6acf6}",
             "version": "1.0"
         }
     ],
