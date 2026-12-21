@@ -38,6 +38,16 @@ void NodeFactory::registerProtectionNodes()
         .creator([](QGraphicsItem* parent) -> NodeBase* { return new RecloseNode(parent); })
         .build();
 
+    registerNode("BREAKER_FAILURE_50BF")
+        .name("Breaker Failure (50BF)")
+        .category("Protection & Control")
+        .description("Trips the breakers around one that got a trip and didn't open in time")
+        .tags({"protection", "relay", "breaker failure", "50bf", "bf", "backup", "retrip", "breaker"})
+        .color(QColor(198, 40, 40))
+        .priority(61)
+        .creator([](QGraphicsItem* parent) -> NodeBase* { return new BreakerFailureNode(parent); })
+        .build();
+
     registerNode("PHASOR_1P")
         .name("1P Phasor Extraction")
         .category("Protection & Control")

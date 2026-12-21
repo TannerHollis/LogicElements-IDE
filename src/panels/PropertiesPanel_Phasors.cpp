@@ -36,6 +36,16 @@ void PropertiesPanel::populatePhasorProperties(NodeBase* node)
             ph3->setSelfSync(v.toBool());
         });
     }
+    if (!qobject_cast<Phasor1PNode*>(node) && !qobject_cast<Phasor3PNode*>(node)) return; // the symmetrical components come here, too
+    auto* harmonic = new QSpinBox();
+    harmonic->setRange(1, Phasor1PNode::MaxHarmonic);
+    harmonic->setValue(node->getProperty("harmonic", 1).toInt());
+    connect(harmonic, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) {
+        if (m_updating) return;
+        node->setProperty("harmonic", v);
+        notifyNodeChanged("harmonic", v);
+    });
+    addBoundTableRow("Harmonic", "harmonic", harmonic);
 }
 
 void PropertiesPanel::populateFreqEstProperties(NodeBase* node)
