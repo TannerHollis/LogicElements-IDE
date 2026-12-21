@@ -206,21 +206,22 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         el["dominant"] = getProperty("dominant").toString();
     } else if (type == "TON" || type == "LE_TON") {
         el["type"] = "TON";
+        // 0 is a preset too, for a timer that acts at once
         QVariant p = getProperty("preset_ms");
-        if (!p.isValid() || p.toInt() == 0) p = getProperty("presetMs");
-        if (!p.isValid() || p.toInt() == 0) p = getProperty("presetTime");
+        if (!p.isValid()) p = getProperty("presetMs");
+        if (!p.isValid()) p = getProperty("presetTime");
         el["preset"] = p.isValid() ? p.toInt() : 1000;
     } else if (type == "TOF" || type == "LE_TOF") {
         el["type"] = "TOF";
         QVariant p = getProperty("preset_ms");
-        if (!p.isValid() || p.toInt() == 0) p = getProperty("presetMs");
-        if (!p.isValid() || p.toInt() == 0) p = getProperty("presetTime");
+        if (!p.isValid()) p = getProperty("presetMs");
+        if (!p.isValid()) p = getProperty("presetTime");
         el["preset"] = p.isValid() ? p.toInt() : 1000;
     } else if (type == "TP" || type == "LE_TP") {
         el["type"] = "TP";
         QVariant p = getProperty("preset_ms");
-        if (!p.isValid() || p.toInt() == 0) p = getProperty("presetMs");
-        if (!p.isValid() || p.toInt() == 0) p = getProperty("presetTime");
+        if (!p.isValid()) p = getProperty("presetMs");
+        if (!p.isValid()) p = getProperty("presetTime");
         el["preset"] = p.isValid() ? p.toInt() : 1000;
     } else if (type == "CTU" || type == "LE_CTU") {
         el["type"] = "CTU";

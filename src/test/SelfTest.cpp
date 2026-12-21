@@ -5314,6 +5314,13 @@ void testVariablePropertyBindings()
     vm->setVariableValue(v1Id, 4500);
     TEST_ASSERT(ton.presetMs() == 4500, "Live update: TonNode presetMs automatically reflects updated variable value 4500");
     TEST_ASSERT(ton.getProperty("preset_ms").toInt() == 4500, "TonNode getProperty resolves updated 4500");
+    vm->setVariableValue(v1Id, 0);
+    QJsonObject tonJson;
+    QMap<NodeBase*, QString> tonAddresses;
+    int tonDin = 0, tonDout = 0;
+    ton.serializeToJson(tonJson, BoardProfile::createDefaultSimulator(), tonAddresses, tonDin, tonDout);
+    TEST_ASSERT(tonJson["preset"].toInt(-1) == 0, "A timer preset of 0 ms stays 0 for the compiler");
+    vm->setVariableValue(v1Id, 4500);
 
     vm->setVariableValue(v2Id, 200.0);
     TEST_ASSERT(std::abs(constantNode.value().toDouble() - 200.0) < 0.001, "Live update: ConstantNode value automatically reflects updated variable 200.0");
