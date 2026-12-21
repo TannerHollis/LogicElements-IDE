@@ -394,7 +394,7 @@
             }
         }
     },
-    "created": "2026-12-21T12:17:28",
+    "created": "2026-12-21T12:26:13",
     "format": "LogicElementsProject",
     "graphs": [
         {
@@ -7965,6 +7965,1589 @@
                     "type": "BoolTag"
                 }
             ]
+        },
+        {
+            "connections": [
+                {
+                    "fromNodeId": "{590250b3-5b40-5feb-88c7-e0833c7ac853}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "p51"
+                },
+                {
+                    "fromNodeId": "{e4972a8f-1c93-5780-88d3-4f07b604a716}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "g51"
+                },
+                {
+                    "fromNodeId": "{5e14353a-5dbf-5b32-8874-e881aa9c93c2}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "q51"
+                },
+                {
+                    "fromNodeId": "{8478e492-f5ae-52a9-9afb-6a9d9effdbba}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "p1"
+                },
+                {
+                    "fromNodeId": "{6b96cc26-2733-5624-806f-1f3ccf5636d9}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "g1"
+                },
+                {
+                    "fromNodeId": "{f7b5df07-8fe5-523b-943b-f85fa29953bb}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "p2"
+                },
+                {
+                    "fromNodeId": "{9302eacb-6b08-5d31-b5ce-faaea53b9ae5}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "g2"
+                },
+                {
+                    "fromNodeId": "{52356715-0c41-5808-8a31-885ab47abe8c}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "q1"
+                },
+                {
+                    "fromNodeId": "{a5a04197-b315-5da5-989a-9ed4c08e95d4}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "u27"
+                },
+                {
+                    "fromNodeId": "{dcf68d66-a032-5440-b7bf-9e613f379add}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "o59"
+                },
+                {
+                    "fromNodeId": "{a128bd61-ab0b-5d3b-8783-6f89bd789cff}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "f1"
+                },
+                {
+                    "fromNodeId": "{62f9d594-7b09-5ba9-8eac-97f3eaa169b4}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "f2"
+                },
+                {
+                    "fromNodeId": "{8a2bc9f5-7f0b-5d4b-ad81-c9183edc0951}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "f3"
+                },
+                {
+                    "fromNodeId": "{0ead35af-59a7-59ad-8328-614cc95498de}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "closed"
+                },
+                {
+                    "fromNodeId": "{6d93da88-6898-5a9e-86d6-e87b268131b5}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{2f94c8cb-ed91-5670-a437-680da2743c03}",
+                    "toPinName": "CLK"
+                },
+                {
+                    "fromNodeId": "{2f94c8cb-ed91-5670-a437-680da2743c03}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "toPinName": "manual"
+                },
+                {
+                    "fromNodeId": "{cf05b551-a167-5e66-8bec-bd181cd55818}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{adda0f36-1c12-5fa2-8dc4-1bbd4fff6cb7}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "fromPinName": "trip",
+                    "toNodeId": "{1a8891ca-7ad9-5351-ba7d-ffac53838ae5}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{78016217-b649-5d69-ac1f-c509709a3e5a}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{bea60eb8-4b5b-521c-b8ea-cf94fd71bc1d}",
+                    "toPinName": "IN"
+                },
+                {
+                    "fromNodeId": "{bea60eb8-4b5b-521c-b8ea-cf94fd71bc1d}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{312e5bb0-e26a-594b-8f13-873fd0e9fa27}",
+                    "toPinName": "shortest"
+                },
+                {
+                    "fromNodeId": "{01ac5ae2-3ecd-5478-81a1-7fa4b69ff43e}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{312e5bb0-e26a-594b-8f13-873fd0e9fa27}",
+                    "toPinName": "tr"
+                },
+                {
+                    "fromNodeId": "{fad13a3f-f9db-584d-b241-70f67962447b}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{312e5bb0-e26a-594b-8f13-873fd0e9fa27}",
+                    "toPinName": "open"
+                },
+                {
+                    "fromNodeId": "{d7475e52-f9c8-510d-b89d-2a86ef9f572e}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{312e5bb0-e26a-594b-8f13-873fd0e9fa27}",
+                    "toPinName": "reset"
+                },
+                {
+                    "fromNodeId": "{78016217-b649-5d69-ac1f-c509709a3e5a}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{37d009a1-e28a-58f7-a1b9-bd3abfd329ef}",
+                    "toPinName": "S"
+                },
+                {
+                    "fromNodeId": "{312e5bb0-e26a-594b-8f13-873fd0e9fa27}",
+                    "fromPinName": "release",
+                    "toNodeId": "{37d009a1-e28a-58f7-a1b9-bd3abfd329ef}",
+                    "toPinName": "R"
+                },
+                {
+                    "fromNodeId": "{37d009a1-e28a-58f7-a1b9-bd3abfd329ef}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{dd69c625-be24-5aa7-814a-3a9d6d964fee}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{dd69c625-be24-5aa7-814a-3a9d6d964fee}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{74d95a14-5dcd-51b5-8055-11bedc615b48}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{37d009a1-e28a-58f7-a1b9-bd3abfd329ef}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{d2afa9b4-7e47-56f7-9d65-86c44ff4eeca}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{970dfa8e-c807-59eb-8d5d-2efa91392a5c}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{d7c04892-b0d5-589c-9f13-ab39289e33c2}",
+                    "toPinName": "a"
+                },
+                {
+                    "fromNodeId": "{00d0503e-1da5-5f2b-a836-b310e84aeba5}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{d7c04892-b0d5-589c-9f13-ab39289e33c2}",
+                    "toPinName": "b"
+                },
+                {
+                    "fromNodeId": "{a989efa4-7ee4-5049-a31d-65679a11fcbe}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{d7c04892-b0d5-589c-9f13-ab39289e33c2}",
+                    "toPinName": "c"
+                },
+                {
+                    "fromNodeId": "{b7a4ef9d-b808-5543-b03f-7796e30d73d5}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{d7c04892-b0d5-589c-9f13-ab39289e33c2}",
+                    "toPinName": "closed"
+                },
+                {
+                    "fromNodeId": "{91f8124f-3b84-5de6-b3b1-ef64d4935c7b}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{d7c04892-b0d5-589c-9f13-ab39289e33c2}",
+                    "toPinName": "trip"
+                },
+                {
+                    "fromNodeId": "{d7c04892-b0d5-589c-9f13-ab39289e33c2}",
+                    "fromPinName": "open",
+                    "toNodeId": "{eac4d90c-e4ab-5e56-a7a9-49849b87d22a}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{d7c04892-b0d5-589c-9f13-ab39289e33c2}",
+                    "fromPinName": "failing",
+                    "toNodeId": "{73b43ac8-8069-57f3-8268-cef8aa3b0ec7}",
+                    "toPinName": "IN"
+                },
+                {
+                    "fromNodeId": "{8ac6de56-d55b-5f3c-94a7-79d137a09c0a}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{3c721fdf-ce2f-51ed-9e40-dc38a355e735}",
+                    "toPinName": "open"
+                },
+                {
+                    "fromNodeId": "{236be37f-0084-5dd7-bdb5-4e3beed16ed3}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{3c721fdf-ce2f-51ed-9e40-dc38a355e735}",
+                    "toPinName": "reset"
+                },
+                {
+                    "fromNodeId": "{73b43ac8-8069-57f3-8268-cef8aa3b0ec7}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{b71ec368-dfcf-5814-bac7-6dfc6c35d7a8}",
+                    "toPinName": "S"
+                },
+                {
+                    "fromNodeId": "{3c721fdf-ce2f-51ed-9e40-dc38a355e735}",
+                    "fromPinName": "release",
+                    "toNodeId": "{b71ec368-dfcf-5814-bac7-6dfc6c35d7a8}",
+                    "toPinName": "R"
+                },
+                {
+                    "fromNodeId": "{b71ec368-dfcf-5814-bac7-6dfc6c35d7a8}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{2babd337-189c-5229-b901-70e6b98207fb}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{2babd337-189c-5229-b901-70e6b98207fb}",
+                    "fromPinName": "Out",
+                    "toNodeId": "{b2d9dd10-6857-57e7-8ec7-9eb564df66cd}",
+                    "toPinName": "In"
+                },
+                {
+                    "fromNodeId": "{b71ec368-dfcf-5814-bac7-6dfc6c35d7a8}",
+                    "fromPinName": "Q",
+                    "toNodeId": "{930a13e6-0525-58de-badc-c00d2f3b4348}",
+                    "toPinName": "In"
+                }
+            ],
+            "name": "Trip & Breaker Failure",
+            "nodes": [
+                {
+                    "id": "{9d229597-7fe7-5f0b-a833-34c4ccb2ccc3}",
+                    "pins": [
+                    ],
+                    "position": {
+                        "x": 760,
+                        "y": 620
+                    },
+                    "properties": {
+                        "height": 540,
+                        "subtitle": "Breaker failure (50BF, 62BF)",
+                        "width": 1240
+                    },
+                    "title": "Breaker failure (50BF, 62BF)",
+                    "type": "REGION"
+                },
+                {
+                    "id": "{dbebdf9d-66a5-5a41-b539-d2e91af36d50}",
+                    "pins": [
+                    ],
+                    "position": {
+                        "x": 760,
+                        "y": 0
+                    },
+                    "properties": {
+                        "height": 580,
+                        "subtitle": "Trip",
+                        "width": 1240
+                    },
+                    "title": "Trip",
+                    "type": "REGION"
+                },
+                {
+                    "id": "{5c08cea6-e341-5870-a125-06c812e6b6bd}",
+                    "pins": [
+                    ],
+                    "position": {
+                        "x": 0,
+                        "y": 0
+                    },
+                    "properties": {
+                        "height": 1500,
+                        "subtitle": "What trips",
+                        "width": 720
+                    },
+                    "title": "What trips",
+                    "type": "REGION"
+                },
+                {
+                    "id": "{cefa13f7-ca8a-5e0e-943f-d4f620bedb6b}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "p51",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "g51",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "q51",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "p1",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "g1",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "p2",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "g2",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "q1",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "u27",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "o59",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "f1",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "f2",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "f3",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "closed",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "manual",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "trip",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 340,
+                        "y": 540
+                    },
+                    "properties": {
+                        "code": "wire bool delayed = p51 || g51 || q51 || q1;\nwire bool fast = TRFAST > 0.5 && (p1 || g1);\nwire bool close_in = p2 || g2;\n\n// These don't need a current, so they only trip a closed breaker\nwire bool voltage = (TR27 > 0.5 && u27) || (TR59 > 0.5 && o59);\nwire bool hertz = TR81 > 0.5 && (f1 || f2 || f3);\ntrip = delayed || fast || close_in || (closed && (voltage || hertz)) || manual;\n",
+                        "inputs": [
+                            {
+                                "name": "p51",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "g51",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "q51",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "p1",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "g1",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "p2",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "g2",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "q1",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "u27",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "o59",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "f1",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "f2",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "f3",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "closed",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "manual",
+                                "type": "bool"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "trip",
+                                "type": "bool"
+                            }
+                        ]
+                    },
+                    "title": "Trip conditions",
+                    "type": "HDL_BLOCK"
+                },
+                {
+                    "id": "{590250b3-5b40-5feb-88c7-e0833c7ac853}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 60
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "51P1T"
+                    },
+                    "title": "[>> 51P1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{e4972a8f-1c93-5780-88d3-4f07b604a716}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 150
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "51G1T"
+                    },
+                    "title": "[>> 51G1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{5e14353a-5dbf-5b32-8874-e881aa9c93c2}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 240
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "51Q1T"
+                    },
+                    "title": "[>> 51Q1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{8478e492-f5ae-52a9-9afb-6a9d9effdbba}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 330
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "50P1T"
+                    },
+                    "title": "[>> 50P1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{6b96cc26-2733-5624-806f-1f3ccf5636d9}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 420
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "50G1T"
+                    },
+                    "title": "[>> 50G1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{f7b5df07-8fe5-523b-943b-f85fa29953bb}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 510
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "50P2T"
+                    },
+                    "title": "[>> 50P2T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{9302eacb-6b08-5d31-b5ce-faaea53b9ae5}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 600
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "50G2T"
+                    },
+                    "title": "[>> 50G2T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{52356715-0c41-5808-8a31-885ab47abe8c}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 690
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "50Q1T"
+                    },
+                    "title": "[>> 50Q1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{a5a04197-b315-5da5-989a-9ed4c08e95d4}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 780
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "27P1T"
+                    },
+                    "title": "[>> 27P1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{dcf68d66-a032-5440-b7bf-9e613f379add}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 870
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "59P1T"
+                    },
+                    "title": "[>> 59P1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{a128bd61-ab0b-5d3b-8783-6f89bd789cff}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 960
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "81D1T"
+                    },
+                    "title": "[>> 81D1T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{62f9d594-7b09-5ba9-8eac-97f3eaa169b4}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 1050
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "81D2T"
+                    },
+                    "title": "[>> 81D2T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{8a2bc9f5-7f0b-5d4b-ad81-c9183edc0951}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 1140
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "81D3T"
+                    },
+                    "title": "[>> 81D3T]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{0ead35af-59a7-59ad-8328-614cc95498de}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 1230
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "CLOSED"
+                    },
+                    "title": "[>> CLOSED]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{6d93da88-6898-5a9e-86d6-e87b268131b5}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 40,
+                        "y": 1400
+                    },
+                    "properties": {
+                        "address": "%I1",
+                        "alias": "OPEN",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "OPEN",
+                    "type": "DigitalInput"
+                },
+                {
+                    "id": "{2f94c8cb-ed91-5670-a437-680da2743c03}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "CLK",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Q",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 200,
+                        "y": 1400
+                    },
+                    "properties": {
+                    },
+                    "title": "Once",
+                    "type": "RTRIG"
+                },
+                {
+                    "id": "{cf05b551-a167-5e66-8bec-bd181cd55818}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 400,
+                        "y": 1400
+                    },
+                    "properties": {
+                        "address": "%I2",
+                        "alias": "RESET"
+                    },
+                    "title": "RESET",
+                    "type": "DigitalInput"
+                },
+                {
+                    "id": "{adda0f36-1c12-5fa2-8dc4-1bbd4fff6cb7}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 560,
+                        "y": 1400
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "RESET"
+                    },
+                    "title": "[RESET >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{1a8891ca-7ad9-5351-ba7d-ffac53838ae5}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 560,
+                        "y": 540
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "TR"
+                    },
+                    "title": "[TR >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{78016217-b649-5d69-ac1f-c509709a3e5a}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 800,
+                        "y": 60
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "TR"
+                    },
+                    "title": "[>> TR]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{bea60eb8-4b5b-521c-b8ea-cf94fd71bc1d}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "IN",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 1,
+                            "name": "PT",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Q",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 1,
+                            "name": "ET",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 160
+                    },
+                    "properties": {
+                        "preset_ms": "@TDUR_MS"
+                    },
+                    "title": "Shortest trip",
+                    "type": "TP",
+                    "variable_bindings": {
+                        "preset_ms": "TDUR_MS"
+                    }
+                },
+                {
+                    "id": "{312e5bb0-e26a-594b-8f13-873fd0e9fa27}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "tr",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "shortest",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "open",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "reset",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "release",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1240,
+                        "y": 330
+                    },
+                    "properties": {
+                        "code": "release = !tr && !shortest && (open || reset);\n",
+                        "inputs": [
+                            {
+                                "name": "tr",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "shortest",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "open",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "reset",
+                                "type": "bool"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "release",
+                                "type": "bool"
+                            }
+                        ]
+                    },
+                    "title": "Release",
+                    "type": "HDL_BLOCK"
+                },
+                {
+                    "id": "{01ac5ae2-3ecd-5478-81a1-7fa4b69ff43e}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 980,
+                        "y": 290
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "TR"
+                    },
+                    "title": "[>> TR]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{fad13a3f-f9db-584d-b241-70f67962447b}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 980,
+                        "y": 380
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "IS_OPEN"
+                    },
+                    "title": "[>> IS_OPEN]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{d7475e52-f9c8-510d-b89d-2a86ef9f572e}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 980,
+                        "y": 470
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "RESET"
+                    },
+                    "title": "[>> RESET]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{37d009a1-e28a-58f7-a1b9-bd3abfd329ef}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "S",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "R",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Q",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1460,
+                        "y": 60
+                    },
+                    "properties": {
+                        "dominant": "Set Dominant"
+                    },
+                    "title": "Trip is held",
+                    "type": "Latch"
+                },
+                {
+                    "id": "{dd69c625-be24-5aa7-814a-3a9d6d964fee}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1660,
+                        "y": 60
+                    },
+                    "properties": {
+                        "address": "%M34",
+                        "alias": "TRIP",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "TRIP",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{74d95a14-5dcd-51b5-8055-11bedc615b48}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1820,
+                        "y": 60
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "TRIP"
+                    },
+                    "title": "[TRIP >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{d2afa9b4-7e47-56f7-9d65-86c44ff4eeca}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1660,
+                        "y": 180
+                    },
+                    "properties": {
+                        "address": "%Q0",
+                        "alias": "TRIP_Q",
+                        "safe_state": 0
+                    },
+                    "title": "TRIP_Q",
+                    "type": "DigitalOutput"
+                },
+                {
+                    "id": "{d7c04892-b0d5-589c-9f13-ab39289e33c2}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "a",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "b",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 5,
+                            "name": "c",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "closed",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "trip",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "failing",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "open",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 680
+                    },
+                    "properties": {
+                        "code": "wire float most = max(max(a.mag, b.mag), c.mag);\n\n// Trips at low current need the contact of the breaker, if BF52A is 1\nfailing = trip && (most > _50BFP || (BF52A > 0.5 && closed));\nopen = !closed && most < _50LP;\n",
+                        "inputs": [
+                            {
+                                "name": "a",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "b",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "c",
+                                "type": "complex"
+                            },
+                            {
+                                "name": "closed",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "trip",
+                                "type": "bool"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "failing",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "open",
+                                "type": "bool"
+                            }
+                        ]
+                    },
+                    "title": "Does current flow?",
+                    "type": "HDL_BLOCK"
+                },
+                {
+                    "id": "{970dfa8e-c807-59eb-8d5d-2efa91392a5c}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 800,
+                        "y": 680
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "IA"
+                    },
+                    "title": "[>> IA]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{00d0503e-1da5-5f2b-a836-b310e84aeba5}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 800,
+                        "y": 770
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "IB"
+                    },
+                    "title": "[>> IB]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{a989efa4-7ee4-5049-a31d-65679a11fcbe}",
+                    "pins": [
+                        {
+                            "dataType": 5,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 800,
+                        "y": 860
+                    },
+                    "properties": {
+                        "data_type": 5,
+                        "direction": "receive",
+                        "tag_name": "IC"
+                    },
+                    "title": "[>> IC]",
+                    "type": "ComplexTag"
+                },
+                {
+                    "id": "{b7a4ef9d-b808-5543-b03f-7796e30d73d5}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 800,
+                        "y": 950
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "CLOSED"
+                    },
+                    "title": "[>> CLOSED]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{91f8124f-3b84-5de6-b3b1-ef64d4935c7b}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 800,
+                        "y": 1040
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "TRIP"
+                    },
+                    "title": "[>> TRIP]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{eac4d90c-e4ab-5e56-a7a9-49849b87d22a}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1300,
+                        "y": 820
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "IS_OPEN"
+                    },
+                    "title": "[IS_OPEN >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{73b43ac8-8069-57f3-8268-cef8aa3b0ec7}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "IN",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 1,
+                            "name": "PT",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Q",
+                            "type": "output"
+                        },
+                        {
+                            "dataType": 1,
+                            "name": "ET",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1300,
+                        "y": 680
+                    },
+                    "properties": {
+                        "preset_ms": "@BFD_MS"
+                    },
+                    "title": "62BF",
+                    "type": "TON",
+                    "variable_bindings": {
+                        "preset_ms": "BFD_MS"
+                    }
+                },
+                {
+                    "id": "{3c721fdf-ce2f-51ed-9e40-dc38a355e735}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "open",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "reset",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "release",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1300,
+                        "y": 980
+                    },
+                    "properties": {
+                        "code": "release = open || reset;\n",
+                        "inputs": [
+                            {
+                                "name": "open",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "reset",
+                                "type": "bool"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "release",
+                                "type": "bool"
+                            }
+                        ]
+                    },
+                    "title": "Release",
+                    "type": "HDL_BLOCK"
+                },
+                {
+                    "id": "{8ac6de56-d55b-5f3c-94a7-79d137a09c0a}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 940
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "IS_OPEN"
+                    },
+                    "title": "[>> IS_OPEN]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{236be37f-0084-5dd7-bdb5-4e3beed16ed3}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1040,
+                        "y": 1040
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "receive",
+                        "tag_name": "RESET"
+                    },
+                    "title": "[>> RESET]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{b71ec368-dfcf-5814-bac7-6dfc6c35d7a8}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "S",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "R",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Q",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1500,
+                        "y": 680
+                    },
+                    "properties": {
+                        "dominant": "Set Dominant"
+                    },
+                    "title": "Failure is held",
+                    "type": "Latch"
+                },
+                {
+                    "id": "{2babd337-189c-5229-b901-70e6b98207fb}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        },
+                        {
+                            "dataType": 0,
+                            "name": "Out",
+                            "type": "output"
+                        }
+                    ],
+                    "position": {
+                        "x": 1700,
+                        "y": 680
+                    },
+                    "properties": {
+                        "address": "%M35",
+                        "alias": "BFT",
+                        "register_mode": "Normal",
+                        "ser": true,
+                        "serTrigger": "both"
+                    },
+                    "title": "BFT",
+                    "type": "BoolRegister"
+                },
+                {
+                    "id": "{b2d9dd10-6857-57e7-8ec7-9eb564df66cd}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1860,
+                        "y": 680
+                    },
+                    "properties": {
+                        "data_type": 0,
+                        "direction": "send",
+                        "tag_name": "BFT"
+                    },
+                    "title": "[BFT >>]",
+                    "type": "BoolTag"
+                },
+                {
+                    "id": "{930a13e6-0525-58de-badc-c00d2f3b4348}",
+                    "pins": [
+                        {
+                            "dataType": 0,
+                            "name": "In",
+                            "type": "input"
+                        }
+                    ],
+                    "position": {
+                        "x": 1700,
+                        "y": 800
+                    },
+                    "properties": {
+                        "address": "%Q2",
+                        "alias": "BFT_Q",
+                        "safe_state": 0
+                    },
+                    "title": "BFT_Q",
+                    "type": "DigitalOutput"
+                }
+            ]
         }
     ],
     "modules": [
@@ -9582,7 +11165,7 @@
     "project": {
         "createdDate": "2026-12-21T00:00:00",
         "description": "Protection and reclosing for a 12.47 kV distribution feeder.",
-        "modifiedDate": "2026-12-21T12:17:27",
+        "modifiedDate": "2026-12-21T12:26:13",
         "name": "Feeder Relay",
         "optLevel": 2,
         "safety_margin_pct": 150,
@@ -10456,6 +12039,159 @@
             "scope_int": 0,
             "scope_target": "",
             "variableId": "{0166136c-65e7-518c-9857-0b06c3f8068c}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 1,
+            "dataType": 2,
+            "defaultValue": 1,
+            "description": "1: the fast level 1 elements trip. 0: they only pick up",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "TRFAST",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{d98de536-9d7e-5843-961f-32d148c59073}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 0,
+            "dataType": 2,
+            "defaultValue": 0,
+            "description": "1: undervoltage trips. 0: it only shows",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "TR27",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{8726b496-1175-57d2-b92c-b7b32b028fc8}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 0,
+            "dataType": 2,
+            "defaultValue": 0,
+            "description": "1: overvoltage trips. 0: it only shows",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "TR59",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{bca74ead-75d3-526b-bcbf-d2c6210646f0}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 1,
+            "dataType": 2,
+            "defaultValue": 1,
+            "description": "1: frequency trips. 0: it only shows",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "TR81",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{a8e70e03-4529-5e7b-a9fb-ae036768c8ee}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 150,
+            "dataType": 2,
+            "defaultValue": 150,
+            "description": "Shortest trip signal in milliseconds",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "TDUR_MS",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{6fc897e0-9c8c-5283-9b46-ed1c9b58ee40}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 0.25,
+            "dataType": 2,
+            "defaultValue": 0.25,
+            "description": "Below this the current counts as gone, secondary amperes (30 A primary)",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_50LP",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{ff0f77b6-f6d6-5f3b-9e5c-1fb1ed0ab924}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 0.5,
+            "dataType": 2,
+            "defaultValue": 0.5,
+            "description": "Breaker failure: current that shows a closed breaker, secondary amperes (60 A primary)",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "_50BFP",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{04dc3931-697c-50d0-8cd6-1776da6bf14c}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 200,
+            "dataType": 2,
+            "defaultValue": 200,
+            "description": "Breaker failure: time from the trip, in milliseconds. Breaker, reset of the current, and a margin",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "BFD_MS",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{da8a8ae2-603b-5f27-bb7f-860710d3e379}",
+            "version": "1.0"
+        },
+        {
+            "created": "",
+            "currentValue": 0,
+            "dataType": 2,
+            "defaultValue": 0,
+            "description": "Breaker failure: 1 also uses the contact 52A, for trips at low current",
+            "isParameter": false,
+            "is_parameter": false,
+            "modified": "",
+            "name": "BF52A",
+            "scope": "Project",
+            "scopeTarget": "",
+            "scope_int": 0,
+            "scope_target": "",
+            "variableId": "{9098dcf0-4040-5386-a985-1d46b9fc71c7}",
             "version": "1.0"
         },
         {
