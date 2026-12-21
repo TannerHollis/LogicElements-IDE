@@ -9,7 +9,7 @@ In about ten minutes, you open a protection circuit, change a relay, compile it,
 
 ![The main window with the example project](images/window-light.png)
 
-Read the sheet from left to right. Voltages and currents come in on the left. Two phasor elements turn them into magnitudes and angles. On the right, three distance relays (21) and three time-overcurrent relays (51) decide whether to trip.
+Read the sheet from left to right. Voltages and currents come in on the left. Phasor elements turn them into sizes and angles. All angles are relative to the voltage of phase A, which **VA Reference** measures. On the right, three distance relays (21) and three time-overcurrent relays (51) decide whether to trip.
 
 - **Catalog**, on the left, holds the elements. Type in the search box to find one, and drag it onto the sheet.
 - **Inspector**, on the right, shows the settings of what you select. Its other tabs show the board and the variables.

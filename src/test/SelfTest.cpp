@@ -18157,8 +18157,8 @@ static void testExampleProject()
     ProjectModel project;
     JsonSerializer serializer;
     TEST_ASSERT(serializer.loadProjectFromFile(&project, path), "The example project opens");
-    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->nodes().size() == 23, "It has all of its elements");
-    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->connections().size() == 19, "It has all of its wires");
+    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->nodes().size() == 24, "It has all of its elements");
+    TEST_ASSERT(project.graphs().size() == 1 && project.graphs()[0]->connections().size() == 22, "It has all of its wires");
     CircuitCompiler compiler;
     const auto result = compiler.compile(&project, project.boardProfile(), project.optLevel());
     TEST_ASSERT(result.success, "It compiles: " + result.errorMessage);
