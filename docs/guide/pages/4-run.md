@@ -100,7 +100,7 @@ To see the logic respond, upload it to a board on your desk.
 ```
  LOGICELEMENTS SIMULATOR RUNNER
 Running for:      50 scan cycles
-[Cycle    0 |     0 ms] %I[0]=0, %I[1]=0  ==>  %Q[0]=0, %Q[1]=0
+[Cycle    0 |     0 ms] %DIN[0]=0, %DIN[1]=0  ==>  %DOUT[0]=0, %DOUT[1]=0
 …
 Simulation completed successfully.
 ```

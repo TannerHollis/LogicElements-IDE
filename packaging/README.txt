@@ -11,6 +11,7 @@ Guide:      docs\guide\LogicElements-IDE-Guide.pdf
             https://tannerhollis.github.io/LogicElements-IDE/
 Examples:   examples\Line_Terminal_Protection.lep
             examples\Feeder_Relay.lep
+            examples\Transformer_Relay.lep
 Problems:   https://github.com/TannerHollis/LogicElements-IDE/issues
 
 Your settings and backups are in %APPDATA%\LogicElements-IDE. They stay there when you delete this folder or replace it with a newer version.

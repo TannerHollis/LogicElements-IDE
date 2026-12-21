@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "BoardProfile.h"
+#include <QtCore/QHash>
+#include <QtCore/QRegularExpression>
 
 void BoardProfile::setPinMapping(bool isOutput, const QString& address, const QString& alias, const QString& pin, const QString& desc, const QString& mode, int debounceMs)
 {
@@ -21,58 +23,21 @@ void BoardProfile::setPinMapping(bool isOutput, const QString& address, const QS
 
 QString BoardProfile::normalizeAddressKey(const QString& addr)
 {
-    QString trimmed = addr.trimmed();
-    while (trimmed.startsWith('%')) {
-        trimmed = trimmed.mid(1).trimmed();
+    // The names of the library: %DIN3, %DOUT3, %AIN3, %AOUT3, and %B3, %N3, %F3, %C3 for registers.
+    // Older projects and boards wrote %I3, IN3, Input 3, %Q3, OUT3, AIN3, %AI3, %AQ3, %M3, or %R3.
+    static const QRegularExpression pin(R"(^\s*%*\s*(ANALOG OUT|ANALOG IN|ANALOG|OUTPUT|INPUT|DOUT|AOUT|DIN|AIN|OUT|DO|DI|IN|AI|AO|AQ|I|Q)\s*\[?\s*(\d+)\s*\]?(\s.*)?$)",
+                                        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression reg(R"(^\s*%\s*(M|R|B|N|F|C)\s*\[?\s*(\d+)\s*\]?\s*$)", QRegularExpression::CaseInsensitiveOption);
+    static const QHash<QString, QString> names{
+        {"INPUT", "%DIN"}, {"DIN", "%DIN"}, {"DI", "%DIN"}, {"IN", "%DIN"}, {"I", "%DIN"},
+        {"OUTPUT", "%DOUT"}, {"DOUT", "%DOUT"}, {"DO", "%DOUT"}, {"OUT", "%DOUT"}, {"Q", "%DOUT"},
+        {"ANALOG IN", "%AIN"}, {"ANALOG", "%AIN"}, {"AIN", "%AIN"}, {"AI", "%AIN"},
+        {"ANALOG OUT", "%AOUT"}, {"AOUT", "%AOUT"}, {"AO", "%AOUT"}, {"AQ", "%AOUT"},
+        {"M", "%B"}, {"B", "%B"}, {"N", "%N"}, {"R", "%F"}, {"F", "%F"}, {"C", "%C"}};
+    for (const QRegularExpression* each : {&pin, &reg}) {
+        const auto match = each->match(addr);
+        if (match.hasMatch()) return names.value(match.captured(1).toUpper()) + QString::number(match.captured(2).toInt());
     }
-    if (trimmed.startsWith("DIN", Qt::CaseInsensitive)) {
-        return QString("%I%1").arg(trimmed.mid(3).trimmed());
-    }
-    if (trimmed.startsWith("Input ", Qt::CaseInsensitive)) {
-        return QString("%I%1").arg(trimmed.mid(6).trimmed().split(' ').first());
-    }
-    if (trimmed.startsWith("Input", Qt::CaseInsensitive)) {
-        return QString("%I%1").arg(trimmed.mid(5).trimmed().split(' ').first());
-    }
-    if (trimmed.startsWith("I", Qt::CaseInsensitive) && trimmed.length() > 1 && trimmed[1].isDigit()) {
-        return QString("%I%1").arg(trimmed.mid(1).trimmed());
-    }
-
-    if (trimmed.startsWith("DOUT", Qt::CaseInsensitive)) {
-        return QString("%Q%1").arg(trimmed.mid(4).trimmed());
-    }
-    if (trimmed.startsWith("Output ", Qt::CaseInsensitive)) {
-        return QString("%Q%1").arg(trimmed.mid(7).trimmed().split(' ').first());
-    }
-    if (trimmed.startsWith("Output", Qt::CaseInsensitive)) {
-        return QString("%Q%1").arg(trimmed.mid(6).trimmed().split(' ').first());
-    }
-    if (trimmed.startsWith("Q", Qt::CaseInsensitive) && trimmed.length() > 1 && trimmed[1].isDigit()) {
-        return QString("%Q%1").arg(trimmed.mid(1).trimmed());
-    }
-
-    if (trimmed.startsWith("Analog In ", Qt::CaseInsensitive)) {
-        return QString("AIN%1").arg(trimmed.mid(10).trimmed().split(' ').first());
-    }
-    if (trimmed.startsWith("Analog Out ", Qt::CaseInsensitive)) {
-        return QString("AOUT%1").arg(trimmed.mid(11).trimmed().split(' ').first());
-    }
-    if (trimmed.startsWith("Analog ", Qt::CaseInsensitive)) {
-        return QString("AIN%1").arg(trimmed.mid(7).trimmed().split(' ').first());
-    }
-    if (trimmed.startsWith("AIN", Qt::CaseInsensitive)) {
-        return trimmed.toUpper();
-    }
-    if (trimmed.startsWith("AOUT", Qt::CaseInsensitive)) {
-        return trimmed.toUpper();
-    }
-    if (trimmed.startsWith("AI", Qt::CaseInsensitive) && trimmed.length() > 2 && trimmed[2].isDigit()) {
-        return QString("AIN%1").arg(trimmed.mid(2).trimmed());
-    }
-    if (trimmed.startsWith("AO", Qt::CaseInsensitive) && trimmed.length() > 2 && trimmed[2].isDigit()) {
-        return QString("AOUT%1").arg(trimmed.mid(2).trimmed());
-    }
-
     return addr.trimmed();
 }
 
@@ -121,7 +86,7 @@ void BoardProfile::setBoardDebounce(const QString& addr, int debounceMs)
 
 QString BoardProfile::pinAddress(PinKind kind, int index)
 {
-    static const char* const prefixes[] = {"%I", "%Q", "AIN", "AOUT"};
+    static const char* const prefixes[] = {"%DIN", "%DOUT", "%AIN", "%AOUT"};
     return QLatin1String(prefixes[static_cast<int>(kind)]) + QString::number(index);
 }
 
@@ -220,7 +185,7 @@ void BoardProfile::setPinDebounce(const QString& addr, int debounceMs)
         m_inputPins[norm].debounceMs = debounceMs;
     } else if (m_inputPins.contains(addr)) {
         m_inputPins[addr].debounceMs = debounceMs;
-    } else if (norm.startsWith("%I") || addr.startsWith("%I")) {
+    } else if (norm.startsWith("%DIN")) {
         PinInfo info;
         info.address = norm;
         info.alias = "";
@@ -253,13 +218,13 @@ void BoardProfile::setPinMode(const QString& addr, const QString& mode)
         m_outputPins[norm].mode = mode;
     } else if (m_outputPins.contains(addr)) {
         m_outputPins[addr].mode = mode;
-    } else if (norm.startsWith("%I") || addr.startsWith("%I")) {
+    } else if (norm.startsWith("%DIN")) {
         PinInfo info;
         info.address = norm;
         info.mode = mode;
         info.debounceMs = 20;
         m_inputPins[norm] = info;
-    } else if (norm.startsWith("%Q") || addr.startsWith("%Q")) {
+    } else if (norm.startsWith("%DOUT")) {
         PinInfo info;
         info.address = norm;
         info.mode = mode;
@@ -286,7 +251,7 @@ void BoardProfile::setAnalogPinMapping(const QString& address, const QString& al
     info.alias = info.boardAlias = alias;
     info.pin = pin;
     info.desc = desc;
-    if (norm.startsWith("AOUT", Qt::CaseInsensitive)) {
+    if (norm.startsWith("%AOUT")) {
         m_analogOutputPins[norm] = info;
     } else {
         m_analogPins[norm] = info;
@@ -347,10 +312,10 @@ PinInfo BoardProfile::getPinInfo(const QString& addressOrAlias) const
     }
     PinInfo empty;
     empty.address = norm.isEmpty() ? addressOrAlias : norm;
-    if (empty.address.startsWith("%I")) {
+    if (empty.address.startsWith("%DIN")) {
         empty.mode = "Pull-Up";
         empty.debounceMs = 20;
-    } else if (empty.address.startsWith("%Q")) {
+    } else if (empty.address.startsWith("%DOUT")) {
         empty.mode = "Push-Pull";
     }
     return empty;
@@ -362,11 +327,9 @@ QString BoardProfile::resolvePinAlias(const QString& aliasOrAddr) const
     if (m_inputPins.contains(norm) || m_outputPins.contains(norm) || m_analogPins.contains(norm) || m_analogOutputPins.contains(norm)) {
         return norm;
     }
-    if (aliasOrAddr.startsWith("%I") || aliasOrAddr.startsWith("%Q") ||
-        aliasOrAddr.startsWith("%M") || aliasOrAddr.startsWith("%R") ||
-        aliasOrAddr.startsWith("AIN", Qt::CaseInsensitive) ||
-        aliasOrAddr.startsWith("AOUT", Qt::CaseInsensitive)) {
-        return aliasOrAddr;
+    static const QRegularExpression address(R"(^%(DIN|DOUT|AIN|AOUT|B|N|F|C)\d+$)");
+    if (address.match(norm).hasMatch()) {
+        return norm;
     }
 
     // Check inputs

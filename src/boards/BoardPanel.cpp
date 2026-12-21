@@ -224,8 +224,8 @@ void BoardPanel::setupUI()
     createMeterRow("Analog Outputs:", m_aoutBar);
     m_aoutTitle = m_meterTitleLabels.last();
 
-    m_dynamicRegsLabel = new QLabel("Dynamic Registers: 0 %M | 0 %R | 0 %I | 0 %C (in RAM)", container);
-    m_dynamicRegsLabel->setToolTip("Internal registers (%M booleans, %R floats, %I integers, %C complex) are allocated dynamically inside unified RAM workspace.");
+    m_dynamicRegsLabel = new QLabel("Dynamic Registers: 0 %B | 0 %F | 0 %N | 0 %C (in RAM)", container);
+    m_dynamicRegsLabel->setToolTip("Internal registers (%B booleans, %F floats, %N integers, %C complex) are allocated dynamically inside unified RAM workspace.");
     meterLayout->addWidget(m_dynamicRegsLabel);
 
     // Retain legacy meters for valid pointers

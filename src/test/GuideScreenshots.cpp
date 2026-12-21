@@ -196,11 +196,11 @@ struct StartStop {
 StartStop drawStartStop(Sheet& sheet)
 {
     StartStop s{};
-    s.start = sheet.add("DigitalInput", {0, 0}, {{"address", "%I4"}, {"alias", "START"}});
-    s.stop = sheet.add("DigitalInput", {0, 120}, {{"address", "%I5"}, {"alias", "STOP"}});
+    s.start = sheet.add("DigitalInput", {0, 0}, {{"address", "%DIN4"}, {"alias", "START"}});
+    s.stop = sheet.add("DigitalInput", {0, 120}, {{"address", "%DIN5"}, {"alias", "STOP"}});
     s.latch = sheet.add("Latch", {240, 40});
     s.delay = sheet.add("TON", {460, 40}, {{"preset_ms", 2000}});
-    s.motor = sheet.add("DigitalOutput", {700, 40}, {{"address", "%Q4"}, {"alias", "CONVEYOR"}});
+    s.motor = sheet.add("DigitalOutput", {700, 40}, {{"address", "%DOUT4"}, {"alias", "CONVEYOR"}});
     if (auto* ton = qobject_cast<TonNode*>(s.delay)) ton->setPresetMs(2000);
     sheet.wire(s.start, 0, s.latch, 0);
     sheet.wire(s.stop, 0, s.latch, 1);
@@ -347,7 +347,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         {
             // A board with names, two of which the project changes
             ProjectModel project;
-            project.setPinAliases({{"%I1", "START_PB"}, {"%I2", "STOP_PB"}});
+            project.setPinAliases({{"%DIN1", "START_PB"}, {"%DIN2", "STOP_PB"}});
             ProjectSettingsDialog settings(&project, BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo"), &window);
             settings.resize(980, 640);
             showHidden(settings);
@@ -466,8 +466,8 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         {
             freshSheet(window, "Region");
             Sheet sheet(window);
-            auto* a = sheet.add("DigitalInput", {0, 0}, {{"address", "%I6"}, {"alias", "GUARD_OK"}});
-            auto* b = sheet.add("DigitalInput", {0, 110}, {{"address", "%I7"}, {"alias", "ESTOP_OK"}});
+            auto* a = sheet.add("DigitalInput", {0, 0}, {{"address", "%DIN6"}, {"alias", "GUARD_OK"}});
+            auto* b = sheet.add("DigitalInput", {0, 110}, {{"address", "%DIN7"}, {"alias", "ESTOP_OK"}});
             auto* g = sheet.add("AND", {240, 40});
             sheet.wire(a, 0, g, 0);
             sheet.wire(b, 0, g, 1);
@@ -478,7 +478,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         {
             freshSheet(window, "Interlocks");
             Sheet sheet(window);
-            auto* in = sheet.add("DigitalInput", {0, 0}, {{"address", "%I8"}, {"alias", "LEVEL_HIGH"}});
+            auto* in = sheet.add("DigitalInput", {0, 0}, {{"address", "%DIN8"}, {"alias", "LEVEL_HIGH"}});
             auto* t = sheet.add("BoolTag", {240, 0}, {{"direction", "send"}, {"tagName", "TANK_FULL"}});
             sheet.wire(in, 0, t, 0);
             sheet.shoot(camera, "tag-send");
@@ -488,7 +488,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             Sheet sheet(window);
             auto* t = sheet.add("BoolTag", {0, 0}, {{"direction", "receive"}, {"tagName", "TANK_FULL"}});
             auto* n = sheet.add("NOT", {240, 0});
-            auto* q = sheet.add("DigitalOutput", {440, 0}, {{"address", "%Q5"}, {"alias", "PUMP"}});
+            auto* q = sheet.add("DigitalOutput", {440, 0}, {{"address", "%DOUT5"}, {"alias", "PUMP"}});
             sheet.wire(t, 0, n, 0);
             sheet.wire(n, 0, q, 0);
             sheet.shoot(camera, "tag-receive");
@@ -620,14 +620,14 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         freshSheet(window, "Motor");
         Sheet sheet(window);
         auto* input = sheet.add("AnalogInput", {0, 0}, {{"channel", 0}, {"mode", "float"}, {"raw_max", 4000.0}, {"scale_max", 20.0}});
-        auto* amps = sheet.add("FloatRegister", {220, 0}, {{"address", "%R0"}});
+        auto* amps = sheet.add("FloatRegister", {220, 0}, {{"address", "%F0"}});
         auto* limit = sheet.add("Constant", {220, 120}, {{"dataType", "Float"}, {"value", 12.0}});
         auto* over = sheet.add("CMP_GT", {440, 40});
-        auto* trip = sheet.add("BoolRegister", {640, 40}, {{"address", "%M0"}});
+        auto* trip = sheet.add("BoolRegister", {640, 40}, {{"address", "%B0"}});
         auto* trigger = sheet.add("EVENT_REC_TRIG", {860, 0});
         auto* invert = sheet.add("NOT", {860, 120});
-        auto* run = sheet.add("BoolRegister", {1040, 120}, {{"address", "%M1"}});
-        auto* motor = sheet.add("DigitalOutput", {1260, 120}, {{"address", "%Q4"}, {"alias", "MOTOR"}});
+        auto* run = sheet.add("BoolRegister", {1040, 120}, {{"address", "%B1"}});
+        auto* motor = sheet.add("DigitalOutput", {1260, 120}, {{"address", "%DOUT4"}, {"alias", "MOTOR"}});
         struct { NodeBase* node; const char* alias; } registers[] = {{amps, "AMPS"}, {trip, "TRIP"}, {run, "RUN"}};
         for (const auto& r : registers) {
             if (!r.node) continue;
@@ -743,6 +743,24 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             settle(400);
             Sheet(window).shoot(camera, "feeder-phasors");
         } else camera.fail("feeder-phasors");
+        window.projectModel()->setModified(false);
+        window.hide();
+    }
+
+    { // The transformer relay
+        LogicElementsIDE window;
+        showHidden(window);
+        if (!window.openProjectFile(QFileInfo("examples/Transformer_Relay.lep").absoluteFilePath())) camera.fail("transformer");
+        settle();
+        window.setMaximized(false);
+        window.resize(1360, 800);
+        ModuleDefinition* differential = nullptr;
+        for (ModuleDefinition* module : window.projectModel()->modules()) if (module->moduleName() == "Differential") differential = module;
+        if (differential) {
+            window.openModuleEditor(differential, nullptr);
+            settle(400);
+            Sheet(window).shoot(camera, "transformer-differential");
+        } else camera.fail("transformer-differential");
         window.projectModel()->setModified(false);
         window.hide();
     }

@@ -281,7 +281,7 @@
                         "y": 100
                     },
                     "properties": {
-                        "address": "AIN0",
+                        "address": "%AIN0",
                         "alias": "VA",
                         "channel": 0,
                         "clamp": true,
@@ -311,7 +311,7 @@
                         "y": 200
                     },
                     "properties": {
-                        "address": "AIN1",
+                        "address": "%AIN1",
                         "alias": "VB",
                         "channel": 1,
                         "clamp": true,
@@ -341,7 +341,7 @@
                         "y": 300
                     },
                     "properties": {
-                        "address": "AIN2",
+                        "address": "%AIN2",
                         "alias": "VC",
                         "channel": 2,
                         "clamp": true,
@@ -463,7 +463,7 @@
                         "y": 540
                     },
                     "properties": {
-                        "address": "AIN3",
+                        "address": "%AIN3",
                         "alias": "IA",
                         "channel": 3,
                         "clamp": true,
@@ -493,7 +493,7 @@
                         "y": 640
                     },
                     "properties": {
-                        "address": "AIN4",
+                        "address": "%AIN4",
                         "alias": "IB",
                         "channel": 4,
                         "clamp": true,
@@ -523,7 +523,7 @@
                         "y": 740
                     },
                     "properties": {
-                        "address": "AIN5",
+                        "address": "%AIN5",
                         "alias": "IC",
                         "channel": 5,
                         "clamp": true,
@@ -844,7 +844,7 @@
                         "y": 940
                     },
                     "properties": {
-                        "address": "%I0",
+                        "address": "%DIN0",
                         "alias": "52A"
                     },
                     "type": "DigitalInput"
@@ -866,7 +866,7 @@
                         "y": 1040
                     },
                     "properties": {
-                        "address": "%I1",
+                        "address": "%DIN1",
                         "alias": "87B"
                     },
                     "type": "DigitalInput"
@@ -888,7 +888,7 @@
                         "y": 1140
                     },
                     "properties": {
-                        "address": "%I2",
+                        "address": "%DIN2",
                         "alias": "79"
                     },
                     "type": "DigitalInput"
@@ -902,15 +902,15 @@
     "name": "Line Terminal Protection",
     "optLevel": 2,
     "pinAliases": {
-        "%I0": "52A",
-        "%I1": "87B",
-        "%I2": "79",
-        "AIN0": "VA",
-        "AIN1": "VB",
-        "AIN2": "VC",
-        "AIN3": "IA",
-        "AIN4": "IB",
-        "AIN5": "IC"
+        "%DIN0": "52A",
+        "%DIN1": "87B",
+        "%DIN2": "79",
+        "%AIN0": "VA",
+        "%AIN1": "VB",
+        "%AIN2": "VC",
+        "%AIN3": "IA",
+        "%AIN4": "IB",
+        "%AIN5": "IC"
     },
     "safetyMarginPct": 150,
     "scanRateHz": 960,

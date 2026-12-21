@@ -156,9 +156,9 @@ void SerViewerDialog::setupUi()
 
     m_typeFilter = new QComboBox(this);
     m_typeFilter->addItem("All Types");
-    m_typeFilter->addItem("Inputs (%I)");
-    m_typeFilter->addItem("Outputs (%Q)");
-    m_typeFilter->addItem("Internal Coils (%M)");
+    m_typeFilter->addItem("Inputs (%DIN)");
+    m_typeFilter->addItem("Outputs (%DOUT)");
+    m_typeFilter->addItem("Internal Coils (%B)");
     connect(m_typeFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &SerViewerDialog::applyFilters);
     filterBar->addWidget(m_typeFilter, 1);
 
@@ -337,9 +337,9 @@ void SerViewerDialog::onLiveProcessImageReceived(const QByteArray& din, const QB
         for (int i = 0; i < doutCount; ++i) setBit(splitDout, i, getBit(dinCount + i));
         for (int i = 0; i < boolCount; ++i) setBit(splitBool, i, getBit(dinCount + doutCount + i));
 
-        if (!m_prevDin.isEmpty()) processTransitions(m_prevDin, splitDin, dinCount, "%I");
-        if (!m_prevDout.isEmpty()) processTransitions(m_prevDout, splitDout, doutCount, "%Q");
-        if (!m_prevBoolRegs.isEmpty()) processTransitions(m_prevBoolRegs, splitBool, boolCount, "%M");
+        if (!m_prevDin.isEmpty()) processTransitions(m_prevDin, splitDin, dinCount, "%DIN");
+        if (!m_prevDout.isEmpty()) processTransitions(m_prevDout, splitDout, doutCount, "%DOUT");
+        if (!m_prevBoolRegs.isEmpty()) processTransitions(m_prevBoolRegs, splitBool, boolCount, "%B");
 
         m_prevDin = splitDin;
         m_prevDout = splitDout;
@@ -347,9 +347,9 @@ void SerViewerDialog::onLiveProcessImageReceived(const QByteArray& din, const QB
         return;
     }
 
-    if (!m_prevDin.isEmpty()) processTransitions(m_prevDin, din, dinCount, "%I");
-    if (!m_prevDout.isEmpty()) processTransitions(m_prevDout, dout, doutCount, "%Q");
-    if (!m_prevBoolRegs.isEmpty()) processTransitions(m_prevBoolRegs, boolRegs, boolCount, "%M");
+    if (!m_prevDin.isEmpty()) processTransitions(m_prevDin, din, dinCount, "%DIN");
+    if (!m_prevDout.isEmpty()) processTransitions(m_prevDout, dout, doutCount, "%DOUT");
+    if (!m_prevBoolRegs.isEmpty()) processTransitions(m_prevBoolRegs, boolRegs, boolCount, "%B");
 
     m_prevDin = din;
     m_prevDout = dout;
@@ -358,7 +358,7 @@ void SerViewerDialog::onLiveProcessImageReceived(const QByteArray& din, const QB
 
 QString SerViewerDialog::resolveAlias(const QString& address) const
 {
-    if (address.startsWith("%M")) return address; // the compiler numbers registers itself, so the project can't tell
+    if (address.startsWith("%B")) return address; // the compiler numbers registers itself, so the project can't tell
     if (m_projectModel) {
         if (m_projectModel->pinAliases().contains(address)) {
             return m_projectModel->pinAliases().value(address);

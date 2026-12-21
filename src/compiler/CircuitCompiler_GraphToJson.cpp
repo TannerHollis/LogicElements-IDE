@@ -217,10 +217,10 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
                     explicitAddr = node->getProperty("address").toString().trimmed();
                 }
                 if (explicitAddr.isEmpty() && (typeUpper == "ANALOGINPUT" || typeUpper == "ANALOG_INPUT")) {
-                    explicitAddr = QString("AIN%1").arg(node->getProperty("channel").toInt());
+                    explicitAddr = QString("%AIN%1").arg(node->getProperty("channel").toInt());
                 }
                 if (explicitAddr.isEmpty() && (typeUpper == "ANALOGOUTPUT" || typeUpper == "ANALOG_OUTPUT")) {
-                    explicitAddr = QString("AOUT%1").arg(node->getProperty("channel").toInt());
+                    explicitAddr = QString("%AOUT%1").arg(node->getProperty("channel").toInt());
                 }
                 if (!explicitAddr.isEmpty()) {
                     aliasesObj[al] = BoardProfile::normalizeAddressKey(explicitAddr);

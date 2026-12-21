@@ -16,7 +16,7 @@ void HelpManager::initializeCatalogIo()
         d.detailedDescription = "Defines a physical digital input channel mapped to hardware microcontroller GPIO. Evaluated every PLC scan before logic execution.";
         d.outputs = { {"out", "Bool", "Live hardware GPIO state"} };
         d.parameters = {
-            {"address", "String", "%I0", "Microcontroller hardware input address"}
+            {"address", "String", "%DIN0", "Microcontroller hardware input address"}
         };
         d.markdownFile = "ELEMENTS.md";
         d.exampleDisasm = "(no instruction emitted — defines source address for consumers)";
@@ -33,7 +33,7 @@ void HelpManager::initializeCatalogIo()
         d.detailedDescription = "Writes calculated boolean logic state to physical microcontroller GPIO pin at the end of each scan. When the program stops, the pin takes its safe state.";
         d.inputs = { {"in", "Bool", "Boolean value to flush to physical hardware pin"} };
         d.parameters = {
-            {"address", "String", "%Q0", "Microcontroller hardware output address"},
+            {"address", "String", "%DOUT0", "Microcontroller hardware output address"},
             {"safe_state", "Integer", "0", "Value after the program stops or a scan fails: 0 for off, 1 for on"}
         };
         d.markdownFile = "ELEMENTS.md";
@@ -51,7 +51,7 @@ void HelpManager::initializeCatalogIo()
         d.detailedDescription = "Reads analog voltage from microcontroller ADC converter. Supports automatic linear scaling to engineering units directly at the compiler level.";
         d.outputs = { {"out", "Float", "Analog measurement scaled to engineering units"} };
         d.parameters = {
-            {"channel", "String", "AIN0", "Hardware ADC channel index"},
+            {"channel", "String", "%AIN0", "Hardware ADC channel index"},
             {"raw_min", "Float", "0.0", "Smallest value from the board, in volts for most boards"},
             {"raw_max", "Float", "3.3", "Largest value from the board (e.g. 3.3 for volts, or 4095 for the counts of a 12-bit ADC)"},
             {"scale_min", "Float", "0.0", "Engineering unit minimum (e.g. 0.0 V)"},
@@ -71,7 +71,7 @@ void HelpManager::initializeCatalogIo()
         d.detailedDescription = "Drives analog voltage output from microcontroller digital-to-analog converter (DAC). Accepts floating-point values from math and filter blocks. When the program stops, the channel takes its safe value.";
         d.inputs = { {"in", "Float", "Analog signal value to write to DAC"} };
         d.parameters = {
-            {"channel", "String", "AOUT0", "Hardware DAC channel index"},
+            {"channel", "String", "%AOUT0", "Hardware DAC channel index"},
             {"safe_value", "Float", "0.0", "Value after the program stops or a scan fails"}
         };
         d.markdownFile = "ELEMENTS.md";
@@ -83,7 +83,7 @@ void HelpManager::initializeCatalogIo()
         d.typeId = "BoolRegister";
         d.displayName = "Bool Register";
         d.category = "Registers & Memory";
-        d.standard = "PLC Coil (%M)";
+        d.standard = "Bool register (%B)";
         d.summary = "Named boolean memory register / internal coil";
         d.inputs = { {"in", "Bool", "Input value to store in register"} };
         d.outputs = { {"out", "Bool", "Stored boolean register value"} };
@@ -99,7 +99,7 @@ void HelpManager::initializeCatalogIo()
         d.typeId = "FloatRegister";
         d.displayName = "Float Register";
         d.category = "Registers & Memory";
-        d.standard = "PLC Register (%R)";
+        d.standard = "Float register (%F)";
         d.summary = "Named float memory register";
         d.inputs = { {"in", "Float", "Input float value to store in register"} };
         d.outputs = { {"out", "Float", "Stored float register value"} };

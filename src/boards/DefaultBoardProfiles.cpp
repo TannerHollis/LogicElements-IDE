@@ -52,30 +52,30 @@ BoardProfile BoardProfile::createDefaultSTM32()
     feat.spiDevices = 4;
     p.setFeatures(feat);
 
-    p.setPinMapping(false, "%I0", "USER_BUTTON", "PC13", "Onboard User Pushbutton (active-low)");
-    p.setPinMapping(false, "%I1", "LIMIT_SW_FWD", "PA0", "Forward Limit Switch");
-    p.setPinMapping(false, "%I2", "LIMIT_SW_REV", "PA1", "Reverse Limit Switch");
-    p.setPinMapping(false, "%I3", "ESTOP", "PA4", "Emergency Stop Contact");
+    p.setPinMapping(false, "%DIN0", "USER_BUTTON", "PC13", "Onboard User Pushbutton (active-low)");
+    p.setPinMapping(false, "%DIN1", "LIMIT_SW_FWD", "PA0", "Forward Limit Switch");
+    p.setPinMapping(false, "%DIN2", "LIMIT_SW_REV", "PA1", "Reverse Limit Switch");
+    p.setPinMapping(false, "%DIN3", "ESTOP", "PA4", "Emergency Stop Contact");
     for (int i = 4; i < lim.digitalInputs; ++i) {
-        p.setPinMapping(false, QString("%I%1").arg(i), "", QString("PC%1").arg(i), QString("Digital Input %1").arg(i));
+        p.setPinMapping(false, QString("%DIN%1").arg(i), "", QString("PC%1").arg(i), QString("Digital Input %1").arg(i));
     }
 
-    p.setPinMapping(true, "%Q0", "USER_LED", "PA5", "Green Onboard LED (LD2)");
-    p.setPinMapping(true, "%Q1", "MOTOR_FWD", "PB0", "Motor Forward Relay");
-    p.setPinMapping(true, "%Q2", "MOTOR_REV", "PB7", "Motor Reverse Relay");
-    p.setPinMapping(true, "%Q3", "ALARM_BUZZER", "PB6", "Fault Alarm Buzzer");
+    p.setPinMapping(true, "%DOUT0", "USER_LED", "PA5", "Green Onboard LED (LD2)");
+    p.setPinMapping(true, "%DOUT1", "MOTOR_FWD", "PB0", "Motor Forward Relay");
+    p.setPinMapping(true, "%DOUT2", "MOTOR_REV", "PB7", "Motor Reverse Relay");
+    p.setPinMapping(true, "%DOUT3", "ALARM_BUZZER", "PB6", "Fault Alarm Buzzer");
     for (int i = 4; i < lim.digitalOutputs; ++i) {
-        p.setPinMapping(true, QString("%Q%1").arg(i), "", QString("PB%1").arg(i), QString("Digital Output %1").arg(i));
+        p.setPinMapping(true, QString("%DOUT%1").arg(i), "", QString("PB%1").arg(i), QString("Digital Output %1").arg(i));
     }
 
-    p.setAnalogPinMapping("AIN0", "AIN_A0", "PA0", "Arduino Header A0 / ADC1_IN0");
-    p.setAnalogPinMapping("AIN1", "AIN_A1", "PA1", "Arduino Header A1 / ADC1_IN1");
-    p.setAnalogPinMapping("AIN2", "AIN_A2", "PA4", "Arduino Header A2 / ADC1_IN4");
-    p.setAnalogPinMapping("AIN3", "AIN_A3", "PB0", "Arduino Header A3 / ADC1_IN8");
-    p.setAnalogPinMapping("AIN4", "AIN_A4", "PC1", "Arduino Header A4 / ADC1_IN11");
-    p.setAnalogPinMapping("AIN5", "AIN_A5", "PC0", "Arduino Header A5 / ADC1_IN10");
-    p.setAnalogPinMapping("AOUT0", "AOUT0", "PA4", "Arduino Header A2 / DAC1_OUT");
-    p.setAnalogPinMapping("AOUT1", "AOUT1", "PA5", "Arduino Header D13 / DAC2_OUT");
+    p.setAnalogPinMapping("%AIN0", "AIN_A0", "PA0", "Arduino Header A0 / ADC1_IN0");
+    p.setAnalogPinMapping("%AIN1", "AIN_A1", "PA1", "Arduino Header A1 / ADC1_IN1");
+    p.setAnalogPinMapping("%AIN2", "AIN_A2", "PA4", "Arduino Header A2 / ADC1_IN4");
+    p.setAnalogPinMapping("%AIN3", "AIN_A3", "PB0", "Arduino Header A3 / ADC1_IN8");
+    p.setAnalogPinMapping("%AIN4", "AIN_A4", "PC1", "Arduino Header A4 / ADC1_IN11");
+    p.setAnalogPinMapping("%AIN5", "AIN_A5", "PC0", "Arduino Header A5 / ADC1_IN10");
+    p.setAnalogPinMapping("%AOUT0", "AOUT0", "PA4", "Arduino Header A2 / DAC1_OUT");
+    p.setAnalogPinMapping("%AOUT1", "AOUT1", "PA5", "Arduino Header D13 / DAC2_OUT");
 
     // Built-in Board Designer Custom Nodes
     CustomNodeDefinition pwm;
@@ -173,23 +173,23 @@ BoardProfile BoardProfile::createDefaultSTM32F746()
     p.setFeatures(feat);
 
     // Pin mappings matching stm32f746g_disco.leconfig
-    p.setPinMapping(false, "%I0", "BTN_USER", "PI11", "Onboard Blue Pushbutton B1 (active-high)");
-    p.setPinMapping(false, "%I1", "LIMIT_SW_FWD", "PG6", "Arduino Header D2 Digital Input");
-    p.setPinMapping(false, "%I2", "LIMIT_SW_REV", "PG7", "Arduino Header D4 Digital Input");
-    p.setPinMapping(false, "%I3", "ESTOP", "PI3", "Arduino Header D7 Emergency Stop");
-    p.setPinMapping(false, "%I4", "TOUCH_START", "LCD_TOUCH", "Screen Soft Button: START");
-    p.setPinMapping(false, "%I5", "TOUCH_STOP", "LCD_TOUCH", "Screen Soft Button: STOP");
-    p.setPinMapping(false, "%I6", "TOUCH_TRIP", "LCD_TOUCH", "Screen Soft Button: TRIP INJECT");
+    p.setPinMapping(false, "%DIN0", "BTN_USER", "PI11", "Onboard Blue Pushbutton B1 (active-high)");
+    p.setPinMapping(false, "%DIN1", "LIMIT_SW_FWD", "PG6", "Arduino Header D2 Digital Input");
+    p.setPinMapping(false, "%DIN2", "LIMIT_SW_REV", "PG7", "Arduino Header D4 Digital Input");
+    p.setPinMapping(false, "%DIN3", "ESTOP", "PI3", "Arduino Header D7 Emergency Stop");
+    p.setPinMapping(false, "%DIN4", "TOUCH_START", "LCD_TOUCH", "Screen Soft Button: START");
+    p.setPinMapping(false, "%DIN5", "TOUCH_STOP", "LCD_TOUCH", "Screen Soft Button: STOP");
+    p.setPinMapping(false, "%DIN6", "TOUCH_TRIP", "LCD_TOUCH", "Screen Soft Button: TRIP INJECT");
     for (int i = 7; i < 16; ++i) {
-        p.setPinMapping(false, QString("%I%1").arg(i), QString("IN%1").arg(i), "", QString("Digital Input %1").arg(i));
+        p.setPinMapping(false, QString("%DIN%1").arg(i), QString("IN%1").arg(i), "", QString("Digital Input %1").arg(i));
     }
 
-    p.setPinMapping(true, "%Q0", "LED_USER", "PI1", "Onboard Green LED LD1");
-    p.setPinMapping(true, "%Q1", "RELAY_MOTOR", "PI2", "Arduino Header D8 Motor Contactor");
-    p.setPinMapping(true, "%Q2", "RELAY_AUX", "PB14", "Arduino Header D12 Auxiliary Relay");
-    p.setPinMapping(true, "%Q3", "ALARM_BEACON", "PI0", "Arduino Header D5 Alarm Indicator");
+    p.setPinMapping(true, "%DOUT0", "LED_USER", "PI1", "Onboard Green LED LD1");
+    p.setPinMapping(true, "%DOUT1", "RELAY_MOTOR", "PI2", "Arduino Header D8 Motor Contactor");
+    p.setPinMapping(true, "%DOUT2", "RELAY_AUX", "PB14", "Arduino Header D12 Auxiliary Relay");
+    p.setPinMapping(true, "%DOUT3", "ALARM_BEACON", "PI0", "Arduino Header D5 Alarm Indicator");
     for (int i = 4; i < 16; ++i) {
-        p.setPinMapping(true, QString("%Q%1").arg(i), QString("OUT%1").arg(i), "", QString("Digital Output %1").arg(i));
+        p.setPinMapping(true, QString("%DOUT%1").arg(i), QString("OUT%1").arg(i), "", QString("Digital Output %1").arg(i));
     }
 
     p.setAnalogPinMapping("%AIN0", "POT_INPUT", "PA0", "Arduino Header A0 (ADC3_IN0, 0-3.3V)");
@@ -274,25 +274,25 @@ BoardProfile BoardProfile::createDefaultRP2040()
     feat.spiDevices = 2;
     p.setFeatures(feat);
 
-    p.setPinMapping(false, "%I0", "BUTTON_A", "GP14", "User Button A");
-    p.setPinMapping(false, "%I1", "BUTTON_B", "GP15", "User Button B");
-    p.setPinMapping(false, "%I2", "SENSOR_PROX", "GP16", "Proximity Sensor Input");
-    p.setPinMapping(false, "%I3", "ESTOP", "GP17", "Emergency Stop Contact");
+    p.setPinMapping(false, "%DIN0", "BUTTON_A", "GP14", "User Button A");
+    p.setPinMapping(false, "%DIN1", "BUTTON_B", "GP15", "User Button B");
+    p.setPinMapping(false, "%DIN2", "SENSOR_PROX", "GP16", "Proximity Sensor Input");
+    p.setPinMapping(false, "%DIN3", "ESTOP", "GP17", "Emergency Stop Contact");
     for (int i = 4; i < lim.digitalInputs; ++i) {
-        p.setPinMapping(false, QString("%I%1").arg(i), "", QString("GP%1").arg(i), QString("Digital Input %1").arg(i));
+        p.setPinMapping(false, QString("%DIN%1").arg(i), "", QString("GP%1").arg(i), QString("Digital Input %1").arg(i));
     }
 
-    p.setPinMapping(true, "%Q0", "ONBOARD_LED", "GP25", "Raspberry Pi Pico Green LED");
-    p.setPinMapping(true, "%Q1", "RELAY_1", "GP18", "Output Relay Channel 1");
-    p.setPinMapping(true, "%Q2", "RELAY_2", "GP19", "Output Relay Channel 2");
-    p.setPinMapping(true, "%Q3", "STATUS_LED", "GP20", "External Red Status LED");
+    p.setPinMapping(true, "%DOUT0", "ONBOARD_LED", "GP25", "Raspberry Pi Pico Green LED");
+    p.setPinMapping(true, "%DOUT1", "RELAY_1", "GP18", "Output Relay Channel 1");
+    p.setPinMapping(true, "%DOUT2", "RELAY_2", "GP19", "Output Relay Channel 2");
+    p.setPinMapping(true, "%DOUT3", "STATUS_LED", "GP20", "External Red Status LED");
     for (int i = 4; i < lim.digitalOutputs; ++i) {
-        p.setPinMapping(true, QString("%Q%1").arg(i), "", QString("GP%1").arg(i + 4), QString("Digital Output %1").arg(i));
+        p.setPinMapping(true, QString("%DOUT%1").arg(i), "", QString("GP%1").arg(i + 4), QString("Digital Output %1").arg(i));
     }
 
-    p.setAnalogPinMapping("AIN0", "ADC0", "GP26", "ADC Channel 0 (GP26)");
-    p.setAnalogPinMapping("AIN1", "ADC1", "GP27", "ADC Channel 1 (GP27)");
-    p.setAnalogPinMapping("AIN2", "ADC2", "GP28", "ADC Channel 2 (GP28)");
+    p.setAnalogPinMapping("%AIN0", "ADC0", "GP26", "ADC Channel 0 (GP26)");
+    p.setAnalogPinMapping("%AIN1", "ADC1", "GP27", "ADC Channel 1 (GP27)");
+    p.setAnalogPinMapping("%AIN2", "ADC2", "GP28", "ADC Channel 2 (GP28)");
 
     // Built-in RP2040 Custom Nodes
     CustomNodeDefinition pio;
@@ -361,19 +361,19 @@ BoardProfile BoardProfile::createDefaultRP2350()
     feat.spiDevices = 2;
     p.setFeatures(feat);
 
-    p.setPinMapping(false, "%I0", "BTN_A", "GP14", "Pushbutton A (Pull-up)");
-    p.setPinMapping(false, "%I1", "BTN_B", "GP15", "Pushbutton B (Pull-up)");
-    p.setPinMapping(false, "%I2", "SENSOR_1", "GP22", "Digital Proximity Sensor 1");
-    p.setPinMapping(false, "%I3", "SENSOR_2", "GP13", "Digital Proximity Sensor 2");
+    p.setPinMapping(false, "%DIN0", "BTN_A", "GP14", "Pushbutton A (Pull-up)");
+    p.setPinMapping(false, "%DIN1", "BTN_B", "GP15", "Pushbutton B (Pull-up)");
+    p.setPinMapping(false, "%DIN2", "SENSOR_1", "GP22", "Digital Proximity Sensor 1");
+    p.setPinMapping(false, "%DIN3", "SENSOR_2", "GP13", "Digital Proximity Sensor 2");
 
-    p.setPinMapping(true, "%Q0", "LED_0", "GP2", "External LED / Relay 0 (the onboard LED in firmware built with LE_PORT_CYW43_LED)");
-    p.setPinMapping(true, "%Q1", "RELAY_1", "GP3", "External Relay Channel 1");
-    p.setPinMapping(true, "%Q2", "RELAY_2", "GP7", "External Relay Channel 2");
+    p.setPinMapping(true, "%DOUT0", "LED_0", "GP2", "External LED / Relay 0 (the onboard LED in firmware built with LE_PORT_CYW43_LED)");
+    p.setPinMapping(true, "%DOUT1", "RELAY_1", "GP3", "External Relay Channel 1");
+    p.setPinMapping(true, "%DOUT2", "RELAY_2", "GP7", "External Relay Channel 2");
 
-    p.setAnalogPinMapping("AIN0", "ADC0", "GP26", "Analog channel 0 (12-bit)");
-    p.setAnalogPinMapping("AIN1", "ADC1", "GP27", "Analog channel 1 (12-bit)");
-    p.setAnalogPinMapping("AIN2", "ADC2", "GP28", "Analog channel 2 (12-bit)");
-    p.setAnalogPinMapping("AIN3", "ADC3", "GP29", "Analog channel 3 (12-bit)");
+    p.setAnalogPinMapping("%AIN0", "ADC0", "GP26", "Analog channel 0 (12-bit)");
+    p.setAnalogPinMapping("%AIN1", "ADC1", "GP27", "Analog channel 1 (12-bit)");
+    p.setAnalogPinMapping("%AIN2", "ADC2", "GP28", "Analog channel 2 (12-bit)");
+    p.setAnalogPinMapping("%AIN3", "ADC3", "GP29", "Analog channel 3 (12-bit)");
 
     // Built-in RP2350 PIO Stepper Custom Node
     CustomNodeDefinition stepper;
@@ -435,25 +435,25 @@ BoardProfile BoardProfile::createDefaultAVR()
     feat.eventRecorder = false; // no RAM to spare
     p.setFeatures(feat);
 
-    p.setPinMapping(false, "%I0", "BTN_START", "D2", "Digital Pin 2");
-    p.setPinMapping(false, "%I1", "BTN_STOP", "D3", "Digital Pin 3");
-    p.setPinMapping(false, "%I2", "LIMIT_SW", "D4", "Digital Pin 4");
+    p.setPinMapping(false, "%DIN0", "BTN_START", "D2", "Digital Pin 2");
+    p.setPinMapping(false, "%DIN1", "BTN_STOP", "D3", "Digital Pin 3");
+    p.setPinMapping(false, "%DIN2", "LIMIT_SW", "D4", "Digital Pin 4");
     for (int i = 3; i < lim.digitalInputs; ++i) {
-        p.setPinMapping(false, QString("%I%1").arg(i), "", QString("D%1").arg(i + 2), QString("Digital Pin %1").arg(i + 2));
+        p.setPinMapping(false, QString("%DIN%1").arg(i), "", QString("D%1").arg(i + 2), QString("Digital Pin %1").arg(i + 2));
     }
 
-    p.setPinMapping(true, "%Q0", "PIN13_LED", "D13", "Builtin LED (D13)");
-    p.setPinMapping(true, "%Q1", "RELAY_OUT", "D8", "Digital Pin 8");
+    p.setPinMapping(true, "%DOUT0", "PIN13_LED", "D13", "Builtin LED (D13)");
+    p.setPinMapping(true, "%DOUT1", "RELAY_OUT", "D8", "Digital Pin 8");
     for (int i = 2; i < lim.digitalOutputs; ++i) {
-        p.setPinMapping(true, QString("%Q%1").arg(i), "", QString("D%1").arg(i + 7), QString("Digital Pin %1").arg(i + 7));
+        p.setPinMapping(true, QString("%DOUT%1").arg(i), "", QString("D%1").arg(i + 7), QString("Digital Pin %1").arg(i + 7));
     }
 
-    p.setAnalogPinMapping("AIN0", "A0", "PC0", "Analog In 0 (PC0)");
-    p.setAnalogPinMapping("AIN1", "A1", "PC1", "Analog In 1 (PC1)");
-    p.setAnalogPinMapping("AIN2", "A2", "PC2", "Analog In 2 (PC2)");
-    p.setAnalogPinMapping("AIN3", "A3", "PC3", "Analog In 3 (PC3)");
-    p.setAnalogPinMapping("AIN4", "A4", "PC4", "Analog In 4 (PC4)");
-    p.setAnalogPinMapping("AIN5", "A5", "PC5", "Analog In 5 (PC5)");
+    p.setAnalogPinMapping("%AIN0", "A0", "PC0", "Analog In 0 (PC0)");
+    p.setAnalogPinMapping("%AIN1", "A1", "PC1", "Analog In 1 (PC1)");
+    p.setAnalogPinMapping("%AIN2", "A2", "PC2", "Analog In 2 (PC2)");
+    p.setAnalogPinMapping("%AIN3", "A3", "PC3", "Analog In 3 (PC3)");
+    p.setAnalogPinMapping("%AIN4", "A4", "PC4", "Analog In 4 (PC4)");
+    p.setAnalogPinMapping("%AIN5", "A5", "PC5", "Analog In 5 (PC5)");
 
     // Built-in AVR Custom Nodes
     CustomNodeDefinition pwmAvr;
@@ -506,16 +506,16 @@ BoardProfile BoardProfile::createDefaultSimulator()
     p.setFeatures(feat);
 
     for (int i = 0; i < lim.digitalInputs; ++i) {
-        p.setPinMapping(false, QString("%I%1").arg(i), "", QString("SIM_IN%1").arg(i), QString("Simulated Input %1").arg(i));
+        p.setPinMapping(false, QString("%DIN%1").arg(i), "", QString("SIM_IN%1").arg(i), QString("Simulated Input %1").arg(i));
     }
     for (int i = 0; i < lim.digitalOutputs; ++i) {
-        p.setPinMapping(true, QString("%Q%1").arg(i), "", QString("SIM_OUT%1").arg(i), QString("Simulated Output %1").arg(i));
+        p.setPinMapping(true, QString("%DOUT%1").arg(i), "", QString("SIM_OUT%1").arg(i), QString("Simulated Output %1").arg(i));
     }
     for (int i = 0; i < lim.analogInputs; ++i) {
-        p.setAnalogPinMapping(QString("AIN%1").arg(i), "", QString("SIM_AIN%1").arg(i), QString("Simulated Analog Input %1").arg(i));
+        p.setAnalogPinMapping(QString("%AIN%1").arg(i), "", QString("SIM_AIN%1").arg(i), QString("Simulated Analog Input %1").arg(i));
     }
     for (int i = 0; i < lim.analogOutputs; ++i) {
-        p.setAnalogPinMapping(QString("AOUT%1").arg(i), "", QString("SIM_AOUT%1").arg(i), QString("Simulated Analog Output %1").arg(i));
+        p.setAnalogPinMapping(QString("%AOUT%1").arg(i), "", QString("SIM_AOUT%1").arg(i), QString("Simulated Analog Output %1").arg(i));
     }
 
     // Built-in Simulator Custom Nodes
@@ -573,10 +573,10 @@ BoardProfile BoardProfile::createDefaultGenericRelay()
     p.setFeatures(feat);
 
     for (int i = 0; i < lim.digitalInputs; ++i) {
-        p.setPinMapping(false, QString("%I%1").arg(i), "", "", QString("Digital Input %1").arg(i));
+        p.setPinMapping(false, QString("%DIN%1").arg(i), "", "", QString("Digital Input %1").arg(i));
     }
     for (int i = 0; i < lim.digitalOutputs; ++i) {
-        p.setPinMapping(true, QString("%Q%1").arg(i), "", "", QString("Digital Output %1").arg(i));
+        p.setPinMapping(true, QString("%DOUT%1").arg(i), "", "", QString("Digital Output %1").arg(i));
     }
     for (int i = 0; i < lim.analogInputs; ++i) {
         p.setAnalogPinMapping(QString("%AIN%1").arg(i), "", "", QString("Analog Input %1 (current or voltage)").arg(i));
@@ -619,24 +619,24 @@ BoardProfile BoardProfile::createDefaultRPiZero()
     p.setFeatures(feat);
 
     // Digital Inputs
-    p.setPinMapping("%I0", "DIN_0", "P_IN0", "GPIO 17 (Header Pin 11)");
-    p.setPinMapping("%I1", "DIN_1", "P_IN1", "GPIO 27 (Header Pin 13)");
-    p.setPinMapping("%I2", "DIN_2", "P_IN2", "GPIO 22 (Header Pin 15)");
-    p.setPinMapping("%I3", "DIN_3", "P_IN3", "GPIO 23 (Header Pin 16)");
-    p.setPinMapping("%I4", "DIN_4", "P_IN4", "GPIO 24 (Header Pin 18)");
-    p.setPinMapping("%I5", "DIN_5", "P_IN5", "GPIO 25 (Header Pin 22)");
-    p.setPinMapping("%I6", "DIN_6", "P_IN6", "GPIO 5 (Header Pin 29)");
-    p.setPinMapping("%I7", "DIN_7", "P_IN7", "GPIO 6 (Header Pin 31)");
+    p.setPinMapping("%DIN0", "DIN_0", "P_IN0", "GPIO 17 (Header Pin 11)");
+    p.setPinMapping("%DIN1", "DIN_1", "P_IN1", "GPIO 27 (Header Pin 13)");
+    p.setPinMapping("%DIN2", "DIN_2", "P_IN2", "GPIO 22 (Header Pin 15)");
+    p.setPinMapping("%DIN3", "DIN_3", "P_IN3", "GPIO 23 (Header Pin 16)");
+    p.setPinMapping("%DIN4", "DIN_4", "P_IN4", "GPIO 24 (Header Pin 18)");
+    p.setPinMapping("%DIN5", "DIN_5", "P_IN5", "GPIO 25 (Header Pin 22)");
+    p.setPinMapping("%DIN6", "DIN_6", "P_IN6", "GPIO 5 (Header Pin 29)");
+    p.setPinMapping("%DIN7", "DIN_7", "P_IN7", "GPIO 6 (Header Pin 31)");
 
     // Digital Outputs
-    p.setPinMapping("%Q0", "ACT_LED", "P_OUT0", "Onboard Green ACT LED (GPIO 47) + GPIO 18 (Pin 12)");
-    p.setPinMapping("%Q1", "DOUT_1", "P_OUT1", "GPIO 12 (Header Pin 32)");
-    p.setPinMapping("%Q2", "DOUT_2", "P_OUT2", "GPIO 13 (Header Pin 33)");
-    p.setPinMapping("%Q3", "DOUT_3", "P_OUT3", "GPIO 16 (Header Pin 36)");
-    p.setPinMapping("%Q4", "DOUT_4", "P_OUT4", "GPIO 19 (Header Pin 35)");
-    p.setPinMapping("%Q5", "DOUT_5", "P_OUT5", "GPIO 20 (Header Pin 38)");
-    p.setPinMapping("%Q6", "DOUT_6", "P_OUT6", "GPIO 21 (Header Pin 40)");
-    p.setPinMapping("%Q7", "DOUT_7", "P_OUT7", "GPIO 26 (Header Pin 37)");
+    p.setPinMapping("%DOUT0", "ACT_LED", "P_OUT0", "Onboard Green ACT LED (GPIO 47) + GPIO 18 (Pin 12)");
+    p.setPinMapping("%DOUT1", "DOUT_1", "P_OUT1", "GPIO 12 (Header Pin 32)");
+    p.setPinMapping("%DOUT2", "DOUT_2", "P_OUT2", "GPIO 13 (Header Pin 33)");
+    p.setPinMapping("%DOUT3", "DOUT_3", "P_OUT3", "GPIO 16 (Header Pin 36)");
+    p.setPinMapping("%DOUT4", "DOUT_4", "P_OUT4", "GPIO 19 (Header Pin 35)");
+    p.setPinMapping("%DOUT5", "DOUT_5", "P_OUT5", "GPIO 20 (Header Pin 38)");
+    p.setPinMapping("%DOUT6", "DOUT_6", "P_OUT6", "GPIO 21 (Header Pin 40)");
+    p.setPinMapping("%DOUT7", "DOUT_7", "P_OUT7", "GPIO 26 (Header Pin 37)");
 
     // Analog Inputs
     p.setAnalogPinMapping("%AIN0", "ADC0", "P_AIN0", "Virtual / SPI ADC Channel 0");

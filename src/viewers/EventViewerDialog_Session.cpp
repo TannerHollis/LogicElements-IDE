@@ -32,7 +32,7 @@ void EventViewerDialog::triggerSimulatedEvent()
     ev.preTriggerSamples = 8;
     ev.postTriggerSamples = 24;
 
-    QString trigAddr = "%I0";
+    QString trigAddr = "%DIN0";
     QString trigEdge = "rising";
     QStringList addresses;
     QMap<QString, QString> labels = m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>();
@@ -72,7 +72,7 @@ void EventViewerDialog::triggerSimulatedEvent()
         addresses.prepend(trigAddr);
     }
     if (addresses.size() <= 1) {
-        QStringList fallbacks = {"%Q0", "%M0", "%AIN0", "%R0"};
+        QStringList fallbacks = {"%DOUT0", "%B0", "%AIN0", "%F0"};
         for (const QString& fb : fallbacks) {
             if (!addresses.contains(fb)) addresses.append(fb);
         }
@@ -80,7 +80,7 @@ void EventViewerDialog::triggerSimulatedEvent()
     for (const QString& addr : addresses) {
         EventSignalData sig;
         sig.address = addr;
-        sig.isDigital = !addr.startsWith("%AIN") && !addr.startsWith("%R");
+        sig.isDigital = !addr.startsWith("%AIN") && !addr.startsWith("%F");
         sig.alias = labels.value(addr, addr);
         sig.name = QString("%1 (%2)").arg(sig.alias, sig.address);
 
@@ -91,7 +91,7 @@ void EventViewerDialog::triggerSimulatedEvent()
             if (sig.isDigital) {
                 if (addr == trigAddr) {
                     sig.values.append(s >= ev.preTriggerSamples ? 1.0f : 0.0f);
-                } else if (addr == "%Q0") {
+                } else if (addr == "%DOUT0") {
                     sig.values.append(s >= ev.preTriggerSamples + 2 ? 1.0f : 0.0f);
                 } else {
                     sig.values.append((s % 4 < 2) ? 1.0f : 0.0f);

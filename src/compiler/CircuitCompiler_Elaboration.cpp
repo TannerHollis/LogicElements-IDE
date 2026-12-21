@@ -89,14 +89,14 @@ bool CircuitCompiler::validateScopeAliases(const QList<NodeBase*>& scopeNodes,
 
         if (pinAliasToAddr.contains(upperAl)) {
             QString mappedPinAddr = pinAliasToAddr.value(upperAl);
-            bool isHwIoAddr = mappedPinAddr.startsWith("%I") || mappedPinAddr.startsWith("%Q") ||
-                              mappedPinAddr.startsWith("AIN") || mappedPinAddr.startsWith("AOUT");
+            bool isHwIoAddr = mappedPinAddr.startsWith("%DIN") || mappedPinAddr.startsWith("%DOUT") ||
+                              mappedPinAddr.startsWith("%AIN") || mappedPinAddr.startsWith("%AOUT");
             if (isHwIoAddr) {
                 QString nodeHwAddr = node->getProperty("address").toString().trimmed().toUpper();
                 if (nodeHwAddr.isEmpty() && (typeUpper == "ANALOGINPUT" || typeUpper == "ANALOG_INPUT")) {
-                    nodeHwAddr = QString("AIN%1").arg(node->getProperty("channel").toInt());
+                    nodeHwAddr = QString("%AIN%1").arg(node->getProperty("channel").toInt());
                 } else if (nodeHwAddr.isEmpty() && (typeUpper == "ANALOGOUTPUT" || typeUpper == "ANALOG_OUTPUT" || typeUpper == "AOUT")) {
-                    nodeHwAddr = QString("AOUT%1").arg(node->getProperty("channel").toInt());
+                    nodeHwAddr = QString("%AOUT%1").arg(node->getProperty("channel").toInt());
                 }
                 QString normNodeHwAddr = BoardProfile::normalizeAddressKey(nodeHwAddr).toUpper();
                 if (!isIoNode || (!normNodeHwAddr.isEmpty() && normNodeHwAddr != mappedPinAddr)) {

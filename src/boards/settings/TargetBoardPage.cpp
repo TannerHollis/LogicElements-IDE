@@ -233,7 +233,7 @@ void TargetBoardPage::updateSpecsPreview(const BoardProfile& profile)
     m_ainLabel->setText(QString("%1 Analog Inputs, %2 Analog Outputs")
                         .arg(lim.analogInputs)
                         .arg(lim.analogOutputs));
-    m_registersLabel->setText(QString("Dynamic Registers (bounded by RAM Workspace %1) • Wire Limits: 8192 %M, 16384 %R, 4096 %I, 4096 %C")
+    m_registersLabel->setText(QString("Dynamic Registers (bounded by RAM Workspace %1) • Wire Limits: 8192 %B, 16384 %F, 4096 %N, 4096 %C")
                               .arg(LogicElements::formatBytes(lim.workspaceBytes)));
     m_timersLabel->setText(QString("Allocated dynamically in RAM Workspace (%1) • TON, TOF, TP, CTU, CTD, CTUD")
                            .arg(LogicElements::formatBytes(lim.workspaceBytes)));

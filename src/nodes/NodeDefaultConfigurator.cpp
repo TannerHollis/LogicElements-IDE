@@ -80,7 +80,7 @@ void NodeDefaultConfigurator::configureNode(NodeBase* node,
                 for (NodeBase* n : g->nodes()) {
                     if (auto* otherBreg = qobject_cast<BoolRegisterNode*>(n)) {
                         QString a = otherBreg->address();
-                        if (a.startsWith("%M", Qt::CaseInsensitive)) {
+                        if (a.startsWith("%B", Qt::CaseInsensitive)) {
                             bool ok = false;
                             int idx = a.mid(2).toInt(&ok);
                             if (ok) usedIndices.insert(idx);
@@ -104,7 +104,7 @@ void NodeDefaultConfigurator::configureNode(NodeBase* node,
         while (existingAliases.contains(QString("B_REG%1").arg(aliasNum))) {
             aliasNum++;
         }
-        breg->setAddress(QString("%%M%1").arg(chosenIdx));
+        breg->setAddress(QString("%B%1").arg(chosenIdx));
         breg->setAlias(QString("B_REG%1").arg(aliasNum));
     } else if (auto* ireg = qobject_cast<IntRegisterNode*>(node)) {
         QSet<int> usedIndices;
@@ -146,7 +146,7 @@ void NodeDefaultConfigurator::configureNode(NodeBase* node,
                 for (NodeBase* n : g->nodes()) {
                     if (auto* otherFreg = qobject_cast<FloatRegisterNode*>(n)) {
                         QString a = otherFreg->address();
-                        if (a.startsWith("%R", Qt::CaseInsensitive)) {
+                        if (a.startsWith("%F", Qt::CaseInsensitive)) {
                             bool ok = false;
                             int idx = a.mid(2).toInt(&ok);
                             if (ok) usedIndices.insert(idx);
@@ -174,7 +174,7 @@ void NodeDefaultConfigurator::configureNode(NodeBase* node,
         while (existingAliases.contains(QString("F_REG%1").arg(aliasNum))) {
             aliasNum++;
         }
-        freg->setAddress(QString("%%R%1").arg(chosenIdx));
+        freg->setAddress(QString("%F%1").arg(chosenIdx));
         freg->setAlias(QString("F_REG%1").arg(aliasNum));
     } else if (auto* creg = qobject_cast<ComplexRegisterNode*>(node)) {
         QSet<int> usedIndices;

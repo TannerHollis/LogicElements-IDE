@@ -70,10 +70,10 @@ A fixed memory table of registers and per-region status bits:
 
 | Region | Address mask | Contents |
 | :--- | :--- | :--- |
-| `0x0000` | DIN | Digital inputs `%I` (bit-packed) |
-| `0x1000` | DOUT | Digital outputs `%Q` (bit-packed) |
-| `0x2000`/`0x3000` | BOOL | Boolean coils `%M` |
-| `0x4000`–`0x7000` | FLOAT | Float registers `%R` |
+| `0x0000` | DIN | Digital inputs `%DIN` (bit-packed) |
+| `0x1000` | DOUT | Digital outputs `%DOUT` (bit-packed) |
+| `0x2000`/`0x3000` | BOOL | Boolean coils `%B` |
+| `0x4000`–`0x7000` | FLOAT | Float registers `%F` |
 | `0x8000` | TIMER | Timer status bits |
 | `0x9000` | COUNTER | Counter status bits |
 | `0xA000` | INT | Integer registers |
@@ -205,7 +205,7 @@ activation, so several independent programs can be stored and switched live.
 
 ```
 circuit.json + board.json
-  1. Parse & validate elements/nets, map %I/%Q/%M/%R pins & aliases
+  1. Parse & validate elements/nets, map %DIN/%DOUT/%B/%F pins & aliases
   2. Build net graph & tags
   3. Optimizer (fixed-point passes: constant folding, inversion folding,
      CSE, direct-destination coalescing, dead-code elimination)
@@ -290,7 +290,7 @@ LogicElementsIDE (QMainWindow)
 | **`LogicElementsIDE_Setup.cpp`** | Window initialization, standard and hardware toolbars, status bar widgets, core Qt signal/slot connection matrix, and orchestration of `MenuActionManager` and `DockLayoutManager`. | `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupStatusBar`, `setupConnections` |
 | **`LogicElementsIDE_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
 | **`LogicElementsIDE_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
-| **`LogicElementsIDE_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%I`, `%Q`, `AIN`, `AOUT`, `%M`, `%R`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
+| **`LogicElementsIDE_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%DIN`, `%DOUT`, `AIN`, `AOUT`, `%B`, `%F`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
 
 ---
 
@@ -407,7 +407,7 @@ To maintain clean separation of concerns and fast parallel compilation across do
 ```
 src/elements/
 â”œâ”€â”€ LogicNodes.cpp           (Architectural index and header inclusion unit)
-â”œâ”€â”€ LogicNodes_Io.cpp        (Physical I/O pins, registers %I/%Q/%B/%R/%W/%C, constants)
+â”œâ”€â”€ LogicNodes_Io.cpp        (Physical I/O pins, registers %DIN/%DOUT/%B/%F/%W/%C, constants)
 â”œâ”€â”€ LogicNodes_Tags.cpp      (Project-wide variable tags, publisher/subscriber cross-sheet sync, direction toggling)
 â”œâ”€â”€ LogicNodes_Logic.cpp     (Combinational gates AND/OR/XOR/NOT, MUX, R_TRIG/F_TRIG, latches)
 â”œâ”€â”€ LogicNodes_Memory.cpp    (IEC 61131-3 timers TON/TOF/TP and counters CTU/CTD/CTUD)
@@ -420,7 +420,7 @@ src/elements/
 | Module | Node Classes | Key Responsibilities |
 | :--- | :--- | :--- |
 | **`LogicNodes_Io.cpp`** | `InputPinNode`, `OutputPinNode`, `DigitalInputNode`, `DigitalOutputNode`, `AnalogInputNode`, `AnalogOutputNode` | Direct interface to physical microcontroller pins, ADC analog inputs, and DAC scaled outputs. |
-| **`LogicNodes_Registers.cpp`** | `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode` | Internal microcontroller process image memory registers (%M, %R, %N, %C), aliasing, and initial states. |
+| **`LogicNodes_Registers.cpp`** | `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode` | Internal microcontroller process image memory registers (%B, %F, %N, %C), aliasing, and initial states. |
 | **`LogicNodes_Constant.cpp`** | `ConstantNode` | Polymorphic numeric/boolean constants (Boolean, Integer, Float, Complex), variable binding (`@VAR`), and inline canvas editing. |
 | **`LogicNodes_Tags.cpp`** | `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode`, `ComplexTagNode` | Project-wide cross-sheet signal routing, publisher/subscriber name synchronization, and direction toggles. |
 | **`LogicNodes_Logic.cpp`** | `AndNode`, `OrNode`, `NotNode`, `XorNode`, `NandNode`, `NorNode`, `XnorNode`, `MuxNode`, `RTrigNode`, `FTrigNode`, `EventRecTriggerNode`, `LatchNode` | Combinational logic gates, multiplexers, rising/falling edge detection triggers, and SR/RS latch bistables. |
@@ -480,7 +480,7 @@ src/utils/
 â”œâ”€â”€ HelpCatalog_Logic.cpp    (Combinational gates AND/OR/XOR/NOT/NAND/NOR, MUX, latches, edge triggers)
 â”œâ”€â”€ HelpCatalog_Memory.cpp   (IEC 61131-3 timers TON/TOF/TP and event counters CTU/CTD/CTUD)
 â”œâ”€â”€ HelpCatalog_Math.cpp     (Arithmetic, trigonometry, comparators, scale, clamp, complex coordinate conversions, FMA/FMS)
-â””â”€â”€ HelpCatalog_Io.cpp       (Microcontroller GPIO %I/%Q, ADC/DAC, memory coils/registers %M/%R/%N/%C, tags, I2C/SPI, code blocks)
+â””â”€â”€ HelpCatalog_Io.cpp       (Microcontroller GPIO %DIN/%DOUT, ADC/DAC, memory coils/registers %B/%F/%N/%C, tags, I2C/SPI, code blocks)
 ```
 
 | Catalog Unit | Method | Domain Elements Documented |
@@ -723,7 +723,7 @@ src/viewers/
 | **`comms/EventRecordReader.cpp`** | Reads the state of each level and its samples in pieces, asks again if a reply is lost, and arms only what has been read. | `poll`, `arm`, `handlePacket` |
 | **`compiler/RecordedLevel.cpp`** | Which signals and which trigger each level has, by the marks on the sheets, and what the compiler made of them. | `recordedLevels`, `readCompiledLevels` |
 | **`compiler/ElementExpansion.cpp`** | Writes elements that the compiler doesn't have as HDL blocks (Scale, the FIR filter, comparators with hysteresis, counters with PV, Reset, or Load wired). Wires the limits of a clamp and the alpha of a low-pass filter or derivative as constants, inverts XOR and NOT, and reports what can't work. | `expandElements`, `unsupportedElements`, `hasSafeOutputs` |
-| **`compiler/CompilerNames.cpp`** | Translates the names that the IDE shows and saves (`%I0`, `%Q0`, `CODE_BLOCK`) into those of the compiler (`%IN0`, `%OUT0`, `HDL_BLOCK`), also in board profile files. | `withCompilerNames`, `idePinAddress` |
+| **`compiler/CompilerNames.cpp`** | Translates the older type names that the IDE still uses (`CODE_BLOCK`) into those of the compiler (`HDL_BLOCK`). Signals have the same names in both. | `withCompilerNames` |
 
 `test/SimulatedBoard.h` runs the real runtime and serial protocol in the same process. The self-tests and the guide's pictures use it.
 
@@ -1068,7 +1068,7 @@ Every pin has two names: `PinInfo::boardAlias` comes from the config, and `PinIn
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **BoardProfile.cpp** | Target profile container, hardware resource budgets, capability guard checking, deterministic execution cycle timing budget model, and user config file directory scanning. | validateCircuit, fromCapsPayload, defaultConfigsDirectory, userConfigsDirectory, loadUserConfigs, saveUserConfig |
-| **BoardProfile_Pins.cpp** | Address key normalization (`%I0`, `DIN0`, `Input 0`, `%Q0`, `DOUT0`, `Output 0`, `AIN0`, `Analog In 0`, `AOUT0`), logical alias resolution, physical pin lookup, input debounce configuration, and electrical pin mode settings (Pull-Up, Push-Pull, Floating). | setPinMapping, normalizeAddressKey, setPinAlias, setPinDebounce, getPinDebounce, setPinMode, getPinMode, setAnalogPinMapping, getPinInfo, resolvePinAlias, getPinAlias, applyOverrides, nameOverrides, withoutOverrides, pinName |
+| **BoardProfile_Pins.cpp** | Address key normalization: every older spelling (`%I0`, `IN0`, `Input 0`, `%Q0`, `AIN0`, `%M0`, `%R0`) becomes the library's (`%DIN0`, `%DOUT0`, `%AIN0`, `%B0`, `%F0`), logical alias resolution, physical pin lookup, input debounce configuration, and electrical pin mode settings (Pull-Up, Push-Pull, Floating). | setPinMapping, normalizeAddressKey, setPinAlias, setPinDebounce, getPinDebounce, setPinMode, getPinMode, setAnalogPinMapping, getPinInfo, resolvePinAlias, getPinAlias, applyOverrides, nameOverrides, withoutOverrides, pinName |
 
 ---
 

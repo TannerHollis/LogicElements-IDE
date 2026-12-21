@@ -41,7 +41,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
             if (!al.isEmpty()) explicitAddr = board.resolvePinAlias(al);
         }
         if (explicitAddr.isEmpty()) {
-            explicitAddr = QString("%I%1").arg(autoDinIdx++);
+            explicitAddr = QString("%DIN%1").arg(autoDinIdx++);
         }
         el["address"] = explicitAddr;
         nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
@@ -56,7 +56,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
             if (!al.isEmpty()) explicitAddr = board.resolvePinAlias(al);
         }
         if (explicitAddr.isEmpty()) {
-            explicitAddr = QString("%Q%1").arg(autoDoutIdx++);
+            explicitAddr = QString("%DOUT%1").arg(autoDoutIdx++);
         }
         el["safe_state"] = getProperty("safe_state", 0).toInt() != 0 ? 1 : 0;
         el["address"] = explicitAddr;
@@ -73,7 +73,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         if (!explicitAddr.isEmpty()) {
             bool isNum = false;
             int idx = explicitAddr.toInt(&isNum);
-            if (isNum) explicitAddr = QString("%%N%1").arg(idx);
+            if (isNum) explicitAddr = QString("%N%1").arg(idx);
             nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
         }
         if (getProperty("initialValue").isValid()) {
@@ -85,7 +85,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         if (!explicitAddr.isEmpty()) {
             bool isNum = false;
             int idx = explicitAddr.toInt(&isNum);
-            if (isNum) explicitAddr = QString("%%R%1").arg(idx);
+            if (isNum) explicitAddr = QString("%F%1").arg(idx);
             nodeAddresses[const_cast<NodeBase*>(this)] = explicitAddr;
         }
         if (getProperty("initialValue").isValid()) {
@@ -103,7 +103,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         el["channel"] = ch;
         QString addr = getProperty("address").toString().trimmed();
         if (addr.isEmpty()) {
-            addr = QString("AIN%1").arg(ch);
+            addr = QString("%AIN%1").arg(ch);
         }
         nodeAddresses[const_cast<NodeBase*>(this)] = addr;
         QString mode = getProperty("mode").toString().toLower();
@@ -131,7 +131,7 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
             if (!al.isEmpty()) explicitAddr = board.resolvePinAlias(al);
         }
         if (explicitAddr.isEmpty()) {
-            explicitAddr = QString("AOUT%1").arg(ch);
+            explicitAddr = QString("%AOUT%1").arg(ch);
         }
         el["safe_value"] = getProperty("safe_value", 0.0).toDouble();
         el["address"] = explicitAddr;

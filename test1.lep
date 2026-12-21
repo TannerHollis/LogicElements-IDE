@@ -203,164 +203,164 @@
             },
             "digital": {
                 "inputs": {
-                    "%I0": {
+                    "%DIN0": {
                         "alias": "BTN_USER",
                         "desc": "Onboard Blue Pushbutton B1 (active-high)",
                         "mode": "Pull-Up"
                     },
-                    "%I1": {
+                    "%DIN1": {
                         "alias": "LIMIT_SW_FWD",
                         "desc": "Arduino Header D2 Digital Input",
                         "mode": "Pull-Up"
                     },
-                    "%I10": {
+                    "%DIN10": {
                         "alias": "IN10",
                         "desc": "Digital Input 10",
                         "mode": "Pull-Up"
                     },
-                    "%I11": {
+                    "%DIN11": {
                         "alias": "IN11",
                         "desc": "Digital Input 11",
                         "mode": "Pull-Up"
                     },
-                    "%I12": {
+                    "%DIN12": {
                         "alias": "IN12",
                         "desc": "Digital Input 12",
                         "mode": "Pull-Up"
                     },
-                    "%I13": {
+                    "%DIN13": {
                         "alias": "IN13",
                         "desc": "Digital Input 13",
                         "mode": "Pull-Up"
                     },
-                    "%I14": {
+                    "%DIN14": {
                         "alias": "IN14",
                         "desc": "Digital Input 14",
                         "mode": "Pull-Up"
                     },
-                    "%I15": {
+                    "%DIN15": {
                         "alias": "IN15",
                         "desc": "Digital Input 15",
                         "mode": "Pull-Up"
                     },
-                    "%I2": {
+                    "%DIN2": {
                         "alias": "LIMIT_SW_REV",
                         "desc": "Arduino Header D4 Digital Input",
                         "mode": "Pull-Up"
                     },
-                    "%I3": {
+                    "%DIN3": {
                         "alias": "ESTOP",
                         "desc": "Arduino Header D7 Emergency Stop",
                         "mode": "Pull-Up"
                     },
-                    "%I4": {
+                    "%DIN4": {
                         "alias": "TOUCH_START",
                         "desc": "Screen Soft Button: START",
                         "mode": "Pull-Up"
                     },
-                    "%I5": {
+                    "%DIN5": {
                         "alias": "TOUCH_STOP",
                         "desc": "Screen Soft Button: STOP",
                         "mode": "Pull-Up"
                     },
-                    "%I6": {
+                    "%DIN6": {
                         "alias": "TOUCH_TRIP",
                         "desc": "Screen Soft Button: TRIP INJECT",
                         "mode": "Pull-Up"
                     },
-                    "%I7": {
+                    "%DIN7": {
                         "alias": "IN7",
                         "desc": "Digital Input 7",
                         "mode": "Pull-Up"
                     },
-                    "%I8": {
+                    "%DIN8": {
                         "alias": "IN8",
                         "desc": "Digital Input 8",
                         "mode": "Pull-Up"
                     },
-                    "%I9": {
+                    "%DIN9": {
                         "alias": "IN9",
                         "desc": "Digital Input 9",
                         "mode": "Pull-Up"
                     }
                 },
                 "outputs": {
-                    "%Q0": {
+                    "%DOUT0": {
                         "alias": "LED_USER",
                         "desc": "Onboard Green LED LD1",
                         "mode": "Push-Pull"
                     },
-                    "%Q1": {
+                    "%DOUT1": {
                         "alias": "RELAY_MOTOR",
                         "desc": "Arduino Header D8 Motor Contactor",
                         "mode": "Push-Pull"
                     },
-                    "%Q10": {
+                    "%DOUT10": {
                         "alias": "OUT10",
                         "desc": "Digital Output 10",
                         "mode": "Push-Pull"
                     },
-                    "%Q11": {
+                    "%DOUT11": {
                         "alias": "OUT11",
                         "desc": "Digital Output 11",
                         "mode": "Push-Pull"
                     },
-                    "%Q12": {
+                    "%DOUT12": {
                         "alias": "OUT12",
                         "desc": "Digital Output 12",
                         "mode": "Push-Pull"
                     },
-                    "%Q13": {
+                    "%DOUT13": {
                         "alias": "OUT13",
                         "desc": "Digital Output 13",
                         "mode": "Push-Pull"
                     },
-                    "%Q14": {
+                    "%DOUT14": {
                         "alias": "OUT14",
                         "desc": "Digital Output 14",
                         "mode": "Push-Pull"
                     },
-                    "%Q15": {
+                    "%DOUT15": {
                         "alias": "OUT15",
                         "desc": "Digital Output 15",
                         "mode": "Push-Pull"
                     },
-                    "%Q2": {
+                    "%DOUT2": {
                         "alias": "RELAY_AUX",
                         "desc": "Arduino Header D12 Auxiliary Relay",
                         "mode": "Push-Pull"
                     },
-                    "%Q3": {
+                    "%DOUT3": {
                         "alias": "ALARM_BEACON",
                         "desc": "Arduino Header D5 Alarm Indicator",
                         "mode": "Push-Pull"
                     },
-                    "%Q4": {
+                    "%DOUT4": {
                         "alias": "OUT4",
                         "desc": "Digital Output 4",
                         "mode": "Push-Pull"
                     },
-                    "%Q5": {
+                    "%DOUT5": {
                         "alias": "OUT5",
                         "desc": "Digital Output 5",
                         "mode": "Push-Pull"
                     },
-                    "%Q6": {
+                    "%DOUT6": {
                         "alias": "OUT6",
                         "desc": "Digital Output 6",
                         "mode": "Push-Pull"
                     },
-                    "%Q7": {
+                    "%DOUT7": {
                         "alias": "OUT7",
                         "desc": "Digital Output 7",
                         "mode": "Push-Pull"
                     },
-                    "%Q8": {
+                    "%DOUT8": {
                         "alias": "OUT8",
                         "desc": "Digital Output 8",
                         "mode": "Push-Pull"
                     },
-                    "%Q9": {
+                    "%DOUT9": {
                         "alias": "OUT9",
                         "desc": "Digital Output 9",
                         "mode": "Push-Pull"
@@ -415,7 +415,7 @@
                         "y": 60
                     },
                     "properties": {
-                        "address": "%I4",
+                        "address": "%DIN4",
                         "alias": "IN4",
                         "ser": true,
                         "serEnabled": true,
@@ -439,7 +439,7 @@
                         "y": -60
                     },
                     "properties": {
-                        "address": "%I0",
+                        "address": "%DIN0",
                         "alias": "IN0",
                         "ser": true,
                         "serEnabled": true,
@@ -463,7 +463,7 @@
                         "y": -60
                     },
                     "properties": {
-                        "address": "%Q0",
+                        "address": "%DOUT0",
                         "alias": "OUT0",
                         "safe_state": 0,
                         "ser": true,
@@ -751,64 +751,64 @@
         }
     ],
     "pin_aliases": {
-        "%I0": "IN0",
-        "%I1": "IN1",
-        "%I10": "IN10",
-        "%I11": "IN11",
-        "%I12": "IN12",
-        "%I13": "IN13",
-        "%I14": "IN14",
-        "%I15": "IN15",
-        "%I2": "IN2",
-        "%I3": "IN3",
-        "%I4": "IN4",
-        "%I5": "IN5",
-        "%I6": "IN6",
-        "%I7": "IN7",
-        "%I8": "IN8",
-        "%I9": "IN9",
-        "%Q0": "OUT0",
-        "%Q1": "OUT1",
-        "%Q10": "OUT10",
-        "%Q11": "OUT11",
-        "%Q12": "OUT12",
-        "%Q13": "OUT13",
-        "%Q14": "OUT14",
-        "%Q15": "OUT15",
-        "%Q2": "OUT2",
-        "%Q3": "OUT3",
-        "%Q4": "OUT4",
-        "%Q5": "OUT5",
-        "%Q6": "OUT6",
-        "%Q7": "OUT7",
-        "%Q8": "OUT8",
-        "%Q9": "OUT9",
-        "AIN0": "AIN0",
-        "AIN1": "AIN1",
-        "AIN2": "AIN2",
-        "AIN3": "AIN3",
-        "AIN4": "AIN4",
-        "AIN5": "AIN5",
-        "AOUT0": "AOUT0",
-        "AOUT1": "AOUT1"
+        "%DIN0": "IN0",
+        "%DIN1": "IN1",
+        "%DIN10": "IN10",
+        "%DIN11": "IN11",
+        "%DIN12": "IN12",
+        "%DIN13": "IN13",
+        "%DIN14": "IN14",
+        "%DIN15": "IN15",
+        "%DIN2": "IN2",
+        "%DIN3": "IN3",
+        "%DIN4": "IN4",
+        "%DIN5": "IN5",
+        "%DIN6": "IN6",
+        "%DIN7": "IN7",
+        "%DIN8": "IN8",
+        "%DIN9": "IN9",
+        "%DOUT0": "OUT0",
+        "%DOUT1": "OUT1",
+        "%DOUT10": "OUT10",
+        "%DOUT11": "OUT11",
+        "%DOUT12": "OUT12",
+        "%DOUT13": "OUT13",
+        "%DOUT14": "OUT14",
+        "%DOUT15": "OUT15",
+        "%DOUT2": "OUT2",
+        "%DOUT3": "OUT3",
+        "%DOUT4": "OUT4",
+        "%DOUT5": "OUT5",
+        "%DOUT6": "OUT6",
+        "%DOUT7": "OUT7",
+        "%DOUT8": "OUT8",
+        "%DOUT9": "OUT9",
+        "%AIN0": "AIN0",
+        "%AIN1": "AIN1",
+        "%AIN2": "AIN2",
+        "%AIN3": "AIN3",
+        "%AIN4": "AIN4",
+        "%AIN5": "AIN5",
+        "%AOUT0": "AOUT0",
+        "%AOUT1": "AOUT1"
     },
     "pin_debounces": {
-        "%I0": 20,
-        "%I1": 20,
-        "%I10": 20,
-        "%I11": 20,
-        "%I12": 20,
-        "%I13": 20,
-        "%I14": 20,
-        "%I15": 20,
-        "%I2": 20,
-        "%I3": 20,
-        "%I4": 20,
-        "%I5": 20,
-        "%I6": 20,
-        "%I7": 20,
-        "%I8": 20,
-        "%I9": 20
+        "%DIN0": 20,
+        "%DIN1": 20,
+        "%DIN10": 20,
+        "%DIN11": 20,
+        "%DIN12": 20,
+        "%DIN13": 20,
+        "%DIN14": 20,
+        "%DIN15": 20,
+        "%DIN2": 20,
+        "%DIN3": 20,
+        "%DIN4": 20,
+        "%DIN5": 20,
+        "%DIN6": 20,
+        "%DIN7": 20,
+        "%DIN8": 20,
+        "%DIN9": 20
     },
     "project": {
         "createdDate": "2026-09-24T14:48:01",
@@ -825,27 +825,27 @@
         "capacity": 64,
         "channels": [
             {
-                "address": "%I0",
+                "address": "%DIN0",
                 "trigger": "both"
             },
             {
-                "address": "%I4",
+                "address": "%DIN4",
                 "trigger": "both"
             },
             {
-                "address": "%Q0",
+                "address": "%DOUT0",
                 "trigger": "both"
             },
             {
-                "address": "%Q1",
+                "address": "%DOUT1",
                 "trigger": "rising"
             },
             {
-                "address": "%M0",
+                "address": "%B0",
                 "trigger": "both"
             },
             {
-                "address": "%M1",
+                "address": "%B1",
                 "trigger": "both"
             }
         ],
