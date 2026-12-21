@@ -376,7 +376,7 @@ QMap<QString, VariableEvalResult> VariableManager::evaluateModuleInstanceVariabl
 
 bool VariableManager::validateVariableName(const QString& name) const
 {
-    if (name.isEmpty() || name.contains(" ") || !name.at(0).isLetter()) {
+    if (name.isEmpty() || name.contains(" ") || (!name.at(0).isLetter() && name.at(0) != '_')) {
         return false;
     }
     
