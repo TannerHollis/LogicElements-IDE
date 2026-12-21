@@ -533,7 +533,7 @@ Provides high-speed phase differential protection for transformers, generators, 
 
 ### Built-in Board Profiles
 
-The IDE comes with a profile for each of these boards. You choose one in the New Project wizard, or later in Project Settings.
+The IDE comes with these profiles. You choose one in the New Project wizard, or later in Project Settings.
 
 | Profile | Board | Digital in / out | Analog in | Slots |
 | :--- | :--- | :--- | :--- | :--- |
@@ -544,10 +544,13 @@ The IDE comes with a profile for each of these boards. You choose one in the New
 | `STM32F401RE-Nucleo` | Nucleo-F401RE | 16 / 16 | 6 | 3 x 2 KB |
 | `RaspberryPi-Pico-RP2040` | Raspberry Pi Pico | 16 / 16 | 3 | 4 x 4 KB |
 | `Desktop-Simulator-HAL` | No board: the simulator in the IDE | 64 / 64 | 16 | 4 x 4 KB |
+| `Generic-Relay-32AI` | No product: a relay for several breakers | 32 / 32 | 32 | 2 x 64 KB |
 
 On the STM32F746G Discovery kit, analog inputs 0 to 5 are A0 to A5 of the Arduino header, and all six are sampled at the start of each scan interval. They take 0 to 3.3 V, so an AC signal needs a circuit that scales it down and moves its center to half of that. Its analog outputs have no pin, because the camera and USB use the pins of the converter.
 
 The first four boards have LogicElements firmware of their own. The Nucleo-F401RE and the Pico use the reference ports of the LogicElements runtime. For any other board, write a port as the Platform Guide describes, and give the IDE its `.leconfig` file.
+
+`Generic-Relay-32AI` is for protection that needs many currents, such as a transformer with its bus and feeders. You can draw, compile, and simulate for it, but no firmware exists. Its memory is 256 KB, and its time per step of 50 ns assumes a processor like a Cortex-M7 at about 600 MHz. For your own hardware, start from this profile, change the numbers, and set `LE_MAX_ANALOG_IN` to 32 in the firmware, where the default is 16.
 
 ### Board Profile Files (`.leconfig`)
 

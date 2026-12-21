@@ -13,6 +13,7 @@ QMap<QString, BoardProfile> BoardProfile::builtinProfiles()
     map["RPi_Zero_W_BareMetal"] = createDefaultRPiZero();
     map["ATmega328P-Arduino"] = createDefaultAVR();
     map["Desktop-Simulator"] = createDefaultSimulator();
+    map["Generic-Relay-32AI"] = createDefaultGenericRelay();
     return map;
 }
 
@@ -531,6 +532,55 @@ BoardProfile BoardProfile::createDefaultSimulator()
     sig.addInput("Frequency", DataType::Float, 5.0);
     sig.addOutput("Waveform", DataType::Float);
     p.addCustomNode(sig);
+
+    return p;
+}
+
+BoardProfile BoardProfile::createDefaultGenericRelay()
+{
+    BoardProfile p("Generic-Relay-32AI");
+    p.setFirmwareVersion("1.0");
+    p.setProtocolVersion(1);
+
+    BoardLimits lim;
+    lim.digitalInputs = 32;
+    lim.digitalOutputs = 32;
+    lim.analogInputs = 32;
+    lim.analogOutputs = 0;
+    lim.boolRegs = 1024;
+    lim.intRegs = 256;
+    lim.floats = 1024;
+    lim.complexRegs = 512;
+    lim.workspaceBytes = 262144; // as in the simulator of the library
+    lim.maxAliases = 128;
+    lim.timers = 128;
+    lim.counters = 64;
+    lim.configSlots = 2;
+    lim.slotSizeBytes = 65536; // the largest program that the simulator of the library runs
+    lim.dspFilters = 128;
+    lim.nsPerAbstractCycle = 50; // assumed: a Cortex-M7 at about 600 MHz
+    p.setLimits(lim);
+
+    BoardFeatures feat;
+    feat.protection = true;
+    feat.serialBus = true;
+    feat.dsp = true;
+    feat.complex = true;
+    feat.analog = true;
+    feat.fpu = true;
+    feat.i2cDevices = 2;
+    feat.spiDevices = 2;
+    p.setFeatures(feat);
+
+    for (int i = 0; i < lim.digitalInputs; ++i) {
+        p.setPinMapping(false, QString("%I%1").arg(i), "", "", QString("Digital Input %1").arg(i));
+    }
+    for (int i = 0; i < lim.digitalOutputs; ++i) {
+        p.setPinMapping(true, QString("%Q%1").arg(i), "", "", QString("Digital Output %1").arg(i));
+    }
+    for (int i = 0; i < lim.analogInputs; ++i) {
+        p.setAnalogPinMapping(QString("%AIN%1").arg(i), "", "", QString("Analog Input %1 (current or voltage)").arg(i));
+    }
 
     return p;
 }

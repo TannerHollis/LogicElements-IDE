@@ -7826,6 +7826,63 @@ static void testLimitsOfCompiler()
     TEST_ASSERT(named.success && listing.contains("LEVEL") && listing.contains("SAVED"), "Inputs and registers keep their names " + named.errorMessage);
 }
 
+static void testRelayWith32AnalogInputs()
+{
+    logMessage("\n=== The generic relay board has 32 analog inputs ===");
+    const BoardProfile relay = BoardProfile::builtinProfiles().value("Generic-Relay-32AI");
+    TEST_ASSERT(relay.name() == "Generic-Relay-32AI" && relay.limits().analogInputs == 32, "The board exists");
+    TEST_ASSERT(relay.hasPin("%AIN31") && !relay.hasPin("%AIN32"), "Its last analog input is number 31");
+    TEST_ASSERT(relay.getPinInfo("%AIN31").desc.contains("31"), "Each input has a description");
+    const BoardProfile read = BoardProfile::fromJson(relay.toJson());
+    TEST_ASSERT(read.limits().analogInputs == 32 && read.limits().digitalInputs == 32 && read.limits().digitalOutputs == 32
+                    && read.limits().workspaceBytes == relay.limits().workspaceBytes, "A project keeps its pins and memory");
+
+    // Each input is as large as its number. Those above 30.5 switch on output 0, those above 31.5 output 1.
+    const auto compile = [](const BoardProfile& board, int inputs) {
+        NodeGraph graph("Inputs");
+        for (int i = 0; i < inputs; ++i) {
+            auto* input = new AnalogInputNode();
+            input->setChannel(i);
+            input->setMode("float");
+            input->setRawMin(0.0);
+            input->setRawMax(3.3);
+            input->setScaleMin(i);
+            input->setScaleMax(100.0);
+            graph.addNode(input);
+            if (i != inputs - 1) continue;
+            for (int k = 0; k < 2; ++k) {
+                auto* limit = new ConstantNode();
+                limit->setDataType(DataType::Float); // Boolean at first
+                limit->setValue(inputs - 1.5 + k);
+                auto* above = NodeFactory::instance()->createNode("CMP_GT");
+                auto* output = new DigitalOutputNode();
+                output->setAddress(QString("%Q%1").arg(k));
+                graph.addNode(limit);
+                graph.addNode(above);
+                graph.addNode(output);
+                graph.addConnection(new NodeConnection(input->outputPins()[0], above->inputPins()[0]));
+                graph.addConnection(new NodeConnection(limit->outputPins()[0], above->inputPins()[1]));
+                graph.addConnection(new NodeConnection(above->outputPins()[0], output->inputPins()[0]));
+            }
+        }
+        return CircuitCompiler().compile(&graph, board);
+    };
+    const CompileResult all = compile(relay, 32);
+    TEST_ASSERT(all.success, "A program with all 32 compiles " + all.errorMessage);
+    TEST_ASSERT(!compile(relay, 33).success, "One with 33 doesn't");
+    TEST_ASSERT(!compile(BoardProfile::createDefaultSimulator(), 32).success, "A board with 16 refuses the 32");
+
+    QTemporaryDir dir;
+    QFile program(dir.filePath("relay.lebin"));
+    TEST_ASSERT(program.open(QIODevice::WriteOnly) && program.write(all.binaryData) == all.binaryData.size(), "The program is written");
+    program.close();
+    QProcess simulator;
+    simulator.start(BoardComms::findCliExecutable(), {"sim", program.fileName(), "5"});
+    simulator.waitForFinished(10000);
+    const QString output = QString::fromUtf8(simulator.readAllStandardOutput());
+    TEST_ASSERT(simulator.exitCode() == 0 && output.contains("%OUT[0]=1, %OUT[1]=0"), "The simulator runs it, input 31 included: " + output.right(200));
+}
+
 static void testVariableFormulasCompile()
 {
     logMessage("\n=== Variables with formulas reach the compiler as values ===");
@@ -19592,6 +19649,7 @@ int runSelfTests()
     runSafe("testOldNameMigration", testOldNameMigration);
     runSafe("testCompilerNames", testCompilerNames);
     runSafe("testLimitsOfCompiler", testLimitsOfCompiler);
+    runSafe("testRelayWith32AnalogInputs", testRelayWith32AnalogInputs);
     runSafe("testVariableFormulasCompile", testVariableFormulasCompile);
     runSafe("testExampleProjectsCompile", testExampleProjectsCompile);
     runSafe("testRecordsFromBoard", testRecordsFromBoard);

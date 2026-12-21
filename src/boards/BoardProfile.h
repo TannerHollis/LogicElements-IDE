@@ -170,6 +170,8 @@ public:
     static BoardProfile createDefaultRPiZero();
     static BoardProfile createDefaultAVR();
     static BoardProfile createDefaultSimulator();
+    /// No product: stands for a relay with 32 analog inputs
+    static BoardProfile createDefaultGenericRelay();
 
     // User Board Configs Directory Management
     static QString defaultConfigsDirectory();
