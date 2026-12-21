@@ -65,7 +65,7 @@ figcaption, .caption { margin-top: .04in; font-size: 9pt; line-height: 1.3; colo
 .group h2 { margin-top: 0; }
 .keygroups { columns: 3; column-gap: .35in; }
 .keygroups table { font-size: 8.8pt; }
-.elements { columns: 4; column-gap: .3in; font-size: 8.8pt; line-height: 1.4; }
+.elements { columns: 4; column-gap: .3in; font-size: 8.6pt; line-height: 1.3; }
 .elements h2 { font-size: 10.5pt; color: var(--wire); }
 
 .cover { padding: 0; height: 8.48in; overflow: hidden; }

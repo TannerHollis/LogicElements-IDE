@@ -60,6 +60,12 @@
         "what": "2nd-order Direct Form II Biquad IIR filter (Butterworth, Notch, Bandpass)"
     },
     {
+        "category": "Protection & Control",
+        "name": "Breaker Failure (50BF)",
+        "type": "BREAKER_FAILURE_50BF",
+        "what": "Trips the breakers around one that got a trip and didn't open in time"
+    },
+    {
         "category": "Registers & Memory",
         "name": "Bool Register",
         "type": "BoolRegister",
