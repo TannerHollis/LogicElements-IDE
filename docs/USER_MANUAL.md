@@ -301,11 +301,11 @@ When dragging a wire from an output pin to an input pin:
 
 ### Tutorial 2: Analog Temperature Sensing with Deadband, Scaling & PID
 
-**Goal**: Read a raw 12-bit ADC temperature sensor ($0 \dots 4095$ counts), scale it to engineering units ($-20.0^\circ\text{C} \dots 120.0^\circ\text{C}$), filter out sensor noise with a deadband, and feed it into a closed-loop PID controller driving a heating element.
+**Goal**: Read a temperature sensor that gives $0 \dots 3.3$ V, scale it to engineering units ($-20.0^\circ\text{C} \dots 120.0^\circ\text{C}$), filter out sensor noise with a deadband, and feed it into a closed-loop PID controller driving a heating element.
 
 #### Schematic Layout:
 ```
-  [Analog Input] ► [SCALE: 0..4095 -> -20..120] ──► [DEADBAND: 0.5] ──► [PID Controller] ──► [Heater Output]
+  [Analog Input] ► [SCALE: 0..3.3 V -> -20..120] ─► [DEADBAND: 0.5] ──► [PID Controller] ──► [Heater Output]
                                                                                ▲
   [Target Setpoint = 65.0] ────────────────────────────────────────────────────┘
 ```
@@ -318,7 +318,7 @@ When dragging a wire from an output pin to an input pin:
    - Drag a `SCALE` node.
    - In Properties, set:
      - `raw_min = 0.0`
-     - `raw_max = 4095.0`
+     - `raw_max = 3.3`: boards supply an analog input in volts
      - `scale_min = -20.0`
      - `scale_max = 120.0`
      - `clamp = true`

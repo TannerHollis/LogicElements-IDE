@@ -105,8 +105,8 @@ void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
     });
 
     QComboBox* modeCombo = new QComboBox();
-    modeCombo->addItem("Raw Integer (ADC counts)", "raw");
-    modeCombo->addItem("Scaled Floating-Point (Eng. Units)", "float");
+    modeCombo->addItem("Unscaled (volts from the board)", "raw");
+    modeCombo->addItem("Scaled (engineering units)", "float");
     modeCombo->setCurrentIndex(node->mode().toLower() == "float" ? 1 : 0);
     connect(modeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, modeCombo](int idx) {
         if (!m_updating && idx >= 0) {
@@ -122,6 +122,7 @@ void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
         QDoubleSpinBox* rawMinSpin = new QDoubleSpinBox();
         rawMinSpin->setRange(0.0, 65535.0);
         rawMinSpin->setValue(node->rawMin());
+        rawMinSpin->setToolTip(tr("In the unit that the board supplies: volts for most boards, such as 0 to 3.3"));
         connect(rawMinSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
             if (!m_updating) { node->setRawMin(v); notifyNodeChanged("rawMin", v); }
         });
@@ -132,6 +133,7 @@ void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
         QDoubleSpinBox* rawMaxSpin = new QDoubleSpinBox();
         rawMaxSpin->setRange(0.0, 65535.0);
         rawMaxSpin->setValue(node->rawMax());
+        rawMaxSpin->setToolTip(tr("In the unit that the board supplies: volts for most boards, such as 0 to 3.3"));
         connect(rawMaxSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
             if (!m_updating) { node->setRawMax(v); notifyNodeChanged("rawMax", v); }
         });
