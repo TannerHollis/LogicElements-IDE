@@ -16,6 +16,7 @@ public:
     void registerVariable(VariableDefinition* variable);
     void unregisterVariable(const QString& variableId);
     void clearVariables();
+    void renameCircuit(const QString& from, const QString& to); // its variables go along
     VariableDefinition* getVariable(const QString& variableId) const;
     VariableDefinition* getVariableByName(const QString& name) const;
     QList<VariableDefinition*> getAllVariables() const;

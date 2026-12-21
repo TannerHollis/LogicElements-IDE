@@ -105,6 +105,13 @@ void VariableManager::clearVariables()
     emit variableChanged(nullptr);
 }
 
+void VariableManager::renameCircuit(const QString& from, const QString& to)
+{
+    if (from == to) return;
+    for (VariableDefinition* variable : getVariablesForScope(VariableScope::Circuit, from)) variable->setScopeTarget(to);
+    if (m_activeCircuit.compare(from, Qt::CaseInsensitive) == 0) m_activeCircuit = to;
+}
+
 VariableDefinition* VariableManager::getVariable(const QString& variableId) const
 {
     return m_variables.value(variableId, nullptr);
