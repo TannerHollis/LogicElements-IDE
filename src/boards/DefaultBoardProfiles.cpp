@@ -173,8 +173,8 @@ BoardProfile BoardProfile::createDefaultSTM32F746()
 
     // Pin mappings matching stm32f746g_disco.leconfig
     p.setPinMapping(false, "%I0", "BTN_USER", "PI11", "Onboard Blue Pushbutton B1 (active-high)");
-    p.setPinMapping(false, "%I1", "LIMIT_SW_FWD", "PJ1", "Arduino Header D2 Digital Input");
-    p.setPinMapping(false, "%I2", "LIMIT_SW_REV", "PG15", "Arduino Header D4 Digital Input");
+    p.setPinMapping(false, "%I1", "LIMIT_SW_FWD", "PG6", "Arduino Header D2 Digital Input");
+    p.setPinMapping(false, "%I2", "LIMIT_SW_REV", "PG7", "Arduino Header D4 Digital Input");
     p.setPinMapping(false, "%I3", "ESTOP", "PI3", "Arduino Header D7 Emergency Stop");
     p.setPinMapping(false, "%I4", "TOUCH_START", "LCD_TOUCH", "Screen Soft Button: START");
     p.setPinMapping(false, "%I5", "TOUCH_STOP", "LCD_TOUCH", "Screen Soft Button: STOP");
@@ -191,16 +191,15 @@ BoardProfile BoardProfile::createDefaultSTM32F746()
         p.setPinMapping(true, QString("%Q%1").arg(i), QString("OUT%1").arg(i), "", QString("Digital Output %1").arg(i));
     }
 
-    p.setAnalogPinMapping("%AIN0", "POT_INPUT", "PA0", "Arduino Header A0 (ADC1_IN0, 0-3.3V)");
+    p.setAnalogPinMapping("%AIN0", "POT_INPUT", "PA0", "Arduino Header A0 (ADC3_IN0, 0-3.3V)");
     p.setAnalogPinMapping("%AIN1", "ADC_CH1", "PF10", "Arduino Header A1 (ADC3_IN8, 0-3.3V)");
     p.setAnalogPinMapping("%AIN2", "ADC_CH2", "PF9", "Arduino Header A2 (ADC3_IN7, 0-3.3V)");
     p.setAnalogPinMapping("%AIN3", "ADC_CH3", "PF8", "Arduino Header A3 (ADC3_IN6, 0-3.3V)");
-    p.setAnalogPinMapping("%AIN4", "ADC_CH4", "PA4", "Analog Input 4 (0-3.3V)");
-    p.setAnalogPinMapping("%AIN5", "ADC_CH5", "PA5", "Analog Input 5 (0-3.3V)");
+    p.setAnalogPinMapping("%AIN4", "ADC_CH4", "PF7", "Arduino Header A4 (ADC3_IN5, 0-3.3V)");
+    p.setAnalogPinMapping("%AIN5", "ADC_CH5", "PF6", "Arduino Header A5 (ADC3_IN4, 0-3.3V)");
 
-    p.setAnalogPinMapping("%AOUT0", "DAC0", "PA4", "Analog Output 0 (DAC1_OUT)");
-    p.setAnalogPinMapping("%AOUT1", "DAC1", "PA5", "Analog Output 1 (DAC2_OUT)");
-    for (int i = 2; i < 16; ++i) {
+    // The camera and USB use the pins of the DAC (PA4, PA5), so analog outputs have no pin on this board.
+    for (int i = 0; i < 16; ++i) {
         p.setAnalogPinMapping(QString("%AOUT%1").arg(i), QString("AOUT%1").arg(i), "", QString("Analog Output %1").arg(i));
     }
 
