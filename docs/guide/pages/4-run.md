@@ -6,6 +6,8 @@ A new project asks for the board first. {p:new} The project keeps a copy of the 
 
 To change it, choose **Microcontroller > Change Board**. It opens **Project Settings > Target Hardware**. Pick a built-in or saved profile, **Load Profile** for a `.leconfig` file, or **Read from Board** for the one on the cable. {p:connect}
 
+For a relay with many currents, `Generic-Relay-32AI` has 32 analog inputs. It is for designing and simulating: there is no firmware for it.
+
 Before anything changes, a box lists what the circuit uses that the new board lacks, such as pins or custom elements, and how the boards differ. **Keep** goes back. **Apply and Close** asks once more, then clears the compiled program and lists in the log what to fix.
 
 ===
