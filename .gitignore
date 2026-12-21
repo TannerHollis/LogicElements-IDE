@@ -34,3 +34,6 @@ test_port.exe
 test_port.obj
 test_diag.cpp
 test_qports.cpp
+
+# Releases, from packaging/package.py
+dist/

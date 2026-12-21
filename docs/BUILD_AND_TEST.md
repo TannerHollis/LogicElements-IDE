@@ -29,6 +29,13 @@ msbuild LogicElementsIDE.vcxproj -p:Configuration=Release -p:Platform=x64 -m
 
 The program is in `x64\Release`. You can also open `LogicElementsIDE.sln` in Visual Studio.
 
+CMake works too. It needs neither the Qt extension nor the v145 toolset, and builds LogicElements along with the program. The [releases](RELEASING.md) are made this way:
+
+```powershell
+cmake -B build/cmake -DCMAKE_PREFIX_PATH=C:/Qt/6.9.0/msvc2022_64
+cmake --build build/cmake --config Release --target LogicElements-IDE --parallel
+```
+
 ## Build on Linux
 
 CMake builds LogicElements together with the program. Set `CMAKE_PREFIX_PATH` to the folder of your Qt:

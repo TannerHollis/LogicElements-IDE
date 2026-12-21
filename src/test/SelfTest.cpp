@@ -8106,9 +8106,14 @@ static void testCustomNodeLoadingFromProjectAndBoardConfig()
         TEST_ASSERT(buzzDef->functionId == 3, "DISCO_Audio_Buzzer functionId is 3");
     }
 
-    // 2. Discover user board configs including ports/stm32f746 and examples/custom_nodes
+    // 2. Discover the board config of the repository for this board, if that is next to this one. A release runs without it.
     auto configs = BoardProfile::loadUserConfigs();
-    TEST_ASSERT(configs.contains("STM32F746G-DISCO"), "loadUserConfigs discovers STM32F746G-DISCO from ports");
+    const QDir appDir(QCoreApplication::applicationDirPath());
+    if (appDir.exists("../../LogicElements-STM32F746G-DISCO/profiles") || appDir.exists("../../../LogicElements-STM32F746G-DISCO/profiles")) {
+        TEST_ASSERT(configs.contains("STM32F746G-DISCO"), "loadUserConfigs discovers STM32F746G-DISCO from its repository");
+    } else {
+        logMessage("  skipped: the repository LogicElements-STM32F746G-DISCO isn't next to this one");
+    }
     if (configs.contains("STM32F746G-DISCO")) {
         BoardProfile discovered = configs["STM32F746G-DISCO"];
         TEST_ASSERT(discovered.hasCustomNode("DISCO_LCD_BarGraph"), "Discovered STM32F746G-DISCO has DISCO_LCD_BarGraph");
