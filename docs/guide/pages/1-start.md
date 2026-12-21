@@ -138,7 +138,7 @@ settings.ini   options
 |---|---|---|
 | The site | `Site:` | `CT_PRI` = 1200. All pickups follow |
 | What is on | `Switch:` | `E79` = 0 for no reclosing |
-| One setting | its sheet | `_79OI2` = `15 * SECOND` |
+| One setting | its sheet | `_79OI2` = 15 |
 | A curve | `curve` | `_51P1C` = 3 for U3 |
 
 An element that is off also leaves the program, which makes it smaller.

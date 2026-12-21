@@ -731,7 +731,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         if (auto* table = window.variablePanel()->findChild<QTableWidget*>()) {
             const int widths[] = {105, 82, 130, 70};
             for (int i = 0; i < 4; ++i) table->setColumnWidth(i, widths[i]);
-            if (table->rowCount() != 7) camera.fail("feeder-variables rows");
+            if (table->rowCount() != 9) camera.fail("feeder-variables rows");
         }
         settle(400);
         camera.shoot(window.variablePanel(), "feeder-variables");
