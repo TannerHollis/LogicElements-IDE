@@ -254,6 +254,9 @@
     <ClCompile Include="src\elements\ElementSpecs_Protection.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
+    <ClCompile Include="src\elements\ElementSpecs_MathLogic.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
     <QtMoc Include="src\elements\GenericLogicNode.h">
       <Filter>Elements</Filter>
     </QtMoc>

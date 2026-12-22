@@ -202,6 +202,7 @@
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
     <ClCompile Include="src\elements\ElementSpec.cpp" />
     <ClCompile Include="src\elements\ElementSpecs_Protection.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_MathLogic.cpp" />
     <ClCompile Include="src\elements\PortNodes.cpp" />
     <ClCompile Include="src\elements\CodeBlockNode.cpp" />
     <!-- Controllers -->

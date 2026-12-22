@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "NodeFactory.h"
+#include "../elements/ElementSpec.h"
 #include "NodeBase.h"
 #include "../elements/LogicNodes.h"
 #include "../elements/GenericLogicNode.h"
@@ -116,6 +117,8 @@ QList<CustomNodeDefinition> NodeFactory::getRegisteredCustomNodes() const
 
 static inline QString normalizeTypeId(const QString& typeId)
 {
+    // A described element also by the type of its node, and by its other names
+    if (const ElementSpec* spec = ElementSpecs::find(typeId)) return spec->type;
     if (typeId.compare("ANALOGOUTPUT", Qt::CaseInsensitive) == 0 ||
         typeId.compare("AnalogOutput", Qt::CaseInsensitive) == 0 ||
         typeId.compare("ANALOG_OUTPUT", Qt::CaseInsensitive) == 0) {
@@ -328,6 +331,19 @@ void NodeFactory::initializeDefaultNodes()
     registerComplexNodes();
     registerProtectionNodes();
     registerDspNodes();
+
+    // The elements with a description, in src/elements/ElementSpecs_*.cpp
+    for (const ElementSpec& spec : ElementSpecs::all()) {
+        registerNode(spec.type)
+            .name(spec.name)
+            .category(spec.category)
+            .description(spec.summary)
+            .tags(spec.tags)
+            .color(spec.color)
+            .priority(spec.priority)
+            .creator([&spec](QGraphicsItem* parent) -> NodeBase* { return new SpecNode(spec, parent); })
+            .build();
+    }
 
     LOG_DEBUG_F(LogCategory::Nodes, "Initialized %d LogicElements node types", m_nodeMetadata.size());
     emit factoryInitialized();

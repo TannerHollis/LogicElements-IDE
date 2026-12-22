@@ -190,95 +190,20 @@ protected:
 // Combinational Logic Gates
 // =============================================================================
 
-class AndNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit AndNode(QGraphicsItem* parent = nullptr);
-};
 
-class OrNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit OrNode(QGraphicsItem* parent = nullptr);
-};
 
-class NotNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit NotNode(QGraphicsItem* parent = nullptr);
-};
 
-class XorNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit XorNode(QGraphicsItem* parent = nullptr);
-};
 
-class NandNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit NandNode(QGraphicsItem* parent = nullptr);
-};
 
-class NorNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit NorNode(QGraphicsItem* parent = nullptr);
-};
 
-class MuxNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit MuxNode(QGraphicsItem* parent = nullptr);
-};
 
 // =============================================================================
 // Edge Detectors & Latches
 // =============================================================================
 
-class RTrigNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit RTrigNode(QGraphicsItem* parent = nullptr);
-};
 
-class FTrigNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit FTrigNode(QGraphicsItem* parent = nullptr);
-};
 
-class EventRecTriggerNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit EventRecTriggerNode(QGraphicsItem* parent = nullptr);
 
-    int targetLevel() const;
-    void setTargetLevel(int lvl);
-
-    QString triggerEdge() const;
-    void setTriggerEdge(const QString& edge);
-};
-
-class LatchNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit LatchNode(QGraphicsItem* parent = nullptr);
-
-    QString dominance() const;
-    void setDominance(const QString& dom);
-};
 
 // =============================================================================
 // Timers and Counters
@@ -348,235 +273,43 @@ public:
 // Float Arithmetic Operations
 // =============================================================================
 
-class AddNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit AddNode(QGraphicsItem* parent = nullptr);
-};
 
-class SubtractNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit SubtractNode(QGraphicsItem* parent = nullptr);
-};
 
-class MultiplyNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit MultiplyNode(QGraphicsItem* parent = nullptr);
-};
 
-class DivideNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit DivideNode(QGraphicsItem* parent = nullptr);
-};
 
-class NegNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit NegNode(QGraphicsItem* parent = nullptr);
-};
 
-class AbsNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit AbsNode(QGraphicsItem* parent = nullptr);
-};
 
-class MinNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit MinNode(QGraphicsItem* parent = nullptr);
-};
 
-class MaxNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit MaxNode(QGraphicsItem* parent = nullptr);
-};
 
-class ClampNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit ClampNode(QGraphicsItem* parent = nullptr);
-    double minVal() const;
-    void setMinVal(double val);
-    double maxVal() const;
-    void setMaxVal(double val);
-};
 
-class ScaleNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit ScaleNode(QGraphicsItem* parent = nullptr);
-    double inMin() const;
-    void setInMin(double val);
-    double inMax() const;
-    void setInMax(double val);
-    double outMin() const;
-    void setOutMin(double val);
-    double outMax() const;
-    void setOutMax(double val);
-};
 
 // =============================================================================
 // Trigonometric & Algebraic Functions
 // =============================================================================
 
-class SqrtNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit SqrtNode(QGraphicsItem* parent = nullptr);
-};
 
-class SinNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit SinNode(QGraphicsItem* parent = nullptr);
-};
 
-class CosNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CosNode(QGraphicsItem* parent = nullptr);
-};
 
-class TanNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit TanNode(QGraphicsItem* parent = nullptr);
-};
 
-class AsinNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit AsinNode(QGraphicsItem* parent = nullptr);
-};
 
-class AcosNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit AcosNode(QGraphicsItem* parent = nullptr);
-};
 
-class AtanNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit AtanNode(QGraphicsItem* parent = nullptr);
-};
 
-class Atan2Node : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Atan2Node(QGraphicsItem* parent = nullptr);
-};
 
-class PowNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit PowNode(QGraphicsItem* parent = nullptr);
-};
 
-class ExpNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit ExpNode(QGraphicsItem* parent = nullptr);
-};
 
-class LogNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit LogNode(QGraphicsItem* parent = nullptr);
-};
 
-class Log10Node : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Log10Node(QGraphicsItem* parent = nullptr);
-};
 
-class FmaNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit FmaNode(QGraphicsItem* parent = nullptr);
-};
 
-class FmsNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit FmsNode(QGraphicsItem* parent = nullptr);
-};
 
 // =============================================================================
 // Comparators (Float -> Bool)
 // =============================================================================
 
-class CmpGtNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CmpGtNode(QGraphicsItem* parent = nullptr);
-};
 
-class CmpLtNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CmpLtNode(QGraphicsItem* parent = nullptr);
-};
 
-class CmpGeNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CmpGeNode(QGraphicsItem* parent = nullptr);
-};
 
-class CmpLeNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CmpLeNode(QGraphicsItem* parent = nullptr);
-};
 
-class CmpEqNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CmpEqNode(QGraphicsItem* parent = nullptr);
-};
 
-class CmpNeNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CmpNeNode(QGraphicsItem* parent = nullptr);
-};
 
 // =============================================================================
 // Protection & Control Relays

@@ -29,8 +29,6 @@ class IntRegisterNode;
 class FloatRegisterNode;
 class ComplexRegisterNode;
 class ConstantNode;
-class ScaleNode;
-class ClampNode;
 class PidNode;
 class OvercurrentNode;
 class Diff87Node;
@@ -120,12 +118,10 @@ private:
     void populateConstantProperties(ConstantNode* node);
     void populateTimerProperties(NodeBase* node);
     void populateCounterProperties(NodeBase* node);
-    void populateScaleProperties(NodeBase* node);
-    void populateClampProperties(NodeBase* node);
-    void populateComparatorProperties(NodeBase* node);
+    void addComparisonRow(NodeBase* node);
     void populateArithmeticProperties(NodeBase* node);
     void populateLogicGateProperties(NodeBase* node);
-    void populateLatchTriggerProperties(NodeBase* node);
+    void addTriggerTypeRow(NodeBase* node);
     void populatePidProperties(NodeBase* node);
     void populateOvercurrentProperties(NodeBase* node);
     void populateDiff87Properties(NodeBase* node);
@@ -134,10 +130,12 @@ private:
     void populateFreqEstProperties(NodeBase* node);
     void populateSpecProperties(NodeBase* node, const struct ElementSpec& spec);
     void addWholeRow(NodeBase* node, const struct SettingSpec& setting);
+    void addSpecChoiceRow(NodeBase* node, const struct SettingSpec& setting);
+    void addSpecCheckRow(NodeBase* node, const struct SettingSpec& setting);
     void addDistancePlot(NodeBase* node);
     /** Row with a number. The text `special` stands for the lowest value. If `optional`, that value means not set. */
     void addNumberRow(NodeBase* node, const QString& label, const QString& key, double low, double high,
-                      const QString& suffix = {}, const QString& special = {}, bool optional = false);
+                      const QString& suffix = {}, const QString& special = {}, bool optional = false, int decimals = 3);
     void addChoiceRow(NodeBase* node, const QString& label, const QString& key, const QStringList& choices, bool changesRows = false);
     void addCheckRow(NodeBase* node, const QString& label, const QString& key, const QString& text);
     void populatePhaseCompProperties(NodeBase* node);

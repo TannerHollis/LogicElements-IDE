@@ -108,6 +108,10 @@ static int s_testsRun = 0;
 static int s_testsPassed = 0;
 static int s_testsFailed = 0;
 static QStringList s_logLines;
+// LE_TEST_PART=k/n runs every n-th suite from the k-th (1 to n), so n processes share the work.
+// Each part writes files of its own: selftest_results_k.txt.
+static int s_part = 0, s_parts = 1;
+static QString partSuffix() { return s_parts > 1 ? QString("_%1").arg(s_part + 1) : QString(); }
 
 static void logMessage(const QString& line) {
     std::cout << line.toStdString() << std::endl;
@@ -228,7 +232,7 @@ static void testCircuitCompilation()
     in1->setAddress("%DIN1");
     in1->setNodeId("NODE_DIN_1");
 
-    AndNode* andGate = new AndNode();
+    NodeBase* andGate = specNode("AND");
     andGate->setTitle("MAIN_AND");
     andGate->setNodeId("NODE_AND_0");
 
@@ -288,7 +292,7 @@ static void testCircuitCompilation()
     TEST_ASSERT(view.container->version == LogicElements::BIN_VERSION, QString("Header version is valid format (got %1)").arg(view.container->version));
     TEST_ASSERT(result.binaryData.size() == (int)view.container->total_size, QString("Emitted .lebin size matches expected %1 bytes").arg(view.container->total_size));
 
-    QFile binOut("test_output.lebin");
+    QFile binOut("test_output" + partSuffix() + ".lebin");
     if (binOut.open(QIODevice::WriteOnly)) {
         binOut.write(result.binaryData);
         binOut.close();
@@ -652,20 +656,22 @@ static void testPropertiesPanel()
     TEST_ASSERT(ctu.title().contains("PV: 50"), "CTU title contains PV: 50");
 
     // 9. Scale and Clamp
-    ScaleNode scale;
+    std::unique_ptr<NodeBase> scaleOwner(specNode("SCALE"));
+    NodeBase& scale = *scaleOwner;
     panel.setNode(&scale);
-    scale.setInMin(4.0);
-    scale.setInMax(20.0);
-    scale.setOutMin(0.0);
-    scale.setOutMax(100.0);
-    TEST_ASSERT(scale.inMin() == 4.0 && scale.inMax() == 20.0, "Scale input span is 4..20");
-    TEST_ASSERT(scale.outMin() == 0.0 && scale.outMax() == 100.0, "Scale output span is 0..100");
+    scale.setProperty("in_min", 4.0);
+    scale.setProperty("in_max", 20.0);
+    scale.setProperty("out_min", 0.0);
+    scale.setProperty("out_max", 100.0);
+    TEST_ASSERT(scale.getProperty("in_min", 0.0).toDouble() == 4.0 && scale.getProperty("in_max", 100.0).toDouble() == 20.0, "Scale input span is 4..20");
+    TEST_ASSERT(scale.getProperty("out_min", 0.0).toDouble() == 0.0 && scale.getProperty("out_max", 1000.0).toDouble() == 100.0, "Scale output span is 0..100");
 
-    ClampNode clamp;
+    std::unique_ptr<NodeBase> clampOwner(specNode("CLAMP"));
+    NodeBase& clamp = *clampOwner;
     panel.setNode(&clamp);
-    clamp.setMinVal(-10.0);
-    clamp.setMaxVal(50.0);
-    TEST_ASSERT(clamp.minVal() == -10.0 && clamp.maxVal() == 50.0, "Clamp bounds are -10..50");
+    clamp.setProperty("min_val", -10.0);
+    clamp.setProperty("max_val", 50.0);
+    TEST_ASSERT(clamp.getProperty("min_val", 0.0).toDouble() == -10.0 && clamp.getProperty("max_val", 100.0).toDouble() == 50.0, "Clamp bounds are -10..50");
 
     // 10. Protection & Control (PID, Overcurrent, Diff87, Dist21)
     PidNode pid;
@@ -798,10 +804,12 @@ static void testPropertiesPanel()
     PidNode testPid;
     verifyNodePropertyRows(&testPid, "PidNode");
 
-    ScaleNode testScale;
+    std::unique_ptr<NodeBase> testScaleOwner(specNode("SCALE"));
+    NodeBase& testScale = *testScaleOwner;
     verifyNodePropertyRows(&testScale, "ScaleNode");
 
-    ClampNode testClamp;
+    std::unique_ptr<NodeBase> testClampOwner(specNode("CLAMP"));
+    NodeBase& testClamp = *testClampOwner;
     verifyNodePropertyRows(&testClamp, "ClampNode");
 
     Diff87Node testDiff;
@@ -894,7 +902,7 @@ static void testAnalogInputsAndScaling()
         ainFlt->setTitle("PRESS_AIN");
         ainFlt->setNodeId("NODE_AIN_FLT");
 
-        AddNode* addGate = new AddNode();
+        NodeBase* addGate = specNode("ADD");
         addGate->setTitle("ADD_GATE");
         addGate->setNodeId("NODE_ADD_0");
 
@@ -1120,7 +1128,8 @@ static void testOperatorQuickSwitchAndRegistersTracking()
 
     // 1. Boolean Operator in-place switching without breaking pins or connections
     {
-        AndNode andNode;
+        std::unique_ptr<NodeBase> andNodeOwner(specNode("AND"));
+        NodeBase& andNode = *andNodeOwner;
         TEST_ASSERT(andNode.isBooleanGate() == true, "AndNode identified as boolean gate");
         TEST_ASSERT(andNode.nodeType() == "AND", "Initial type is AND");
         TEST_ASSERT(andNode.title() == "AND", "Initial title is AND");
@@ -1150,7 +1159,8 @@ static void testOperatorQuickSwitchAndRegistersTracking()
 
     // 2. Arithmetic Operator in-place switching & Data Type toggling
     {
-        AddNode addNode;
+        std::unique_ptr<NodeBase> addNodeOwner(specNode("ADD"));
+        NodeBase& addNode = *addNodeOwner;
         TEST_ASSERT(addNode.isArithmeticOp() == true, "AddNode identified as arithmetic op");
         TEST_ASSERT(addNode.nodeType() == "ADD", "Initial type is ADD");
         TEST_ASSERT(addNode.arithmeticDataType() == DataType::Float, "Default arithmetic data type is Float");
@@ -1188,7 +1198,8 @@ static void testOperatorQuickSwitchAndRegistersTracking()
     // 3. Properties Panel Operation Switch
     {
         PropertiesPanel propPanel;
-        AddNode mathNode;
+        std::unique_ptr<NodeBase> mathNodeOwner(specNode("ADD"));
+        NodeBase& mathNode = *mathNodeOwner;
         propPanel.setNode(&mathNode);
         mathNode.switchOperation("MULTIPLY");
         TEST_ASSERT(mathNode.nodeType() == "MULTIPLY", "PropertiesPanel nodeType updated to MULTIPLY");
@@ -1300,8 +1311,8 @@ static void testCrashResiliencyAndNodeLifecycle()
         QObject::connect(&scene, &NodeGraphicsScene::nodeSelected, &panel, &PropertiesPanel::setNode);
         QObject::connect(&scene, &NodeGraphicsScene::nodeDeselected, &panel, &PropertiesPanel::clearNode);
 
-        AndNode* andNode = new AndNode();
-        OrNode* orNode = new OrNode();
+        NodeBase* andNode = specNode("AND");
+        NodeBase* orNode = specNode("OR");
         scene.addNode(andNode);
         scene.addNode(orNode);
 
@@ -1460,7 +1471,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
 
         NodePin* prevOut = din->outputPins().first();
         for (int i = 0; i < 6; ++i) {
-            NotNode* notGate = new NotNode();
+            NodeBase* notGate = specNode("NOT");
             notGate->setNodeId(QString("NOT_%1").arg(i));
             notGate->setTitle(QString("NOT_%1").arg(i));
             chainGraph.addNode(notGate);
@@ -1515,7 +1526,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
         userGraph.addNode(constZero);
 
         // CMP_GE (%AIN1 >= 0.0f)
-        CmpGeNode* cmpGe = new CmpGeNode();
+        NodeBase* cmpGe = specNode("CMP_GE");
         cmpGe->setTitle("CMP_GE_0");
         cmpGe->setNodeId("NODE_CMP_0");
         userGraph.addNode(cmpGe);
@@ -1526,7 +1537,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
         userGraph.addConnection(connConstToCmp);
 
         // NOT gate inverting CMP_GE
-        NotNode* notGate = new NotNode();
+        NodeBase* notGate = specNode("NOT");
         notGate->setTitle("NOT_GATE");
         notGate->setNodeId("NODE_NOT_0");
         userGraph.addNode(notGate);
@@ -1601,7 +1612,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
         diamondGraph.addNode(din0);
         diamondGraph.addNode(din1);
 
-        AndNode* andGate = new AndNode();
+        NodeBase* andGate = specNode("AND");
         andGate->setTitle("AND_NODE");
         andGate->setNodeId("AND_NODE");
         diamondGraph.addNode(andGate);
@@ -1609,10 +1620,10 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
         diamondGraph.addConnection(new NodeConnection(din0->outputPins().first(), andGate->inputPins()[0]));
         diamondGraph.addConnection(new NodeConnection(din1->outputPins().first(), andGate->inputPins()[1]));
 
-        NotNode* not1 = new NotNode();
+        NodeBase* not1 = specNode("NOT");
         not1->setTitle("NOT_1");
         not1->setNodeId("NOT_1");
-        NotNode* not2 = new NotNode();
+        NodeBase* not2 = specNode("NOT");
         not2->setTitle("NOT_2");
         not2->setNodeId("NOT_2");
         diamondGraph.addNode(not1);
@@ -1621,7 +1632,7 @@ static void testTemporaryRegisterAllocationAndLivenessReuse()
         diamondGraph.addConnection(new NodeConnection(andGate->outputPins().first(), not1->inputPins().first()));
         diamondGraph.addConnection(new NodeConnection(andGate->outputPins().first(), not2->inputPins().first()));
 
-        OrNode* orGate = new OrNode();
+        NodeBase* orGate = specNode("OR");
         orGate->setTitle("OR_NODE");
         orGate->setNodeId("OR_NODE");
         diamondGraph.addNode(orGate);
@@ -1681,7 +1692,7 @@ static void testConfigurableNodeDataTypePreservation()
     TEST_ASSERT(cst->outputPins().first()->color() == curTheme.pinFloat, "ConstantNode output pin color matches theme.pinFloat");
 
     // CmpGeNode (>= GE)
-    CmpGeNode* cmpGe = new CmpGeNode();
+    NodeBase* cmpGe = specNode("CMP_GE");
     cmpGe->setNodeId("cmp-1");
     graph->addNode(cmpGe);
 
@@ -1690,7 +1701,7 @@ static void testConfigurableNodeDataTypePreservation()
     TEST_ASSERT(cmpGe->inputPins()[1]->dataType() == DataType::Float, "CmpGeNode pin B is Float");
 
     // AddNode switched to Integer mode
-    AddNode* addNode = new AddNode();
+    NodeBase* addNode = specNode("ADD");
     addNode->setNodeId("add-1");
     addNode->setArithmeticDataType(DataType::Integer);
     graph->addNode(addNode);
@@ -1782,12 +1793,12 @@ static void testConfigurableNodeDataTypePreservation()
     TEST_ASSERT(loadedCst->outputPins().first()->color() == curTheme.pinFloat, "Loaded ConstantNode pin color matches theme.pinFloat");
     TEST_ASSERT(loadedCst->title() == "0", "Loaded ConstantNode title retained '0'");
 
-    CmpGeNode* loadedCmp = dynamic_cast<CmpGeNode*>(loadedGraph->getNode("cmp-1"));
+    NodeBase* loadedCmp = (loadedGraph->getNode("cmp-1"));
     TEST_ASSERT(loadedCmp != nullptr, "Loaded CmpGeNode exists");
     TEST_ASSERT(loadedCmp->inputPins()[0]->dataType() == DataType::Float, "Loaded CmpGeNode input A is Float");
     TEST_ASSERT(loadedCmp->inputPins()[1]->dataType() == DataType::Float, "Loaded CmpGeNode input B is Float");
 
-    AddNode* loadedAdd = dynamic_cast<AddNode*>(loadedGraph->getNode("add-1"));
+    NodeBase* loadedAdd = (loadedGraph->getNode("add-1"));
     TEST_ASSERT(loadedAdd != nullptr, "Loaded AddNode exists");
     TEST_ASSERT(loadedAdd->arithmeticDataType() == DataType::Integer, "Loaded AddNode retained Integer arithmeticDataType");
     TEST_ASSERT(loadedAdd->outputPins().first()->dataType() == DataType::Integer, "Loaded AddNode output pin is Integer");
@@ -2097,7 +2108,7 @@ void testConstantNodeFloatCompilationAndTypeNormalization()
         userGraph.addNode(constNode);
 
         // Comparator: > GT (CmpGtNode)
-        CmpGtNode* cmpGt = new CmpGtNode();
+        NodeBase* cmpGt = specNode("CMP_GT");
         cmpGt->setTitle("> GT");
         cmpGt->setNodeId("CMP_GT_0");
         userGraph.addNode(cmpGt);
@@ -2324,21 +2335,22 @@ static void testPinAliasesAndUnifiedLatch()
     TEST_ASSERT(reloadedProject.getPinDebounce("%DIN4") == 80, "Reloaded project has %DIN4 debounce override");
 
     // 3. Test Unified Latch Block
-    LatchNode latch;
+    std::unique_ptr<NodeBase> latchOwner(specNode("Latch"));
+    NodeBase& latch = *latchOwner;
     TEST_ASSERT(latch.nodeType() == "Latch", "LatchNode has nodeType Latch");
-    TEST_ASSERT(latch.dominance() == "Reset Dominant", "LatchNode defaults to Reset Dominant");
+    TEST_ASSERT(latch.getProperty("dominant", QString("Reset Dominant")).toString() == "Reset Dominant", "LatchNode defaults to Reset Dominant");
     TEST_ASSERT(latch.getPinByName("S", PinType::Input) != nullptr, "Latch has S input pin");
     TEST_ASSERT(latch.getPinByName("R", PinType::Input) != nullptr, "Latch has R input pin");
     TEST_ASSERT(latch.getPinByName("Q", PinType::Output) != nullptr, "Latch has Q output pin");
 
-    latch.setDominance("Set Dominant");
-    TEST_ASSERT(latch.dominance() == "Set Dominant", "Dominance updated to Set Dominant");
+    latch.setProperty("dominant", "Set Dominant");
+    TEST_ASSERT(latch.getProperty("dominant", QString("Reset Dominant")).toString() == "Set Dominant", "Dominance updated to Set Dominant");
 
     // Test NodeFactory registrations
     NodeBase* factoryLatch = NodeFactory::instance()->createNode("Latch");
     TEST_ASSERT(factoryLatch != nullptr, "NodeFactory created Latch node");
-    if (auto* fl = qobject_cast<LatchNode*>(factoryLatch)) {
-        TEST_ASSERT(fl->dominance() == "Reset Dominant", "Factory Latch defaults to Reset Dominant");
+    if (NodeBase* fl = (factoryLatch)) {
+        TEST_ASSERT(fl->getProperty("dominant", QString("Reset Dominant")).toString() == "Reset Dominant", "Factory Latch defaults to Reset Dominant");
     } else {
         TEST_ASSERT(false, "Factory Latch cast to LatchNode");
     }
@@ -2358,10 +2370,10 @@ static void testPinAliasesAndUnifiedLatch()
         rstIn->setAddress("%DIN1");
         rstIn->setNodeId("DIN_R");
 
-        LatchNode* compileLatch = new LatchNode();
+        NodeBase* compileLatch = specNode("Latch");
         compileLatch->setTitle("MY_LATCH");
         compileLatch->setNodeId("LATCH_0");
-        compileLatch->setDominance("Reset Dominant");
+        compileLatch->setProperty("dominant", "Reset Dominant");
 
         DigitalOutputNode* qOut = new DigitalOutputNode();
         qOut->setTitle("LATCH_OUT");
@@ -2404,7 +2416,7 @@ static void testPinAliasesAndUnifiedLatch()
         TEST_ASSERT(foundOpRS, "Compiled bytecode contains OP_RS for Reset Dominant latch");
 
         // Switch to Set Dominant and recompile
-        compileLatch->setDominance("Set Dominant");
+        compileLatch->setProperty("dominant", "Set Dominant");
         CompileResult resSR = compiler.compile(&latchGraph, stm);
         TEST_ASSERT(resSR.success, "Latch circuit compiled successfully (Set Dominant)");
 
@@ -3543,7 +3555,7 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
         NodeGraph graph("TestGraphRAM");
         DigitalInputNode* din1 = new DigitalInputNode(); din1->setAddress("%DIN0");
         DigitalInputNode* din2 = new DigitalInputNode(); din2->setAddress("%DIN1");
-        AndNode* andGate = new AndNode();
+        NodeBase* andGate = specNode("AND");
         DigitalOutputNode* dout1 = new DigitalOutputNode(); dout1->setAddress("%DOUT0");
 
         graph.addNode(din1);
@@ -5293,7 +5305,8 @@ void testVariablePropertyBindings()
     // 2. Create nodes and test property binding
     TonNode ton;
     ConstantNode constantNode;
-    ScaleNode scaleNode;
+    std::unique_ptr<NodeBase> scaleNodeOwner(specNode("SCALE"));
+    NodeBase& scaleNode = *scaleNodeOwner;
 
     // Test binding via setPropertyVariable
     ton.setPropertyVariable("preset_ms", "DELAY_MS");
@@ -5357,7 +5370,7 @@ void testVariablePropertyBindings()
     CompileResult res = compiler.compile(&graph, nucleo);
     TEST_ASSERT(res.success, QString("Circuit with variable-bound properties compiles successfully: %1").arg(res.errorMessage));
 
-    ScaleNode* scaleGraph = new ScaleNode();
+    NodeBase* scaleGraph = specNode("SCALE");
     scaleGraph->setPropertyVariable("in_max", "MAX_SPEED");
     graph.addNode(scaleGraph);
     TEST_ASSERT(compiler.compile(&graph, nucleo).success, "Scale with a variable compiles");
@@ -6387,7 +6400,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
         freg->setEventRecLevel(1);
         graph->addNode(freg);
 
-        auto* trig = dynamic_cast<EventRecTriggerNode*>(NodeFactory::instance()->createNode("EVENT_REC_TRIG"));
+        NodeBase* trig = (NodeFactory::instance()->createNode("EVENT_REC_TRIG"));
         TEST_ASSERT(trig != nullptr, "Created EventRecTriggerNode");
         trig->setProperty("target_level", "1");
         trig->setProperty("trigger_edge", "falling");
@@ -7063,9 +7076,9 @@ static void testExpandedElementsRun()
     logMessage("\n=== Clamp, Scale, FIR, and counters with all pins do what they say, on the real runtime ===");
     auto near = [](double a, double b) { return std::abs(a - b) <= 1e-3 * qMax(1.0, std::abs(b)); };
     {
-        auto* clamp = new ClampNode();
-        clamp->setMinVal(-5.0);
-        clamp->setMaxVal(20.0);
+        auto* clamp = specNode("CLAMP");
+        clamp->setProperty("min_val", -5.0);
+        clamp->setProperty("max_val", 20.0);
         ElementBench bench(clamp, {"IN"});
         bool good = bench.ok;
         for (double x : {-50.0, -5.0, 0.0, 7.0, 20.0, 900.0}) {
@@ -7076,9 +7089,9 @@ static void testExpandedElementsRun()
         TEST_ASSERT(good, "Clamp keeps to the limits from the inspector");
     }
     {
-        auto* clamp = new ClampNode();
-        clamp->setMinVal(0.0);
-        clamp->setMaxVal(20.0);
+        auto* clamp = specNode("CLAMP");
+        clamp->setProperty("min_val", 0.0);
+        clamp->setProperty("max_val", 20.0);
         ElementBench bench(clamp, {"IN", "MAX"});
         bench.set("IN", 500.0);
         bench.set("MAX", 300.0);
@@ -7086,11 +7099,11 @@ static void testExpandedElementsRun()
         TEST_ASSERT(bench.ok && near(bench.out("OUT"), 300.0), "A wired limit wins over the one in the inspector");
     }
     for (bool limited : {true, false}) {
-        auto* scale = new ScaleNode();
-        scale->setInMin(100.0);
-        scale->setInMax(500.0);
-        scale->setOutMin(50.0);
-        scale->setOutMax(-10.0); // falling
+        auto* scale = specNode("SCALE");
+        scale->setProperty("in_min", 100.0);
+        scale->setProperty("in_max", 500.0);
+        scale->setProperty("out_min", 50.0);
+        scale->setProperty("out_max", -10.0); // falling
         scale->setProperty("clamp", limited);
         ElementBench bench(scale, {"IN"});
         bool good = bench.ok;
@@ -7104,8 +7117,8 @@ static void testExpandedElementsRun()
         TEST_ASSERT(good, limited ? "Scale follows its line and stops at the ends" : "Without Clamp, Scale goes on past the ends");
     }
     {
-        auto* scale = new ScaleNode();
-        scale->setOutMin(7.0);
+        auto* scale = specNode("SCALE");
+        scale->setProperty("out_min", 7.0);
         ElementBench bench(scale, {"IN", "INMIN", "INMAX"});
         bench.set("IN", 60.0);
         bench.set("INMIN", 10.0);
@@ -7615,16 +7628,19 @@ static void testElementSpecs()
             continue;
         }
         const ElementDocInfo doc = HelpManager::getElementInfo(spec.type);
-        if (doc.inputs.size() != spec.inputs.size() || doc.outputs.size() != spec.outputs.size() || doc.summary != spec.summary || spec.anchor.isEmpty()) wrong << spec.type + ": help";
+        auto withHelp = [](const QVector<PinSpec>& pins) { return std::count_if(pins.begin(), pins.end(), [](const PinSpec& p) { return !p.help.isEmpty(); }); };
+        const QString summary = spec.helpSummary.isEmpty() ? spec.summary : spec.helpSummary;
+        if (doc.inputs.size() != withHelp(spec.inputs) || doc.outputs.size() != withHelp(spec.outputs) || doc.summary != summary) wrong << spec.type + ": help";
         QStringList labels;
         for (const SettingSpec& s : spec.settings) {
             const QVariant value = node->getProperty(s.key);
-            if (s.value.isValid() && value != s.value) wrong << spec.type + "." + s.key + ": default";
-            if (s.kind == SettingSpec::Kind::Word && !s.choices.contains(s.value.toString())) wrong << spec.type + "." + s.key + ": default isn't a choice";
+            if (s.stored && s.value.isValid() && value != s.value) wrong << spec.type + "." + s.key + ": default";
+            if (!s.stored && value.isValid()) wrong << spec.type + "." + s.key + ": stored";
+            if (s.kind == SettingSpec::Kind::Word && !(s.choiceValues.isEmpty() ? s.choices.contains(s.value.toString()) : s.choiceValues.contains(s.value)))
+                wrong << spec.type + "." + s.key + ": default isn't a choice";
             if (s.kind == SettingSpec::Kind::Number && s.value.isValid() && (s.value.toDouble() < s.low || s.value.toDouble() > s.high)) wrong << spec.type + "." + s.key + ": default out of range";
             if (!s.value.isValid() && !s.optional) wrong << spec.type + "." + s.key + ": no default, and not optional";
-            if (s.label.isEmpty()) wrong << spec.type + "." + s.key + ": no label";
-            if (!s.shown && labels.contains(s.label)) wrong << spec.type + "." + s.key + ": label twice";
+            if (!s.label.isEmpty() && !s.shown && labels.contains(s.label)) wrong << spec.type + "." + s.key + ": label twice"; // no label: an editor of its own
             labels << s.label;
         }
         // Each setting has its help, by its own name or in a row for several
@@ -7633,7 +7649,7 @@ static void testElementSpecs()
             for (const ParamDocInfo& p : doc.parameters) found = found || p.name == key || p.name.startsWith(key.section('_', 0, -2) + "_1 to");
             if (!found) wrong << spec.type + "." + key + ": no help";
         }
-        if (ElementSpecs::usesComplex(spec.type) != spec.usesComplex() || !ElementSpecs::usesProtection(spec.type)) wrong << spec.type + ": board features";
+        if (ElementSpecs::usesComplex(spec.type) != spec.usesComplex() || ElementSpecs::usesProtection(spec.type) != spec.usesProtection()) wrong << spec.type + ": board features";
     }
     TEST_ASSERT(wrong.isEmpty(), "Each description makes its palette entry, node, rows, and help: " + wrong.join("; "));
     TEST_ASSERT(ElementSpecs::find("distance_21") && !ElementSpecs::find("DIST_21"), "Descriptions are found by type, whatever the case");
@@ -7818,7 +7834,8 @@ static void testInspectorSettingsAreRight()
         panel.clearNode();
     }
     {
-        CmpGtNode cmp;
+        std::unique_ptr<NodeBase> cmpOwner(specNode("CMP_GT"));
+        NodeBase& cmp = *cmpOwner;
         cmp.setProperty("hysteresis", 5.0);
         PropertiesPanel panel;
         panel.setNode(&cmp);
@@ -8081,7 +8098,7 @@ static NodeGraph* buildRecordedSheet(ProjectModel& model)
     auto* spare = new BoolRegisterNode();
     spare->setAddress("%B3");
     spare->setAlias("SPARE");
-    auto* block = new EventRecTriggerNode();
+    auto* block = specNode("EVENT_REC_TRIG");
     for (NodeBase* node : QList<NodeBase*>{start, other, run, spare, block}) graph->addNode(node);
     graph->addConnection(new NodeConnection(start->outputPins().first(), run->inputPins().first()));
     graph->addConnection(new NodeConnection(other->outputPins().first(), spare->inputPins().first()));
@@ -8256,9 +8273,9 @@ static void testRecordsFromBoard()
     // 7. Trigger blocks and levels
     off.off = false;
     model.setEventRecorderConfig(off);
-    auto* onlySecond = new EventRecTriggerNode();
-    onlySecond->setTargetLevel(2);
-    onlySecond->setTriggerEdge("falling");
+    auto* onlySecond = specNode("EVENT_REC_TRIG");
+    onlySecond->setProperty("target_level", 2);
+    onlySecond->setProperty("trigger_edge", "falling");
     graph->addNode(onlySecond);
     graph->addConnection(new NodeConnection(graph->nodes().at(1)->outputPins().first(), onlySecond->inputPins().first()));
     CompileResult split = compiler.compile(&model, profile);
@@ -8534,8 +8551,10 @@ static void testRegisterAutoAliasAndTitleEditing()
 
     // 1. Verification of hasEditableTitle() and isAliasable() contracts
     {
-        AndNode andNode;
-        OrNode orNode;
+        std::unique_ptr<NodeBase> andNodeOwner(specNode("AND"));
+        NodeBase& andNode = *andNodeOwner;
+        std::unique_ptr<NodeBase> orNodeOwner(specNode("OR"));
+        NodeBase& orNode = *orNodeOwner;
         ConstantNode cstNode;
         DigitalInputNode dinNode;
         DigitalOutputNode doutNode;
@@ -8609,7 +8628,8 @@ static void testRegisterAutoAliasAndTitleEditing()
     // 3. PropertiesPanel presentation verification
     {
         PropertiesPanel panel;
-        AndNode andNode;
+        std::unique_ptr<NodeBase> andNodeOwner(specNode("AND"));
+        NodeBase& andNode = *andNodeOwner;
         panel.setNode(&andNode);
         bool hasTitleRowForGate = false;
         for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
@@ -8696,13 +8716,16 @@ static void testCombinatorialFeedbackLogic()
     in4.setNodeId("IN4_NODE");
     in4.setAddress("%DIN4");
 
-    NotNode notGate;
+    std::unique_ptr<NodeBase> notGateOwner(specNode("NOT"));
+    NodeBase& notGate = *notGateOwner;
     notGate.setNodeId("NOT_NODE");
 
-    AndNode andGate;
+    std::unique_ptr<NodeBase> andGateOwner(specNode("AND"));
+    NodeBase& andGate = *andGateOwner;
     andGate.setNodeId("AND_NODE");
 
-    OrNode orGate;
+    std::unique_ptr<NodeBase> orGateOwner(specNode("OR"));
+    NodeBase& orGate = *orGateOwner;
     orGate.setNodeId("OR_NODE");
 
     DigitalOutputNode out0;
@@ -8750,7 +8773,8 @@ static void testCombinatorialFeedbackLogic()
         cstFloat.setDataType(DataType::Float);
         cstFloat.setValue(1.5f);
 
-        AddNode addFloat;
+        std::unique_ptr<NodeBase> addFloatOwner(specNode("ADD"));
+        NodeBase& addFloat = *addFloatOwner;
         addFloat.setNodeId("ADD_FLT_NODE");
         addFloat.setArithmeticDataType(DataType::Float);
 
@@ -8784,7 +8808,8 @@ static void testCombinatorialFeedbackLogic()
         ctu.setNodeId("CTU_NODE");
         ctu.setPresetValue(10);
 
-        NotNode notGate;
+        std::unique_ptr<NodeBase> notGateOwner(specNode("NOT"));
+        NodeBase& notGate = *notGateOwner;
         notGate.setNodeId("NOT2_NODE");
 
         NodeConnection ci1(in1.getPinByName("Out", PinType::Output), ctu.getPinByName("CU", PinType::Input));
@@ -9087,7 +9112,7 @@ static void testReusableProjectModulesAndHierarchicalElaboration()
         ProjectModel many;
         ModuleDefinition* one = new ModuleDefinition("MOD_MANY", "Many");
         NodeGraph* inner = new NodeGraph("Inner", one);
-        inner->addNode(new NotNode());
+        inner->addNode(specNode("NOT"));
         one->setGraph(inner);
         many.addModule(one);
         NodeGraph* sheet = new NodeGraph("Sheet", &many);
@@ -9566,7 +9591,7 @@ static void testSubmoduleConnectionPreservationOnEdit()
     NodeConnection* connQ = pinQ->getFirstConnection();
 
     // 1. Edit submodule without changing I/O (e.g., add internal gate and sync)
-    AndNode* internalAnd = new AndNode();
+    NodeBase* internalAnd = specNode("AND");
     internalAnd->setPos(200, 80);
     modGraph->addNode(internalAnd);
     def->syncFromGraph(modGraph);
@@ -10549,7 +10574,7 @@ static void testRetentiveReachesCompiler()
     set->setAddress("%DIN0");
     auto* reset = new DigitalInputNode;
     reset->setAddress("%DIN1");
-    auto* latch = new LatchNode;
+    auto* latch = specNode("Latch");
     latch->setNodeId("LOCK");
     auto* flag = new BoolRegisterNode;
     flag->setNodeId("FLAG");
@@ -10936,7 +10961,7 @@ void testProtectionHelpersAndPortNodeRestrictions()
         TEST_ASSERT(qobject_cast<PortInputNode*>(modulePasted.first()) != nullptr, "Pasted node is PortInputNode");
 
         // Verify normal (non-port) nodes paste normally everywhere
-        AndNode* andNode = new AndNode();
+        NodeBase* andNode = specNode("AND");
         regularScene.addNode(andNode);
         cb->copy({andNode}, &regularScene);
         TEST_ASSERT(!cb->containsPortNodes(), "ClipboardManager does not contain port nodes for AND node");
@@ -13143,7 +13168,7 @@ void testModuleAliasHierarchicalSynthesisAndPasteAtCursor()
         TEST_ASSERT(!std::isnan(curPos.x()) && !std::isnan(curPos.y()), "currentCursorScenePosition returns valid coordinates");
 
         // Test pasting at explicit position offsets items correctly
-        AndNode* testNode = new AndNode();
+        NodeBase* testNode = specNode("AND");
         testNode->setPos(100, 100);
         scene.addNode(testNode);
         testNode->setSelected(true);
@@ -13434,7 +13459,8 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
 
     // 1. Gate input count configuration, pin generation, and dynamic sizing
     {
-        OrNode orGate;
+        std::unique_ptr<NodeBase> orGateOwner(specNode("OR"));
+        NodeBase& orGate = *orGateOwner;
         TEST_ASSERT(orGate.isBooleanGate() == true, "OrNode is identified as boolean gate");
         TEST_ASSERT(orGate.gateInputCount() == 2, "Default input count is 2");
         TEST_ASSERT(orGate.inputPins().size() == 2, "Default input pin count is 2");
@@ -13473,7 +13499,8 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
         NodeGraphicsScene scene;
         DigitalInputNode inA;
         DigitalInputNode inH;
-        OrNode orGate;
+        std::unique_ptr<NodeBase> orGateOwner(specNode("OR"));
+        NodeBase& orGate = *orGateOwner;
         orGate.setGateInputCount(8);
 
         scene.addNode(&inA);
@@ -13504,7 +13531,8 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
 
     // 3. Operation switching with multi-input gates
     {
-        OrNode gate;
+        std::unique_ptr<NodeBase> gateOwner(specNode("OR"));
+        NodeBase& gate = *gateOwner;
         gate.setGateInputCount(6);
         TEST_ASSERT(gate.gateInputCount() == 6, "Gate has 6 inputs");
 
@@ -13529,7 +13557,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
     // 4. Serialization & Deserialization of multi-input gates and backwards compatibility
     {
         NodeGraph saveGraph("SaveGraph");
-        AndNode* andGate = new AndNode();
+        NodeBase* andGate = specNode("AND");
         andGate->setNodeId("AND_8");
         andGate->setGateInputCount(8);
         saveGraph.addNode(andGate);
@@ -13609,7 +13637,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
             orIns.append(din);
         }
 
-        auto* or8 = new OrNode();
+        auto* or8 = specNode("OR");
         or8->setNodeId("OR_GATE");
         or8->setGateInputCount(8);
         orGraph.addNode(or8);
@@ -13644,7 +13672,7 @@ static void testMultiInputLogicGatesAndScaffoldFolding()
             nandIns.append(din);
         }
 
-        auto* nand4 = new NandNode();
+        auto* nand4 = specNode("NAND");
         nand4->setNodeId("NAND_GATE");
         nand4->setGateInputCount(4);
         nandGraph.addNode(nand4);
@@ -13984,7 +14012,7 @@ static void testLogicElementsIntegrationFeatures()
     in0->setTitle("%DIN0");
     in0->setAddress("%DIN0");
     in0->setNodeId("NODE_DIN_0");
-    auto* notGate = new NotNode();
+    auto* notGate = specNode("NOT");
     notGate->setTitle("NOT_0");
     notGate->setNodeId("NODE_NOT_0");
     auto* out0 = new DigitalOutputNode();
@@ -15784,7 +15812,8 @@ static void testArchitecturalDecompositionPhase4()
         setpointVar->setCurrentValue(42.5);
         vm->registerVariable(setpointVar);
 
-        AndNode andGate;
+        std::unique_ptr<NodeBase> andGateOwner(specNode("AND"));
+        NodeBase& andGate = *andGateOwner;
         andGate.setProperty("threshold", "@SP_VAL");
         TEST_ASSERT(andGate.hasPropertyVariable("threshold"), "hasPropertyVariable detects @SP_VAL binding");
         TEST_ASSERT(andGate.getPropertyVariable("threshold") == "SP_VAL", "getPropertyVariable returns 'SP_VAL'");
@@ -15821,7 +15850,8 @@ static void testArchitecturalDecompositionPhase4()
         TEST_ASSERT(andGate.nodeType() == "OR", "switchOperation transitioned AND gate to OR");
         TEST_ASSERT(andGate.title() == "OR", "switchOperation updated title to OR");
 
-        AddNode addNode;
+        std::unique_ptr<NodeBase> addNodeOwner(specNode("ADD"));
+        NodeBase& addNode = *addNodeOwner;
         TEST_ASSERT(addNode.isArithmeticOp(), "addNode identified as arithmetic op");
         addNode.setArithmeticDataType(DataType::Integer);
         TEST_ASSERT(addNode.arithmeticDataType() == DataType::Integer, "setArithmeticDataType set pins to Integer");
@@ -15894,7 +15924,8 @@ static void testArchitecturalDecompositionPhase4()
         propPanel.setScanRateHz(500.0);
         TEST_ASSERT(qFuzzyCompare(propPanel.scanRateHz(), 500.0), "PropertiesPanel scanRateHz set to 500 Hz");
 
-        AndNode testGate;
+        std::unique_ptr<NodeBase> testGateOwner(specNode("AND"));
+        NodeBase& testGate = *testGateOwner;
         testGate.setTitle("TestGate4");
         propPanel.setNode(&testGate);
         TEST_ASSERT(propPanel.currentNode() == &testGate, "PropertiesPanel setNode set active node");
@@ -18515,7 +18546,7 @@ void testArchitecturalDecompositionPhase15()
         // Test CMP_GT node instantiation and type
         NodeBase* gtNode = factory->createNode("CMP_GT");
         TEST_ASSERT(gtNode != nullptr, "Factory created CMP_GT node");
-        TEST_ASSERT(dynamic_cast<CmpGtNode*>(gtNode) != nullptr, "CMP_GT casts to CmpGtNode");
+        TEST_ASSERT((gtNode && gtNode->nodeType().compare("CMP_GT", Qt::CaseInsensitive) == 0), "CMP_GT casts to CmpGtNode");
         TEST_ASSERT(gtNode->inputPins().size() == 2, "CMP_GT has 2 inputs");
         TEST_ASSERT(gtNode->outputPins().size() == 1, "CMP_GT has 1 output");
         delete gtNode;
@@ -18523,7 +18554,7 @@ void testArchitecturalDecompositionPhase15()
         // Test CMP_LT node instantiation and type
         NodeBase* ltNode = factory->createNode("CMP_LT");
         TEST_ASSERT(ltNode != nullptr, "Factory created CMP_LT node");
-        TEST_ASSERT(dynamic_cast<CmpLtNode*>(ltNode) != nullptr, "CMP_LT casts to CmpLtNode");
+        TEST_ASSERT((ltNode && ltNode->nodeType().compare("CMP_LT", Qt::CaseInsensitive) == 0), "CMP_LT casts to CmpLtNode");
         TEST_ASSERT(ltNode->inputPins().size() == 2, "CMP_LT has 2 inputs");
         TEST_ASSERT(ltNode->outputPins().size() == 1, "CMP_LT has 1 output");
         delete ltNode;
@@ -18531,7 +18562,7 @@ void testArchitecturalDecompositionPhase15()
         // Test CMP_GE node instantiation and type
         NodeBase* geNode = factory->createNode("CMP_GE");
         TEST_ASSERT(geNode != nullptr, "Factory created CMP_GE node");
-        TEST_ASSERT(dynamic_cast<CmpGeNode*>(geNode) != nullptr, "CMP_GE casts to CmpGeNode");
+        TEST_ASSERT((geNode && geNode->nodeType().compare("CMP_GE", Qt::CaseInsensitive) == 0), "CMP_GE casts to CmpGeNode");
         TEST_ASSERT(geNode->inputPins().size() == 2, "CMP_GE has 2 inputs");
         TEST_ASSERT(geNode->outputPins().size() == 1, "CMP_GE has 1 output");
         delete geNode;
@@ -18539,7 +18570,7 @@ void testArchitecturalDecompositionPhase15()
         // Test CMP_LE node instantiation and type
         NodeBase* leNode = factory->createNode("CMP_LE");
         TEST_ASSERT(leNode != nullptr, "Factory created CMP_LE node");
-        TEST_ASSERT(dynamic_cast<CmpLeNode*>(leNode) != nullptr, "CMP_LE casts to CmpLeNode");
+        TEST_ASSERT((leNode && leNode->nodeType().compare("CMP_LE", Qt::CaseInsensitive) == 0), "CMP_LE casts to CmpLeNode");
         TEST_ASSERT(leNode->inputPins().size() == 2, "CMP_LE has 2 inputs");
         TEST_ASSERT(leNode->outputPins().size() == 1, "CMP_LE has 1 output");
         delete leNode;
@@ -18547,7 +18578,7 @@ void testArchitecturalDecompositionPhase15()
         // Test CMP_EQ node instantiation and type
         NodeBase* eqNode = factory->createNode("CMP_EQ");
         TEST_ASSERT(eqNode != nullptr, "Factory created CMP_EQ node");
-        TEST_ASSERT(dynamic_cast<CmpEqNode*>(eqNode) != nullptr, "CMP_EQ casts to CmpEqNode");
+        TEST_ASSERT((eqNode && eqNode->nodeType().compare("CMP_EQ", Qt::CaseInsensitive) == 0), "CMP_EQ casts to CmpEqNode");
         TEST_ASSERT(eqNode->inputPins().size() == 2, "CMP_EQ has 2 inputs");
         TEST_ASSERT(eqNode->outputPins().size() == 1, "CMP_EQ has 1 output");
         delete eqNode;
@@ -18555,7 +18586,7 @@ void testArchitecturalDecompositionPhase15()
         // Test CMP_NE node instantiation and type
         NodeBase* neNode = factory->createNode("CMP_NE");
         TEST_ASSERT(neNode != nullptr, "Factory created CMP_NE node");
-        TEST_ASSERT(dynamic_cast<CmpNeNode*>(neNode) != nullptr, "CMP_NE casts to CmpNeNode");
+        TEST_ASSERT((neNode && neNode->nodeType().compare("CMP_NE", Qt::CaseInsensitive) == 0), "CMP_NE casts to CmpNeNode");
         TEST_ASSERT(neNode->inputPins().size() == 2, "CMP_NE has 2 inputs");
         TEST_ASSERT(neNode->outputPins().size() == 1, "CMP_NE has 1 output");
         delete neNode;
@@ -18569,7 +18600,8 @@ void testArchitecturalDecompositionPhase15()
         panel.setBoardProfile(profile);
 
         // Boolean Gate (AndNode) inspection
-        AndNode andNode;
+        std::unique_ptr<NodeBase> andNodeOwner(specNode("AND"));
+        NodeBase& andNode = *andNodeOwner;
         andNode.setGateInputCount(3);
         panel.setNode(&andNode);
 
@@ -18589,8 +18621,9 @@ void testArchitecturalDecompositionPhase15()
 
         // LatchNode inspection
         panel.clearNode();
-        LatchNode latchNode;
-        latchNode.setDominance("Set Dominant");
+        std::unique_ptr<NodeBase> latchNodeOwner(specNode("Latch"));
+        NodeBase& latchNode = *latchNodeOwner;
+        latchNode.setProperty("dominant", "Set Dominant");
         panel.setNode(&latchNode);
         bool foundDominance = false;
         for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r) {
@@ -18601,9 +18634,10 @@ void testArchitecturalDecompositionPhase15()
 
         // EventRecTriggerNode inspection
         panel.clearNode();
-        EventRecTriggerNode trigNode;
-        trigNode.setTargetLevel(2);
-        trigNode.setTriggerEdge("falling");
+        std::unique_ptr<NodeBase> trigNodeOwner(specNode("EVENT_REC_TRIG"));
+        NodeBase& trigNode = *trigNodeOwner;
+        trigNode.setProperty("target_level", 2);
+        trigNode.setProperty("trigger_edge", "falling");
         panel.setNode(&trigNode);
         bool foundTargetLevel = false;
         bool foundTriggerEdge = false;
@@ -19181,7 +19215,7 @@ static CompileResult compileFollower(bool inverted)
     graph.addNode(in);
     graph.addNode(out);
     if (inverted) {
-        auto* gate = new NotNode;
+        auto* gate = specNode("NOT");
         graph.addNode(gate);
         graph.addConnection(new NodeConnection(in->outputPins().first(), gate->inputPins().first()));
         graph.addConnection(new NodeConnection(gate->outputPins().first(), out->inputPins().first()));
@@ -19882,13 +19916,22 @@ static void testNewProjectWizard()
 }
 
 
+
+
+
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
     if (testUserDataDir.isValid()) {
         qputenv("LOGICELEMENTS_USER_DIR", testUserDataDir.path().toUtf8());
     }
-    QFile::remove("selftest_results.txt");
+    const QStringList part = qEnvironmentVariable("LE_TEST_PART").split('/');
+    if (part.size() == 2 && part[1].toInt() > 1 && part[0].toInt() >= 1 && part[0].toInt() <= part[1].toInt()) {
+        s_part = part[0].toInt() - 1;
+        s_parts = part[1].toInt();
+    }
+    QFile::remove("selftest_results" + partSuffix() + ".txt");
     s_logLines.clear();
     logMessage("============================================================");
     logMessage(" LogicElementsIDE Self-Test & Automated Verification Suite");
@@ -19898,7 +19941,9 @@ int runSelfTests()
     s_testsPassed = 0;
     s_testsFailed = 0;
 
-    auto runSafe = [](const char* name, void (*fn)()) {
+    int suite = 0;
+    auto runSafe = [&suite](const char* name, void (*fn)()) {
+        if (suite++ % s_parts != s_part) return;
         try {
             fn();
         } catch (const std::exception& ex) {
@@ -20042,7 +20087,7 @@ int runSelfTests()
                .arg(s_testsPassed).arg(s_testsRun).arg(s_testsFailed));
     logMessage("============================================================");
 
-    QFile outFile("selftest_results.txt");
+    QFile outFile("selftest_results" + partSuffix() + ".txt");
     if (outFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
         QTextStream stream(&outFile);
         for (const QString& l : s_logLines) {

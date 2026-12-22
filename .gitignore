@@ -22,11 +22,11 @@ LogicElementsUI/
 # Temporary and test logs/dumps
 scratch/
 out.txt
-selftest_results.txt
+selftest_results*.txt
 selftest_run.log
 test_run.log
 test_run.lebin
-test_output.lebin
+test_output*.lebin
 test_tabbar_hover.png
 test_tabbar_rendered.png
 test_port.cpp

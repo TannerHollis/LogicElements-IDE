@@ -380,12 +380,12 @@ void PropertiesPanel::populateDist21Properties(NodeBase* node)
 }
 
 void PropertiesPanel::addNumberRow(NodeBase* node, const QString& label, const QString& key, double low, double high,
-                                   const QString& suffix, const QString& special, bool optional)
+                                   const QString& suffix, const QString& special, bool optional, int decimals)
 {
     const QVariant value = node->getProperty(key);
     auto* spin = new QDoubleSpinBox();
+    spin->setDecimals(decimals); // before the range, which it rounds
     spin->setRange(low, high);
-    spin->setDecimals(3);
     spin->setSuffix(suffix);
     spin->setSpecialValueText(special);
     spin->setValue(value.isValid() && !value.toString().isEmpty() ? value.toDouble() : low);
@@ -428,16 +428,58 @@ void PropertiesPanel::populateSpecProperties(NodeBase* node, const ElementSpec& 
 {
     if (!node) return;
     for (const SettingSpec& s : spec.settings) {
-        if (s.shown && !s.shown(*node)) continue;
+        if (s.label.isEmpty() || (s.shown && !s.shown(*node))) continue;
         switch (s.kind) {
-        case SettingSpec::Kind::Word: addChoiceRow(node, s.label, s.key, s.choices, s.changesRows); break;
-        case SettingSpec::Kind::Check: addCheckRow(node, s.label, s.key, s.checkText); break;
+        case SettingSpec::Kind::Word: addSpecChoiceRow(node, s); break;
+        case SettingSpec::Kind::Check: addSpecCheckRow(node, s); break;
         case SettingSpec::Kind::Number:
             if (s.decimals == 0) addWholeRow(node, s);
-            else addNumberRow(node, s.label, s.key, s.low, s.high, s.suffix, s.special, s.optional);
+            else addNumberRow(node, s.label, s.key, s.low, s.high, s.suffix, s.special, s.optional, s.decimals);
             break;
         }
     }
+}
+
+void PropertiesPanel::addSpecCheckRow(NodeBase* node, const SettingSpec& setting)
+{
+    auto* check = new QCheckBox(setting.checkText);
+    check->setChecked(ElementSpecs::valueOrDefault(setting, *node).toBool());
+    const QString key = setting.key;
+    connect(check, &QCheckBox::toggled, this, [this, node, key](bool on) {
+        if (m_updating) return;
+        node->setProperty(key, on);
+        notifyNodeChanged(key, on);
+    });
+    if (setting.bindable) addBoundTableRow(setting.label, key, check, [node, key](const QVariant& v) { node->setProperty(key, v.toBool()); });
+    else addTableRow(setting.label, check);
+}
+
+void PropertiesPanel::addSpecChoiceRow(NodeBase* node, const SettingSpec& setting)
+{
+    if (setting.choiceValues.isEmpty() && setting.bindable) {
+        addChoiceRow(node, setting.label, setting.key, setting.choices, setting.changesRows);
+        return;
+    }
+    auto* combo = new QComboBox();
+    for (int i = 0; i < setting.choices.size(); ++i)
+        combo->addItem(setting.choices[i], i < setting.choiceValues.size() ? setting.choiceValues[i] : QVariant(setting.choices[i]));
+    const QVariant now = ElementSpecs::valueOf(setting, *node);
+    int index = setting.choiceValues.isEmpty() ? combo->findText(now.toString(), Qt::MatchFixedString) : -1;
+    for (int i = 0; index < 0 && i < combo->count(); ++i)
+        if (combo->itemData(i).toString().compare(now.toString(), Qt::CaseInsensitive) == 0) index = i;
+    combo->setCurrentIndex(qMax(0, index));
+    const QString key = setting.key;
+    const bool changesRows = setting.changesRows;
+    connect(combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, combo, key, changesRows](int i) {
+        if (m_updating || i < 0) return;
+        const QVariant value = combo->itemData(i);
+        node->setProperty(key, value);
+        node->update();
+        notifyNodeChanged(key, value);
+        if (changesRows) scheduleUpdateProperties();
+    });
+    if (setting.bindable) addBoundTableRow(setting.label, key, combo);
+    else addTableRow(setting.label, combo);
 }
 
 void PropertiesPanel::addWholeRow(NodeBase* node, const SettingSpec& setting)
@@ -446,7 +488,7 @@ void PropertiesPanel::addWholeRow(NodeBase* node, const SettingSpec& setting)
     spin->setRange(int(setting.low), int(setting.high));
     spin->setSuffix(setting.suffix);
     spin->setSpecialValueText(setting.special);
-    spin->setValue(node->getProperty(setting.key).toInt());
+    spin->setValue(ElementSpecs::valueOrDefault(setting, *node).toInt());
     const QString key = setting.key;
     const bool changesRows = setting.changesRows;
     connect(spin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node, key, changesRows](int v) {

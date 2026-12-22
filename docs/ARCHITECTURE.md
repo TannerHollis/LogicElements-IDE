@@ -1498,19 +1498,21 @@ An element with a description is written down once, in `src/elements/ElementSpec
 src/elements/
 ├── ElementSpec.h                (ElementSpec, PinSpec, SettingSpec, SpecNode, and the ElementSpecs functions)
 ├── ElementSpec.cpp              (Lookup, saving for the compiler, board features, help page, SpecNode)
-└── ElementSpecs_Protection.cpp  (DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21)
+├── ElementSpecs_Protection.cpp  (DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21)
+└── ElementSpecs_MathLogic.cpp   (math, comparators, gates, MUX, triggers, Latch, EVENT_REC_TRIG)
 ```
 
 | What the IDE needs | Made from the description by |
 | :--- | :--- |
-| Palette entry | `NodeFactory::registerProtectionNodes`, a loop over `ElementSpecs::all()` |
-| Node on the canvas: pins, title, color, default settings | `SpecNode` |
-| Settings in the compiler's JSON | `ElementSpecs::writeSettings`, called first in `NodeBase::serializeToJson`. A setting that isn't set stays out, so the compiler uses its own default. Words go out as text, numbers and check boxes as numbers |
+| Palette entry | `NodeFactory::initializeDefaultNodes`, a loop over `ElementSpecs::all()` |
+| Node on the canvas: pins, title, color, default settings | `SpecNode`. It looks its description up by its current type, because a node can switch type in its family (ADD to SUBTRACT). `titleOf` remakes the title when a setting in `titleFrom` changes |
+| Loading a project | `NodeFactory::normalizeTypeId` finds a description by its type, its node type, or one of its `aliases` (`SUBTRACT`, `LE_CLAMP`) |
+| Settings in the compiler's JSON | `ElementSpecs::writeSettings`, called first in `NodeBase::serializeToJson`. Each setting says when it goes out (`send`: if set, always, only if changed, never), under which name (`json`), and in which form (`format`). An older property name in `oldKeys` is read too. A default that isn't `stored` is used without being written into the node. The `save` hook writes what isn't one value per setting |
 | Inspector rows | `PropertiesPanel::populateSpecProperties`. A row with `shown` appears only when that holds; `changesRows` rebuilds the rows when it changes |
 | Help page and tooltip | `ElementSpecs::toDoc`, registered in `HelpManager::initializeCatalog` |
 | Board features (protection, complex numbers) | `ElementSpecs::usesProtection` / `usesComplex`, used by the resource estimate and `CompilationController` |
 
-What can't be described as data stays code: the plot of `DISTANCE_21` is `PropertiesPanel::addDistancePlot`, added after the rows through the `extras` map in `PropertiesPanel_Builders.cpp`. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, a label and help for each setting.
+What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plot of `DISTANCE_21` (`addDistancePlot`), and the retentive row of the latch. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
 
 To add an element with a description: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Elements without a description still use their own node class, registration, saving branch, inspector builder, and help entry.
 

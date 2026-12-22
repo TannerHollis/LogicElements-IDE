@@ -20,20 +20,40 @@ struct PinSpec
     QString name;
     DataType type = DataType::Boolean;
     QString help;
+    QString docName;              ///< Name on the help page, if not name
+    QString docType;              ///< Type on the help page, if not the name of type
 };
 
-/** A setting: a property of the node that goes to the compiler */
+/** A setting: a property of the node, usually also for the compiler */
 struct SettingSpec
 {
     enum class Kind { Number, Word, Check };
+    /** When it goes to the compiler */
+    enum class Send {
+        IfSet,      ///< Only if the property is set, so the compiler chooses otherwise
+        Always,     ///< Always: value, if the property isn't set
+        IfChanged,  ///< Only if it differs from value, so older firmware still takes the program
+        Never       ///< It stays in the IDE
+    };
+    /** How it goes to the compiler */
+    enum class Format { Auto, Int, Double, Bool, Text, Lower };
 
-    QString key;                  ///< Name of the property, and in the JSON for the compiler
-    QString label;                ///< Row in the inspector
+    QString key;                  ///< Name of the property, kept in project files
+    QString label;                ///< Row in the inspector. Empty: no row
     Kind kind = Kind::Number;
     QVariant value;               ///< Default. Not valid: not set, so the compiler chooses
+    bool stored = true;           ///< A new node keeps value. false: value is used while the property isn't set
     QString help;                 ///< For the help page. Empty: a second row of the same key, not listed again
     QString docDefault;           ///< Default as the help page shows it, if not value
-    QString docName;              ///< Name on the help page, if not key
+    QString docName;              ///< Name on the help page, if not json
+    QString docType;              ///< Type on the help page, if not the one of kind
+    // For the compiler
+    QString json;                 ///< Its name for the compiler, if not key
+    QStringList oldKeys;          ///< Names of the property in older projects, read if key is missing
+    Send send = Send::IfSet;
+    Format format = Format::Auto; ///< Auto: whole numbers as Int, other numbers as Double, words as Text, checks as Bool
+    /** When it goes to the compiler at all. Empty: always */
+    std::function<bool(const NodeBase&)> sentWhen;
     // Number
     double low = 0.0, high = 1e6;
     int decimals = 3;             ///< 0: a whole number
@@ -41,23 +61,30 @@ struct SettingSpec
     QString special;              ///< Shown instead of the lowest value
     bool optional = false;        ///< The lowest value clears the property, so the compiler chooses
     // Word
-    QStringList choices;
+    QStringList choices;          ///< As the inspector shows them
+    QVariantList choiceValues;    ///< As the property keeps them, if not the text of choices
     // Check
     QString checkText;
     /** The rows of the inspector depend on this setting */
     bool changesRows = false;
+    /** The row can take its value from a variable */
+    bool bindable = true;
     /** When the inspector shows the row. Empty: always */
     std::function<bool(const NodeBase&)> shown;
 };
 
 struct ElementSpec
 {
-    QString type;                 ///< Type of the node, and of the element for the compiler
+    QString type;                 ///< Type in the palette, and of the node and for the compiler unless said below
+    QString nodeType;             ///< Type of the node, and in project files, if not type
+    QString jsonType;             ///< Type for the compiler, if not the type of the node
+    QStringList aliases;          ///< Other names of the type: in older projects, and from other tools
     QString name;                 ///< In the palette and the help
     QString title;                ///< On the node
     QString category;
     QString standard;             ///< Such as "ANSI 21"
     QString summary;              ///< One line, in the palette and the help
+    QString helpName, helpCategory, helpSummary; ///< On the help page, if not name, category, summary
     QString details;
     QString formula;
     QStringList tags;
@@ -65,8 +92,17 @@ struct ElementSpec
     int priority = 100;
     QVector<PinSpec> inputs, outputs;
     QVector<SettingSpec> settings;
-    QString anchor;               ///< Heading in ELEMENTS.md
+    QString docFile = "ELEMENTS.md";
+    QString anchor;               ///< Heading in docFile
     QString example;              ///< JSON for the help page
+    QString disasm;               ///< Disassembly for the help page
+    /** Writes what the settings can't say into the JSON for the compiler, after them */
+    std::function<void(const NodeBase&, QJsonObject&)> save;
+    /** The title of the node, made again when one of titleFrom changes. Empty: title stays */
+    std::function<QString(const NodeBase&)> titleOf;
+    QStringList titleFrom;
+    /** Properties of the node that aren't settings, with their values when it is made */
+    QVector<QPair<QString, QVariant>> properties;
 
     /** Its settings, each key once, in order */
     QStringList keys() const;
@@ -79,8 +115,12 @@ struct ElementSpec
 namespace ElementSpecs {
 /** All described elements */
 const QVector<ElementSpec>& all();
-/** The description of a type, or nullptr. Case does not matter. */
+/** The description of a type, of the node's type, or of another name of it, or nullptr. Case does not matter. */
 const ElementSpec* find(const QString& type);
+/** The value of a setting in a node: from its key, or an older name. Not valid if neither is set */
+QVariant valueOf(const SettingSpec& setting, const NodeBase& node);
+/** The same, or its default if neither is set */
+QVariant valueOrDefault(const SettingSpec& setting, const NodeBase& node);
 /** Writes the settings of a node into its JSON for the compiler */
 void writeSettings(const ElementSpec& spec, const NodeBase& node, QJsonObject& el);
 /** Whether a program with this element needs protection, or complex numbers, on the board */
@@ -91,6 +131,7 @@ QString typeName(DataType type);
 
 // The descriptions, by group
 void addProtection(QVector<ElementSpec>& specs);
+void addMathAndLogic(QVector<ElementSpec>& specs);
 /** The help page of an element */
 ElementDocInfo toDoc(const ElementSpec& spec);
 } // namespace ElementSpecs
@@ -100,4 +141,7 @@ class SpecNode : public NodeBase
 {
 public:
     explicit SpecNode(const ElementSpec& spec, QGraphicsItem* parent = nullptr);
+    void setProperty(const QString& name, const QVariant& value) override;
+    /** Its description now: a node can switch to another type of its family, such as ADD to SUBTRACT */
+    const ElementSpec* spec() const { return ElementSpecs::find(nodeType()); }
 };

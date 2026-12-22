@@ -202,13 +202,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
             }
             el["value"] = b;
         }
-    } else if (type == "EVENT_REC_TRIG") {
-        el["type"] = type;
-        el["target_level"] = getProperty("target_level").toInt();
-        el["trigger_edge"] = getProperty("trigger_edge").toString().toLower();
-    } else if (type == "LATCH" || type == "LE_LATCH") {
-        el["type"] = "LATCH";
-        el["dominant"] = getProperty("dominant").toString();
     } else if (type == "TON" || type == "LE_TON") {
         el["type"] = "TON";
         // 0 is a preset too, for a timer that acts at once
@@ -471,26 +464,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         } else {
             el["curve_type"] = curve.compare("IEC Standard Inverse", Qt::CaseInsensitive) == 0 ? "IEC Normal Inverse" : curve;
         }
-    } else if (type == "CLAMP" || type == "LE_CLAMP") {
-        el["type"] = "CLAMP";
-        el["min"] = getProperty("min_val", 0.0).toDouble();
-        el["max"] = getProperty("max_val", 100.0).toDouble();
-    } else if (type == "SCALE" || type == "LE_SCALE") {
-        el["type"] = "SCALE";
-        if (getProperty("in_min").isValid()) el["in_min"] = getProperty("in_min").toDouble();
-        if (getProperty("in_max").isValid()) el["in_max"] = getProperty("in_max").toDouble();
-        if (getProperty("out_min").isValid()) el["out_min"] = getProperty("out_min").toDouble();
-        if (getProperty("out_max").isValid()) el["out_max"] = getProperty("out_max").toDouble();
-        el["clamp"] = getProperty("clamp", true).toBool();
-    } else if (type == "SIN" || type == "COS" || type == "TAN" ||
-               type == "ASIN" || type == "ACOS" || type == "ATAN" || type == "ATAN2" ||
-               type == "SQRT" || type == "POW" || type == "EXP" ||
-               type == "LOG" || type == "LOG10" || type == "FMA" || type == "FMS") {
-        el["type"] = type;
-    } else if (type.startsWith("CMP_")) {
-        el["type"] = type;
-        const double hysteresis = getProperty("hysteresis", 0.0).toDouble();
-        if (hysteresis > 0.0) el["hysteresis"] = hysteresis;
     } else {
         el["type"] = type;
     }

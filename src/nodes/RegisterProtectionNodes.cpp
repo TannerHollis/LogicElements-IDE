@@ -2,7 +2,6 @@
 #include "NodeFactory.h"
 #include "NodeBase.h"
 #include "../elements/LogicNodes.h"
-#include "../elements/ElementSpec.h"
 
 void NodeFactory::registerProtectionNodes()
 {
@@ -18,19 +17,6 @@ void NodeFactory::registerProtectionNodes()
         .priority(61)
         .creator([](QGraphicsItem* parent) -> NodeBase* { return new OvercurrentNode(parent); })
         .build();
-
-    // The elements with a description, in ElementSpecs_Protection.cpp
-    for (const ElementSpec& spec : ElementSpecs::all()) {
-        registerNode(spec.type)
-            .name(spec.name)
-            .category(spec.category)
-            .description(spec.summary)
-            .tags(spec.tags)
-            .color(spec.color)
-            .priority(spec.priority)
-            .creator([&spec](QGraphicsItem* parent) -> NodeBase* { return new SpecNode(spec, parent); })
-            .build();
-    }
 
     registerNode("PHASOR_1P")
         .name("1P Phasor Extraction")

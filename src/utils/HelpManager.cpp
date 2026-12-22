@@ -41,6 +41,7 @@ bool HelpManager::hasElementInfo(const QString& typeId)
 {
     QString key = typeId;
     if (key == "OVERCURRENT") key = "OVERCURRENT_51";
+    if (const ElementSpec* spec = ElementSpecs::find(key)) key = spec->type; // also by the node's type, or another name
     return instance()->m_catalog.contains(key);
 }
 
@@ -48,6 +49,7 @@ ElementDocInfo HelpManager::getElementInfo(const QString& typeId)
 {
     QString key = typeId;
     if (key == "OVERCURRENT") key = "OVERCURRENT_51";
+    if (const ElementSpec* spec = ElementSpecs::find(key)) key = spec->type; // also by the node's type, or another name
     if (instance()->m_catalog.contains(key)) {
         return instance()->m_catalog.value(key);
     }

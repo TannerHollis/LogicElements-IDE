@@ -37,6 +37,7 @@ const QVector<ElementSpec>& all()
     static const QVector<ElementSpec> specs = [] {
         QVector<ElementSpec> list;
         addProtection(list);
+        addMathAndLogic(list);
         return list;
     }();
     return specs;
@@ -44,23 +45,67 @@ const QVector<ElementSpec>& all()
 
 const ElementSpec* find(const QString& type)
 {
-    for (const ElementSpec& spec : all())
-        if (spec.type.compare(type, Qt::CaseInsensitive) == 0) return &spec;
-    return nullptr;
+    static const QHash<QString, const ElementSpec*> byName = [] {
+        QHash<QString, const ElementSpec*> names;
+        for (const ElementSpec& spec : all()) {
+            names.insert(spec.type.toUpper(), &spec);
+            if (!spec.nodeType.isEmpty()) names.insert(spec.nodeType.toUpper(), &spec);
+            for (const QString& alias : spec.aliases) names.insert(alias.toUpper(), &spec);
+        }
+        return names;
+    }();
+    return byName.value(type.toUpper());
+}
+
+QVariant valueOf(const SettingSpec& setting, const NodeBase& node)
+{
+    QVariant value = node.getProperty(setting.key);
+    for (int i = 0; !value.isValid() && i < setting.oldKeys.size(); ++i) value = node.getProperty(setting.oldKeys[i]);
+    return value;
+}
+
+QVariant valueOrDefault(const SettingSpec& setting, const NodeBase& node)
+{
+    const QVariant value = valueOf(setting, node);
+    return value.isValid() ? value : setting.value;
+}
+
+static bool same(const QVariant& a, const QVariant& b)
+{
+    if (a.typeId() == QMetaType::QString || b.typeId() == QMetaType::QString) return a.toString().compare(b.toString(), Qt::CaseInsensitive) == 0;
+    return std::abs(a.toDouble() - b.toDouble()) <= 1e-9;
 }
 
 void writeSettings(const ElementSpec& spec, const NodeBase& node, QJsonObject& el)
 {
-    el["type"] = spec.type;
-    for (const QString& key : spec.keys()) {
-        const QVariant value = node.getProperty(key);
-        if (!value.isValid() || value.toString().isEmpty()) continue; // the compiler knows what to use instead
-        switch (spec.setting(key)->kind) {
-        case SettingSpec::Kind::Word: el[key] = value.toString(); break;
-        case SettingSpec::Kind::Check: el[key] = value.toBool() ? 1.0 : 0.0; break; // the compiler reads settings as numbers
-        case SettingSpec::Kind::Number: el[key] = value.toDouble(); break;
+    el["type"] = !spec.jsonType.isEmpty() ? spec.jsonType : node.nodeType().toUpper();
+    QSet<QString> done;
+    for (const SettingSpec& s : spec.settings) {
+        if (s.send == SettingSpec::Send::Never || done.contains(s.key)) continue;
+        done.insert(s.key);
+        if (s.sentWhen && !s.sentWhen(node)) continue;
+        QVariant value = valueOf(s, node);
+        const bool set = value.isValid() && !value.toString().isEmpty();
+        if (!set) {
+            if (s.send != SettingSpec::Send::Always || !s.value.isValid()) continue; // the compiler knows what to use instead
+            value = s.value;
+        }
+        if (s.send == SettingSpec::Send::IfChanged && same(value, s.value)) continue;
+        SettingSpec::Format format = s.format;
+        if (format == SettingSpec::Format::Auto) {
+            format = s.kind == SettingSpec::Kind::Word ? SettingSpec::Format::Text : s.kind == SettingSpec::Kind::Check ? SettingSpec::Format::Bool
+                   : s.decimals == 0 ? SettingSpec::Format::Int : SettingSpec::Format::Double;
+        }
+        const QString name = s.json.isEmpty() ? s.key : s.json;
+        switch (format) {
+        case SettingSpec::Format::Int: el[name] = value.toInt(); break;
+        case SettingSpec::Format::Double: el[name] = value.toDouble(); break;
+        case SettingSpec::Format::Bool: el[name] = value.toBool(); break;
+        case SettingSpec::Format::Lower: el[name] = value.toString().toLower(); break;
+        default: el[name] = value.toString(); break;
         }
     }
+    if (spec.save) spec.save(node, el);
 }
 
 bool usesProtection(const QString& type)
@@ -101,39 +146,49 @@ ElementDocInfo toDoc(const ElementSpec& spec)
 {
     ElementDocInfo d;
     d.typeId = spec.type;
-    d.displayName = spec.name;
-    d.category = spec.category;
+    d.displayName = spec.helpName.isEmpty() ? spec.name : spec.helpName;
+    d.category = spec.helpCategory.isEmpty() ? spec.category : spec.helpCategory;
     d.standard = spec.standard;
-    d.summary = spec.summary;
+    d.summary = spec.helpSummary.isEmpty() ? spec.summary : spec.helpSummary;
     d.detailedDescription = spec.details;
     d.formulaOrTiming = spec.formula;
-    for (const PinSpec& p : spec.inputs) d.inputs.append({p.name, typeName(p.type), p.help});
-    for (const PinSpec& p : spec.outputs) d.outputs.append({p.name, typeName(p.type), p.help});
+    auto pin = [](const PinSpec& p) { return PinDocInfo{p.docName.isEmpty() ? p.name : p.docName, p.docType.isEmpty() ? typeName(p.type) : p.docType, p.help}; };
+    for (const PinSpec& p : spec.inputs) if (!p.help.isEmpty()) d.inputs.append(pin(p));
+    for (const PinSpec& p : spec.outputs) if (!p.help.isEmpty()) d.outputs.append(pin(p));
     for (const SettingSpec& s : spec.settings) {
         if (s.help.isEmpty()) continue;
-        const QString type = s.kind == SettingSpec::Kind::Word ? "String" : s.kind == SettingSpec::Kind::Check ? "Bool"
+        const QString type = !s.docType.isEmpty() ? s.docType : s.kind == SettingSpec::Kind::Word ? "String" : s.kind == SettingSpec::Kind::Check ? "Bool"
                            : s.decimals == 0 ? "Integer" : "Float";
         const QString value = !s.docDefault.isEmpty() ? s.docDefault
                             : s.kind == SettingSpec::Kind::Check ? (s.value.toBool() ? "true" : "false")
                             : s.kind == SettingSpec::Kind::Number && s.decimals > 0 ? decimalText(s.value.toDouble())
                             : s.value.toString();
-        d.parameters.append({s.docName.isEmpty() ? s.key : s.docName, type, value, s.help});
+        d.parameters.append({!s.docName.isEmpty() ? s.docName : !s.json.isEmpty() ? s.json : s.key, type, value, s.help});
     }
-    d.markdownFile = "ELEMENTS.md";
+    d.markdownFile = spec.docFile;
     d.markdownAnchor = spec.anchor;
     d.exampleJson = spec.example;
+    d.exampleDisasm = spec.disasm;
     return d;
 }
 
 } // namespace ElementSpecs
 
 SpecNode::SpecNode(const ElementSpec& spec, QGraphicsItem* parent)
-    : NodeBase(spec.type, parent)
+    : NodeBase(spec.nodeType.isEmpty() ? spec.type : spec.nodeType, parent)
 {
     for (const PinSpec& p : spec.inputs) addInputPin(p.name, p.type);
     for (const PinSpec& p : spec.outputs) addOutputPin(p.name, p.type);
-    setTitle(spec.title);
     for (const SettingSpec& s : spec.settings)
-        if (s.value.isValid() && !getProperty(s.key).isValid()) setProperty(s.key, s.value);
+        if (s.stored && s.value.isValid() && !getProperty(s.key).isValid()) setProperty(s.key, s.value);
+    for (const auto& [key, value] : spec.properties) setProperty(key, value);
+    setTitle(spec.title); // after the settings, which may make a title of their own
     setBackgroundColor(spec.color);
+}
+
+void SpecNode::setProperty(const QString& name, const QVariant& value)
+{
+    NodeBase::setProperty(name, value);
+    const ElementSpec* now = spec();
+    if (now && now->titleOf && now->titleFrom.contains(name)) setTitle(now->titleOf(*this));
 }

@@ -197,6 +197,7 @@ ElementSpec breakerFailure()
     seal.kind = Kind::Check;
     seal.value = false;
     seal.checkText = "A short start is enough";
+    seal.format = SettingSpec::Format::Double; // the compiler reads its settings as numbers
     seal.help = "TRUE: a short start is enough. It then lasts until the breaker is open";
     e.settings = {
         word("check", "Still Closed If", {"Current", "Contact", "Either", "None"}, "What shows that the breaker is still closed: Current, Contact, Either of them, or None, so that only the start and the time count"),

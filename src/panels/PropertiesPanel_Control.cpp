@@ -60,50 +60,7 @@ void PropertiesPanel::populateCounterProperties(NodeBase* node)
     addBoundTableRow("Preset Value (PV)", "preset", pvSpin);
 }
 
-void PropertiesPanel::populateScaleProperties(NodeBase* node)
-{
-    double curInMin = node->getProperty("in_min", 0.0).toDouble();
-    QDoubleSpinBox* inMin = new QDoubleSpinBox(); inMin->setRange(-1000000, 1000000); inMin->setValue(curInMin);
-    connect(inMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("in_min", v); notifyNodeChanged("in_min", v); } });
-    addBoundTableRow("In Min", "in_min", inMin);
-
-    double curInMax = node->getProperty("in_max", 100.0).toDouble();
-    QDoubleSpinBox* inMax = new QDoubleSpinBox(); inMax->setRange(-1000000, 1000000); inMax->setValue(curInMax);
-    connect(inMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("in_max", v); notifyNodeChanged("in_max", v); } });
-    addBoundTableRow("In Max", "in_max", inMax);
-
-    double curOutMin = node->getProperty("out_min", 0.0).toDouble();
-    QDoubleSpinBox* outMin = new QDoubleSpinBox(); outMin->setRange(-1000000, 1000000); outMin->setValue(curOutMin);
-    connect(outMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("out_min", v); notifyNodeChanged("out_min", v); } });
-    addBoundTableRow("Out Min", "out_min", outMin);
-
-    double curOutMax = node->getProperty("out_max", 1000.0).toDouble();
-    QDoubleSpinBox* outMax = new QDoubleSpinBox(); outMax->setRange(-1000000, 1000000); outMax->setValue(curOutMax);
-    connect(outMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("out_max", v); notifyNodeChanged("out_max", v); } });
-    addBoundTableRow("Out Max", "out_max", outMax);
-
-    QCheckBox* clampCheck = new QCheckBox("Clamp to Output Range");
-    clampCheck->setChecked(node->getProperty("clamp", true).toBool());
-    connect(clampCheck, &QCheckBox::toggled, this, [this, node](bool c) { if (!m_updating) { node->setProperty("clamp", c); notifyNodeChanged("clamp", c); } });
-    addBoundTableRow("Clamp", "clamp", clampCheck, [node](const QVariant& v) {
-        node->setProperty("clamp", v.toBool());
-    });
-}
-
-void PropertiesPanel::populateClampProperties(NodeBase* node)
-{
-    double curMin = node->getProperty("min_val", 0.0).toDouble();
-    QDoubleSpinBox* minLimit = new QDoubleSpinBox(); minLimit->setRange(-1000000, 1000000); minLimit->setValue(curMin);
-    connect(minLimit, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("min_val", v); notifyNodeChanged("min_val", v); } });
-    addBoundTableRow("Min Limit", "min_val", minLimit);
-
-    double curMax = node->getProperty("max_val", 100.0).toDouble();
-    QDoubleSpinBox* maxLimit = new QDoubleSpinBox(); maxLimit->setRange(-1000000, 1000000); maxLimit->setValue(curMax);
-    connect(maxLimit, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) { if (!m_updating) { node->setProperty("max_val", v); notifyNodeChanged("max_val", v); } });
-    addBoundTableRow("Max Limit", "max_val", maxLimit);
-}
-
-void PropertiesPanel::populateComparatorProperties(NodeBase* node)
+void PropertiesPanel::addComparisonRow(NodeBase* node)
 {
     QComboBox* opCombo = new QComboBox();
     struct CmpOption { QString type; QString label; };
@@ -131,16 +88,6 @@ void PropertiesPanel::populateComparatorProperties(NodeBase* node)
         }
     });
     addTableRow("Comparison", opCombo);
-
-    QDoubleSpinBox* hysSpin = new QDoubleSpinBox();
-    hysSpin->setRange(0, 10000);
-    hysSpin->setValue(node->getProperty("hysteresis").toDouble());
-    connect(hysSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-        if (!m_updating) { node->setProperty("hysteresis", v); notifyNodeChanged("hysteresis", v); }
-    });
-    addBoundTableRow("Hysteresis", "hysteresis", hysSpin, [node](const QVariant& v) {
-        node->setProperty("hysteresis", v.toDouble());
-    });
 }
 
 void PropertiesPanel::populateArithmeticProperties(NodeBase* node)

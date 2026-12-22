@@ -67,44 +67,37 @@ void PropertiesPanel::initializePropertyBuilders()
         reg(t, [this](NodeBase* n) { populateCounterProperties(n); });
     }
 
-    // Scale / Clamp
-    reg("SCALE", [this](NodeBase* n) { populateScaleProperties(n); });
-    reg("CLAMP", [this](NodeBase* n) { populateClampProperties(n); });
-
-    // Comparators
-    for (const QString& t : {"CMP", "COMPARE", "EQ", "NE", "LT", "LE", "GT", "GE"}) {
-        reg(t, [this](NodeBase* n) { populateComparatorProperties(n); });
-    }
-
-    // Arithmetic
-    for (const QString& t : {"ADD", "SUBTRACT", "SUB", "MULTIPLY", "MUL", "DIVIDE", "DIV", "MIN", "MAX"}) {
-        reg(t, [this](NodeBase* n) { populateArithmeticProperties(n); });
-    }
-
-    // Logic Gates
-    for (const QString& t : {"AND", "OR", "XOR", "NAND", "NOR", "NOT"}) {
-        reg(t, [this](NodeBase* n) { populateLogicGateProperties(n); });
-    }
-
-    // Latch / Triggers
-    for (const QString& t : {"RTRIG", "FTRIG", "LATCH", "EVENT_REC_TRIG"}) {
-        reg(t, [this](NodeBase* n) { populateLatchTriggerProperties(n); });
-    }
-
     // Control & Protection
     reg("PID", [this](NodeBase* n) { populatePidProperties(n); });
     reg("OVERCURRENT", [this](NodeBase* n) { populateOvercurrentProperties(n); });
     reg("OC_51", [this](NodeBase* n) { populateOvercurrentProperties(n); });
     reg("DIFF_87", [this](NodeBase* n) { populateDiff87Properties(n); });
     reg("DIST_21", [this](NodeBase* n) { populateDist21Properties(n); });
-    // The elements with a description: their rows, then what can't be described, such as a plot
-    static const QMap<QString, void (PropertiesPanel::*)(NodeBase*)> extras{{"DISTANCE_21", &PropertiesPanel::addDistancePlot}};
+    // The elements with a description: their rows, with what can't be described before or after them, such as a plot.
+    // Under the type of the node too, and under each type it can switch to
+    using Hook = void (PropertiesPanel::*)(NodeBase*);
+    // A family's rows that switch between its types come first
+    static const QMap<QString, Hook> before{
+        {"ADD", &PropertiesPanel::populateArithmeticProperties}, {"SUB", &PropertiesPanel::populateArithmeticProperties},
+        {"MUL", &PropertiesPanel::populateArithmeticProperties}, {"DIV", &PropertiesPanel::populateArithmeticProperties},
+        {"MIN", &PropertiesPanel::populateArithmeticProperties}, {"MAX", &PropertiesPanel::populateArithmeticProperties},
+        {"CMP_GT", &PropertiesPanel::addComparisonRow}, {"CMP_LT", &PropertiesPanel::addComparisonRow}, {"CMP_GE", &PropertiesPanel::addComparisonRow},
+        {"CMP_LE", &PropertiesPanel::addComparisonRow}, {"CMP_EQ", &PropertiesPanel::addComparisonRow}, {"CMP_NE", &PropertiesPanel::addComparisonRow},
+        {"AND", &PropertiesPanel::populateLogicGateProperties}, {"OR", &PropertiesPanel::populateLogicGateProperties},
+        {"XOR", &PropertiesPanel::populateLogicGateProperties}, {"NAND", &PropertiesPanel::populateLogicGateProperties},
+        {"NOR", &PropertiesPanel::populateLogicGateProperties}, {"NOT", &PropertiesPanel::populateLogicGateProperties},
+        {"RTRIG", &PropertiesPanel::addTriggerTypeRow}, {"FTRIG", &PropertiesPanel::addTriggerTypeRow}};
+    static const QMap<QString, Hook> after{{"DISTANCE_21", &PropertiesPanel::addDistancePlot}, {"Latch", &PropertiesPanel::addRetentiveRow}};
     for (const ElementSpec& spec : ElementSpecs::all()) {
-        const auto extra = extras.value(spec.type);
-        reg(spec.type, [this, &spec, extra](NodeBase* n) {
+        const Hook first = before.value(spec.type), last = after.value(spec.type);
+        auto build = [this, &spec, first, last](NodeBase* n) {
+            if (!n) return;
+            if (first) (this->*first)(n);
             populateSpecProperties(n, spec);
-            if (extra && n) (this->*extra)(n);
-        });
+            if (last) (this->*last)(n);
+        };
+        reg(spec.type, build);
+        if (!spec.nodeType.isEmpty()) reg(spec.nodeType, build);
     }
     reg("FREQ_EST", [this](NodeBase* n) { populateFreqEstProperties(n); });
     reg("PHASOR_1P", [this](NodeBase* n) { populatePhasorProperties(n); });
@@ -131,30 +124,6 @@ void PropertiesPanel::initializePropertyBuilders()
     }
 
     // Predicate builders
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && n->isComparator(); },
-        [this](NodeBase* n) { populateComparatorProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && n->isArithmeticOp(); },
-        [this](NodeBase* n) { populateArithmeticProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && n->isBooleanGate(); },
-        [this](NodeBase* n) { populateLogicGateProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<LatchNode*>(n) || qobject_cast<EventRecTriggerNode*>(n)); },
-        [this](NodeBase* n) { populateLatchTriggerProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<ScaleNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateScaleProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<ClampNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateClampProperties(n); }
-    });
     m_predicateBuilders.append({
         [](NodeBase* n) { return n && (qobject_cast<PidNode*>(n) != nullptr); },
         [this](NodeBase* n) { populatePidProperties(n); }
