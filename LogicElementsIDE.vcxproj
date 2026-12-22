@@ -175,7 +175,6 @@
     <ClCompile Include="src\nodes\NodeFactory.cpp" />
     <ClCompile Include="src\nodes\RegisterIoNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterProtectionNodes.cpp" />
     <ClCompile Include="src\nodes\RegisterDspNodes.cpp" />
     <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp" />
     <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
@@ -186,13 +185,13 @@
     <ClCompile Include="src\elements\LogicNodes_Io.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Registers.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Constant.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Protection.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Bus.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
     <ClCompile Include="src\elements\ElementSpec.cpp" />
     <ClCompile Include="src\elements\ElementSpecs_Protection.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Measurement.cpp" />
     <ClCompile Include="src\elements\ElementSpecs_Complex.cpp" />
     <ClCompile Include="src\elements\FilterDesign.cpp" />
     <ClCompile Include="src\elements\ElementSpecs_Filters.cpp" />
@@ -234,7 +233,6 @@
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Conditioning.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Phasors.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp" />
@@ -261,8 +259,6 @@
     <!-- Utils -->
     <ClCompile Include="src\utils\Logger.cpp" />
     <ClCompile Include="src\utils\HelpManager.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Protection.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Dsp.cpp" />
     <ClCompile Include="src\utils\HelpCatalog_Io.cpp" />
     <ClInclude Include="src\utils\HelpManager.h" />
     <ClCompile Include="src\utils\MarkdownRenderer.cpp" />

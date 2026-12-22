@@ -107,6 +107,10 @@ struct ElementSpec
     /** The title of the node, made again when one of titleFrom changes. Empty: title stays */
     std::function<QString(const NodeBase&)> titleOf;
     QStringList titleFrom;
+    /** The pins of a node whose pins depend on its settings, in place of inputs and outputs, which then only
+     *  describe them for the help page. Made again when one of pinsFrom changes; a pin that stays keeps its wires */
+    std::function<void(const NodeBase&, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)> pinsOf;
+    QStringList pinsFrom;
     /** Properties of the node that aren't settings, with their values when it is made */
     QVector<QPair<QString, QVariant>> properties;
 
@@ -115,7 +119,7 @@ struct ElementSpec
     /** The first setting of this key */
     const SettingSpec* setting(const QString& key) const;
     bool usesProtection() const;  ///< In the category Protection & Control
-    bool usesComplex() const;     ///< Has a complex pin
+    bool usesComplex() const;     ///< Has a complex pin, or is in the category Complex Math & Phasors
 };
 
 namespace ElementSpecs {
@@ -141,6 +145,7 @@ void addMathAndLogic(QVector<ElementSpec>& specs);
 void addTimersAndSignals(QVector<ElementSpec>& specs);
 void addFilters(QVector<ElementSpec>& specs);
 void addComplex(QVector<ElementSpec>& specs);
+void addMeasurement(QVector<ElementSpec>& specs);
 /** The points of a LUT_1D: "x:y, x:y", or a list of {x, y} or [x, y] from older projects. In their order */
 QVector<QPointF> lutPoints(const QVariant& points);
 /** The help page of an element */
@@ -153,6 +158,12 @@ class SpecNode : public NodeBase
 public:
     explicit SpecNode(const ElementSpec& spec, QGraphicsItem* parent = nullptr);
     void setProperty(const QString& name, const QVariant& value) override;
+    /** Also makes its pins again, if they depend on its settings */
+    void syncConfiguration() override;
     /** Its description now: a node can switch to another type of its family, such as ADD to SUBTRACT */
     const ElementSpec* spec() const { return ElementSpecs::find(nodeType()); }
+
+private:
+    /** Pins as pinsOf says: those that stay keep their wires, the others go with theirs */
+    void matchPins(const ElementSpec& spec);
 };

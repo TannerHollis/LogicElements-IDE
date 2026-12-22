@@ -233,7 +233,5 @@ QString HelpManager::markdownToRichHtml(const QString& markdown, const ThemeColo
 void HelpManager::initializeCatalog()
 {
     for (const ElementSpec& spec : ElementSpecs::all()) registerDoc(ElementSpecs::toDoc(spec));
-    initializeCatalogProtection();
-    initializeCatalogDsp();
     initializeCatalogIo();
 }

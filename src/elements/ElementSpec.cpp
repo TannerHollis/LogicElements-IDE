@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "ElementSpec.h"
 #include "../utils/HelpManager.h"
+#include "../nodes/NodePin.h"
+#include "../canvas/NodeGraphicsScene.h"
 
 QStringList ElementSpec::keys() const
 {
@@ -24,6 +26,7 @@ bool ElementSpec::usesProtection() const
 
 bool ElementSpec::usesComplex() const
 {
+    if (category == "Complex Math & Phasors") return true; // the runtime has the conversions only with complex numbers, real pins or not
     for (const QVector<PinSpec>* pins : {&inputs, &outputs})
         for (const PinSpec& p : *pins)
             if (p.type == DataType::Complex) return true;
@@ -41,6 +44,7 @@ const QVector<ElementSpec>& all()
         addTimersAndSignals(list);
         addFilters(list);
         addComplex(list);
+        addMeasurement(list);
         return list;
     }();
     return specs;
@@ -113,16 +117,14 @@ void writeSettings(const ElementSpec& spec, const NodeBase& node, QJsonObject& e
 
 bool usesProtection(const QString& type)
 {
-    // Elements that have no description yet
-    static const QSet<QString> others{"PID", "OVERCURRENT", "OVERCURRENT_51", "PHASOR_1P", "PHASOR_3P", "FREQ_EST", "SYM_COMP", "DIFF_87", "DIST_21", "PHASE_COMP"};
     const ElementSpec* spec = find(type);
-    return spec ? spec->usesProtection() : others.contains(type.toUpper());
+    return spec && spec->usesProtection();
 }
 
 bool usesComplex(const QString& type)
 {
-    static const QSet<QString> others{"COMPLEXREGISTER", "COMPLEX_REGISTER", "RECT2POLAR", "POLAR2RECT", "PHASOR_SHIFT", "PHASOR_1P", "PHASOR_3P",
-                                      "OVERCURRENT", "OVERCURRENT_51", "SYM_COMP", "DIFF_87", "DIST_21", "PHASE_COMP"};
+    // Elements that have no description yet
+    static const QSet<QString> others{"COMPLEXREGISTER", "COMPLEX_REGISTER"};
     const ElementSpec* spec = find(type);
     return spec ? spec->usesComplex() : others.contains(type.toUpper());
 }
@@ -180,11 +182,14 @@ ElementDocInfo toDoc(const ElementSpec& spec)
 SpecNode::SpecNode(const ElementSpec& spec, QGraphicsItem* parent)
     : NodeBase(spec.nodeType.isEmpty() ? spec.type : spec.nodeType, parent)
 {
-    for (const PinSpec& p : spec.inputs) addInputPin(p.name, p.type);
-    for (const PinSpec& p : spec.outputs) addOutputPin(p.name, p.type);
+    if (!spec.pinsOf) {
+        for (const PinSpec& p : spec.inputs) addInputPin(p.name, p.type);
+        for (const PinSpec& p : spec.outputs) addOutputPin(p.name, p.type);
+    }
     for (const SettingSpec& s : spec.settings)
         if (s.stored && s.value.isValid() && !getProperty(s.key).isValid()) setProperty(s.key, s.value);
     for (const auto& [key, value] : spec.properties) setProperty(key, value);
+    if (spec.pinsOf) matchPins(spec); // after the settings it depends on
     setTitle(spec.title); // after the settings, which may make a title of their own
     if (spec.made) spec.made(*this);
     setBackgroundColor(spec.color);
@@ -195,4 +200,45 @@ void SpecNode::setProperty(const QString& name, const QVariant& value)
     NodeBase::setProperty(name, value);
     const ElementSpec* now = spec();
     if (now && now->titleOf && now->titleFrom.contains(name)) setTitle(now->titleOf(*this));
+    if (now && now->pinsOf && now->pinsFrom.contains(name)) matchPins(*now);
+}
+
+void SpecNode::syncConfiguration()
+{
+    NodeBase::syncConfiguration();
+    if (const ElementSpec* now = spec(); now && now->pinsOf) matchPins(*now);
+}
+
+void SpecNode::matchPins(const ElementSpec& spec)
+{
+    QVector<PinSpec> inputs, outputs;
+    spec.pinsOf(*this, inputs, outputs);
+    auto match = [this](QList<NodePin*>& pins, const QVector<PinSpec>& wanted, bool input) {
+        QList<NodePin*> old = pins;
+        pins.clear();
+        for (const PinSpec& p : wanted) {
+            const auto same = std::find_if(old.begin(), old.end(), [&p](const NodePin* pin) { return pin->name() == p.name; });
+            if (same != old.end()) {
+                pins.append(*same);
+                old.erase(same);
+            } else if (input) {
+                addInputPin(p.name, p.type);
+            } else {
+                addOutputPin(p.name, p.type);
+            }
+        }
+        for (NodePin* pin : old) {
+            if (auto* sheet = dynamic_cast<NodeGraphicsScene*>(scene())) {
+                const auto wires = pin->connections();
+                for (NodeConnection* wire : wires) sheet->removeConnection(wire);
+            }
+            if (scene()) scene()->removeItem(pin);
+            delete pin;
+        }
+    };
+    match(m_inputPins, inputs, true);
+    match(m_outputPins, outputs, false);
+    updateNodeSize();
+    layoutPins();
+    update();
 }

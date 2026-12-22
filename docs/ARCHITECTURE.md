@@ -410,7 +410,6 @@ src/elements/
 â”œâ”€â”€ LogicNodes.cpp           (Architectural index and header inclusion unit)
 â”œâ”€â”€ LogicNodes_Io.cpp        (Physical I/O pins, registers %DIN/%DOUT/%B/%F/%W/%C, constants)
 â”œâ”€â”€ LogicNodes_Tags.cpp      (Project-wide variable tags, publisher/subscriber cross-sheet sync, direction toggling)
-â”œâ”€â”€ LogicNodes_Protection.cpp (Protection relays 51/87/21, phasors, frequency estimation, symmetric components, I2C/SPI buses)
 â””â”€â”€ LogicNodes_Visual.cpp    (CAD visual organization and commentary region nodes)
 ```
 
@@ -420,7 +419,6 @@ src/elements/
 | **`LogicNodes_Registers.cpp`** | `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode` | Internal microcontroller process image memory registers (%B, %F, %N, %C), aliasing, and initial states. |
 | **`LogicNodes_Constant.cpp`** | `ConstantNode` | Polymorphic numeric/boolean constants (Boolean, Integer, Float, Complex), variable binding (`@VAR`), and inline canvas editing. |
 | **`LogicNodes_Tags.cpp`** | `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode`, `ComplexTagNode` | Project-wide cross-sheet signal routing, publisher/subscriber name synchronization, and direction toggles. |
-| **`LogicNodes_Protection.cpp`** | `PidNode`, `Overcurrent51Node`, `Diff87Node`, `Dist21Node`, `Phasor1PNode`, `Phasor3PNode`, `FreqEstNode`, `SymCompNode`, `PhaseCompNode`, `I2cMasterNode`, `SpiMasterNode` | Protective relay logic, closed-loop PID control, sequence components, phasor extraction, frequency estimation, and serial bus communications. |
 | **`LogicNodes_Visual.cpp`** | `RegionNode` | Resizable colored canvas grouping boxes for visual organization and documentation of sub-circuits. |
 
 ---
@@ -468,13 +466,11 @@ The target hardware configuration defines microcontroller architecture, clock fr
 src/utils/
 â”œâ”€â”€ HelpManager.h            (Central catalog queries, markdown parsing, and HTML generator)
 â”œâ”€â”€ HelpManager.cpp          (Singleton lifecycle, markdown-to-rich-HTML, and dialog launchers)
-â”œâ”€â”€ HelpCatalog_DspProt.cpp  (Protection & control relays 51/87/21, DSP filters, PID, phasors, frequency estimation)
 â””â”€â”€ HelpCatalog_Io.cpp       (Microcontroller GPIO %DIN/%DOUT, ADC/DAC, memory coils/registers %B/%F/%N/%C, tags, I2C/SPI, code blocks)
 ```
 
 | Catalog Unit | Method | Domain Elements Documented |
 | :--- | :--- | :--- |
-| **`HelpCatalog_DspProt.cpp`** | `initializeCatalogDspProt()` | `OVERCURRENT_51`, `PID`, `DIFF_87`, `DIST_21`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `PHASE_COMP`, `LPF`, `BIQUAD`, `FIR_FILTER`, `MOVING_AVG`, `RATE_LIMITER`, `RMS`, `DEADBAND`, `PHASOR_SHIFT`, `WASHOUT`, `DERIVATIVE`, `PEAK_DETECTOR`, `MEDIAN_FILTER`, `ZERO_CROSSING`, `LUT_1D`, `TOTALIZER`, `MIN_MAX_HOLD` |
 | **`HelpCatalog_Io.cpp`** | `initializeCatalogIo()` | `DigitalInput`, `DigitalOutput`, `AnalogInput`, `AnalogOutput`, `BoolRegister`, `FloatRegister`, `Constant`, `I2C`, `SPI`, `BoolTag`, `IntTag`, `FloatTag`, `ComplexTag`, `Tag`, `IntRegister`, `ComplexRegister`, `CODE_BLOCK` |
 
 ---
@@ -1132,17 +1128,15 @@ src/canvas/
 
 ### Serial Bus Communication Elements Architecture (LogicNodes_Bus)
 
-LogicNodes_Bus decouples synchronous/asynchronous microcontroller peripheral bus interfaces (I2CNode, SpiNode) out of LogicNodes_Protection:
+LogicNodes_Bus holds the microcontroller peripheral bus interfaces (I2CNode, SpiNode):
 
 ```
 src/elements/
-├── LogicNodes_Protection.cpp    (Protective relaying: ANSI 51 Overcurrent, ANSI 87 Differential, ANSI 21 Distance, Symmetrical Components, Frequency Estimation, Phase Compensation, PID)
 └── LogicNodes_Bus.cpp           (Hardware bus masters: I2C Master device addressing, registers, and clock rates; SPI Master CS pin, SPI modes, bus frequency)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **LogicNodes_Protection.cpp** | Protection relays, ANSI curves, complex phasor transforms, differential restraint boundaries, mho circles, and continuous PID control loops. | PidNode, OvercurrentNode, Phasor1PNode, Phasor3PNode, FreqEstNode, SymCompNode, Diff87Node, Dist21Node, PhaseCompNode |
 | **LogicNodes_Bus.cpp** | I2C and SPI peripheral bus master elements, device address formatting, register offsets, transaction polling rates, SPI chip select routing, and clock speed negotiation. | I2CNode, devAddr, setDevAddr, reg, setReg, speed, setSpeed, pollRateMs, setPollRateMs, SpiNode, csPin, setCsPin, mode, setMode |
 
 ---
@@ -1391,23 +1385,6 @@ src/controllers/
 
 ---
 
-### AC Phasor Analysis & Frequency Estimation Property Inspection Architecture (PropertiesPanel_Phasors)
-
-PropertiesPanel_Phasors decouples AC phasor analysis, frequency estimation, and phase compensation property forms out of PropertiesPanel_Protection:
-
-```
-src/panels/
-├── PropertiesPanel_Protection.cpp  (Protective relaying: ANSI 51 Overcurrent, ANSI 87 Differential, ANSI 21 Distance, Symmetrical Components, and PID control)
-└── PropertiesPanel_Phasors.cpp     (AC phasor analysis [Phasor1P, Phasor3P], frequency estimation [FreqEst], and phase compensation [PhaseComp])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel_Protection.cpp** | Protective relay forms: ANSI 51 inverse-time curves, ANSI 87 dual-slope restraint boundaries, ANSI 21 mho circle reach, sequence component transforms, and PID closed-loop control. | populatePidProperties, populateOvercurrentProperties, populateDiff87Properties, populateDist21Properties |
-| **PropertiesPanel_Phasors.cpp** | AC power system instrument forms: single-phase and three-phase phasor extraction parameters (nominal frequency, samples per cycle, self-sync tracking, filter windowing), dynamic frequency estimation configuration (tracking rate, deadband, hysteresis, nominal carrier rate), and transformer phase compensation parameters (vector group connection, zero-sequence elimination, ratio matching). | populatePhasorProperties, populateFreqEstProperties, populatePhaseCompProperties |
-
----
-
 ### Signal Conditioning & Non-Linear Property Inspection Architecture (PropertiesPanel_Conditioning)
 
 PropertiesPanel_Conditioning decouples non-linear and time-domain signal conditioning property forms out of PropertiesPanel_Dsp:
@@ -1456,7 +1433,8 @@ src/elements/
 ├── ElementSpecs_MathLogic.cpp   (math, comparators, gates, MUX, triggers, Latch, EVENT_REC_TRIG)
 ├── ElementSpecs_TimersSignals.cpp (timers, counters, signal blocks such as RATE_LIMITER, LUT_1D, TOTALIZER)
 ├── ElementSpecs_Filters.cpp     (LPF, BIQUAD, FIR_FILTER; their design is in FilterDesign)
-└── ElementSpecs_Complex.cpp     (CADD, CSUB, CMUL, CDIV and the polar/rectangular conversions; angles in radians)
+├── ElementSpecs_Complex.cpp     (CADD, CSUB, CMUL, CDIV and the polar/rectangular conversions; angles in radians)
+└── ElementSpecs_Measurement.cpp (PID, OVERCURRENT_51, PHASOR_1P/3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
 ```
 
 | What the IDE needs | Made from the description by |
@@ -1467,45 +1445,11 @@ src/elements/
 | Settings in the compiler's JSON | `ElementSpecs::writeSettings`, called first in `NodeBase::serializeToJson`. Each setting says when it goes out (`send`: if set, always, only if changed, never), under which name (`json`), and in which form (`format`). An older property name in `oldKeys` is read too. A default that isn't `stored` is used without being written into the node. The `save` hook writes what isn't one value per setting |
 | Inspector rows | `PropertiesPanel::populateSpecProperties`. A row with `shown` appears only when that holds; `changesRows` rebuilds the rows when it changes |
 | Help page and tooltip | `ElementSpecs::toDoc`, registered in `HelpManager::initializeCatalog` |
-| Board features (protection, complex numbers) | `ElementSpecs::usesProtection` / `usesComplex`, used by the resource estimate and `CompilationController` |
+| Board features (protection, complex numbers) | `ElementSpecs::usesProtection` (the category Protection & Control) / `usesComplex` (a complex pin, or the category Complex Math & Phasors, as the runtime builds them), used by the resource estimate and `CompilationController` |
 
-What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plots (`addDistancePlot`, and `addRateLimiterPlot` and the others through `addSpecPlot`, which draws again whenever a setting changes), the retentive row of the latch, and the filter editors that design coefficients (`addLpfRows`, `addBiquadRows`, `addFirRows`). A description's `made` hook finishes a new node after its defaults, as FIR_FILTER does by designing its coefficients. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
+What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plots (`addDistancePlot`, `addPidPlot`, `addOvercurrentPlot`, `addDifferentialPlot`, `addMhoPlot`, and `addRateLimiterPlot` and the others through `addSpecPlot`, which draws again whenever a setting changes), the retentive row of the latch, and the filter editors that design coefficients (`addLpfRows`, `addBiquadRows`, `addFirRows`). A description's `made` hook finishes a new node after its defaults, as FIR_FILTER does by designing its coefficients. Its `pinsOf` hook gives pins that depend on its settings, as DIFF_87's number of currents: `SpecNode` makes them again when a setting in `pinsFrom` changes, and a pin that stays keeps its wires. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
 
 To add an element with a description: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Elements without a description still use their own node class, registration, saving branch, inspector builder, and help entry.
-
----
-
-### Protection & Control Node Registration Architecture (RegisterProtectionNodes)
-
-RegisterProtectionNodes decouples ANSI protection and control relay element registration out of RegisterDspNodes:
-
-```
-src/nodes/
-├── RegisterDspNodes.cpp         (Digital filters [LPF, BIQUAD, FIR], rate limiters, RMS, deadband, washout, peak detector, median filter, LUT 1D, totalizers)
-└── RegisterProtectionNodes.cpp  (ANSI Protective Relays: OVERCURRENT_51, DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21, PHASOR_1P, PHASOR_3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **RegisterDspNodes.cpp** | Registration of DSP signal processing blocks: LPF, BIQUAD, FIR_FILTER, MOVING_AVG, RATE_LIMITER, RMS, DEADBAND, WASHOUT, DERIVATIVE, PEAK_DETECTOR, MEDIAN_FILTER, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD. | registerDspNodes |
-| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas, plus every element that has a description (`DIRECTIONAL_67`, `RECLOSE_79`, `BREAKER_FAILURE_50BF`, `DISTANCE_21`). | registerProtectionNodes |
-
----
-
-### Decoupled Element Documentation Catalogs Architecture (HelpCatalog_Protection & HelpCatalog_Dsp)
-
-Replaced the monolithic `HelpCatalog_DspProt.cpp` by cleanly partitioning documentation definitions between power system protection relays and digital signal processing:
-
-```
-src/utils/
-├── HelpCatalog_Protection.cpp  (Documentation for ANSI Protective Relaying, AC instruments, Fortescue sequences, and PID controllers)
-└── HelpCatalog_Dsp.cpp         (Documentation for digital filters, signal conditioning, moving averages, RMS, and non-linear mathematical transforms)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **HelpCatalog_Protection.cpp** | Element documentation for protective relaying and AC power systems: ANSI 51 (Inverse Overcurrent), ANSI 87 (Transformer Differential), ANSI 21 (Mho Distance Zone), Grid / 81 (Frequency Estimator), Symmetrical Components (Fortescue decomposition), Phase Compensation (87T transformer matrices), Single-Phase and Three-Phase Phasor extractors, and industrial PID controllers. | initializeCatalogProtection |
-| **HelpCatalog_Dsp.cpp** | Element documentation for digital signal processing: Low-Pass Filter, Biquad, FIR filter, Moving Average, Rate Limiter, true RMS, Deadband, Phasor Shift, Washout, Derivative, Peak Detector, Median Filter, Zero Crossing, 1D Look-Up Table, Totalizer, and Min/Max Hold. Includes backwards-compatible `initializeCatalogDspProt()` forwarder. | initializeCatalogDsp, initializeCatalogDspProt |
 
 ---
 

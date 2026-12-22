@@ -96,9 +96,6 @@ public:
 private:
     HelpManager();
     void initializeCatalog();
-    void initializeCatalogDspProt();
-    void initializeCatalogProtection();
-    void initializeCatalogDsp();
     void initializeCatalogIo();
     void registerDoc(const ElementDocInfo& doc);
 

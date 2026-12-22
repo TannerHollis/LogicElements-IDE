@@ -124,7 +124,6 @@ public:
     void initializeDefaultNodes();
     void registerIoNodes();
     void registerMemoryNodes();
-    void registerProtectionNodes();
     void registerDspNodes();
     void clearAllNodes();
     

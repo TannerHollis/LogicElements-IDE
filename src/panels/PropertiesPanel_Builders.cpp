@@ -58,11 +58,6 @@ void PropertiesPanel::initializePropertyBuilders()
     });
 
     // Control & Protection
-    reg("PID", [this](NodeBase* n) { populatePidProperties(n); });
-    reg("OVERCURRENT", [this](NodeBase* n) { populateOvercurrentProperties(n); });
-    reg("OC_51", [this](NodeBase* n) { populateOvercurrentProperties(n); });
-    reg("DIFF_87", [this](NodeBase* n) { populateDiff87Properties(n); });
-    reg("DIST_21", [this](NodeBase* n) { populateDist21Properties(n); });
     // The elements with a description: their rows, with what can't be described before or after them, such as a plot.
     // Under the type of the node too, and under each type it can switch to
     using Hook = void (PropertiesPanel::*)(NodeBase*);
@@ -81,6 +76,8 @@ void PropertiesPanel::initializePropertyBuilders()
         {"LPF", &PropertiesPanel::addLpfRows}, {"BIQUAD", &PropertiesPanel::addBiquadRows}, {"FIR_FILTER", &PropertiesPanel::addFirRows}};
     static const QMap<QString, Hook> after{
         {"DISTANCE_21", &PropertiesPanel::addDistancePlot}, {"Latch", &PropertiesPanel::addRetentiveRow},
+        {"PID", &PropertiesPanel::addPidPlot}, {"OVERCURRENT_51", &PropertiesPanel::addOvercurrentPlot},
+        {"DIFF_87", &PropertiesPanel::addDifferentialPlot}, {"DIST_21", &PropertiesPanel::addMhoPlot},
         {"RATE_LIMITER", &PropertiesPanel::addRateLimiterPlot}, {"DEADBAND", &PropertiesPanel::addDeadbandPlot},
         {"WASHOUT", &PropertiesPanel::addWashoutPlot}, {"MOVING_AVG", &PropertiesPanel::addMovingAveragePlot},
         {"LUT_1D", &PropertiesPanel::addLutPlot}};
@@ -95,11 +92,6 @@ void PropertiesPanel::initializePropertyBuilders()
         reg(spec.type, build);
         if (!spec.nodeType.isEmpty()) reg(spec.nodeType, build);
     }
-    reg("FREQ_EST", [this](NodeBase* n) { populateFreqEstProperties(n); });
-    reg("PHASOR_1P", [this](NodeBase* n) { populatePhasorProperties(n); });
-    reg("PHASOR_3P", [this](NodeBase* n) { populatePhasorProperties(n); });
-    reg("SYM_COMP", [this](NodeBase* n) { populatePhasorProperties(n); });
-    reg("PHASE_COMP", [this](NodeBase* n) { populatePhaseCompProperties(n); });
 
     // Comm
     reg("I2C_MASTER", [this](NodeBase* n) { populateI2CProperties(n); });
@@ -108,30 +100,6 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("SPI", [this](NodeBase* n) { populateSpiProperties(n); });
 
     // Predicate builders
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<PidNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populatePidProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<OvercurrentNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateOvercurrentProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<Diff87Node*>(n) != nullptr); },
-        [this](NodeBase* n) { populateDiff87Properties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<Dist21Node*>(n) != nullptr); },
-        [this](NodeBase* n) { populateDist21Properties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<FreqEstNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateFreqEstProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<PhaseCompNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populatePhaseCompProperties(n); }
-    });
     m_predicateBuilders.append({
         [](NodeBase* n) { return n && (qobject_cast<I2CNode*>(n) != nullptr); },
         [this](NodeBase* n) { populateI2CProperties(n); }

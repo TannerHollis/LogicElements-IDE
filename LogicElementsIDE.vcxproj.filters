@@ -178,9 +178,6 @@
     <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
-    <ClCompile Include="src\nodes\RegisterProtectionNodes.cpp">
-      <Filter>Nodes</Filter>
-    </ClCompile>
     <ClCompile Include="src\nodes\RegisterDspNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -228,6 +225,9 @@
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\ElementSpecs_Protection.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\ElementSpecs_Measurement.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\ElementSpecs_Complex.cpp">
@@ -310,9 +310,6 @@
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp">
-      <Filter>Panels</Filter>
-    </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Phasors.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\ConsolePanel.cpp">
@@ -501,12 +498,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\MarkdownRenderer_Doc.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\utils\HelpCatalog_Protection.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\utils\HelpCatalog_Dsp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\HelpCatalog_Io.cpp">

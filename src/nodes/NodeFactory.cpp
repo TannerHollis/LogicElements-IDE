@@ -325,7 +325,6 @@ void NodeFactory::initializeDefaultNodes()
 
     registerIoNodes();
     registerMemoryNodes();
-    registerProtectionNodes();
     registerDspNodes();
 
     // The elements with a description, in src/elements/ElementSpecs_*.cpp

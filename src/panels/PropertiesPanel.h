@@ -29,12 +29,6 @@ class IntRegisterNode;
 class FloatRegisterNode;
 class ComplexRegisterNode;
 class ConstantNode;
-class PidNode;
-class OvercurrentNode;
-class Diff87Node;
-class Dist21Node;
-class FreqEstNode;
-class PhaseCompNode;
 class I2CNode;
 class SpiNode;
 class TagNode;
@@ -112,12 +106,6 @@ private:
     void populateArithmeticProperties(NodeBase* node);
     void populateLogicGateProperties(NodeBase* node);
     void addTriggerTypeRow(NodeBase* node);
-    void populatePidProperties(NodeBase* node);
-    void populateOvercurrentProperties(NodeBase* node);
-    void populateDiff87Properties(NodeBase* node);
-    void populateDist21Properties(NodeBase* node);
-    void populatePhasorProperties(NodeBase* node);
-    void populateFreqEstProperties(NodeBase* node);
     void populateSpecProperties(NodeBase* node, const struct ElementSpec& spec);
     void addWholeRow(NodeBase* node, const struct SettingSpec& setting);
     void addSpecChoiceRow(NodeBase* node, const struct SettingSpec& setting);
@@ -133,12 +121,15 @@ private:
     void addMovingAveragePlot(NodeBase* node);
     void addLutPlot(NodeBase* node);
     void addDistancePlot(NodeBase* node);
+    void addPidPlot(NodeBase* node);
+    void addOvercurrentPlot(NodeBase* node);
+    void addDifferentialPlot(NodeBase* node);
+    void addMhoPlot(NodeBase* node);
     /** Row with a number. The text `special` stands for the lowest value. If `optional`, that value means not set. */
     void addNumberRow(NodeBase* node, const QString& label, const QString& key, double low, double high,
                       const QString& suffix = {}, const QString& special = {}, bool optional = false, int decimals = 3);
     void addChoiceRow(NodeBase* node, const QString& label, const QString& key, const QStringList& choices, bool changesRows = false);
     void addCheckRow(NodeBase* node, const QString& label, const QString& key, const QString& text);
-    void populatePhaseCompProperties(NodeBase* node);
     void populateI2CProperties(NodeBase* node);
     void populateSpiProperties(NodeBase* node);
     // The editors of the filters, which design their coefficients

@@ -21,15 +21,6 @@ void NodeFactory::registerDspNodes()
 
 
 
-    registerNode("PID")
-        .name("PID Controller")
-        .category("DSP & Filtering")
-        .description("Proportional-Integral-Derivative closed loop feedback controller")
-        .tags({"dsp", "control", "pid", "feedback", "analog"})
-        .color(QColor(0, 150, 136))
-        .priority(91)
-        .creator([](QGraphicsItem* parent) -> NodeBase* { return new PidNode(parent); })
-        .build();
 
     // =========================================================================
     // 9. Data Processing
