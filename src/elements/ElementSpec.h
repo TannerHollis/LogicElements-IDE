@@ -4,6 +4,7 @@
 #include "../nodes/NodeBase.h"
 
 #include <QtCore/QJsonObject>
+#include <QtCore/QPointF>
 #include <functional>
 
 /**
@@ -27,7 +28,7 @@ struct PinSpec
 /** A setting: a property of the node, usually also for the compiler */
 struct SettingSpec
 {
-    enum class Kind { Number, Word, Check };
+    enum class Kind { Number, Word, Check, Text };
     /** When it goes to the compiler */
     enum class Send {
         IfSet,      ///< Only if the property is set, so the compiler chooses otherwise
@@ -58,7 +59,10 @@ struct SettingSpec
     double low = 0.0, high = 1e6;
     int decimals = 3;             ///< 0: a whole number
     QString suffix;               ///< Such as " s" or " Ohm"
-    QString special;              ///< Shown instead of the lowest value
+    QString special;              ///< Shown instead of the lowest value. Text: shown while it's empty
+    double step = 0.0;            ///< Step of the arrows. 0: one, or one of the last decimal
+    /** Corrects a value from the inspector before it's kept, such as an even window to the next odd one */
+    std::function<QVariant(const QVariant&)> fix;
     bool optional = false;        ///< The lowest value clears the property, so the compiler chooses
     // Word
     QStringList choices;          ///< As the inspector shows them
@@ -132,6 +136,9 @@ QString typeName(DataType type);
 // The descriptions, by group
 void addProtection(QVector<ElementSpec>& specs);
 void addMathAndLogic(QVector<ElementSpec>& specs);
+void addTimersAndSignals(QVector<ElementSpec>& specs);
+/** The points of a LUT_1D: "x:y, x:y", or a list of {x, y} or [x, y] from older projects. In their order */
+QVector<QPointF> lutPoints(const QVariant& points);
 /** The help page of an element */
 ElementDocInfo toDoc(const ElementSpec& spec);
 } // namespace ElementSpecs

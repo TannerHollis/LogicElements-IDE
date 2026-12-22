@@ -44,13 +44,8 @@ class PortOutputNode;
 class LpfNode;
 class BiquadNode;
 class FirFilterNode;
-class MovingAvgNode;
-class RateLimiterNode;
-class DeadbandNode;
-class WashoutNode;
-class PeakDetectorNode;
-class RmsNode;
 class CodeBlockNode;
+namespace LogicElements { class DspPlotWidget; }
 
 class PropertiesPanel : public QWidget
 {
@@ -116,8 +111,6 @@ private:
     void populateComplexRegisterProperties(ComplexRegisterNode* node);
     void addRetentiveRow(NodeBase* node);
     void populateConstantProperties(ConstantNode* node);
-    void populateTimerProperties(NodeBase* node);
-    void populateCounterProperties(NodeBase* node);
     void addComparisonRow(NodeBase* node);
     void populateArithmeticProperties(NodeBase* node);
     void populateLogicGateProperties(NodeBase* node);
@@ -132,6 +125,16 @@ private:
     void addWholeRow(NodeBase* node, const struct SettingSpec& setting);
     void addSpecChoiceRow(NodeBase* node, const struct SettingSpec& setting);
     void addSpecCheckRow(NodeBase* node, const struct SettingSpec& setting);
+    void addSpecNumberRow(NodeBase* node, const struct SettingSpec& setting);
+    void addSpecTextRow(NodeBase* node, const struct SettingSpec& setting);
+    /** A plot under the rows, drawn again whenever a setting changes */
+    void addSpecPlot(std::function<void(LogicElements::DspPlotWidget*)> draw, int height);
+    // Plots after the rows of a described element
+    void addRateLimiterPlot(NodeBase* node);
+    void addDeadbandPlot(NodeBase* node);
+    void addWashoutPlot(NodeBase* node);
+    void addMovingAveragePlot(NodeBase* node);
+    void addLutPlot(NodeBase* node);
     void addDistancePlot(NodeBase* node);
     /** Row with a number. The text `special` stands for the lowest value. If `optional`, that value means not set. */
     void addNumberRow(NodeBase* node, const QString& label, const QString& key, double low, double high,
@@ -142,7 +145,6 @@ private:
     void populateI2CProperties(NodeBase* node);
     void populateSpiProperties(NodeBase* node);
     void populateDspProperties(NodeBase* node);
-    void populateConditioningProperties(NodeBase* node);
     void populateCustomNodeProperties(CustomNode* node);
     void populateVariableProperties(NodeBase* node);
     void populateModuleProperties(class ModuleNode* node);

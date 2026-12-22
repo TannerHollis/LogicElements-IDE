@@ -209,65 +209,11 @@ protected:
 // Timers and Counters
 // =============================================================================
 
-class TonNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit TonNode(QGraphicsItem* parent = nullptr);
-    void setPresetMs(uint32_t ms);
-    uint32_t presetMs() const;
-};
 
-class TofNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit TofNode(QGraphicsItem* parent = nullptr);
-    void setPresetMs(uint32_t ms);
-    uint32_t presetMs() const;
-};
 
-class TpNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit TpNode(QGraphicsItem* parent = nullptr);
-    void setPresetMs(uint32_t ms);
-    uint32_t presetMs() const;
-};
 
-class CtuNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CtuNode(QGraphicsItem* parent = nullptr);
-    void setPresetValue(int32_t pv);
-    int32_t presetValue() const;
-    bool autoReset() const;
-    void setAutoReset(bool ar);
-};
 
-class CtdNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CtdNode(QGraphicsItem* parent = nullptr);
-    void setPresetValue(int32_t pv);
-    int32_t presetValue() const;
-    bool autoReset() const;
-    void setAutoReset(bool ar);
-};
 
-class CtudNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CtudNode(QGraphicsItem* parent = nullptr);
-    void setPresetValue(int32_t pv);
-    int32_t presetValue() const;
-    bool autoReset() const;
-    void setAutoReset(bool ar);
-};
 
 // =============================================================================
 // Float Arithmetic Operations
@@ -607,131 +553,21 @@ public:
     void designFilter(double sampleRateHz = 1000.0);
 };
 
-class MovingAvgNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit MovingAvgNode(QGraphicsItem* parent = nullptr);
-    int windowSize() const;
-    void setWindowSize(int size);
-};
 
-class RateLimiterNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit RateLimiterNode(QGraphicsItem* parent = nullptr);
-    double risingRate() const;
-    void setRisingRate(double r);
-    double fallingRate() const;
-    void setFallingRate(double r);
-};
 
-class DeadbandNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit DeadbandNode(QGraphicsItem* parent = nullptr);
-    double threshold() const;
-    void setThreshold(double t);
-    double center() const;
-    void setCenter(double c);
-};
 
-class WashoutNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit WashoutNode(QGraphicsItem* parent = nullptr);
-    double alpha() const;
-    void setAlpha(double a);
-};
 
-class PeakDetectorNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit PeakDetectorNode(QGraphicsItem* parent = nullptr);
-    double decayRate() const;
-    void setDecayRate(double d);
-};
 
-class RmsNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit RmsNode(QGraphicsItem* parent = nullptr);
-    int windowSize() const;
-    void setWindowSize(int size);
-};
 
-class MedianFilterNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit MedianFilterNode(QGraphicsItem* parent = nullptr);
-    int windowSize() const;
-    void setWindowSize(int size);
-};
 
-class DerivativeNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit DerivativeNode(QGraphicsItem* parent = nullptr);
-    double alpha() const;
-    void setAlpha(double a);
-    double gain() const;
-    void setGain(double g);
-};
 
-class ZeroCrossingNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit ZeroCrossingNode(QGraphicsItem* parent = nullptr);
-    double hysteresis() const;
-    void setHysteresis(double h);
-};
 
 // =============================================================================
 // Data Processing Elements
 // =============================================================================
 
-class Lut1DNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Lut1DNode(QGraphicsItem* parent = nullptr);
-    QString points() const;
-    void setPoints(const QString& pts);
-};
 
-class TotalizerNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit TotalizerNode(QGraphicsItem* parent = nullptr);
-    double timeBase() const;
-    void setTimeBase(double tb);
-    double timeBaseSec() const { return timeBase(); }
-    void setTimeBaseSec(double tb) { setTimeBase(tb); }
-    double scale() const;
-    void setScale(double s);
-    double scaleFactor() const { return scale(); }
-    void setScaleFactor(double s) { setScale(s); }
-    double maxLimit() const;
-    void setMaxLimit(double lim);
-};
 
-class MinMaxHoldNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit MinMaxHoldNode(QGraphicsItem* parent = nullptr);
-    int mode() const;
-    void setMode(int m);
-};
 
 // =============================================================================
 // Serial Bus Elements

@@ -25,41 +25,6 @@
 
 using namespace LogicElements;
 
-void PropertiesPanel::populateTimerProperties(NodeBase* node)
-{
-    QSpinBox* ptSpin = new QSpinBox();
-    ptSpin->setRange(0, 3600000);
-    ptSpin->setSuffix(" ms");
-    ptSpin->setValue(node->getProperty("preset_ms", node->getProperty("presetTime", 1000)).toInt());
-    connect(ptSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) {
-        if (!m_updating) {
-            node->setProperty("preset_ms", v);
-            node->setProperty("presetTime", v);
-            notifyNodeChanged("preset_ms", v);
-            notifyNodeChanged("presetTime", v);
-        }
-    });
-    addBoundTableRow("Preset Time (PT)", "preset_ms", ptSpin);
-}
-
-void PropertiesPanel::populateCounterProperties(NodeBase* node)
-{
-    QSpinBox* pvSpin = new QSpinBox();
-    pvSpin->setRange(0, 65535);
-    int curPv = node->getProperty("preset").toInt();
-    if (curPv <= 0) curPv = node->getProperty("presetValue").toInt();
-    pvSpin->setValue(curPv);
-    connect(pvSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node](int v) {
-        if (!m_updating) {
-            node->setProperty("preset", v);
-            node->setProperty("presetValue", v);
-            notifyNodeChanged("preset", v);
-            notifyNodeChanged("presetValue", v);
-        }
-    });
-    addBoundTableRow("Preset Value (PV)", "preset", pvSpin);
-}
-
 void PropertiesPanel::addComparisonRow(NodeBase* node)
 {
     QComboBox* opCombo = new QComboBox();

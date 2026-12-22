@@ -38,6 +38,7 @@ const QVector<ElementSpec>& all()
         QVector<ElementSpec> list;
         addProtection(list);
         addMathAndLogic(list);
+        addTimersAndSignals(list);
         return list;
     }();
     return specs;
@@ -93,7 +94,7 @@ void writeSettings(const ElementSpec& spec, const NodeBase& node, QJsonObject& e
         if (s.send == SettingSpec::Send::IfChanged && same(value, s.value)) continue;
         SettingSpec::Format format = s.format;
         if (format == SettingSpec::Format::Auto) {
-            format = s.kind == SettingSpec::Kind::Word ? SettingSpec::Format::Text : s.kind == SettingSpec::Kind::Check ? SettingSpec::Format::Bool
+            format = s.kind == SettingSpec::Kind::Word || s.kind == SettingSpec::Kind::Text ? SettingSpec::Format::Text : s.kind == SettingSpec::Kind::Check ? SettingSpec::Format::Bool
                    : s.decimals == 0 ? SettingSpec::Format::Int : SettingSpec::Format::Double;
         }
         const QString name = s.json.isEmpty() ? s.key : s.json;
@@ -157,7 +158,7 @@ ElementDocInfo toDoc(const ElementSpec& spec)
     for (const PinSpec& p : spec.outputs) if (!p.help.isEmpty()) d.outputs.append(pin(p));
     for (const SettingSpec& s : spec.settings) {
         if (s.help.isEmpty()) continue;
-        const QString type = !s.docType.isEmpty() ? s.docType : s.kind == SettingSpec::Kind::Word ? "String" : s.kind == SettingSpec::Kind::Check ? "Bool"
+        const QString type = !s.docType.isEmpty() ? s.docType : s.kind == SettingSpec::Kind::Word || s.kind == SettingSpec::Kind::Text ? "String" : s.kind == SettingSpec::Kind::Check ? "Bool"
                            : s.decimals == 0 ? "Integer" : "Float";
         const QString value = !s.docDefault.isEmpty() ? s.docDefault
                             : s.kind == SettingSpec::Kind::Check ? (s.value.toBool() ? "true" : "false")

@@ -1499,7 +1499,8 @@ src/elements/
 ├── ElementSpec.h                (ElementSpec, PinSpec, SettingSpec, SpecNode, and the ElementSpecs functions)
 ├── ElementSpec.cpp              (Lookup, saving for the compiler, board features, help page, SpecNode)
 ├── ElementSpecs_Protection.cpp  (DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21)
-└── ElementSpecs_MathLogic.cpp   (math, comparators, gates, MUX, triggers, Latch, EVENT_REC_TRIG)
+├── ElementSpecs_MathLogic.cpp   (math, comparators, gates, MUX, triggers, Latch, EVENT_REC_TRIG)
+└── ElementSpecs_TimersSignals.cpp (timers, counters, signal blocks such as RATE_LIMITER, LUT_1D, TOTALIZER)
 ```
 
 | What the IDE needs | Made from the description by |
@@ -1512,7 +1513,7 @@ src/elements/
 | Help page and tooltip | `ElementSpecs::toDoc`, registered in `HelpManager::initializeCatalog` |
 | Board features (protection, complex numbers) | `ElementSpecs::usesProtection` / `usesComplex`, used by the resource estimate and `CompilationController` |
 
-What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plot of `DISTANCE_21` (`addDistancePlot`), and the retentive row of the latch. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
+What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plots (`addDistancePlot`, and `addRateLimiterPlot` and the others through `addSpecPlot`, which draws again whenever a setting changes), and the retentive row of the latch. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
 
 To add an element with a description: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Elements without a description still use their own node class, registration, saving branch, inspector builder, and help entry.
 

@@ -432,12 +432,60 @@ void PropertiesPanel::populateSpecProperties(NodeBase* node, const ElementSpec& 
         switch (s.kind) {
         case SettingSpec::Kind::Word: addSpecChoiceRow(node, s); break;
         case SettingSpec::Kind::Check: addSpecCheckRow(node, s); break;
+        case SettingSpec::Kind::Text: addSpecTextRow(node, s); break;
         case SettingSpec::Kind::Number:
             if (s.decimals == 0) addWholeRow(node, s);
-            else addNumberRow(node, s.label, s.key, s.low, s.high, s.suffix, s.special, s.optional, s.decimals);
+            else addSpecNumberRow(node, s);
             break;
         }
     }
+}
+
+void PropertiesPanel::addSpecNumberRow(NodeBase* node, const SettingSpec& setting)
+{
+    const QVariant value = ElementSpecs::valueOf(setting, *node);
+    auto* spin = new QDoubleSpinBox();
+    spin->setDecimals(setting.decimals); // before the range, which it rounds
+    spin->setRange(setting.low, setting.high);
+    spin->setSuffix(setting.suffix);
+    spin->setSpecialValueText(setting.special);
+    if (setting.step > 0.0) spin->setSingleStep(setting.step);
+    spin->setValue(value.isValid() && !value.toString().isEmpty() ? value.toDouble() : setting.value.isValid() ? setting.value.toDouble() : setting.low);
+    const QString key = setting.key;
+    const double low = setting.low;
+    const bool optional = setting.optional;
+    const auto fix = setting.fix;
+    connect(spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node, key, low, optional, fix](double v) {
+        if (m_updating) return;
+        QVariant set = optional && v <= low ? QVariant(QString()) : QVariant(v);
+        if (fix) set = fix(set);
+        node->setProperty(key, set);
+        notifyNodeChanged(key, set);
+    });
+    addBoundTableRow(setting.label, key, spin);
+}
+
+void PropertiesPanel::addSpecTextRow(NodeBase* node, const SettingSpec& setting)
+{
+    auto* edit = new QLineEdit(ElementSpecs::valueOrDefault(setting, *node).toString());
+    edit->setPlaceholderText(setting.special);
+    const QString key = setting.key;
+    connect(edit, &QLineEdit::textChanged, this, [this, node, key](const QString& text) {
+        if (m_updating) return;
+        node->setProperty(key, text);
+        notifyNodeChanged(key, text);
+    });
+    if (setting.bindable) addBoundTableRow(setting.label, key, edit);
+    else addTableRow(setting.label, edit);
+}
+
+void PropertiesPanel::addSpecPlot(std::function<void(DspPlotWidget*)> draw, int height)
+{
+    auto* plot = new DspPlotWidget();
+    draw(plot);
+    // Drawn again after each change of a setting; gone with the plot when the rows are made again
+    connect(this, &PropertiesPanel::propertyChanged, plot, [plot, draw]() { draw(plot); });
+    addPlotTableRow(plot, height);
 }
 
 void PropertiesPanel::addSpecCheckRow(NodeBase* node, const SettingSpec& setting)
@@ -488,13 +536,16 @@ void PropertiesPanel::addWholeRow(NodeBase* node, const SettingSpec& setting)
     spin->setRange(int(setting.low), int(setting.high));
     spin->setSuffix(setting.suffix);
     spin->setSpecialValueText(setting.special);
+    if (setting.step > 0.0) spin->setSingleStep(int(setting.step));
     spin->setValue(ElementSpecs::valueOrDefault(setting, *node).toInt());
     const QString key = setting.key;
     const bool changesRows = setting.changesRows;
-    connect(spin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node, key, changesRows](int v) {
+    const auto fix = setting.fix;
+    connect(spin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node, key, changesRows, fix](int v) {
         if (m_updating) return;
-        node->setProperty(key, v);
-        notifyNodeChanged(key, v);
+        const QVariant set = fix ? fix(v) : QVariant(v);
+        node->setProperty(key, set);
+        notifyNodeChanged(key, set);
         if (changesRows) scheduleUpdateProperties();
     });
     addBoundTableRow(setting.label, key, spin);

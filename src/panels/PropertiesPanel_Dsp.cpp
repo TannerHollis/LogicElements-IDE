@@ -241,26 +241,5 @@ void PropertiesPanel::populateDspProperties(NodeBase* node)
 
         addPlotTableRow(plot, 140);
 
-    } else if (auto* mavg = qobject_cast<MovingAvgNode*>(node)) {
-        DspPlotWidget* plot = new DspPlotWidget();
-        auto updatePlot = [this, mavg, plot]() {
-            int sz = mavg->windowSize();
-            if (sz < 1) sz = 1;
-            QVector<double> c(sz, 1.0 / sz);
-            plot->setFirData(c, m_scanRateHz);
-        };
-        updatePlot();
-
-        QSpinBox* wszSpin = new QSpinBox();
-        wszSpin->setRange(1, 32);
-        wszSpin->setValue(mavg->windowSize());
-        connect(wszSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, mavg, updatePlot](int v) {
-            if (!m_updating) { mavg->setWindowSize(v); notifyNodeChanged("window_size", v); updatePlot(); }
-        });
-        addBoundTableRow("Window Length (Taps)", "window_size", wszSpin);
-        addPlotTableRow(plot, 130);
-
-    } else {
-        populateConditioningProperties(node);
     }
 }

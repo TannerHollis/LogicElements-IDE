@@ -254,6 +254,9 @@
     <ClCompile Include="src\elements\ElementSpecs_Protection.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
+    <ClCompile Include="src\elements\ElementSpecs_TimersSignals.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
     <ClCompile Include="src\elements\ElementSpecs_MathLogic.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
