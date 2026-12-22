@@ -276,9 +276,56 @@ ElementSpec distance()
     return e;
 }
 
+ElementSpec faultType()
+{
+    ElementSpec e;
+    e.type = "FAULT_TYPE";
+    e.name = "Fault Type";
+    e.title = "Fault Type";
+    e.category = "Protection & Control";
+    e.standard = "Fault-type selection";
+    e.summary = "Which phases a fault involves, from the three currents: and so which distance loops may trip, and whether a single-pole trip is right";
+    e.details = "In a fault of two phases to ground, the loop to ground of the healthy phase can see an impedance inside its zone. This element tells "
+                "the loops that may trip: connect each loop output with the same loop of DISTANCE_21 through an AND gate. Load is taken as balanced, "
+                "so the negative-sequence current I2 and the zero-sequence current I0 come only from the fault. With ground and unbalance, the angle "
+                "between I2 (of phase A) and I0 picks a sector of 120 degrees: near 0 for A, -120 for B, +120 for C. If that phase has the largest "
+                "current, it is one phase to ground; otherwise the two others to ground, and only their loop between phases may trip. Unbalance without "
+                "ground: the pair with the largest loop current. Balanced: only the loops between phases. Through a large fault resistance, a fault of "
+                "two phases to ground can be reported as a fault between them; the same loop may trip.";
+    e.formula = "Type: 0 none, 1 AG, 2 BG, 3 CG, 4 AB, 5 BC, 6 CA, 7 ABG, 8 BCG, 9 CAG, 10 ABC";
+    e.tags = {"protection", "relay", "fault", "type", "selection", "phase", "single-pole", "loop", "21", "distance", "line"};
+    e.color = Protection;
+    e.priority = 61;
+    e.inputs = {{"IA", DataType::Complex, "Current of phase A"},
+                {"IB", DataType::Complex, "Current of phase B"},
+                {"IC", DataType::Complex, "Current of phase C"},
+                {"Enable", DataType::Boolean, "FALSE: no type, and every loop may trip. On if not connected"}};
+    e.outputs = {{"Type", DataType::Integer, "0 none, 1 AG, 2 BG, 3 CG, 4 AB, 5 BC, 6 CA, 7 ABG, 8 BCG, 9 CAG, 10 ABC"},
+                 {"A", DataType::Boolean, "Phase A is in the fault. B and C are the same for the other phases"},
+                 {"B", DataType::Boolean, "Phase B is in the fault"},
+                 {"C", DataType::Boolean, "Phase C is in the fault"},
+                 {"Ground", DataType::Boolean, "The fault involves the ground"},
+                 {"Single", DataType::Boolean, "One phase to ground: a single-pole trip is right"},
+                 {"AG", DataType::Boolean, "The loop A to ground of a distance element may trip. BG and CG are the same for B and C"},
+                 {"BG", DataType::Boolean, "The loop B to ground may trip"},
+                 {"CG", DataType::Boolean, "The loop C to ground may trip"},
+                 {"AB", DataType::Boolean, "The loop between A and B may trip. BC and CA are the same for the other pairs"},
+                 {"BC", DataType::Boolean, "The loop between B and C may trip"},
+                 {"CA", DataType::Boolean, "The loop between C and A may trip"}};
+    e.settings = {
+        number("min_current", "Min Current", 0.5, 0, 1e6, {}, "3 I0 and 3 I2 must reach this"),
+        number("a0", "I0 / I1", 0.1, 0, 10, {}, "I0 must be at least this part of I1 for a fault to ground"),
+        number("a2", "I2 / I1", 0.1, 0, 10, {}, "I2 must be at least this part of I1 for an unbalanced fault"),
+        special(number("three_phase_current", "Three-Phase Current", 0.0, 0, 1e6, {}, "Balanced currents, and one above this: type 10, a fault on all three. 0: not reported"), "Off"),
+    };
+    e.anchor = "fault_type";
+    e.example = "{\n  \"name\": \"FT\",\n  \"type\": \"FAULT_TYPE\",\n  \"min_current\": 0.5,\n  \"three_phase_current\": 20\n}";
+    return e;
+}
+
 } // namespace
 
 void ElementSpecs::addProtection(QVector<ElementSpec>& specs)
 {
-    specs << directional() << reclose() << breakerFailure() << distance();
+    specs << directional() << reclose() << breakerFailure() << distance() << faultType();
 }

@@ -133,6 +133,7 @@ function ids `>= 0x80` are dispatched to the board HAL `ext_call`:
 | `0x1B` | `LE_FUNC_DIFF_87_HARMONIC` | `[cph0..cphN-1, second, fourth, fifth, enable, block] -> [trip, restrained, unrestrained, blocked, operate, restraint]` (ANSI 87) |
 | `0x1C` | `LE_FUNC_BREAKER_FAILURE_50BF` | `[start, c_a, c_b, c_c, closed, enable, reset] -> [trip, retrip, timing, flowing, time_left]` (ANSI 50BF) |
 | `0x1D` | `LE_FUNC_DISTANCE_21` | `[va, vb, vc, ia, ib, ic, enable, block, phase_permit, ground_permit] -> [trip, phase, ground, ag, bg, cg, ab, bc, ca, polarized]` (ANSI 21) |
+| `0x1E` | `LE_FUNC_FAULT_TYPE` | `[ia, ib, ic, enable] -> [type, a, b, c, ground, single, ag, bg, cg, ab, bc, ca]` (fault-type selection) |
 | `0x06` | `LE_FUNC_COMPLEX2POLAR` | `[cplx] -> [mag, angle]` |
 | `0x07` | `LE_FUNC_COMPLEX2RECT` | `[cplx] -> [real, imag]` |
 | `0x0B` | `LE_FUNC_RECT2COMPLEX` | `[real, imag] -> [cplx]` |
@@ -1424,7 +1425,7 @@ An element with a description is written down once, in `src/elements/ElementSpec
 src/elements/
 ├── ElementSpec.h                (ElementSpec, PinSpec, SettingSpec, SpecNode, and the ElementSpecs functions)
 ├── ElementSpec.cpp              (Lookup, saving for the compiler, board features, help page, SpecNode)
-├── ElementSpecs_Protection.cpp  (DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21)
+├── ElementSpecs_Protection.cpp  (DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21, FAULT_TYPE)
 ├── ElementSpecs_MathLogic.cpp   (math, comparators, gates, MUX, triggers, Latch, EVENT_REC_TRIG)
 ├── ElementSpecs_TimersSignals.cpp (timers, counters, signal blocks such as RATE_LIMITER, LUT_1D, TOTALIZER)
 ├── ElementSpecs_Filters.cpp     (LPF, BIQUAD, FIR_FILTER; their design is in FilterDesign)

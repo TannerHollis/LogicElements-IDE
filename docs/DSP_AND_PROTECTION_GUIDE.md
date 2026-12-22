@@ -144,6 +144,8 @@ A harmonic needs more than two scans in each of its cycles: at 60 Hz, that's 300
 - The quadrilateral reaches faults with resistance: its sides are `resistance` ohms from the line, its top is at the reach, tilted by `tilt`.
 - `Direction` `Reverse` turns the zone around, for the reverse zone of POTT and DCB. `Block`, `Phase_Permit`, and `Ground_Permit` take loss of potential, power swing blocking, and fault-type selection.
 
+**`FAULT_TYPE`** tells which phases a fault involves, from the three currents. In a fault of two phases to ground, the loop to ground of the healthy phase can see an impedance inside its zone, so a single-pole trip would open the wrong phase. Its outputs `AG` to `CA` say which loops may trip: connect each to the same loop of `DISTANCE_21` through an `AND` gate. `Single` is on for one phase to ground, where a single-pole trip is right. It uses the angle between the negative-sequence and the zero-sequence current, and the largest phase current.
+
 The older **`DIST_21`** compares one voltage and one current with a mho circle.
 
 ### Mho Circle Formulation

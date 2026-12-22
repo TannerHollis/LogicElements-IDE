@@ -7760,6 +7760,36 @@ static void testElementSpecs()
                 "The elements the runtime has only with DSP need it on the board; FIR_FILTER, made of plain math, doesn't");
 }
 
+static void testFaultType()
+{
+    logMessage("\n=== Fault Type tells the phases of a fault, on the real runtime ===");
+    const QStringList pins{"IA", "IB", "IC", "ENABLE"};
+    auto run = [&](char kind, int k, double m, bool enable) {
+        auto* element = specNode("FAULT_TYPE");
+        element->setProperty("three_phase_current", 30.0);
+        ElementBench bench(element, pins, 1000.0, true);
+        std::complex<double> v[3], i[3];
+        lineFault(kind, k, m, v, i);
+        static const char* const I[3] = {"IA", "IB", "IC"};
+        for (int p = 0; p < 3; ++p) bench.set(I[p], i[p]);
+        bench.set("ENABLE", enable ? 1.0 : 0.0);
+        bench.scan();
+        QStringList on;
+        for (const char* out : {"A", "B", "C", "GROUND", "SINGLE", "AG", "BG", "CG", "AB", "BC", "CA"}) if (bench.out(out) != 0.0) on << out;
+        return QString("%1%2: %3").arg(bench.ok ? "" : "not run, ").arg(bench.out("TYPE")).arg(on.join(' '));
+    };
+    struct Case { char kind; int k; double m; bool enable; const char* expected; const char* what; };
+    for (const Case& c : {Case{'G', 1, 0.5, true, "2: B GROUND SINGLE BG", "B to ground"},
+                          Case{'G', 2, 0.2, true, "3: C GROUND SINGLE CG", "C to ground, near the relay"},
+                          Case{'P', 0, 0.5, true, "5: B C BC", "B to C"},
+                          Case{'3', 0, 0.5, true, "10: A B C AB BC CA", "all three phases"},
+                          Case{'3', 0, 1.0, true, "0: AB BC CA", "balanced, below the three-phase current"},
+                          Case{'G', 1, 0.5, false, "0: AG BG CG AB BC CA", "off"}}) {
+        const QString got = run(c.kind, c.k, c.m, c.enable);
+        TEST_ASSERT(got == c.expected, QString("%1: %2, expected %3").arg(c.what, got, c.expected));
+    }
+}
+
 static void testDistanceZone()
 {
     logMessage("\n=== A distance zone trips for faults on its part of the line, on the real runtime ===");
@@ -20142,6 +20172,7 @@ int runSelfTests()
     runSafe("testInspectorSettingsMatter", testInspectorSettingsMatter);
     runSafe("testDirectionAndReclosing", testDirectionAndReclosing);
     runSafe("testDistanceZone", testDistanceZone);
+    runSafe("testFaultType", testFaultType);
     runSafe("testElementSpecs", testElementSpecs);
     runSafe("testTransformerElements", testTransformerElements);
     runSafe("testInspectorSettingsAreRight", testInspectorSettingsAreRight);

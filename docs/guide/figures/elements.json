@@ -270,6 +270,12 @@
         "what": "Computes the natural exponential function: Out = exp(In)"
     },
     {
+        "category": "Protection & Control",
+        "name": "Fault Type",
+        "type": "FAULT_TYPE",
+        "what": "Which phases a fault involves, from the three currents: and so which distance loops may trip, and whether a single-pole trip is right"
+    },
+    {
         "category": "DSP & Filtering",
         "name": "FIR Filter",
         "type": "FIR_FILTER",
@@ -333,7 +339,7 @@
         "category": "Tags & Off-Page Links",
         "name": "Int Tag",
         "type": "IntTag",
-        "what": "Links a integer signal across pages by name: one tag sends, others receive"
+        "what": "Links an integer signal across pages by name: one tag sends, others receive"
     },
     {
         "category": "Math & Comparators",
