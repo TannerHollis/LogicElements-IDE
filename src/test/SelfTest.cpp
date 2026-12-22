@@ -6093,17 +6093,12 @@ static void testSerAndEventRecorderOverlayAndSettings()
         TEST_ASSERT(recCfg.trigger.isEmpty() || recCfg.trigger == "%DIN0", "Default Event Recorder trigger initialized");
         TEST_ASSERT(recCfg.levels.size() == 3, "Event Recorder provides exactly 3 multi-rate recording levels");
 
-        // Test budget calculation with retentive, SER, and Event Recorder
-        quint32 initialNvram = model.calculateTotalNvramBytes();
-        TEST_ASSERT(initialNvram == 0, "Empty project has 0 NVRAM bytes required");
-
         serCfg.capacity = 128;
         model.setSerConfig(serCfg);
         // Records are kept in RAM, so they don't count as NVRAM
         recCfg.enabled = true;
         recCfg.levels[0].length = 100;
         model.setEventRecorderConfig(recCfg);
-        TEST_ASSERT(model.calculateTotalNvramBytes() == 0, "Event records and the sequence of events don't use NVRAM");
 
         BoolRegisterNode flag;
         FloatRegisterNode volts;
@@ -13900,7 +13895,7 @@ static void testLogicElementsIntegrationFeatures()
     TEST_ASSERT(panel.securityBadge() != nullptr, "BoardPanel initializes securityBadge");
     TEST_ASSERT(panel.containerBadge() != nullptr, "BoardPanel initializes containerBadge");
     TEST_ASSERT(panel.multiRateDomainsLabel() != nullptr, "BoardPanel initializes multiRateDomainsLabel");
-    TEST_ASSERT(panel.nvramHealthLabel() != nullptr, "BoardPanel initializes nvramHealthLabel");
+    TEST_ASSERT(panel.keptValuesBar() != nullptr, "BoardPanel has a meter for kept values");
 
     panel.updateSecurityStatus(true, true);
     TEST_ASSERT(panel.securityBadge()->text().contains("SIGNED"), "Security badge displays SIGNED [ED25519]");
@@ -13915,9 +13910,50 @@ static void testLogicElementsIntegrationFeatures()
     TEST_ASSERT(panel.multiRateDomainsLabel()->text().contains("100.0 Hz"), "Multi-rate cadence displays med domain rate (100.0 Hz)");
     TEST_ASSERT(panel.multiRateDomainsLabel()->text().contains("10.0 Hz"), "Multi-rate cadence displays slow domain rate (10.0 Hz)");
 
-    panel.updateNvramWearTelemetry(150, 95);
-    TEST_ASSERT(panel.nvramHealthLabel()->text().contains("95%"), "NVRAM telemetry displays 95% health");
-    TEST_ASSERT(panel.nvramHealthLabel()->text().contains("150 Erases"), "NVRAM telemetry displays 150 erase cycles");
+    // What a board keeps through a restart: the compiler works it out as the board does
+    {
+        const QString circuit = R"({"name":"K","elements":[
+            {"name":"A","type":"DIGITALINPUT","address":"%DIN0"},
+            {"name":"SETPT","type":"INTREGISTER","retentive":true},
+            {"name":"LOCK","type":"BOOLREGISTER","retentive":true}],
+            "nets":[],"ser":{"capacity":%1,"channels":["A"]}})";
+        auto board = [](int total, int block) {
+            return QString(R"({"device":{"name":"B","firmware_version":"1.0","protocol_version":1},)"
+                           R"("limits":{"nvram_total_bytes":%1,"nvram_block_size":%2,"slot_size_bytes":65536,"workspace_bytes":131072}})")
+                .arg(total).arg(block);
+        };
+        CompileResult roomy = CircuitCompiler::compileJson(circuit.arg(64), board(16384, 1024));
+        TEST_ASSERT(roomy.success && roomy.keepsValues && roomy.keepsChanges && roomy.keptValuesBytes > 0 && roomy.keptChangesBytes > 0,
+                    "On 16 KB, the board keeps the retained values and the list of changes");
+        CompileResult tight = CircuitCompiler::compileJson(circuit.arg(1000), board(4096, 1024));
+        TEST_ASSERT(tight.success && tight.keepsValues && !tight.keepsChanges && tight.warnings.join("\n").contains("list of changes needs"),
+                    "On 4 KB, a list of 1000 changes doesn't fit, and a warning says so");
+
+        CompileStats st;
+        st.valid = st.succeeded = true;
+        st.keptRoomBytes = tight.keptRoomBytes; st.keptValuesBytes = tight.keptValuesBytes; st.keptChangesBytes = tight.keptChangesBytes;
+        st.keepsValues = tight.keepsValues; st.keepsChanges = tight.keepsChanges;
+        panel.updateKeptValues(st);
+        TEST_ASSERT(panel.keptValuesBar()->customText().contains("list of changes not kept"), "The meter says the list of changes isn't kept");
+        TEST_ASSERT(!panel.keptValuesBar()->isOverBudget(), "That isn't an error: the retained values fit");
+        TEST_ASSERT(panel.keptValuesBar()->toolTip().contains("Retained values: ") && panel.keptValuesBar()->toolTip().contains("kept"),
+                    "Its tooltip lists each part");
+        CompileStats back = CompileStats::fromJson(st.toJson());
+        TEST_ASSERT(back.keptChangesBytes == st.keptChangesBytes && back.keepsValues && !back.keepsChanges, "The numbers stay with the project");
+
+        st = CompileStats{};
+        st.valid = st.succeeded = true;
+        st.keptRoomBytes = 1000; st.keptValuesBytes = 3000;
+        panel.updateKeptValues(st);
+        TEST_ASSERT(panel.keptValuesBar()->isOverBudget() && panel.keptValuesBar()->customText().contains("values don't fit"),
+                    "Retained values that don't fit show as over budget");
+
+        BoardLimits lim;
+        lim.nvramTotalBytes = 16384; lim.nvramBlockSize = 1024;
+        TEST_ASSERT(BoardPanel::keptRoomBytes(lim) == 14u * (1024u - 16u), "Room for saves: all sectors but two, without their headers");
+        lim.nvramTotalBytes = 2048;
+        TEST_ASSERT(BoardPanel::keptRoomBytes(lim) == 0, "Two sectors are too few for a region");
+    }
 
     // 5. Board Profiles: STM32F746G-DISCO & RP2350
     auto builtins = BoardProfile::builtinProfiles();
@@ -15329,7 +15365,7 @@ static void testArchitecturalDecompositionPhase2()
     // 5. Verify BoardPanel_Telemetry.cpp: real-time telemetry updates and budget meters
     {
         BoardPanel panel;
-        panel.updateUsage(4, 2, 8, 4, 1, 1, 256, false, false, 2, 4, 0, 1024, false, 0, false, 128);
+        panel.updateUsage(4, 2, 8, 4, 1, 1, 256, false, false, 2, 4, 0, 1024, false, 0, false);
         TEST_ASSERT(panel.isVisible() == false, "BoardPanel initialized offscreen");
 
         panel.updateTimingReport(1000, 400, 600, 200, 60, 150, true);
@@ -15343,9 +15379,7 @@ static void testArchitecturalDecompositionPhase2()
         TEST_ASSERT(panel.multiRateDomainsLabel() != nullptr, "Multi-rate domains label pointer valid");
         TEST_ASSERT(panel.multiRateDomainsLabel()->text().contains("Fast: 10000 Hz"), "Multi-rate domains displays fast cadence");
 
-        panel.updateNvramWearTelemetry(25, 96);
-        TEST_ASSERT(panel.nvramHealthLabel() != nullptr, "NVRAM health label pointer valid");
-        TEST_ASSERT(panel.nvramHealthLabel()->text().contains("96%"), "NVRAM health label displays 96% health");
+        TEST_ASSERT(panel.keptValuesBar() != nullptr, "Kept values meter pointer valid");
     }
 }
 
@@ -15756,9 +15790,6 @@ static void testArchitecturalDecompositionPhase5()
         pInfo.scanRateHz = 250;
         project.setProjectInfo(pInfo);
 
-        // Verify initial NVRAM byte calculation is 0
-        TEST_ASSERT(project.calculateTotalNvramBytes() == 0, "Initial NVRAM byte calculation is 0");
-
         // Create a graph and add retentive nodes
         NodeGraph* graph = new NodeGraph("MainGraph", &project);
         project.addGraph(graph);
@@ -15769,8 +15800,6 @@ static void testArchitecturalDecompositionPhase5()
         boolNode->setProperty("retentive", true);
         graph->addNode(boolNode);
 
-        // Retentive BOOL node: 1 byte + 32 header = 33 bytes
-        TEST_ASSERT(project.calculateTotalNvramBytes() == 33, "calculateTotalNvramBytes calculates 33 bytes for single retentive BOOL node (1 byte + 32 slot header)");
 
         // Add an INT/other node with retentive = true
         auto* intNode = new IntRegisterNode();
@@ -15778,13 +15807,10 @@ static void testArchitecturalDecompositionPhase5()
         intNode->setProperty("retentive", true);
         graph->addNode(intNode);
 
-        // Retentive BOOL (1) + ADD (4) + 32 header = 37 bytes
-        TEST_ASSERT(project.calculateTotalNvramBytes() == 37, "calculateTotalNvramBytes calculates 37 bytes for BOOL + INT retentive nodes");
 
         SerConfig serCfg;
         serCfg.capacity = 200;
         project.setSerConfig(serCfg);
-        TEST_ASSERT(project.calculateTotalNvramBytes() == 37, "The sequence of events is kept in RAM, not in NVRAM");
 
         // Enable EventRecorder config
         EventRecorderConfig erCfg;
@@ -15792,7 +15818,6 @@ static void testArchitecturalDecompositionPhase5()
         erCfg.trigger = "%DIN0";
         erCfg.triggerEdge = "rising";
         project.setEventRecorderConfig(erCfg);
-        TEST_ASSERT(project.calculateTotalNvramBytes() == 37, "Event records are kept in RAM, not in NVRAM");
 
         // Verify toVariantMap serialization
         QVariantMap map = project.toVariantMap();
@@ -17179,7 +17204,7 @@ static void testArchitecturalDecompositionPhase11()
     }
 
     // 2. Verify EventRecorderPage_Budget (src/boards/settings/EventRecorderPage_Budget.cpp):
-    // Hardware NVRAM allocation, wear-leveling budget calculation, and project settings persistence
+    // Retained values against the board's storage for kept values, and project settings persistence
     {
         EventRecorderPage erPage;
         ProjectModel model;

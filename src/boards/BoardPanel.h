@@ -58,19 +58,24 @@ public:
                      bool usesProtection, bool usesSerialBus, int ainUsed = 0,
                      int intRegsUsed = 0, int complexRegsUsed = 0, int ramWorkspaceBytes = 0,
                      bool usesDsp = false, int dspFiltersUsed = 0, bool usesComplex = false,
-                     int nvramBytesUsed = 0, int aoutUsed = 0);
+                     int aoutUsed = 0);
+
+    /** Shows what the board keeps through a restart: retained values, the list of changes, records. */
+    void updateKeptValues(const CompileStats& stats);
+
+    /** Bytes for saves in the board's storage for kept values, as the library works it out. */
+    static quint32 keptRoomBytes(const BoardLimits& lim);
 
     void updateTimingReport(quint32 scanPeriodUs, quint32 worstCaseUs, quint32 marginUs,
                             quint32 abstractCycles, quint16 marginPct, quint16 safetyMarginPct, bool feasible);
 
     void updateSecurityStatus(bool isSigned, bool isChunkedContainer = true);
     void updateMultiRateCadence(bool enabled, int baseHz = 0, int medDiv = 48, int slowDiv = 480);
-    void updateNvramWearTelemetry(int eraseCycles = 0, int healthPct = 100);
 
     QLabel* securityBadge() const { return m_securityBadge; }
     QLabel* containerBadge() const { return m_containerBadge; }
     QLabel* multiRateDomainsLabel() const { return m_multiRateDomainsLabel; }
-    QLabel* nvramHealthLabel() const { return m_nvramHealthLabel; }
+    BudgetProgressBar* keptValuesBar() const { return m_nvramBar; }
 
     QSize sizeHint() const override { return QSize(320, 600); }
     QSize minimumSizeHint() const override { return QSize(180, 100); }
@@ -128,7 +133,6 @@ private:
     BudgetProgressBar* m_slotBar;
     BudgetProgressBar* m_workspaceBar;
     BudgetProgressBar* m_nvramBar;
-    QLabel* m_nvramHealthLabel;
     BudgetProgressBar* m_dinBar;
     BudgetProgressBar* m_doutBar;
     BudgetProgressBar* m_ainBar;

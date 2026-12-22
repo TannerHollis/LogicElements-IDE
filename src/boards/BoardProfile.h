@@ -21,7 +21,8 @@ struct BoardLimits {
     int counters = 8;
     int configSlots = 3;
     int slotSizeBytes = 2048;
-    int slotNvramBytes = 4096;
+    int nvramTotalBytes = 16384; // Storage for kept values (LE_NVRAM_TOTAL_BYTES)
+    int nvramBlockSize = 4096;   // Its erase sector (LE_NVRAM_BLOCK_SIZE)
     int activeSlot = 0;            // Live-board: currently active config slot (never an upload target)
     int dspFilters = 16;
     int workspaceBytes = 4096;

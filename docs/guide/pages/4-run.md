@@ -48,6 +48,8 @@ The **Target Board** tab compares the circuit with the board: the size of the pr
 
 Before the first compile the meters add up the elements on the sheets. After it, they show what the compile found, and the line above them says when. These numbers are saved with the project. When the circuit changes, the two groups get a `*` and keep the numbers of the last compile until you compile again. Moving elements around on a sheet doesn't count.
 
+**Kept Values** is what the board keeps through a restart: **Retentive** registers, then the list of changes, then records, as far as there is room. Retentive registers that don't fit stop the compile; the others only give a warning.
+
 ## Is it fast enough?
 
 Below that is the time for one scan, worked out from the number of steps and the speed of the board. The estimate is multiplied by the **Safety Margin** from the project settings: 150% means that a scan counted as 100 µs is taken to be 150 µs.

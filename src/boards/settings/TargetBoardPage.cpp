@@ -223,9 +223,9 @@ void TargetBoardPage::updateSpecsPreview(const BoardProfile& profile)
             m_timingCostLabel->setText("Unspecified (No timing budget check)");
         }
     }
-    m_slotLabel->setText(QString("%1 Program | %2 Slot NVRAM (%3 Instructions max)")
+    m_slotLabel->setText(QString("%1 Program | %2 for Kept Values (%3 Instructions max)")
                          .arg(LogicElements::formatBytes(lim.slotSizeBytes))
-                         .arg(LogicElements::formatBytes(lim.slotNvramBytes > 0 ? lim.slotNvramBytes : 4096))
+                         .arg(LogicElements::formatBytes(lim.nvramTotalBytes))
                          .arg(lim.slotSizeBytes / 8));
     m_dinLabel->setText(QString("%1 Digital Inputs, %2 Digital Outputs")
                         .arg(lim.digitalInputs)

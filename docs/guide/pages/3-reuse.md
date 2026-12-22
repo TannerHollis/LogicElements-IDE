@@ -126,7 +126,7 @@ over = abs(current) > pickup
 trip = over >= 5;
 ```
 
-The code runs from top to bottom once per scan. `reg` makes a value that is kept until the next scan.
+The code runs from top to bottom once per scan. `reg` makes a value that is kept until the next scan. `retain reg` keeps it through a power cycle too, as for a lockout.
 
 The types are `bool`, `int`, `float`, and `complex`. The LogicElements guide describes the language, and so does **Documentation** in the editor.
 

@@ -22,7 +22,8 @@
             "config_slots": 2,
             "max_aliases": 128,
             "ns_per_abstract_cycle": 50,
-            "slot_nvram_bytes": 4096,
+            "nvram_block_size": 4096,
+            "nvram_total_bytes": 262144,
             "slot_size_bytes": 65536,
             "workspace_bytes": 262144
         },
@@ -28280,7 +28281,7 @@
                     },
                     "properties": {
                         "height": 1320,
-                        "note": "A lockout stays until someone resets it. 86T opens the breakers of the transformer.\nWith the bypass closed, that doesn't clear a fault on the bus or in the transformer: 86B opens the bus then as well. The bus differential operates only 86B.",
+                        "note": "A lockout stays until someone resets it, also through a power cycle: the block keeps it with retain reg. 86T opens the breakers of the transformer.\nWith the bypass closed, that doesn't clear a fault on the bus or in the transformer: 86B opens the bus then as well. The bus differential operates only 86B.",
                         "subtitle": "Lockouts",
                         "width": 1240
                     },
@@ -28386,7 +28387,7 @@
                         "y": 80
                     },
                     "properties": {
-                        "code": "wire bool zone = p87r || p87u;\nwire bool to_t = zone || p50p_ht || p51p_ht || p51g || p87n || p24 || mech || bf_ht1 || bf_ht2 || bf_lt;\nwire bool to_b = p87b || bf_tie || bf_ext;\nreg bool transformer = false;\nreg bool bus = false;\nwire bool now_t = to_t || (transformer && !reset);\nwire bool now_b = to_b || (zone && bypassed) || (bus && !reset);\ntransformer = now_t;\nbus = now_b;\nt = now_t;\nb = now_b;\n",
+                        "code": "wire bool zone = p87r || p87u;\nwire bool to_t = zone || p50p_ht || p51p_ht || p51g || p87n || p24 || mech || bf_ht1 || bf_ht2 || bf_lt;\nwire bool to_b = p87b || bf_tie || bf_ext;\nretain reg bool transformer = false;\nretain reg bool bus = false;\nwire bool now_t = to_t || (transformer && !reset);\nwire bool now_b = to_b || (zone && bypassed) || (bus && !reset);\ntransformer = now_t;\nbus = now_b;\nt = now_t;\nb = now_b;\n",
                         "inputs": [
                             {
                                 "name": "p87r",

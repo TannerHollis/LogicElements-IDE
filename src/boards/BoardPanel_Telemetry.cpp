@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "BoardPanel.h"
+#include "le_nvram.h"
 #include "BudgetProgressBar.h"
 #include "../styles/ThemeManager.h"
 #include <QtCore/QStringList>
@@ -11,7 +12,7 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
                              bool usesProtection, bool usesSerialBus, int ainUsed,
                              int intRegsUsed, int complexRegsUsed, int ramWorkspaceBytes,
                              bool usesDsp, int dspFiltersUsed, bool usesComplex,
-                             int nvramBytesUsed, int aoutUsed)
+                             int aoutUsed)
 {
     const auto& theme = ThemeManager::instance()->currentTheme();
     BoardLimits lim = m_profile.limits();
@@ -53,15 +54,6 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
                                    .arg(LogicElements::formatBytes(lim.workspaceBytes))
                                    .arg(QString::number(ramPct, 'f', 1)).arg(ramStatus));
     }
-    int nvramLimit = lim.slotNvramBytes > 0 ? lim.slotNvramBytes : 4096;
-    updateByteMeter(m_nvramBar, "Slot NVRAM", nvramBytesUsed, nvramLimit);
-    if (m_nvramBar) {
-        double nvPct = nvramLimit > 0 ? (((double)nvramBytesUsed / (double)nvramLimit) * 100.0) : 0.0;
-        m_nvramBar->setToolTip(QString("Slot NVRAM Partition: %1 / %2 (%3%)\nUsed by retentive registers and the SER circular event log.")
-                               .arg(LogicElements::formatBytes(nvramBytesUsed))
-                               .arg(LogicElements::formatBytes(nvramLimit))
-                               .arg(QString::number(nvPct, 'f', 1)));
-    }
     updateMeter(m_dinBar, "Digital Inputs", dinUsed, lim.digitalInputs);
     updateMeter(m_doutBar, "Digital Outputs", doutUsed, lim.digitalOutputs);
     updateMeter(m_ainBar, "Analog Inputs", ainUsed, lim.analogInputs);
@@ -86,11 +78,6 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
                                            usesDsp, dspFiltersUsed,
                                            complexRegsUsed, intRegsUsed, ramWorkspaceBytes,
                                            usesComplex, 0, 0, 150, aoutUsed);
-    if (nvramBytesUsed > nvramLimit) {
-        errors.append(QString("NVRAM usage (%1 bytes) exceeds slot partition limit (%2 bytes) on %3")
-                      .arg(nvramBytesUsed).arg(nvramLimit).arg(m_profile.name()));
-        valid = false;
-    }
 
     if (m_validationStatusLabel) {
         if (valid) {
@@ -235,15 +222,51 @@ void BoardPanel::updateMultiRateCadence(bool enabled, int baseHz, int medDiv, in
     }
 }
 
-void BoardPanel::updateNvramWearTelemetry(int eraseCycles, int healthPct)
+quint32 BoardPanel::keptRoomBytes(const BoardLimits& lim)
 {
-    if (!m_nvramHealthLabel) return;
-    healthPct = qBound(0, healthPct, 100);
-    QString healthColor = (healthPct > 80) ? "#4caf50" : ((healthPct > 40) ? "#ffb300" : "#f44336");
-    m_nvramHealthLabel->setText(QString("NVRAM Health: <span style='color:%1; font-weight:bold;'>%2%</span> (%3 Erases | Wear-Leveling Active)")
-        .arg(healthColor).arg(healthPct).arg(eraseCycles));
-    m_nvramHealthLabel->setToolTip(QString("Flash wear-leveling endurance: %1% remaining life estimated across %2 erase cycles.")
-        .arg(healthPct).arg(eraseCycles));
+    le_nvram_plan_t plan;
+    return le_nvram_plan(static_cast<uint32_t>(lim.nvramTotalBytes), static_cast<uint32_t>(lim.nvramBlockSize), 1u, 0u, 0u, nullptr, 0u, &plan)
+        ? plan.room : 0u;
+}
+
+void BoardPanel::updateKeptValues(const CompileStats& s)
+{
+    if (!m_nvramBar) return;
+    if (!s.valid) { /* not compiled: the room, and nothing in it yet */
+        const int room = static_cast<int>(keptRoomBytes(m_profile.limits()));
+        m_nvramBar->setMaximum(room > 0 ? room : 1);
+        m_nvramBar->setValue(0);
+        m_nvramBar->setOverBudget(false);
+        m_nvramBar->setCustomText(QString("0 B / %1").arg(LogicElements::formatBytes(room)));
+        m_nvramBar->setToolTip("Compile to see what the board keeps through a restart.");
+        return;
+    }
+    const int room = s.keptRoomBytes;
+    const int want = s.keptValuesBytes + s.keptChangesBytes + s.keptRecordsBytes;
+    m_nvramBar->setMaximum(room > 0 ? room : 1);
+    m_nvramBar->setValue(qMin(want, m_nvramBar->maximum()));
+    m_nvramBar->setOverBudget(s.keptValuesBytes > 0 && !s.keepsValues);
+
+    QStringList lost;
+    if (s.keptChangesBytes > 0 && !s.keepsChanges) lost << "list of changes";
+    if (s.keptRecordsBytes > 0 && !s.keepsRecords) lost << "records";
+    QString text = want == 0 ? QString("Nothing to keep")
+                             : QString("%1 / %2").arg(LogicElements::formatBytes(want), LogicElements::formatBytes(room));
+    if (s.keptValuesBytes > 0 && !s.keepsValues) text += " (values don't fit)";
+    else if (!lost.isEmpty()) text += QString(" (%1 not kept)").arg(lost.join(", "));
+    m_nvramBar->setCustomText(text);
+
+    auto line = [](const QString& what, int bytes, bool kept) {
+        if (bytes == 0) return QString("- %1: none").arg(what);
+        return QString("- %1: %2, %3").arg(what, LogicElements::formatBytes(bytes), kept ? "kept" : "not kept: no room left");
+    };
+    m_nvramBar->setToolTip(QString("Kept through a restart, in %1 of storage for saves:\n%2\n%3\n%4\n"
+                                   "Retained values come first, then the list of changes, then the records.\n"
+                                   "Each takes room for its save; the values and the list take it twice, for a save at a power failure.")
+                               .arg(LogicElements::formatBytes(room))
+                               .arg(line("Retained values", s.keptValuesBytes, s.keepsValues))
+                               .arg(line("List of changes", s.keptChangesBytes, s.keepsChanges))
+                               .arg(line("Records", s.keptRecordsBytes, s.keepsRecords)));
 }
 
 void BoardPanel::clearResults()
@@ -264,7 +287,8 @@ void BoardPanel::showStatistics(const CompileStats& stats, bool outdated)
     m_statsOutdated = outdated;
     updateUsage(stats.din, stats.dout, stats.boolRegs, stats.floatRegs, stats.timers, stats.counters, stats.programBytes,
                 stats.usesProtection, stats.usesSerialBus, stats.ain, stats.intRegs, stats.complexRegs, stats.workspaceBytes,
-                stats.usesDsp, stats.dspFilters, stats.usesComplex, stats.nvramBytes, stats.aout);
+                stats.usesDsp, stats.dspFilters, stats.usesComplex, stats.aout);
+    updateKeptValues(stats);
     if (stats.hasTiming) {
         updateTimingReport(stats.scanPeriodUs, stats.worstCaseUs, stats.marginUs, stats.abstractCycles,
                            stats.marginPct, stats.safetyMarginPct, stats.feasible);
@@ -288,6 +312,7 @@ void BoardPanel::showEstimate()
 {
     m_stats = {};
     m_statsOutdated = false;
+    updateKeptValues(m_stats);
     renderStatisticsState();
 }
 

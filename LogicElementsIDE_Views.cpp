@@ -79,12 +79,11 @@ void LogicElementsIDE::syncCircuitUsage()
     int estWorkspace = estArena + estStateImg;
 
     int estBytes = static_cast<int>(sizeof(LogicElements::BinaryHeader)) + (dinCount + doutCount + boolRegs + floats + intRegs + complexRegs + timers + counters + dspCount) * static_cast<int>(sizeof(LogicElements::BinaryInstruction));
-    int nvramBytes = m_projectModel ? static_cast<int>(m_projectModel->calculateTotalNvramBytes()) : 0;
 
     m_boardPanel->updateUsage(dinCount, doutCount, boolRegs, floats, timers, counters, estBytes,
                               usesProt, usesBus, ainCount,
                               intRegs, complexRegs, estWorkspace,
-                              usesDsp, dspCount, usesComplex, nvramBytes, aoutCount);
+                              usesDsp, dspCount, usesComplex, aoutCount);
     m_boardPanel->showEstimate();
     updateAllModuleEditorOverlays();
     updateBoardWindow();

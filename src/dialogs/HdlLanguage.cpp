@@ -86,6 +86,7 @@ QString keywordDoc(const QString& word)
 {
     static const QHash<QString, QString> docs = {
         {"reg", "A register: it keeps its value between scans. Reading it gives the value from the start of the scan."},
+        {"retain", "Goes before reg: the board keeps the register through a power cycle, as a register with Retentive ticked. Write retain reg bool held = false;."},
         {"wire", "A value that is worked out again in every scan. This is what a variable is without a keyword."},
         {"if", "Chooses between values. Both branches are evaluated, and the condition selects the result."},
         {"else", "What applies when the condition of the if is false."},
@@ -112,7 +113,7 @@ bool visibleAt(const Symbol& s, int position)
 
 const QStringList& keywords()
 {
-    static const QStringList words = {"reg", "wire", "if", "else", "for", "return", "true", "false"};
+    static const QStringList words = {"retain", "reg", "wire", "if", "else", "for", "return", "true", "false"};
     return words;
 }
 

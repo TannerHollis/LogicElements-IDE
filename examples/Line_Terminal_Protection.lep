@@ -876,7 +876,8 @@
             "workspace_bytes": 32768,
             "config_slots": 2,
             "slot_size_bytes": 16384,
-            "slot_nvram_bytes": 4096,
+            "nvram_block_size": 4096,
+            "nvram_total_bytes": 16384,
             "active_slot": 0
         },
         "features": {

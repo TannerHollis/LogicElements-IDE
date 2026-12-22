@@ -521,14 +521,14 @@ VariablePanel (QWidget)
 ```
 BoardPanel (QWidget)
 â”œâ”€â”€ BoardPanel.cpp           (Board selector, profile inspector, hardware capabilities, pin maps, discovery banner)
-â”œâ”€â”€ BoardPanel_Telemetry.cpp (Resource budget meters, RAM workspace telemetry, timing analysis, Ed25519 signature, NVRAM wear)
+â”œâ”€â”€ BoardPanel_Telemetry.cpp (Resource budget meters, RAM workspace telemetry, timing analysis, Ed25519 signature, kept values)
 â””â”€â”€ BudgetProgressBar.cpp   (Custom-painted CAD budget gauge, three-zone RAM telemetry, drop-shadow typography)
 ```
 
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`BoardPanel.cpp`** | Target hardware board selector, live device discovery banner, capability badges, and CAD theme styling. | `setupUI`, `applyTheme`, `setProfile`, `showDiscoveredBoard`, `hideDiscoveredBanner` |
-| **`BoardPanel_Telemetry.cpp`** | Real-time resource meter updates, unified RAM workspace budget tracking, timing analysis, Ed25519 signature verification, multi-rate cadence reporting, and flash NVRAM wear-leveling endurance. | `updateUsage`, `updateTimingReport`, `updateSecurityStatus`, `updateMultiRateCadence`, `updateNvramWearTelemetry` |
+| **`BoardPanel_Telemetry.cpp`** | Real-time resource meter updates, unified RAM workspace budget tracking, timing analysis, Ed25519 signature verification, multi-rate cadence reporting, and the Kept Values meter (what the board keeps through a restart, from the compile result). | `updateUsage`, `updateTimingReport`, `updateSecurityStatus`, `updateMultiRateCadence`, `updateKeptValues`, `keptRoomBytes` |
 | **`BudgetProgressBar.cpp`** | Custom QPainter CAD gauge with three-zone threshold colors, embedded typography, and drop-shadow overlays. | `paintEvent`, `setCustomText`, `setOverBudget` |
 
 ---
@@ -700,7 +700,7 @@ src/models/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`ProjectModel.cpp`** | Project metadata accessor/mutator methods, graph list management, reusable module definitions, debounce and pin alias maps. | `setProjectInfo`, `addGraph`, `removeGraph`, `addModule`, `removeModule`, `setPinAliases`, `setPinDebounceOverrides` |
-| **`ProjectModel_Serialization.cpp`** | Retentive node memory analysis, project graph JSON tree serialization, and atomic file persistence. | `calculateTotalNvramBytes`, `toVariantMap`, `fromVariantMap`, `saveToFile`, `loadFromFile` |
+| **`ProjectModel_Serialization.cpp`** | Project graph JSON tree serialization, and atomic file persistence. | `toVariantMap`, `fromVariantMap`, `saveToFile`, `loadFromFile` |
 
 ---
 
@@ -1079,7 +1079,7 @@ Every pin has two names: `PinInfo::boardAlias` comes from the config, and `PinIn
 ```
 src/boards/
 â”œâ”€â”€ BoardPanel.h / .cpp       (Panel UI layout, resource meter creation, timing report labels, profile synchronization)
-â”œâ”€â”€ BoardPanel_Telemetry.cpp  (Live telemetry updating, usage meter calculations, timing feasible badges, NVRAM wear tracking)
+â”œâ”€â”€ BoardPanel_Telemetry.cpp  (Live telemetry updating, usage meter calculations, timing feasible badges, kept values)
 â””â”€â”€ BoardPanel_Theme.cpp      (Dynamic theme palette styling, discovery banner orchestration, active slot switching menu)
 ```
 
@@ -1248,7 +1248,7 @@ src/controllers/
 
 ### Hardware NVRAM Allocation & Telemetry Budget Architecture (EventRecorderPage_Budget)
 
-EventRecorderPage_Budget decouples non-volatile memory footprint calculations, flash wear-leveling endurance projections, and project settings persistence out of EventRecorderPage:
+EventRecorderPage_Budget decouples the memory footprint calculations (retained values checked with the library's `le_nvram_plan`, the rule a board uses itself) and project settings persistence out of EventRecorderPage:
 
 ```
 src/boards/settings/

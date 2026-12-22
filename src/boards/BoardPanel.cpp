@@ -54,7 +54,6 @@ BoardPanel::BoardPanel(QWidget* parent)
     , m_queryTimingBtn(nullptr)
     , m_securityBadge(nullptr)
     , m_containerBadge(nullptr)
-    , m_nvramHealthLabel(nullptr)
 {
     setupUI();
     setProfile(m_profile);
@@ -213,11 +212,7 @@ void BoardPanel::setupUI()
     if (m_workspaceBar) {
         m_workspaceBar->setColorMode(MeterColorMode::ThreeZoneRAM);
     }
-    createMeterRow("Slot NVRAM:", m_nvramBar);
-    m_nvramHealthLabel = new QLabel("NVRAM Health: 100% (Wear Leveling Active | 0 Erases)", container);
-    m_nvramHealthLabel->setStyleSheet("font-size: 10px; color: #888888; padding-left: 2px;");
-    m_nvramHealthLabel->setToolTip("Flash wear-leveling endurance telemetry for persistent NVRAM partition.");
-    meterLayout->addWidget(m_nvramHealthLabel);
+    createMeterRow("Kept Values:", m_nvramBar);
     createMeterRow("Digital Inputs:", m_dinBar);
     createMeterRow("Digital Outputs:", m_doutBar);
     createMeterRow("Analog Inputs:", m_ainBar);
@@ -351,7 +346,7 @@ void BoardPanel::setProfile(const BoardProfile& profile)
 
     initByteMeter(m_slotBar, lim.slotSizeBytes);
     initByteMeter(m_workspaceBar, lim.workspaceBytes);
-    initByteMeter(m_nvramBar, lim.slotNvramBytes);
+    initByteMeter(m_nvramBar, static_cast<int>(keptRoomBytes(lim)));
     initMeter(m_dinBar, lim.digitalInputs);
     initMeter(m_doutBar, lim.digitalOutputs);
     initMeter(m_ainBar, lim.analogInputs);
@@ -410,6 +405,6 @@ void BoardPanel::updateFeatureBadges()
 }
 
 // Telemetry monitoring, resource budget meters, timing analysis, container verification,
-// and NVRAM wear-leveling routines are decomposed into BoardPanel_Telemetry.cpp.
+// and the Kept Values meter are decomposed into BoardPanel_Telemetry.cpp.
 
 

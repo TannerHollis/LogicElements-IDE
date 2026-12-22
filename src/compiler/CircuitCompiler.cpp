@@ -339,6 +339,13 @@ CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QSt
 
     result.abstractCycles = res.abstract_cycles;
     result.estimatedExecUs = res.estimated_exec_us;
+    result.keptRoomBytes = static_cast<int>(res.kept_room_bytes);
+    result.keptValuesBytes = static_cast<int>(res.kept_values_bytes);
+    result.keptChangesBytes = static_cast<int>(res.kept_changes_bytes);
+    result.keptRecordsBytes = static_cast<int>(res.kept_records_bytes);
+    result.keepsValues = res.keeps_values != 0;
+    result.keepsChanges = res.keeps_changes != 0;
+    result.keepsRecords = res.keeps_records != 0;
     QJsonDocument cDoc = QJsonDocument::fromJson(cBytes);
     if (!cDoc.isNull() && cDoc.isObject()) {
         result.scanRateHz = cDoc.object().value("scan_rate_hz").toInt(0);

@@ -8,7 +8,10 @@ QJsonObject CompileStats::toJson() const
         {"din", din}, {"dout", dout}, {"ain", ain}, {"aout", aout},
         {"bool_regs", boolRegs}, {"float_regs", floatRegs}, {"int_regs", intRegs}, {"complex_regs", complexRegs},
         {"timers", timers}, {"counters", counters}, {"dsp_filters", dspFilters},
-        {"program_bytes", programBytes}, {"workspace_bytes", workspaceBytes}, {"nvram_bytes", nvramBytes},
+        {"program_bytes", programBytes}, {"workspace_bytes", workspaceBytes},
+        {"kept_room_bytes", keptRoomBytes}, {"kept_values_bytes", keptValuesBytes},
+        {"kept_changes_bytes", keptChangesBytes}, {"kept_records_bytes", keptRecordsBytes},
+        {"keeps_values", keepsValues}, {"keeps_changes", keepsChanges}, {"keeps_records", keepsRecords},
         {"uses_protection", usesProtection}, {"uses_serial_bus", usesSerialBus}, {"uses_dsp", usesDsp}, {"uses_complex", usesComplex},
     };
     QJsonObject json{
@@ -50,7 +53,10 @@ CompileStats CompileStats::fromJson(const QJsonObject& json)
     s.boolRegs = u["bool_regs"].toInt(); s.floatRegs = u["float_regs"].toInt();
     s.intRegs = u["int_regs"].toInt(); s.complexRegs = u["complex_regs"].toInt();
     s.timers = u["timers"].toInt(); s.counters = u["counters"].toInt(); s.dspFilters = u["dsp_filters"].toInt();
-    s.programBytes = u["program_bytes"].toInt(); s.workspaceBytes = u["workspace_bytes"].toInt(); s.nvramBytes = u["nvram_bytes"].toInt();
+    s.programBytes = u["program_bytes"].toInt(); s.workspaceBytes = u["workspace_bytes"].toInt();
+    s.keptRoomBytes = u["kept_room_bytes"].toInt(); s.keptValuesBytes = u["kept_values_bytes"].toInt();
+    s.keptChangesBytes = u["kept_changes_bytes"].toInt(); s.keptRecordsBytes = u["kept_records_bytes"].toInt();
+    s.keepsValues = u["keeps_values"].toBool(); s.keepsChanges = u["keeps_changes"].toBool(); s.keepsRecords = u["keeps_records"].toBool();
     s.usesProtection = u["uses_protection"].toBool(); s.usesSerialBus = u["uses_serial_bus"].toBool();
     s.usesDsp = u["uses_dsp"].toBool(); s.usesComplex = u["uses_complex"].toBool();
     if (json.contains("timing")) {
