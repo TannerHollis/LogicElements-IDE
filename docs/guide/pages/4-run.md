@@ -119,7 +119,7 @@ Everything about the board on the cable is in one window, **Connect & Upload**. 
 2. Choose its port. If it isn't there, click the refresh button beside the list.
 3. Click **Connect**. The connection runs at 115,200 baud.
 
-The button says **Cancel** until the board answers with its name, limits, and slots. If nothing answers within five seconds, the IDE closes the port. An Arduino restarts when the port opens, which takes up to two seconds of that.
+The button says **Cancel** until the board answers with its name, limits, and slots. If nothing answers within five seconds, the IDE closes the port.
 
 Then the window compares the board with the project's and with the last compile:
 

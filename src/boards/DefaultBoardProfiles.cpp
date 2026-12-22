@@ -11,7 +11,6 @@ QMap<QString, BoardProfile> BoardProfile::builtinProfiles()
     map["RP2040-Pico"] = createDefaultRP2040();
     map["RP2350-Pico2-W"] = createDefaultRP2350();
     map["RPi_Zero_W_BareMetal"] = createDefaultRPiZero();
-    map["ATmega328P-Arduino"] = createDefaultAVR();
     map["Desktop-Simulator"] = createDefaultSimulator();
     map["Generic-Relay-32AI"] = createDefaultGenericRelay();
     return map;
@@ -397,80 +396,6 @@ BoardProfile BoardProfile::createDefaultRP2350()
     prop.maxVal = 100000;
     stepper.addProperty(prop);
     p.addCustomNode(stepper);
-
-    return p;
-}
-
-BoardProfile BoardProfile::createDefaultAVR()
-{
-    BoardProfile p("Arduino-Uno-ATmega328P");
-    p.setFirmwareVersion("1.0");
-    p.setProtocolVersion(1);
-
-    BoardLimits lim;
-    lim.digitalInputs = 6;
-    lim.digitalOutputs = 6;
-    lim.analogInputs = 6;
-    lim.boolRegs = 32;
-    lim.intRegs = 16;
-    lim.floats = 16;
-    lim.complexRegs = 8;
-    lim.workspaceBytes = 512;
-    lim.maxAliases = 16;
-    lim.timers = 4;
-    lim.counters = 2;
-    lim.configSlots = 2;
-    lim.slotSizeBytes = 512;
-    lim.dspFilters = 4;
-    lim.nsPerAbstractCycle = 3000;
-    lim.nvramTotalBytes = 1024; // Kept values: the whole 1 KB EEPROM
-    lim.nvramBlockSize = 256;
-    p.setLimits(lim);
-
-    BoardFeatures feat;
-    feat.protection = false;
-    feat.serialBus = true;
-    feat.dsp = true;
-    feat.complex = true;
-    feat.analog = true;
-    feat.i2cDevices = 0;
-    feat.spiDevices = 0;
-    feat.eventRecorder = false; // no RAM to spare
-    p.setFeatures(feat);
-
-    p.setPinMapping(false, "%DIN0", "BTN_START", "D2", "Digital Pin 2");
-    p.setPinMapping(false, "%DIN1", "BTN_STOP", "D3", "Digital Pin 3");
-    p.setPinMapping(false, "%DIN2", "LIMIT_SW", "D4", "Digital Pin 4");
-    for (int i = 3; i < lim.digitalInputs; ++i) {
-        p.setPinMapping(false, QString("%DIN%1").arg(i), "", QString("D%1").arg(i + 2), QString("Digital Pin %1").arg(i + 2));
-    }
-
-    p.setPinMapping(true, "%DOUT0", "PIN13_LED", "D13", "Builtin LED (D13)");
-    p.setPinMapping(true, "%DOUT1", "RELAY_OUT", "D8", "Digital Pin 8");
-    for (int i = 2; i < lim.digitalOutputs; ++i) {
-        p.setPinMapping(true, QString("%DOUT%1").arg(i), "", QString("D%1").arg(i + 7), QString("Digital Pin %1").arg(i + 7));
-    }
-
-    p.setAnalogPinMapping("%AIN0", "A0", "PC0", "Analog In 0 (PC0)");
-    p.setAnalogPinMapping("%AIN1", "A1", "PC1", "Analog In 1 (PC1)");
-    p.setAnalogPinMapping("%AIN2", "A2", "PC2", "Analog In 2 (PC2)");
-    p.setAnalogPinMapping("%AIN3", "A3", "PC3", "Analog In 3 (PC3)");
-    p.setAnalogPinMapping("%AIN4", "A4", "PC4", "Analog In 4 (PC4)");
-    p.setAnalogPinMapping("%AIN5", "A5", "PC5", "Analog In 5 (PC5)");
-
-    // Built-in AVR Custom Nodes
-    CustomNodeDefinition pwmAvr;
-    pwmAvr.typeId = "HardwarePWM";
-    pwmAvr.displayName = "Hardware PWM";
-    pwmAvr.category = "AVR Peripherals";
-    pwmAvr.description = "ATmega328P 8-bit timer hardware PWM output.";
-    pwmAvr.color = QColor("#5E35B1");
-    pwmAvr.customOpcode = LogicElements::OP_EXT_CALL;
-    pwmAvr.functionId = 20;
-    pwmAvr.cFunction = "bsp_avr_pwm_write";
-    pwmAvr.addInput("Duty", DataType::Integer, 128);
-    pwmAvr.addOutput("Active", DataType::Boolean);
-    p.addCustomNode(pwmAvr);
 
     return p;
 }

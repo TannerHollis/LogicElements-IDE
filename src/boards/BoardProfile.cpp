@@ -125,7 +125,7 @@ BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& cap
 }
 
 // NOTE: Built-in board profiles (createDefaultSTM32, createDefaultSTM32F746, createDefaultRP2040,
-// createDefaultRP2350, createDefaultAVR, createDefaultSimulator, createDefaultRPiZero, builtinProfiles)
+// createDefaultRP2350, createDefaultSimulator, createDefaultRPiZero, builtinProfiles)
 // are implemented in DefaultBoardProfiles.cpp.
 
 bool BoardProfile::validateCircuit(int dinUsed, int doutUsed, int boolRegsUsed, int floatsUsed,

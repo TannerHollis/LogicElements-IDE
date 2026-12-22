@@ -83,7 +83,6 @@ public:
     QString targetArch() const {
         if (m_name.contains("STM32", Qt::CaseInsensitive)) return "STM32";
         if (m_name.contains("RP2040", Qt::CaseInsensitive)) return "RP2040";
-        if (m_name.contains("AVR", Qt::CaseInsensitive)) return "AVR";
         return "Generic";
     }
 
@@ -169,7 +168,6 @@ public:
     static BoardProfile createDefaultRP2040();
     static BoardProfile createDefaultRP2350();
     static BoardProfile createDefaultRPiZero();
-    static BoardProfile createDefaultAVR();
     static BoardProfile createDefaultSimulator();
     /// No product: stands for a relay with 32 analog inputs
     static BoardProfile createDefaultGenericRelay();

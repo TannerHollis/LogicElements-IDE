@@ -540,7 +540,6 @@ The IDE comes with these profiles. You choose one in the New Project wizard, or 
 | `Raspberry Pi Pico 2 W RP2350` | Raspberry Pi Pico 2 W | 4 / 3 | 4 | 2 x 1 MB |
 | `RPi_Zero_W_BareMetal` | Raspberry Pi Zero W, without an operating system | 8 / 8 | 4 | 4 x 16 KB |
 | `STM32F746G-DISCO` | STM32F746G Discovery kit | 16 / 16 | 6 | 2 x 16 KB |
-| `Arduino-Uno-ATmega328P` | Arduino Uno | 6 / 6 | 6 | 2 x 512 bytes |
 | `STM32F401RE-Nucleo` | Nucleo-F401RE | 16 / 16 | 6 | 3 x 2 KB |
 | `RaspberryPi-Pico-RP2040` | Raspberry Pi Pico | 16 / 16 | 3 | 4 x 4 KB |
 | `Desktop-Simulator-HAL` | No board: the simulator in the IDE | 64 / 64 | 16 | 4 x 4 KB |
@@ -657,7 +656,7 @@ Under **File → Options → Theme & Appearance**:
 **A**: If the output of a logic gate connects back to its own input with zero intervening delay or latch, the value is mathematically undefined within a single scan period. Insert a `Latch`, `R_TRIG`, or a 1-cycle delay register (`%B`) to break the instantaneous loop.
 
 ### Q: The console reports "Hardware Budget Exceeded". What does this mean?
-**A**: Your circuit uses more physical inputs or outputs than your selected target board profile possesses (e.g., using 10 digital inputs when an Arduino Uno profile provides 8). Switch to a larger board profile (e.g., STM32 Nucleo) or reduce physical pin usage.
+**A**: Your circuit uses more physical inputs or outputs than your selected target board profile possesses (e.g., using 10 digital inputs when the Raspberry Pi Pico 2 W profile provides 4). Switch to a larger board profile (e.g., STM32 Nucleo) or reduce physical pin usage.
 
 ---
 
