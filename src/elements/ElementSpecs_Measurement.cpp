@@ -23,6 +23,7 @@ ElementSpec pid_()
 {
     ElementSpec e;
     e.type = "PID";
+    e.dsp = true;
     e.name = "PID Controller";
     e.title = "PID Loop";
     e.category = "DSP & Filtering";

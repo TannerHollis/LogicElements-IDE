@@ -94,6 +94,7 @@ struct ElementSpec
     QStringList tags;
     QColor color;
     int priority = 100;
+    bool dsp = false;             ///< The runtime has it only with DSP: it needs that on the board, and counts as one of its DSP filters
     QVector<PinSpec> inputs, outputs;
     QVector<SettingSpec> settings;
     QString docFile = "ELEMENTS.md";
@@ -136,6 +137,7 @@ void writeSettings(const ElementSpec& spec, const NodeBase& node, QJsonObject& e
 /** Whether a program with this element needs protection, or complex numbers, on the board */
 bool usesProtection(const QString& type);
 bool usesComplex(const QString& type);
+bool usesDsp(const QString& type);
 /** Name of a data type, as the help shows it */
 QString typeName(DataType type);
 

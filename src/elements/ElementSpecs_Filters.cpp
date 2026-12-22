@@ -35,6 +35,7 @@ ElementSpec lpf_()
 {
     ElementSpec e;
     e.type = "LPF";
+    e.dsp = true;
     e.name = "Low-Pass Filter (LPF)";
     e.title = "Low-Pass Filter";
     e.category = "DSP & Filtering";
@@ -56,6 +57,7 @@ ElementSpec biquad_()
 {
     ElementSpec e;
     e.type = "BIQUAD";
+    e.dsp = true;
     e.name = "Biquad IIR Filter";
     e.title = "Biquad IIR Filter";
     e.category = "DSP & Filtering";

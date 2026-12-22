@@ -7742,6 +7742,8 @@ static void testElementSpecs()
     TEST_ASSERT(ElementSpecs::usesComplex("RECT2POLAR") && ElementSpecs::usesComplex("PHASOR_SHIFT") && !ElementSpecs::usesProtection("PID"),
                 "The conversions need complex numbers though their pins are real, and the PID needs no protection, as in the runtime");
     TEST_ASSERT(ElementSpecs::usesComplex("ComplexRegister"), "Elements without a description still count for the board");
+    TEST_ASSERT(ElementSpecs::usesDsp("LPF") && ElementSpecs::usesDsp("BIQUAD") && ElementSpecs::usesDsp("PID") && ElementSpecs::usesDsp("median") && !ElementSpecs::usesDsp("FIR_FILTER") && !ElementSpecs::usesDsp("TON"),
+                "The elements the runtime has only with DSP need it on the board; FIR_FILTER, made of plain math, doesn't");
 }
 
 static void testDistanceZone()

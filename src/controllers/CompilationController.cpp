@@ -398,7 +398,7 @@ CompilationController::UsedFeatures CompilationController::usedFeaturesOf(const 
         QString t = n->nodeType().toUpper();
         if (ElementSpecs::usesProtection(t)) usesProt = true;
         if (t == "I2C" || t == "SPI") usesBus = true;
-        if (t.contains("FILTER") || t == "MOVING_AVG" || t == "RATE_LIMITER" || t == "DEADBAND" || t == "WASHOUT" || t == "PEAK_DETECTOR" || t == "RMS" || t == "MEDIAN" || t == "DERIVATIVE" || t == "ZERO_CROSSING" || t == "LUT_1D" || t == "LUT" || t == "TOTALIZER" || t == "MIN_MAX_HOLD") {
+        if (ElementSpecs::usesDsp(t)) {
             usesDsp = true;
             dspCount++;
         }

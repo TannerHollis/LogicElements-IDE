@@ -121,6 +121,12 @@ bool usesProtection(const QString& type)
     return spec && spec->usesProtection();
 }
 
+bool usesDsp(const QString& type)
+{
+    const ElementSpec* spec = find(type);
+    return spec && spec->dsp;
+}
+
 bool usesComplex(const QString& type)
 {
     // Elements that have no description yet

@@ -233,6 +233,7 @@ ElementSpec moving_avg_()
 {
     ElementSpec e;
     e.type = "MOVING_AVG";
+    e.dsp = true;
     e.name = "Moving Average";
     e.title = "Moving Average";
     e.category = "DSP & Filtering";
@@ -264,6 +265,7 @@ ElementSpec rate_limiter_()
 {
     ElementSpec e;
     e.type = "RATE_LIMITER";
+    e.dsp = true;
     e.name = "Rate Limiter (Slew)";
     e.title = "Rate Limiter";
     e.category = "DSP & Filtering";
@@ -308,6 +310,7 @@ ElementSpec deadband_()
 {
     ElementSpec e;
     e.type = "DEADBAND";
+    e.dsp = true;
     e.name = "Deadband Filter";
     e.title = "Deadband";
     e.category = "DSP & Filtering";
@@ -350,6 +353,7 @@ ElementSpec washout_()
 {
     ElementSpec e;
     e.type = "WASHOUT";
+    e.dsp = true;
     e.name = "Washout Filter";
     e.title = "Washout Filter";
     e.category = "DSP & Filtering";
@@ -382,6 +386,7 @@ ElementSpec peak_detector_()
 {
     ElementSpec e;
     e.type = "PEAK_DETECTOR";
+    e.dsp = true;
     e.name = "Peak Detector (Envelope)";
     e.title = "Peak Detector";
     e.category = "DSP & Filtering";
@@ -415,6 +420,7 @@ ElementSpec rms_()
 {
     ElementSpec e;
     e.type = "RMS";
+    e.dsp = true;
     e.name = "True RMS Meter";
     e.title = "True RMS Meter";
     e.category = "DSP & Filtering";
@@ -447,6 +453,7 @@ ElementSpec median_filter_()
 {
     ElementSpec e;
     e.type = "MEDIAN_FILTER";
+    e.dsp = true;
     e.name = "Median Filter";
     e.title = "Median Filter";
     e.category = "DSP & Filtering";
@@ -481,6 +488,7 @@ ElementSpec derivative_()
 {
     ElementSpec e;
     e.type = "DERIVATIVE";
+    e.dsp = true;
     e.name = "Filtered Derivative";
     e.title = "Derivative";
     e.category = "DSP & Filtering";
@@ -524,6 +532,7 @@ ElementSpec zero_crossing_()
 {
     ElementSpec e;
     e.type = "ZERO_CROSSING";
+    e.dsp = true;
     e.name = "Zero Crossing Detector";
     e.title = "Zero Crossing";
     e.category = "DSP & Filtering";
@@ -557,6 +566,7 @@ ElementSpec lut_1d_()
 {
     ElementSpec e;
     e.type = "LUT_1D";
+    e.dsp = true;
     e.name = "1D Lookup Table";
     e.title = "1D Lookup Table";
     e.category = "Data Processing";
@@ -598,6 +608,7 @@ ElementSpec totalizer_()
 {
     ElementSpec e;
     e.type = "TOTALIZER";
+    e.dsp = true;
     e.name = "Rate Totalizer";
     e.title = "Totalizer";
     e.category = "Data Processing";
@@ -661,6 +672,7 @@ ElementSpec min_max_hold_()
 {
     ElementSpec e;
     e.type = "MIN_MAX_HOLD";
+    e.dsp = true;
     e.name = "Min / Max Peak Hold";
     e.title = "Min/Max Hold";
     e.category = "Data Processing";
