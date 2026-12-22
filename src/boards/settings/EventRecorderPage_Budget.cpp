@@ -9,6 +9,7 @@
 #include "../../elements/LogicNodes.h"
 #include "../../compiler/RecordedLevel.h"
 #include "le_ser.h"
+#include "le_nvram.h"
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QTableWidgetItem>
 #include <QtWidgets/QHeaderView>
@@ -301,7 +302,10 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
     }
 
     const quint32 ramBytes = eventRecBytes + serBytes;
-    quint32 boardCapacity = profile.limits().slotNvramBytes > 0 ? static_cast<quint32>(profile.limits().slotNvramBytes) : 4096;
+    // The board's own rule for what it keeps; compile to see the list of changes and the records in it too
+    le_nvram_plan_t kept;
+    const bool planned = le_nvram_plan(static_cast<uint32_t>(profile.limits().nvramTotalBytes), static_cast<uint32_t>(profile.limits().nvramBlockSize),
+                                       1u, retentiveBytes, 0u, nullptr, 0u, &kept);
 
     const quint32 workspace = static_cast<quint32>(profile.limits().workspaceBytes);
 
@@ -315,7 +319,7 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
     if (ramBytes > 0 && !profile.features().eventRecorder) {
         records = "<span style='color:#f44336; font-weight:bold;'>This board has no event recorder.</span>";
     }
-    m_memoryBudgetLabel->setText(QString("<b>NVRAM:</b> %1 of %2 bytes for retentive registers. %3<br>%4")
-                                     .arg(retentiveBytes).arg(boardCapacity)
-                                     .arg(verdict(retentiveBytes <= boardCapacity), records));
+    m_memoryBudgetLabel->setText(QString("<b>Kept values:</b> the retained registers take %1 of %2 bytes for saves. %3<br>%4")
+                                     .arg(planned ? kept.values_need : 0u).arg(planned ? kept.room : 0u)
+                                     .arg(verdict(retentiveBytes == 0 || (planned && kept.keeps_values)), records));
 }

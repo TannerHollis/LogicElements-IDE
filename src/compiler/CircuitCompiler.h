@@ -57,6 +57,11 @@ struct CompileResult {
     int serBytes = 0;
     int totalRamWorkspaceBytes = 0;
 
+    // What the board keeps through a restart (le_nvram_plan), and the room for it
+    int keptRoomBytes = 0;
+    int keptValuesBytes = 0, keptChangesBytes = 0, keptRecordsBytes = 0;
+    bool keepsValues = false, keepsChanges = false, keepsRecords = false;
+
     // What the event recorder records, with the registers the compiler chose
     QList<RecordedLevel> recordedLevels;
     SerProgram ser;

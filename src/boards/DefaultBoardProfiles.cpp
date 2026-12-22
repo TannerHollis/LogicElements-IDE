@@ -158,7 +158,8 @@ BoardProfile BoardProfile::createDefaultSTM32F746()
     lim.slotSizeBytes = 16384;
     lim.dspFilters = 16;
     lim.nsPerAbstractCycle = 150;
-    lim.slotNvramBytes = 4096;
+    lim.nvramTotalBytes = 262144; // Kept values: QSPI flash: 64 sectors, the most a region takes
+    lim.nvramBlockSize = 4096;
     p.setLimits(lim);
 
     BoardFeatures feat;
@@ -422,6 +423,8 @@ BoardProfile BoardProfile::createDefaultAVR()
     lim.slotSizeBytes = 512;
     lim.dspFilters = 4;
     lim.nsPerAbstractCycle = 3000;
+    lim.nvramTotalBytes = 1024; // Kept values: the whole 1 KB EEPROM
+    lim.nvramBlockSize = 256;
     p.setLimits(lim);
 
     BoardFeatures feat;
@@ -493,6 +496,8 @@ BoardProfile BoardProfile::createDefaultSimulator()
     lim.workspaceBytes = 4096;
     lim.maxAliases = 32;
     lim.nsPerAbstractCycle = 50;
+    lim.nvramTotalBytes = 16384; // Kept values: RAM, in sectors as le_nvram_init_ram picks them
+    lim.nvramBlockSize = 1024;
     p.setLimits(lim);
 
     BoardFeatures feat;
@@ -559,6 +564,8 @@ BoardProfile BoardProfile::createDefaultGenericRelay()
     lim.slotSizeBytes = 65536; // the largest program that the simulator of the library runs
     lim.dspFilters = 128;
     lim.nsPerAbstractCycle = 50; // assumed: a Cortex-M7 at about 600 MHz
+    lim.nvramTotalBytes = 262144; // Kept values: flash: room for retained values, the list of changes and long records
+    lim.nvramBlockSize = 4096;
     p.setLimits(lim);
 
     BoardFeatures feat;
@@ -605,6 +612,8 @@ BoardProfile BoardProfile::createDefaultRPiZero()
     lim.configSlots = 4;
     lim.slotSizeBytes = 16384;
     lim.nsPerAbstractCycle = 50; // ARM1176JZF-S @ 1 GHz with VFPv2 hardware float
+    lim.nvramTotalBytes = 65536; // Kept values: flash
+    lim.nvramBlockSize = 4096;
     p.setLimits(lim);
 
     BoardFeatures feat;

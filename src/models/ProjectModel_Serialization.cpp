@@ -10,30 +10,6 @@
 #include <QtCore/QDebug>
 #include <QtCore/QSet>
 
-quint32 ProjectModel::calculateTotalNvramBytes() const
-{
-    quint32 retentiveBytes = 0;
-    int retCount = 0;
-    for (NodeGraph* g : m_graphs) {
-        if (!g) continue;
-        for (NodeBase* n : g->nodes()) {
-            if (!n) continue;
-            if (n->getProperty("retentive").toBool() || n->property("retentive").toBool()) {
-                retCount++;
-                QString t = n->nodeType().toUpper();
-                if (t.contains("BOOL")) retentiveBytes += 1;
-                else if (t.contains("COMPLEX")) retentiveBytes += 8;
-                else retentiveBytes += 4;
-            }
-        }
-    }
-    if (retCount > 0) {
-        retentiveBytes += 32; // Slot NVRAM header
-    }
-
-    return retentiveBytes;
-}
-
 QVariantMap ProjectModel::toVariantMap() const
 {
     QVariantMap data;

@@ -110,7 +110,8 @@
             "config_slots": 2,
             "max_aliases": 32,
             "ns_per_abstract_cycle": 150,
-            "slot_nvram_bytes": 4096,
+            "nvram_block_size": 4096,
+            "nvram_total_bytes": 262144,
             "slot_size_bytes": 16384,
             "workspace_bytes": 65536
         },

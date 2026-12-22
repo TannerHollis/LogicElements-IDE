@@ -118,7 +118,6 @@ void ProjectModel::setSerConfig(const SerConfig& cfg)
     setModified(true);
 }
 
-// Note: calculateTotalNvramBytes() is implemented in ProjectModel_Serialization.cpp.
 
 void ProjectModel::addGraph(NodeGraph* graph)
 {

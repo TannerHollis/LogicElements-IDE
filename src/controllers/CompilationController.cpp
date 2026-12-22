@@ -84,7 +84,6 @@ CompileResult CompilationController::compileCircuit()
     const bool usesDsp = m_usedFeatures.dsp, usesComplex = m_usedFeatures.complex;
     const int dspCount = m_usedFeatures.dspFilters;
     m_latestResult = res;
-    int nvramBytes = m_projectModel ? static_cast<int>(m_projectModel->calculateTotalNvramBytes()) : 0;
 
     // What it found stays with the project
     CompileStats stats;
@@ -96,7 +95,10 @@ CompileResult CompilationController::compileCircuit()
     stats.din = res.dinCount; stats.dout = res.doutCount; stats.ain = res.ainCount; stats.aout = res.aoutCount;
     stats.boolRegs = res.boolRegCount; stats.floatRegs = res.floatCount; stats.intRegs = res.intCount; stats.complexRegs = res.complexCount;
     stats.timers = res.timerCount; stats.counters = res.counterCount; stats.dspFilters = dspCount;
-    stats.programBytes = res.binaryData.size(); stats.workspaceBytes = res.totalRamWorkspaceBytes; stats.nvramBytes = nvramBytes;
+    stats.programBytes = res.binaryData.size(); stats.workspaceBytes = res.totalRamWorkspaceBytes;
+    stats.keptRoomBytes = res.keptRoomBytes; stats.keptValuesBytes = res.keptValuesBytes;
+    stats.keptChangesBytes = res.keptChangesBytes; stats.keptRecordsBytes = res.keptRecordsBytes;
+    stats.keepsValues = res.keepsValues; stats.keepsChanges = res.keepsChanges; stats.keepsRecords = res.keepsRecords;
     stats.usesProtection = usesProt; stats.usesSerialBus = usesBus; stats.usesDsp = usesDsp; stats.usesComplex = usesComplex;
     stats.instructions = res.instructionCount;
     stats.crc32 = res.crc32;

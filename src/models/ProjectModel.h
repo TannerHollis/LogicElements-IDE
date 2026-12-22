@@ -90,7 +90,6 @@ public:
     const SerConfig& serConfig() const { return m_serConfig; }
     void setSerConfig(const SerConfig& cfg);
 
-    quint32 calculateTotalNvramBytes() const;
     
     // Graph management
     void addGraph(NodeGraph* graph);

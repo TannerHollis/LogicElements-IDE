@@ -206,7 +206,8 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     m_limits.counters = lim["counters"].toInt(8);
     m_limits.configSlots = lim["config_slots"].toInt(3);
     m_limits.slotSizeBytes = lim["slot_size_bytes"].toInt(2048);
-    m_limits.slotNvramBytes = lim["slot_nvram_bytes"].toInt(4096);
+    m_limits.nvramTotalBytes = lim["nvram_total_bytes"].toInt(16384);
+    m_limits.nvramBlockSize = lim["nvram_block_size"].toInt(4096);
     m_limits.activeSlot = lim["active_slot"].toInt(0);
     m_limits.dspFilters = lim["dsp_filters"].toInt(16);
     m_limits.workspaceBytes = lim["workspace_bytes"].toInt(2048);
@@ -257,7 +258,8 @@ QJsonObject BoardProfile::toJson() const
     lim["workspace_bytes"] = m_limits.workspaceBytes;
     lim["config_slots"] = m_limits.configSlots;
     lim["slot_size_bytes"] = m_limits.slotSizeBytes;
-    lim["slot_nvram_bytes"] = m_limits.slotNvramBytes;
+    lim["nvram_total_bytes"] = m_limits.nvramTotalBytes;
+    lim["nvram_block_size"] = m_limits.nvramBlockSize;
     lim["active_slot"] = m_limits.activeSlot;
     lim["max_aliases"] = m_limits.maxAliases;
     lim["ns_per_abstract_cycle"] = static_cast<qint64>(m_limits.nsPerAbstractCycle);
