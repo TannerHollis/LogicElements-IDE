@@ -76,7 +76,9 @@ void PropertiesPanel::initializePropertyBuilders()
         {"AND", &PropertiesPanel::populateLogicGateProperties}, {"OR", &PropertiesPanel::populateLogicGateProperties},
         {"XOR", &PropertiesPanel::populateLogicGateProperties}, {"NAND", &PropertiesPanel::populateLogicGateProperties},
         {"NOR", &PropertiesPanel::populateLogicGateProperties}, {"NOT", &PropertiesPanel::populateLogicGateProperties},
-        {"RTRIG", &PropertiesPanel::addTriggerTypeRow}, {"FTRIG", &PropertiesPanel::addTriggerTypeRow}};
+        {"RTRIG", &PropertiesPanel::addTriggerTypeRow}, {"FTRIG", &PropertiesPanel::addTriggerTypeRow},
+        // The filters design their coefficients in editors of their own
+        {"LPF", &PropertiesPanel::addLpfRows}, {"BIQUAD", &PropertiesPanel::addBiquadRows}, {"FIR_FILTER", &PropertiesPanel::addFirRows}};
     static const QMap<QString, Hook> after{
         {"DISTANCE_21", &PropertiesPanel::addDistancePlot}, {"Latch", &PropertiesPanel::addRetentiveRow},
         {"RATE_LIMITER", &PropertiesPanel::addRateLimiterPlot}, {"DEADBAND", &PropertiesPanel::addDeadbandPlot},
@@ -104,11 +106,6 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("I2C", [this](NodeBase* n) { populateI2CProperties(n); });
     reg("SPI_MASTER", [this](NodeBase* n) { populateSpiProperties(n); });
     reg("SPI", [this](NodeBase* n) { populateSpiProperties(n); });
-
-    // DSP & Filtering
-    for (const QString& t : {"LPF", "BIQUAD", "FIR_FILTER"}) {
-        reg(t, [this](NodeBase* n) { populateDspProperties(n); });
-    }
 
     // Predicate builders
     m_predicateBuilders.append({
@@ -142,12 +139,6 @@ void PropertiesPanel::initializePropertyBuilders()
     m_predicateBuilders.append({
         [](NodeBase* n) { return n && (qobject_cast<SpiNode*>(n) != nullptr); },
         [this](NodeBase* n) { populateSpiProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) {
-            return n && (qobject_cast<LpfNode*>(n) || qobject_cast<BiquadNode*>(n) || qobject_cast<FirFilterNode*>(n));
-        },
-        [this](NodeBase* n) { populateDspProperties(n); }
     });
     m_predicateBuilders.append({
         [](NodeBase* n) { return n && (qobject_cast<CustomNode*>(n) != nullptr); },

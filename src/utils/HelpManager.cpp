@@ -235,9 +235,6 @@ void HelpManager::initializeCatalog()
     for (const ElementSpec& spec : ElementSpecs::all()) registerDoc(ElementSpecs::toDoc(spec));
     initializeCatalogProtection();
     initializeCatalogDsp();
-    initializeCatalogLogic();
-    initializeCatalogMemory();
-    initializeCatalogMath();
     initializeCatalogComplex();
     initializeCatalogIo();
 }

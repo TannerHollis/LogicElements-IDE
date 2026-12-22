@@ -12,8 +12,6 @@
 #include <QtCore/QVector>
 
 class NodeBase;
-class FirFilterNode;
-class BiquadNode;
 
 namespace LogicElements {
 
@@ -40,8 +38,8 @@ private slots:
 
 private:
     NodeBase* m_node = nullptr;
-    FirFilterNode* m_firNode = nullptr;
-    BiquadNode* m_biquadNode = nullptr;
+    NodeBase* m_firNode = nullptr;     ///< The FIR_FILTER node, if it is one
+    NodeBase* m_biquadNode = nullptr;  ///< The BIQUAD node, if it is one
     double m_sampleRateHz = 1000.0;
 
     DspPlotWidget* m_plotWidget = nullptr;

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../elements/FilterDesign.h"
 #include "DspFilterDesignerDialog.h"
 #include "DspPlotWidget.h"
 #include "../elements/LogicNodes.h"
@@ -24,8 +25,8 @@ DspFilterDesignerDialog::DspFilterDesignerDialog(NodeBase* node, double sampleRa
     setMinimumSize(780, 520);
     resize(860, 560);
 
-    m_firNode = qobject_cast<FirFilterNode*>(node);
-    m_biquadNode = qobject_cast<BiquadNode*>(node);
+    m_firNode = node && node->nodeType() == "FIR_FILTER" ? node : nullptr;
+    m_biquadNode = node && node->nodeType() == "BIQUAD" ? node : nullptr;
 
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(12, 12, 12, 12);
@@ -95,19 +96,19 @@ void DspFilterDesignerDialog::setupFirUi()
 
     m_firTypeCombo = new QComboBox();
     m_firTypeCombo->addItems({"Lowpass", "Highpass", "Bandpass", "Bandstop", "Moving Average", "Custom"});
-    m_firTypeCombo->setCurrentText(m_firNode->filterType());
+    m_firTypeCombo->setCurrentText(m_firNode->getProperty("filter_type").toString());
     connect(m_firTypeCombo, &QComboBox::currentTextChanged, this, &DspFilterDesignerDialog::onFirParamsChanged);
     fLayout->addRow("Filter Type:", m_firTypeCombo);
 
     m_firWindowCombo = new QComboBox();
     m_firWindowCombo->addItems({"Hamming", "Hann", "Blackman", "Rectangular"});
-    m_firWindowCombo->setCurrentText(m_firNode->windowType());
+    m_firWindowCombo->setCurrentText(m_firNode->getProperty("window_type").toString());
     connect(m_firWindowCombo, &QComboBox::currentTextChanged, this, &DspFilterDesignerDialog::onFirParamsChanged);
     fLayout->addRow("Window Function:", m_firWindowCombo);
 
     m_firTapsSpin = new QSpinBox();
     m_firTapsSpin->setRange(2, 128);
-    m_firTapsSpin->setValue(m_firNode->taps());
+    m_firTapsSpin->setValue(FilterDesign::firTaps(*m_firNode));
     connect(m_firTapsSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &DspFilterDesignerDialog::onFirParamsChanged);
     fLayout->addRow("Taps Count:", m_firTapsSpin);
 
@@ -123,14 +124,14 @@ void DspFilterDesignerDialog::setupFirUi()
 
     m_firCutoff1Spin = new QDoubleSpinBox();
     m_firCutoff1Spin->setRange(0.1, m_sampleRateHz / 2.0);
-    m_firCutoff1Spin->setValue(m_firNode->cutoffHz());
+    m_firCutoff1Spin->setValue(m_firNode->getProperty("cutoff_hz", 100.0).toDouble());
     m_firCutoff1Spin->setSuffix(" Hz");
     connect(m_firCutoff1Spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &DspFilterDesignerDialog::onFirParamsChanged);
     fLayout->addRow("Cutoff Freq (fc):", m_firCutoff1Spin);
 
     m_firCutoff2Spin = new QDoubleSpinBox();
     m_firCutoff2Spin->setRange(0.1, m_sampleRateHz / 2.0);
-    m_firCutoff2Spin->setValue(m_firNode->cutoff2Hz());
+    m_firCutoff2Spin->setValue(m_firNode->getProperty("cutoff2_hz", 200.0).toDouble());
     m_firCutoff2Spin->setSuffix(" Hz");
     connect(m_firCutoff2Spin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &DspFilterDesignerDialog::onFirParamsChanged);
     fLayout->addRow("Secondary Freq (fc2):", m_firCutoff2Spin);
@@ -143,7 +144,7 @@ void DspFilterDesignerDialog::setupFirUi()
 
     m_firCoeffsEdit = new QTextEdit();
     m_firCoeffsEdit->setPlaceholderText("Comma-separated coefficients h[0]..h[N-1]");
-    m_firCoeffsEdit->setText(m_firNode->coefficients());
+    m_firCoeffsEdit->setText(m_firNode->getProperty("coefficients").toString());
     m_firCoeffsEdit->setMaximumHeight(100);
     connect(m_firCoeffsEdit, &QTextEdit::textChanged, this, &DspFilterDesignerDialog::updatePlotFromCoeffs);
     cLayout->addWidget(m_firCoeffsEdit);
@@ -186,7 +187,7 @@ void DspFilterDesignerDialog::setupBiquadUi()
 
     m_biqTypeCombo = new QComboBox();
     m_biqTypeCombo->addItems({"Lowpass", "Highpass", "Bandpass", "Notch", "Peaking EQ", "Custom"});
-    m_biqTypeCombo->setCurrentText(m_biquadNode->filterType());
+    m_biqTypeCombo->setCurrentText(m_biquadNode->getProperty("filter_type").toString());
     connect(m_biqTypeCombo, &QComboBox::currentTextChanged, this, &DspFilterDesignerDialog::onBiquadParamsChanged);
     fLayout->addRow("Filter Type:", m_biqTypeCombo);
 
@@ -245,11 +246,11 @@ void DspFilterDesignerDialog::setupBiquadUi()
         return spin;
     };
 
-    m_biqB0Spin = makeCoeff("Numerator b0:", m_biquadNode->b0());
-    m_biqB1Spin = makeCoeff("Numerator b1:", m_biquadNode->b1());
-    m_biqB2Spin = makeCoeff("Numerator b2:", m_biquadNode->b2());
-    m_biqA1Spin = makeCoeff("Denominator a1:", m_biquadNode->a1());
-    m_biqA2Spin = makeCoeff("Denominator a2:", m_biquadNode->a2());
+    m_biqB0Spin = makeCoeff("Numerator b0:", m_biquadNode->getProperty("b0").toDouble());
+    m_biqB1Spin = makeCoeff("Numerator b1:", m_biquadNode->getProperty("b1").toDouble());
+    m_biqB2Spin = makeCoeff("Numerator b2:", m_biquadNode->getProperty("b2").toDouble());
+    m_biqA1Spin = makeCoeff("Denominator a1:", m_biquadNode->getProperty("a1").toDouble());
+    m_biqA2Spin = makeCoeff("Denominator a2:", m_biquadNode->getProperty("a2").toDouble());
 
     QPushButton* synthBtn = new QPushButton("Synthesize Biquad");
     connect(synthBtn, &QPushButton::clicked, this, &DspFilterDesignerDialog::onCalculateBiquadClicked);
@@ -289,16 +290,16 @@ void DspFilterDesignerDialog::onCalculateFirClicked()
 {
     if (!m_firNode) return;
 
-    m_firNode->setFilterType(m_firTypeCombo->currentText());
-    m_firNode->setWindowType(m_firWindowCombo->currentText());
-    m_firNode->setTaps(m_firTapsSpin->value());
-    m_firNode->setCutoffHz(m_firCutoff1Spin->value());
-    m_firNode->setCutoff2Hz(m_firCutoff2Spin->value());
+    m_firNode->setProperty("filter_type", m_firTypeCombo->currentText());
+    m_firNode->setProperty("window_type", m_firWindowCombo->currentText());
+    FilterDesign::setFirTaps(*m_firNode, m_firTapsSpin->value());
+    m_firNode->setProperty("cutoff_hz", m_firCutoff1Spin->value());
+    m_firNode->setProperty("cutoff2_hz", m_firCutoff2Spin->value());
 
-    m_firNode->designFilter(m_sampleRateHz);
+    FilterDesign::designFir(*m_firNode, m_sampleRateHz);
 
     m_firCoeffsEdit->blockSignals(true);
-    m_firCoeffsEdit->setText(m_firNode->coefficients());
+    m_firCoeffsEdit->setText(m_firNode->getProperty("coefficients").toString());
     m_firCoeffsEdit->blockSignals(false);
 
     updatePlotFromCoeffs();
@@ -313,13 +314,8 @@ void DspFilterDesignerDialog::onCalculateBiquadClicked()
     double Q = m_biqQSpin->value();
     double gainDb = m_biqGainSpin->value();
 
-    BiquadNode design;
-    design.setFilterType(type);
-    design.setProperty("design_hz", fc);
-    design.setProperty("design_q", Q);
-    design.setProperty("design_gain_db", gainDb);
-    design.designFilter(m_sampleRateHz);
-    const double b0 = design.b0(), b1 = design.b1(), b2 = design.b2(), a1 = design.a1(), a2 = design.a2();
+    const FilterDesign::Biquad design = FilterDesign::biquad(type, fc, Q, gainDb, m_sampleRateHz);
+    const double b0 = design.b0, b1 = design.b1, b2 = design.b2, a1 = design.a1, a2 = design.a2;
 
     m_biqB0Spin->blockSignals(true);
     m_biqB1Spin->blockSignals(true);
@@ -386,22 +382,22 @@ void DspFilterDesignerDialog::onPasteCoeffsClicked()
 void DspFilterDesignerDialog::onApplyClicked()
 {
     if (m_firNode) {
-        m_firNode->setFilterType(m_firTypeCombo->currentText());
-        m_firNode->setWindowType(m_firWindowCombo->currentText());
-        m_firNode->setTaps(m_firTapsSpin->value());
-        m_firNode->setCutoffHz(m_firCutoff1Spin->value());
-        m_firNode->setCutoff2Hz(m_firCutoff2Spin->value());
-        m_firNode->setCoefficients(m_firCoeffsEdit->toPlainText().trimmed());
+        m_firNode->setProperty("filter_type", m_firTypeCombo->currentText());
+        m_firNode->setProperty("window_type", m_firWindowCombo->currentText());
+        FilterDesign::setFirTaps(*m_firNode, m_firTapsSpin->value());
+        m_firNode->setProperty("cutoff_hz", m_firCutoff1Spin->value());
+        m_firNode->setProperty("cutoff2_hz", m_firCutoff2Spin->value());
+        m_firNode->setProperty("coefficients", m_firCoeffsEdit->toPlainText().trimmed());
     } else if (m_biquadNode) {
-        m_biquadNode->setFilterType(m_biqTypeCombo->currentText());
+        m_biquadNode->setProperty("filter_type", m_biqTypeCombo->currentText());
         m_biquadNode->setProperty("design_hz", m_biqCutoffSpin->value());
         m_biquadNode->setProperty("design_q", m_biqQSpin->value());
         m_biquadNode->setProperty("design_gain_db", m_biqGainSpin->value());
-        m_biquadNode->setB0(m_biqB0Spin->value());
-        m_biquadNode->setB1(m_biqB1Spin->value());
-        m_biquadNode->setB2(m_biqB2Spin->value());
-        m_biquadNode->setA1(m_biqA1Spin->value());
-        m_biquadNode->setA2(m_biqA2Spin->value());
+        m_biquadNode->setProperty("b0", m_biqB0Spin->value());
+        m_biquadNode->setProperty("b1", m_biqB1Spin->value());
+        m_biquadNode->setProperty("b2", m_biqB2Spin->value());
+        m_biquadNode->setProperty("a1", m_biqA1Spin->value());
+        m_biquadNode->setProperty("a2", m_biqA2Spin->value());
     }
     emit filterApplied();
     accept();

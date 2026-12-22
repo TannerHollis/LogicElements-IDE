@@ -102,6 +102,8 @@ struct ElementSpec
     QString disasm;               ///< Disassembly for the help page
     /** Writes what the settings can't say into the JSON for the compiler, after them */
     std::function<void(const NodeBase&, QJsonObject&)> save;
+    /** Finishes a new node after its defaults, such as the coefficients of a filter */
+    std::function<void(NodeBase&)> made;
     /** The title of the node, made again when one of titleFrom changes. Empty: title stays */
     std::function<QString(const NodeBase&)> titleOf;
     QStringList titleFrom;
@@ -137,6 +139,7 @@ QString typeName(DataType type);
 void addProtection(QVector<ElementSpec>& specs);
 void addMathAndLogic(QVector<ElementSpec>& specs);
 void addTimersAndSignals(QVector<ElementSpec>& specs);
+void addFilters(QVector<ElementSpec>& specs);
 /** The points of a LUT_1D: "x:y, x:y", or a list of {x, y} or [x, y] from older projects. In their order */
 QVector<QPointF> lutPoints(const QVariant& points);
 /** The help page of an element */

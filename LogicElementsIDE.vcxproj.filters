@@ -95,6 +95,9 @@
     <ClInclude Include="src\elements\ElementSpec.h">
       <Filter>Elements</Filter>
     </ClInclude>
+    <ClInclude Include="src\elements\FilterDesign.h">
+      <Filter>Elements</Filter>
+    </ClInclude>
     <ClInclude Include="stdafx.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -175,15 +178,6 @@
     <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
-    <ClCompile Include="src\nodes\RegisterLogicNodes.cpp">
-      <Filter>Nodes</Filter>
-    </ClCompile>
-    <ClCompile Include="src\nodes\RegisterMathNodes.cpp">
-      <Filter>Nodes</Filter>
-    </ClCompile>
-    <ClCompile Include="src\nodes\RegisterComparatorNodes.cpp">
-      <Filter>Nodes</Filter>
-    </ClCompile>
     <ClCompile Include="src\nodes\RegisterComplexNodes.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -221,15 +215,6 @@
     <ClCompile Include="src\elements\LogicNodes_Tags.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
-    <ClCompile Include="src\elements\LogicNodes_Logic.cpp">
-      <Filter>Elements</Filter>
-    </ClCompile>
-    <ClCompile Include="src\elements\LogicNodes_Memory.cpp">
-      <Filter>Elements</Filter>
-    </ClCompile>
-    <ClCompile Include="src\elements\LogicNodes_Math.cpp">
-      <Filter>Elements</Filter>
-    </ClCompile>
     <ClCompile Include="src\elements\LogicNodes_Complex.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
@@ -237,9 +222,6 @@
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\LogicNodes_Bus.cpp">
-      <Filter>Elements</Filter>
-    </ClCompile>
-    <ClCompile Include="src\elements\FirFilter_Design.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp">
@@ -252,6 +234,12 @@
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\ElementSpecs_Protection.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\FilterDesign.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\ElementSpecs_Filters.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\ElementSpecs_TimersSignals.cpp">
@@ -522,15 +510,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\HelpCatalog_Dsp.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\utils\HelpCatalog_Logic.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\utils\HelpCatalog_Memory.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\utils\HelpCatalog_Math.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\HelpCatalog_Complex.cpp">

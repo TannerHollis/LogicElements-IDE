@@ -41,9 +41,6 @@ class TagNode;
 class CustomNode;
 class PortInputNode;
 class PortOutputNode;
-class LpfNode;
-class BiquadNode;
-class FirFilterNode;
 class CodeBlockNode;
 namespace LogicElements { class DspPlotWidget; }
 
@@ -144,7 +141,10 @@ private:
     void populatePhaseCompProperties(NodeBase* node);
     void populateI2CProperties(NodeBase* node);
     void populateSpiProperties(NodeBase* node);
-    void populateDspProperties(NodeBase* node);
+    // The editors of the filters, which design their coefficients
+    void addLpfRows(NodeBase* node);
+    void addBiquadRows(NodeBase* node);
+    void addFirRows(NodeBase* node);
     void populateCustomNodeProperties(CustomNode* node);
     void populateVariableProperties(NodeBase* node);
     void populateModuleProperties(class ModuleNode* node);

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "../elements/ElementSpec.h"
+#include "../elements/FilterDesign.h"
 #include "SelfTest.h"
 #include <complex>
 #include "../boards/BoardProfile.h"
@@ -2823,74 +2824,77 @@ static void testDspFilterNodesAndCompilation()
 
     // 1. Verify instantiation, pin configurations, and property defaults for all 8 DSP nodes
     {
-        LpfNode lpf;
+        std::unique_ptr<NodeBase> lpfOwner(specNode("LPF"));
+        NodeBase& lpf = *lpfOwner;
         TEST_ASSERT(lpf.nodeType() == "LPF", "LpfNode nodeType is LPF");
         TEST_ASSERT(lpf.inputPins().size() == 1, "LpfNode has 1 input pin");
         TEST_ASSERT(lpf.outputPins().size() == 1, "LpfNode has 1 output pin");
         TEST_ASSERT(lpf.inputPins()[0]->dataType() == DataType::Float, "LpfNode input pin is DataType::Float");
         TEST_ASSERT(lpf.outputPins()[0]->dataType() == DataType::Float, "LpfNode output pin is DataType::Float");
-        TEST_ASSERT(lpf.alpha() == 0.2, "LpfNode default alpha is 0.2");
-        lpf.setAlpha(0.35);
-        TEST_ASSERT(lpf.alpha() == 0.35, "LpfNode alpha updated to 0.35");
+        TEST_ASSERT(lpf.getProperty("alpha").toDouble() == 0.2, "LpfNode default alpha is 0.2");
+        lpf.setProperty("alpha", 0.35);
+        TEST_ASSERT(lpf.getProperty("alpha").toDouble() == 0.35, "LpfNode alpha updated to 0.35");
 
-        BiquadNode biquad;
+        std::unique_ptr<NodeBase> biquadOwner(specNode("BIQUAD"));
+        NodeBase& biquad = *biquadOwner;
         TEST_ASSERT(biquad.nodeType() == "BIQUAD", "BiquadNode nodeType is BIQUAD");
         TEST_ASSERT(biquad.inputPins().size() == 1, "BiquadNode has 1 input pin");
         TEST_ASSERT(biquad.outputPins().size() == 1, "BiquadNode has 1 output pin");
         TEST_ASSERT(biquad.inputPins()[0]->dataType() == DataType::Float, "BiquadNode input pin is DataType::Float");
         TEST_ASSERT(biquad.outputPins()[0]->dataType() == DataType::Float, "BiquadNode output pin is DataType::Float");
-        TEST_ASSERT(biquad.filterType() == "Lowpass", "BiquadNode default filterType is Lowpass");
-        TEST_ASSERT(biquad.b0() == 0.25, "BiquadNode default b0 is 0.25");
-        TEST_ASSERT(biquad.b1() == 0.5, "BiquadNode default b1 is 0.5");
-        TEST_ASSERT(biquad.b2() == 0.25, "BiquadNode default b2 is 0.25");
-        biquad.setFilterType("Highpass");
-        biquad.setB0(0.3);
-        TEST_ASSERT(biquad.filterType() == "Highpass", "BiquadNode filterType updated to Highpass");
-        TEST_ASSERT(biquad.b0() == 0.3, "BiquadNode b0 updated to 0.3");
+        TEST_ASSERT(biquad.getProperty("filter_type").toString() == "Lowpass", "BiquadNode default filterType is Lowpass");
+        TEST_ASSERT(biquad.getProperty("b0").toDouble() == 0.25, "BiquadNode default b0 is 0.25");
+        TEST_ASSERT(biquad.getProperty("b1").toDouble() == 0.5, "BiquadNode default b1 is 0.5");
+        TEST_ASSERT(biquad.getProperty("b2").toDouble() == 0.25, "BiquadNode default b2 is 0.25");
+        biquad.setProperty("filter_type", "Highpass");
+        biquad.setProperty("b0", 0.3);
+        TEST_ASSERT(biquad.getProperty("filter_type").toString() == "Highpass", "BiquadNode filterType updated to Highpass");
+        TEST_ASSERT(biquad.getProperty("b0").toDouble() == 0.3, "BiquadNode b0 updated to 0.3");
 
-        FirFilterNode fir;
+        std::unique_ptr<NodeBase> firOwner(specNode("FIR_FILTER"));
+        NodeBase& fir = *firOwner;
         TEST_ASSERT(fir.nodeType() == "FIR_FILTER", "FirFilterNode nodeType is FIR_FILTER");
         TEST_ASSERT(fir.inputPins().size() == 1, "FirFilterNode has 1 input pin");
         TEST_ASSERT(fir.outputPins().size() == 1, "FirFilterNode has 1 output pin");
         TEST_ASSERT(fir.inputPins()[0]->dataType() == DataType::Float, "FirFilterNode input pin is DataType::Float");
         TEST_ASSERT(fir.outputPins()[0]->dataType() == DataType::Float, "FirFilterNode output pin is DataType::Float");
-        TEST_ASSERT(fir.taps() == 16, "FirFilterNode default taps is 16");
-        TEST_ASSERT(fir.filterType() == "Lowpass", "FirFilterNode default filterType is Lowpass");
-        TEST_ASSERT(fir.windowType() == "Hamming", "FirFilterNode default windowType is Hamming");
-        TEST_ASSERT(fir.parsedCoefficients().size() == 16, "FirFilterNode has 16 parsed coefficients");
+        TEST_ASSERT(FilterDesign::firTaps(fir) == 16, "FirFilterNode default taps is 16");
+        TEST_ASSERT(fir.getProperty("filter_type").toString() == "Lowpass", "FirFilterNode default filterType is Lowpass");
+        TEST_ASSERT(fir.getProperty("window_type").toString() == "Hamming", "FirFilterNode default windowType is Hamming");
+        TEST_ASSERT(FilterDesign::firCoefficients(fir).size() == 16, "FirFilterNode has 16 parsed coefficients");
 
         // Test windowed-sinc synthesis
-        fir.setTaps(32);
-        fir.setCutoffHz(150.0);
-        fir.setWindowType("Blackman");
-        fir.designFilter(1000.0);
-        TEST_ASSERT(fir.taps() == 32, "FirFilterNode taps updated to 32");
-        TEST_ASSERT(fir.parsedCoefficients().size() == 32, "FirFilterNode generated 32 synthesized coefficients");
+        FilterDesign::setFirTaps(fir, 32);
+        fir.setProperty("cutoff_hz", 150.0);
+        fir.setProperty("window_type", "Blackman");
+        FilterDesign::designFir(fir, 1000.0);
+        TEST_ASSERT(FilterDesign::firTaps(fir) == 32, "FirFilterNode taps updated to 32");
+        TEST_ASSERT(FilterDesign::firCoefficients(fir).size() == 32, "FirFilterNode generated 32 synthesized coefficients");
 
         // Test DC gain normalization for Lowpass (sum of coefficients ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¹ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â  1.0)
         double dcSum = 0.0;
-        for (double c : fir.parsedCoefficients()) dcSum += c;
+        for (double c : FilterDesign::firCoefficients(fir)) dcSum += c;
         TEST_ASSERT(std::abs(dcSum - 1.0) < 0.01, "Lowpass FIR coefficients sum to 1.0 (unity DC gain)");
 
         // Test Highpass synthesis
-        fir.setFilterType("Highpass");
-        fir.setCutoffHz(200.0);
-        fir.designFilter(1000.0);
+        fir.setProperty("filter_type", "Highpass");
+        fir.setProperty("cutoff_hz", 200.0);
+        FilterDesign::designFir(fir, 1000.0);
         double nyqSum = 0.0;
-        QVector<double> hpCoeffs = fir.parsedCoefficients();
+        QVector<double> hpCoeffs = FilterDesign::firCoefficients(fir);
         for (int i = 0; i < hpCoeffs.size(); ++i) nyqSum += hpCoeffs[i] * ((i % 2 == 0) ? 1.0 : -1.0);
         TEST_ASSERT(std::abs(nyqSum - 1.0) < 0.02, "Highpass FIR coefficients normalize to unity gain at Nyquist");
 
         // Test Moving Average FIR mode
-        fir.setFilterType("Moving Average");
-        fir.setTaps(10);
-        fir.designFilter(1000.0);
-        TEST_ASSERT(fir.parsedCoefficients().size() == 10, "Moving Average FIR has 10 taps");
-        TEST_ASSERT(std::abs(fir.parsedCoefficients()[0] - 0.1) < 0.001, "Moving Average tap weight is 1/N = 0.1");
+        fir.setProperty("filter_type", "Moving Average");
+        FilterDesign::setFirTaps(fir, 10);
+        FilterDesign::designFir(fir, 1000.0);
+        TEST_ASSERT(FilterDesign::firCoefficients(fir).size() == 10, "Moving Average FIR has 10 taps");
+        TEST_ASSERT(std::abs(FilterDesign::firCoefficients(fir)[0] - 0.1) < 0.001, "Moving Average tap weight is 1/N = 0.1");
 
         // Test DspPlotWidget calculations
         LogicElements::DspPlotWidget plot;
-        plot.setFirData(fir.parsedCoefficients(), 1000.0, 150.0);
+        plot.setFirData(FilterDesign::firCoefficients(fir), 1000.0, 150.0);
         plot.setShowStemPlot(true);
         TEST_ASSERT(plot.showStemPlot() == true, "DspPlotWidget showStemPlot toggled to true");
         plot.setShowStemPlot(false);
@@ -2988,15 +2992,18 @@ static void testDspFilterNodesAndCompilation()
     // 3. PropertiesPanel dispatch test for DSP nodes
     {
         PropertiesPanel panel;
-        LpfNode lpf;
+        std::unique_ptr<NodeBase> lpfOwner(specNode("LPF"));
+        NodeBase& lpf = *lpfOwner;
         panel.setNode(&lpf);
         TEST_ASSERT(panel.currentNode() == &lpf, "LpfNode bound to properties panel");
 
-        BiquadNode biquad;
+        std::unique_ptr<NodeBase> biquadOwner(specNode("BIQUAD"));
+        NodeBase& biquad = *biquadOwner;
         panel.setNode(&biquad);
         TEST_ASSERT(panel.currentNode() == &biquad, "BiquadNode bound to properties panel");
 
-        FirFilterNode firNode;
+        std::unique_ptr<NodeBase> firNodeOwner(specNode("FIR_FILTER"));
+        NodeBase& firNode = *firNodeOwner;
         panel.setNode(&firNode);
         TEST_ASSERT(panel.currentNode() == &firNode, "FirFilterNode bound to properties panel");
 
@@ -3043,8 +3050,8 @@ static void testDspFilterNodesAndCompilation()
         ain->setNodeId("%AIN0");
         g->addNode(ain);
 
-        LpfNode* lpf = new LpfNode();
-        lpf->setAlpha(0.2);
+        NodeBase* lpf = specNode("LPF");
+        lpf->setProperty("alpha", 0.2);
         lpf->setNodeId("LPF0");
         g->addNode(lpf);
 
@@ -3059,10 +3066,10 @@ static void testDspFilterNodesAndCompilation()
         freg->setNodeId("FREG0");
         g->addNode(freg);
 
-        FirFilterNode* firNode = new FirFilterNode();
+        NodeBase* firNode = specNode("FIR_FILTER");
         firNode->setNodeId("FIR0");
-        firNode->setTaps(16);
-        firNode->designFilter(1000.0);
+        FilterDesign::setFirTaps(*firNode, 16);
+        FilterDesign::designFir(*firNode, 1000.0);
         g->addNode(firNode);
 
         g->addConnection(new NodeConnection(ain->outputPins().first(), lpf->inputPins().first()));
@@ -7160,10 +7167,10 @@ static void testExpandedElementsRun()
         TEST_ASSERT(near(bench.out("OUT"), 7.0), "An empty range gives the lower end, not an error");
     }
     for (int taps : {2, 16, 128}) {
-        auto* fir = new FirFilterNode();
-        fir->setTaps(taps);
-        fir->designFilter(1000.0);
-        const QVector<double> weights = fir->parsedCoefficients();
+        auto* fir = specNode("FIR_FILTER");
+        FilterDesign::setFirTaps(*fir, taps);
+        FilterDesign::designFir(*fir, 1000.0);
+        const QVector<double> weights = FilterDesign::firCoefficients(*fir);
         ElementBench bench(fir, {"IN"});
         QVector<double> history(weights.size(), 0.0);
         bool good = bench.ok && weights.size() == taps;
@@ -7664,7 +7671,7 @@ static void testElementSpecs()
         QStringList labels;
         for (const SettingSpec& s : spec.settings) {
             const QVariant value = node->getProperty(s.key);
-            if (s.stored && s.value.isValid() && value != s.value) wrong << spec.type + "." + s.key + ": default";
+            if (s.stored && s.value.isValid() && value != s.value && !spec.made) wrong << spec.type + "." + s.key + ": default"; // made may change it
             if (!s.stored && value.isValid()) wrong << spec.type + "." + s.key + ": stored";
             if (s.kind == SettingSpec::Kind::Word && !(s.choiceValues.isEmpty() ? s.choices.contains(s.value.toString()) : s.choiceValues.contains(s.value)))
                 wrong << spec.type + "." + s.key + ": default isn't a choice";
@@ -7814,8 +7821,8 @@ static void testInspectorSettingsAreRight()
         TEST_ASSERT(low == (same ? 0.0 : 1.0) && bench.out(out) == (same ? 1.0 : 0.0), QString("An inverted %1 is inverted").arg(type));
     }
     {
-        auto* lpf = new LpfNode();
-        lpf->setAlpha(0.25);
+        auto* lpf = specNode("LPF");
+        lpf->setProperty("alpha", 0.25);
         ElementBench bench(lpf, {"IN"});
         bench.scan();
         bench.set("IN", 100.0);
@@ -7834,9 +7841,9 @@ static void testInspectorSettingsAreRight()
     }
     {
         auto settled = [](const QString& type) {
-            auto* filter = new BiquadNode();
-            filter->setFilterType(type);
-            filter->designFilter(1000.0);
+            auto* filter = specNode("BIQUAD");
+            filter->setProperty("filter_type", type);
+            FilterDesign::designBiquad(*filter, 1000.0);
             ElementBench bench(filter, {"IN"});
             bench.set("IN", 80.0);
             for (int i = 0; i < 500; ++i) bench.scan();
@@ -7844,7 +7851,8 @@ static void testInspectorSettingsAreRight()
         };
         TEST_ASSERT(near(settled("Lowpass"), 80.0, 1e-2) && std::abs(settled("Highpass")) < 0.1, "A low-pass biquad passes a steady signal, and a high-pass one blocks it");
 
-        FirFilterNode fir;
+        std::unique_ptr<NodeBase> firOwner(specNode("FIR_FILTER"));
+        NodeBase& fir = *firOwner;
         PropertiesPanel panel;
         panel.setNode(&fir);
         panel.updateProperties();
@@ -7853,14 +7861,14 @@ static void testInspectorSettingsAreRight()
                 if (panel.propertiesTable()->item(r, 0) && panel.propertiesTable()->item(r, 0)->text() == label) return qobject_cast<QComboBox*>(panel.propertiesTable()->cellWidget(r, 1));
             return static_cast<QComboBox*>(nullptr);
         };
-        auto sum = [&] { double total = 0.0; for (double h : fir.parsedCoefficients()) total += h; return total; };
+        auto sum = [&] { double total = 0.0; for (double h : FilterDesign::firCoefficients(fir)) total += h; return total; };
         if (auto* type = combo("Filter Type")) type->setCurrentText("Highpass");
         TEST_ASSERT(std::abs(sum()) < 0.1, QString("Choosing a high-pass FIR filter calculates its coefficients (sum %1)").arg(sum()));
         if (auto* type = combo("Filter Type")) type->setCurrentText("Custom");
         const QString own = "0.5, 0.5";
-        fir.setCoefficients(own);
+        fir.setProperty("coefficients", own);
         if (auto* window = combo("Window Function")) window->setCurrentText("Blackman");
-        TEST_ASSERT(fir.coefficients() == own, "Your own coefficients stay");
+        TEST_ASSERT(fir.getProperty("coefficients").toString() == own, "Your own coefficients stay");
         panel.clearNode();
     }
     {
@@ -16878,17 +16886,18 @@ static void testArchitecturalDecompositionPhase8()
     // 5. Verify FirFilter_Design (src/elements/FirFilter_Design.cpp):
     // Windowed-sinc FIR synthesis, Hamming/Blackman/Hann/Rect windows, and normalization
     {
-        FirFilterNode fir;
+        std::unique_ptr<NodeBase> firOwner(specNode("FIR_FILTER"));
+        NodeBase& fir = *firOwner;
         TEST_ASSERT(fir.nodeType() == "FIR_FILTER", "FirFilterNode nodeType is FIR_FILTER");
 
         // Design 16-tap Lowpass Hamming filter at 1000 Hz, cutoff 100 Hz
-        fir.setFilterType("Lowpass");
-        fir.setWindowType("Hamming");
-        fir.setTaps(16);
-        fir.setCutoffHz(100.0);
-        fir.designFilter(1000.0);
+        fir.setProperty("filter_type", "Lowpass");
+        fir.setProperty("window_type", "Hamming");
+        FilterDesign::setFirTaps(fir, 16);
+        fir.setProperty("cutoff_hz", 100.0);
+        FilterDesign::designFir(fir, 1000.0);
 
-        QVector<double> coeffs = fir.parsedCoefficients();
+        QVector<double> coeffs = FilterDesign::firCoefficients(fir);
         TEST_ASSERT(coeffs.size() == 16, "FirFilterNode designed 16 coefficients for Lowpass");
 
         // Check DC gain normalization (sum should be approximately 1.0)
@@ -16897,32 +16906,32 @@ static void testArchitecturalDecompositionPhase8()
         TEST_ASSERT(std::abs(dcSum - 1.0) < 1e-3, "Lowpass FIR DC gain normalized to ~1.0");
 
         // Design Highpass filter: symmetric Type I requires odd taps to prevent zero at Nyquist
-        fir.setFilterType("Highpass");
-        fir.setTaps(16); // Even taps should be automatically adjusted to odd (17)
-        fir.designFilter(1000.0);
-        TEST_ASSERT(fir.taps() % 2 == 1, "Highpass FIR adjusted even taps to odd symmetric Type I");
-        TEST_ASSERT(fir.parsedCoefficients().size() % 2 == 1, "parsedCoefficients matches odd taps count");
+        fir.setProperty("filter_type", "Highpass");
+        FilterDesign::setFirTaps(fir, 16); // Even taps should be automatically adjusted to odd (17)
+        FilterDesign::designFir(fir, 1000.0);
+        TEST_ASSERT(FilterDesign::firTaps(fir) % 2 == 1, "Highpass FIR adjusted even taps to odd symmetric Type I");
+        TEST_ASSERT(FilterDesign::firCoefficients(fir).size() % 2 == 1, "parsedCoefficients matches odd taps count");
 
         // Verify Moving Average FIR mode
-        fir.setFilterType("Moving Average");
-        fir.setTaps(10);
-        fir.designFilter(1000.0);
-        QVector<double> avgCoeffs = fir.parsedCoefficients();
+        fir.setProperty("filter_type", "Moving Average");
+        FilterDesign::setFirTaps(fir, 10);
+        FilterDesign::designFir(fir, 1000.0);
+        QVector<double> avgCoeffs = FilterDesign::firCoefficients(fir);
         TEST_ASSERT(avgCoeffs.size() == 10, "Moving Average FIR has 10 coefficients");
         for (double c : avgCoeffs) {
             TEST_ASSERT(std::abs(c - 0.1) < 1e-4, "Moving Average coefficient is uniform 1/N = 0.1");
         }
 
         // Verify Blackman and Hann window designs complete without error
-        fir.setFilterType("Lowpass");
-        fir.setWindowType("Blackman");
-        fir.setTaps(21);
-        fir.designFilter(1000.0);
-        TEST_ASSERT(fir.parsedCoefficients().size() == 21, "Blackman windowed FIR designed 21 coefficients");
+        fir.setProperty("filter_type", "Lowpass");
+        fir.setProperty("window_type", "Blackman");
+        FilterDesign::setFirTaps(fir, 21);
+        FilterDesign::designFir(fir, 1000.0);
+        TEST_ASSERT(FilterDesign::firCoefficients(fir).size() == 21, "Blackman windowed FIR designed 21 coefficients");
 
-        fir.setWindowType("Hann");
-        fir.designFilter(1000.0);
-        TEST_ASSERT(fir.parsedCoefficients().size() == 21, "Hann windowed FIR designed 21 coefficients");
+        fir.setProperty("window_type", "Hann");
+        FilterDesign::designFir(fir, 1000.0);
+        TEST_ASSERT(FilterDesign::firCoefficients(fir).size() == 21, "Hann windowed FIR designed 21 coefficients");
     }
 }
 
@@ -19956,6 +19965,7 @@ static void testNewProjectWizard()
     TEST_ASSERT(window.projectManager()->recentProjects().value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is");
     Q_UNUSED(recent);
 }
+
 
 
 

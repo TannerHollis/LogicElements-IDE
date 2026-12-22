@@ -325,9 +325,6 @@ void NodeFactory::initializeDefaultNodes()
 
     registerIoNodes();
     registerMemoryNodes();
-    registerLogicNodes();
-    registerMathNodes();
-    registerComparatorNodes();
     registerComplexNodes();
     registerProtectionNodes();
     registerDspNodes();

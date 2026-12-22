@@ -39,6 +39,7 @@ const QVector<ElementSpec>& all()
         addProtection(list);
         addMathAndLogic(list);
         addTimersAndSignals(list);
+        addFilters(list);
         return list;
     }();
     return specs;
@@ -184,6 +185,7 @@ SpecNode::SpecNode(const ElementSpec& spec, QGraphicsItem* parent)
         if (s.stored && s.value.isValid() && !getProperty(s.key).isValid()) setProperty(s.key, s.value);
     for (const auto& [key, value] : spec.properties) setProperty(key, value);
     setTitle(spec.title); // after the settings, which may make a title of their own
+    if (spec.made) spec.made(*this);
     setBackgroundColor(spec.color);
 }
 

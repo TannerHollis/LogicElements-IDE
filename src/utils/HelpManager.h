@@ -99,9 +99,6 @@ private:
     void initializeCatalogDspProt();
     void initializeCatalogProtection();
     void initializeCatalogDsp();
-    void initializeCatalogLogic();
-    void initializeCatalogMemory();
-    void initializeCatalogMath();
     void initializeCatalogComplex();
     void initializeCatalogIo();
     void registerDoc(const ElementDocInfo& doc);

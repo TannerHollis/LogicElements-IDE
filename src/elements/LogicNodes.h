@@ -501,57 +501,8 @@ public:
 // Digital Signal Processing (DSP) & Filters
 // =============================================================================
 
-class LpfNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit LpfNode(QGraphicsItem* parent = nullptr);
-    double alpha() const;
-    void setAlpha(double a);
-};
 
-class BiquadNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit BiquadNode(QGraphicsItem* parent = nullptr);
-    double b0() const;
-    void setB0(double v);
-    double b1() const;
-    void setB1(double v);
-    double b2() const;
-    void setB2(double v);
-    double a1() const;
-    void setA1(double v);
-    double a2() const;
-    void setA2(double v);
-    QString filterType() const;
-    void setFilterType(const QString& type);
-    /** Calculates the coefficients from the filter type, design_hz, design_q, and design_gain_db. */
-    void designFilter(double sampleRateHz);
-};
 
-class FirFilterNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit FirFilterNode(QGraphicsItem* parent = nullptr);
-    int taps() const;
-    void setTaps(int count);
-    QString coefficients() const;
-    void setCoefficients(const QString& coeffs);
-    QVector<double> parsedCoefficients() const;
-    void setParsedCoefficients(const QVector<double>& coeffs);
-    QString filterType() const;
-    void setFilterType(const QString& type);
-    double cutoffHz() const;
-    void setCutoffHz(double hz);
-    double cutoff2Hz() const;
-    void setCutoff2Hz(double hz);
-    QString windowType() const;
-    void setWindowType(const QString& win);
-    void designFilter(double sampleRateHz = 1000.0);
-};
 
 
 

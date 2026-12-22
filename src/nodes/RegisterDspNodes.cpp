@@ -9,35 +9,8 @@ void NodeFactory::registerDspNodes()
     // =========================================================================
     // 8. Digital Signal Processing (DSP & Filtering)
     // =========================================================================
-    registerNode("LPF")
-        .name("Low-Pass Filter (LPF)")
-        .category("DSP & Filtering")
-        .description("Single-pole exponential moving average (EWMA) digital low-pass filter")
-        .tags({"dsp", "filter", "lpf", "ewma", "analog", "smooth", "adc"})
-        .color(QColor(0, 150, 136))
-        .priority(80)
-        .creator([](QGraphicsItem* parent) -> NodeBase* { return new LpfNode(parent); })
-        .build();
 
-    registerNode("BIQUAD")
-        .name("Biquad IIR Filter")
-        .category("DSP & Filtering")
-        .description("2nd-order Direct Form II Biquad IIR filter (Butterworth, Notch, Bandpass)")
-        .tags({"dsp", "filter", "biquad", "iir", "notch", "butterworth", "second-order"})
-        .color(QColor(0, 150, 136))
-        .priority(81)
-        .creator([](QGraphicsItem* parent) -> NodeBase* { return new BiquadNode(parent); })
-        .build();
 
-    registerNode("FIR_FILTER")
-        .name("FIR Filter")
-        .category("DSP & Filtering")
-        .description("Variable-length Finite Impulse Response filter with windowed-sinc synthesis")
-        .tags({"dsp", "filter", "fir", "convolution", "taps", "window", "sinc", "lowpass", "bandpass"})
-        .color(QColor(0, 150, 136))
-        .priority(82)
-        .creator([](QGraphicsItem* parent) -> NodeBase* { return new FirFilterNode(parent); })
-        .build();
 
 
 
