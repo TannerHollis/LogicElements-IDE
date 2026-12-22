@@ -686,6 +686,44 @@ QStringList BreakerFailureNode::settings()
     return {"check", "pickup", "ground_pickup", "trip_time", "retrip_time", "hold_time", "seal_in", "reset_mode"};
 }
 
+DistanceNode::DistanceNode(QGraphicsItem* parent)
+    : NodeBase("DISTANCE_21", parent)
+{
+    for (const char* name : {"VA", "VB", "VC", "IA", "IB", "IC"}) addInputPin(name, DataType::Complex);
+    for (const char* name : {"Enable", "Block", "Phase_Permit", "Ground_Permit"}) addInputPin(name, DataType::Boolean);
+    for (const char* name : {"Trip", "Phase", "Ground", "AG", "BG", "CG", "AB", "BC", "CA", "Polarized"}) addOutputPin(name, DataType::Boolean);
+    setTitle("21 Distance");
+    // The compiler's defaults: SEL's for a 5 A relay
+    setProperty("direction", "Forward");
+    setProperty("line_angle", 84.0);
+    setProperty("shape_phase", "Mho");
+    setProperty("shape_ground", "Mho");
+    setProperty("reach_phase", 6.24);
+    setProperty("reach_ground", 6.24);
+    setProperty("resistance_phase", 6.24);
+    setProperty("resistance_ground", 12.48);
+    setProperty("k0", 0.726);
+    setProperty("k0_angle", -3.69);
+    setProperty("tilt", -3.0);
+    setProperty("quad_polarizing", "Negative sequence");
+    setProperty("min_current_phase", 0.5);
+    setProperty("min_current_ground", 0.5);
+    setProperty("min_voltage", 1.0);
+    setProperty("memory_time", 0.25);
+    setBackgroundColor(QColor(198, 40, 40));
+}
+
+QStringList DistanceNode::settings()
+{
+    return {"direction", "line_angle", "shape_phase", "shape_ground", "reach_phase", "reach_ground", "resistance_phase", "resistance_ground",
+            "k0", "k0_angle", "tilt", "quad_polarizing", "min_current_phase", "min_current_ground", "min_voltage", "memory_time"};
+}
+
+QStringList DistanceNode::words()
+{
+    return {"direction", "shape_phase", "shape_ground", "quad_polarizing"};
+}
+
 PhaseCompNode::PhaseCompNode(QGraphicsItem* parent)
     : NodeBase("PHASE_COMP", parent)
 {

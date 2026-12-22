@@ -436,6 +436,55 @@ void PropertiesPanel::populateBreakerFailureProperties(NodeBase* node)
     addChoiceRow(node, "Trip Ends By", "reset_mode", {"Breaker open", "Reset input"});
 }
 
+void PropertiesPanel::populateDistanceProperties(NodeBase* node)
+{
+    if (!node) return;
+    const QStringList shapes{"Mho", "Quadrilateral", "Both", "Off"};
+    auto shape = [node](const char* key) { return node->getProperty(key).toString(); };
+    auto quad = [&](const char* key) { return shape(key).compare("Quadrilateral", Qt::CaseInsensitive) == 0 || shape(key).compare("Both", Qt::CaseInsensitive) == 0; };
+    auto off = [&](const char* key) { return shape(key).compare("Off", Qt::CaseInsensitive) == 0; };
+    addChoiceRow(node, "Direction", "direction", {"Forward", "Reverse"});
+    addNumberRow(node, "Line Angle", "line_angle", 5, 90, " deg");
+    addChoiceRow(node, "Phase Loops", "shape_phase", shapes, true);
+    if (!off("shape_phase")) addNumberRow(node, "Phase Reach", "reach_phase", 0, 1e6, " Ohm");
+    if (quad("shape_phase")) addNumberRow(node, "Phase Resistance", "resistance_phase", 0, 1e6, " Ohm");
+    if (!off("shape_phase")) addNumberRow(node, "Min Phase Current", "min_current_phase", 0, 1e6);
+    addChoiceRow(node, "Ground Loops", "shape_ground", shapes, true);
+    if (!off("shape_ground")) {
+        addNumberRow(node, "Ground Reach", "reach_ground", 0, 1e6, " Ohm");
+        if (quad("shape_ground")) addNumberRow(node, "Ground Resistance", "resistance_ground", 0, 1e6, " Ohm");
+        addNumberRow(node, "k0", "k0", 0, 10);
+        addNumberRow(node, "k0 Angle", "k0_angle", -180, 180, " deg");
+        if (quad("shape_ground")) addChoiceRow(node, "Quad Polarizing", "quad_polarizing", {"Negative sequence", "Zero sequence"});
+        addNumberRow(node, "Min Ground Current", "min_current_ground", 0, 1e6);
+    }
+    if (quad("shape_phase") || quad("shape_ground")) addNumberRow(node, "Quad Tilt", "tilt", -45, 45, " deg");
+    addNumberRow(node, "Min Voltage", "min_voltage", 0, 1e6);
+    addNumberRow(node, "Voltage Memory", "memory_time", 0, 10, " s");
+
+    auto* plot = new DspPlotWidget();
+    auto updatePlot = [node, plot]() {
+        auto shapeOf = [node](const char* key) {
+            const QString s = node->getProperty(key).toString();
+            return s.compare("Quadrilateral", Qt::CaseInsensitive) == 0 ? 2 : s.compare("Both", Qt::CaseInsensitive) == 0 ? 3 : s.compare("Off", Qt::CaseInsensitive) == 0 ? 0 : 1;
+        };
+        DspPlotWidget::DistanceZone z;
+        z.lineAngle = node->getProperty("line_angle", 84.0).toDouble();
+        z.reverse = node->getProperty("direction").toString().compare("Reverse", Qt::CaseInsensitive) == 0;
+        z.tilt = node->getProperty("tilt", -3.0).toDouble();
+        z.shape[0] = shapeOf("shape_phase");
+        z.shape[1] = shapeOf("shape_ground");
+        z.reach[0] = node->getProperty("reach_phase", 6.24).toDouble();
+        z.reach[1] = node->getProperty("reach_ground", 6.24).toDouble();
+        z.resistance[0] = node->getProperty("resistance_phase", 6.24).toDouble();
+        z.resistance[1] = node->getProperty("resistance_ground", 12.48).toDouble();
+        plot->setDistanceData(z);
+    };
+    connect(node, &NodeBase::propertyChanged, plot, updatePlot);
+    updatePlot();
+    addPlotTableRow(plot, 160);
+}
+
 void PropertiesPanel::populateDirectionalProperties(NodeBase* node)
 {
     auto* direction = qobject_cast<DirectionalNode*>(node);

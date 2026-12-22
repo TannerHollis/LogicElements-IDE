@@ -229,6 +229,12 @@
     },
     {
         "category": "Protection & Control",
+        "name": "Distance (21)",
+        "type": "DISTANCE_21",
+        "what": "One distance zone for a line: all six fault loops, with mho circles, quadrilaterals, or both"
+    },
+    {
+        "category": "Protection & Control",
         "name": "Distance Relay (21)",
         "type": "DIST_21",
         "what": "Mho transmission line impedance zone protection with directional security"

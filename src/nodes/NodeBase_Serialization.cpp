@@ -445,6 +445,14 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
             if (!value.isValid() || value.toString().isEmpty()) continue; // the compiler knows what to use instead
             el[key] = words.contains(key) ? QJsonValue(value.toString()) : QJsonValue(value.toDouble());
         }
+    } else if (type == "DISTANCE_21") {
+        el["type"] = type;
+        const QStringList words = DistanceNode::words();
+        for (const QString& key : DistanceNode::settings()) {
+            const QVariant value = getProperty(key);
+            if (!value.isValid() || value.toString().isEmpty()) continue; // the compiler knows what to use instead
+            el[key] = words.contains(key) ? QJsonValue(value.toString()) : QJsonValue(value.toDouble());
+        }
     } else if (type == "PHASE_COMP" || type == "TRANSFORM_33" || type == "TCOMP") {
         el["type"] = "PHASE_COMP";
         QVariant vc = getProperty("compensation");
