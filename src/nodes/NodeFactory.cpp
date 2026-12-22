@@ -323,11 +323,7 @@ void NodeFactory::initializeDefaultNodes()
 {
     LOG_DEBUG(LogCategory::Nodes, "Initializing default LogicElements v2 node types");
 
-    registerIoNodes();
-    registerMemoryNodes();
-    registerDspNodes();
-
-    // The elements with a description, in src/elements/ElementSpecs_*.cpp
+    // The elements, from their descriptions in src/elements/ElementSpecs_*.cpp
     for (const ElementSpec& spec : ElementSpecs::all()) {
         registerNode(spec.type)
             .name(spec.name)
@@ -336,7 +332,7 @@ void NodeFactory::initializeDefaultNodes()
             .tags(spec.tags)
             .color(spec.color)
             .priority(spec.priority)
-            .creator([&spec](QGraphicsItem* parent) -> NodeBase* { return new SpecNode(spec, parent); })
+            .creator([&spec](QGraphicsItem* parent) -> NodeBase* { return spec.make ? spec.make(parent) : new SpecNode(spec, parent); })
             .build();
     }
 

@@ -460,18 +460,13 @@ The target hardware configuration defines microcontroller architecture, clock fr
 
 ### Help & Documentation Catalog Architecture (`HelpManager`)
 
-`HelpManager` provides high-density HTML tooltips, technical element documentation dialogs (`ElementDocDialog`), and GitHub-flavored markdown rendering for user guides. To eliminate monolithic data files while aligning with the domain categories established across `NodeFactory` and `LogicNodes`, the element reference specifications are modularized across five domain catalog units:
+`HelpManager` provides high-density HTML tooltips, technical element documentation dialogs (`ElementDocDialog`), and GitHub-flavored markdown rendering for user guides. The help page of every element comes from its description (see One Description per Element): `HelpManager::initializeCatalog` registers `ElementSpecs::toDoc` of each.
 
 ```
 src/utils/
-â”œâ”€â”€ HelpManager.h            (Central catalog queries, markdown parsing, and HTML generator)
-â”œâ”€â”€ HelpManager.cpp          (Singleton lifecycle, markdown-to-rich-HTML, and dialog launchers)
-â””â”€â”€ HelpCatalog_Io.cpp       (Microcontroller GPIO %DIN/%DOUT, ADC/DAC, memory coils/registers %B/%F/%N/%C, tags, I2C/SPI, code blocks)
+├── HelpManager.h            (Central catalog queries, markdown parsing, and HTML generator)
+└── HelpManager.cpp          (Singleton lifecycle, the catalog from the descriptions, markdown-to-rich-HTML, and dialog launchers)
 ```
-
-| Catalog Unit | Method | Domain Elements Documented |
-| :--- | :--- | :--- |
-| **`HelpCatalog_Io.cpp`** | `initializeCatalogIo()` | `DigitalInput`, `DigitalOutput`, `AnalogInput`, `AnalogOutput`, `BoolRegister`, `FloatRegister`, `Constant`, `I2C`, `SPI`, `BoolTag`, `IntTag`, `FloatTag`, `ComplexTag`, `Tag`, `IntRegister`, `ComplexRegister`, `CODE_BLOCK` |
 
 ---
 
@@ -1434,7 +1429,8 @@ src/elements/
 ├── ElementSpecs_TimersSignals.cpp (timers, counters, signal blocks such as RATE_LIMITER, LUT_1D, TOTALIZER)
 ├── ElementSpecs_Filters.cpp     (LPF, BIQUAD, FIR_FILTER; their design is in FilterDesign)
 ├── ElementSpecs_Complex.cpp     (CADD, CSUB, CMUL, CDIV and the polar/rectangular conversions; angles in radians)
-└── ElementSpecs_Measurement.cpp (PID, OVERCURRENT_51, PHASOR_1P/3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
+├── ElementSpecs_Measurement.cpp (PID, OVERCURRENT_51, PHASOR_1P/3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
+└── ElementSpecs_Io.cpp          (elements with a class of their own: board I/O, registers, Constant, tags, I2C/SPI, module ports, Module, REGION, HDL_BLOCK)
 ```
 
 | What the IDE needs | Made from the description by |
@@ -1450,6 +1446,8 @@ src/elements/
 What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plots (`addDistancePlot`, `addPidPlot`, `addOvercurrentPlot`, `addDifferentialPlot`, `addMhoPlot`, and `addRateLimiterPlot` and the others through `addSpecPlot`, which draws again whenever a setting changes), the retentive row of the latch, and the filter editors that design coefficients (`addLpfRows`, `addBiquadRows`, `addFirRows`). A description's `made` hook finishes a new node after its defaults, as FIR_FILTER does by designing its coefficients. Its `pinsOf` hook gives pins that depend on its settings, as DIFF_87's number of currents: `SpecNode` makes them again when a setting in `pinsFrom` changes, and a pin that stays keeps its wires. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
 
 To add an element with a description: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Elements without a description still use their own node class, registration, saving branch, inspector builder, and help entry.
+
+An element whose node needs a class of its own (an address, a tag's links, a module's pins, painting, an editor) has `make`, which makes that node. Its class gives the pins, the inspector rows and the save to the compiler; its description gives the palette entry and the help page, with `settings` and pins that only describe it there. The self-test checks that those pins and settings are the ones the class makes.
 
 ---
 

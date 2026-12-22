@@ -31,7 +31,8 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         }
     }
 
-    if (const ElementSpec* spec = ElementSpecs::find(type)) {
+    const ElementSpec* spec = ElementSpecs::find(type);
+    if (spec && !spec->make) { // an element with a class of its own is saved below
         ElementSpecs::writeSettings(*spec, *this, el);
     } else if (type == "DIGITALINPUT" || type == "INPUT") {
         el["type"] = "DIGITALINPUT";

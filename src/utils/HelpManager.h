@@ -96,7 +96,6 @@ public:
 private:
     HelpManager();
     void initializeCatalog();
-    void initializeCatalogIo();
     void registerDoc(const ElementDocInfo& doc);
 
     QMap<QString, ElementDocInfo> m_catalog;

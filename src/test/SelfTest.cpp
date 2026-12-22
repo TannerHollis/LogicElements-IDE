@@ -7699,6 +7699,20 @@ static void testElementSpecs()
         const NodeMetadata meta = NodeFactory::instance()->getNodeMetadata(spec.type);
         if (meta.displayName != spec.name || meta.category != spec.category || meta.description != spec.summary) wrong << spec.type + ": palette";
         std::unique_ptr<NodeBase> node(NodeFactory::instance()->createNode(spec.type));
+        if (spec.make) { // a class of its own: the description gives the help, of the pins it makes
+            const ElementDocInfo doc = HelpManager::getElementInfo(spec.type);
+            if (!node || doc.summary != spec.summary || doc.parameters.size() != spec.settings.size() || doc.inputs.size() != spec.inputs.size() || doc.outputs.size() != spec.outputs.size())
+                wrong << spec.type + ": help";
+            auto same = [](const QList<NodePin*>& made, const QVector<PinSpec>& described) {
+                if (made.size() != described.size()) return true; // pins that depend on settings, such as a tag's
+                for (int i = 0; i < made.size(); ++i) if (made[i]->name() != described[i].name || made[i]->dataType() != described[i].type) return false;
+                return true;
+            };
+            if (node && (!same(node->inputPins(), spec.inputs) || !same(node->outputPins(), spec.outputs))) wrong << spec.type + ": pins";
+            for (const SettingSpec& s : spec.settings) // a property with nothing in it, or not shown on the node, is set when edited
+                if (node && !node->getProperty(s.key).isValid() && s.docDefault != "\"\"" && s.key != "initialValue" && s.key != "retentive") wrong << spec.type + "." + s.key + ": not a property";
+            continue;
+        }
         QVector<PinSpec> inputs = spec.inputs, outputs = spec.outputs;
         if (node && spec.pinsOf) { // pins that depend on the settings
             inputs.clear();
@@ -20033,6 +20047,7 @@ static void testNewProjectWizard()
     TEST_ASSERT(window.projectManager()->recentProjects().value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is");
     Q_UNUSED(recent);
 }
+
 
 
 

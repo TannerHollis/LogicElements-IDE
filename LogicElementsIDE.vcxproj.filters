@@ -172,15 +172,6 @@
     <ClCompile Include="src\nodes\NodeFactory.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
-    <ClCompile Include="src\nodes\RegisterIoNodes.cpp">
-      <Filter>Nodes</Filter>
-    </ClCompile>
-    <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp">
-      <Filter>Nodes</Filter>
-    </ClCompile>
-    <ClCompile Include="src\nodes\RegisterDspNodes.cpp">
-      <Filter>Nodes</Filter>
-    </ClCompile>
     <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -225,6 +216,9 @@
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\ElementSpecs_Protection.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\ElementSpecs_Io.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\ElementSpecs_Measurement.cpp">
@@ -498,9 +492,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\MarkdownRenderer_Doc.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\utils\HelpCatalog_Io.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils\GpuUtils.cpp">

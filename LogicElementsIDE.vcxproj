@@ -173,9 +173,6 @@
     <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClCompile Include="src\nodes\NodeConnection.cpp" />
     <ClCompile Include="src\nodes\NodeFactory.cpp" />
-    <ClCompile Include="src\nodes\RegisterIoNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterDspNodes.cpp" />
     <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp" />
     <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
     <!-- Node Traits -->
@@ -191,6 +188,7 @@
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
     <ClCompile Include="src\elements\ElementSpec.cpp" />
     <ClCompile Include="src\elements\ElementSpecs_Protection.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Io.cpp" />
     <ClCompile Include="src\elements\ElementSpecs_Measurement.cpp" />
     <ClCompile Include="src\elements\ElementSpecs_Complex.cpp" />
     <ClCompile Include="src\elements\FilterDesign.cpp" />
@@ -259,7 +257,6 @@
     <!-- Utils -->
     <ClCompile Include="src\utils\Logger.cpp" />
     <ClCompile Include="src\utils\HelpManager.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Io.cpp" />
     <ClInclude Include="src\utils\HelpManager.h" />
     <ClCompile Include="src\utils\MarkdownRenderer.cpp" />
     <ClCompile Include="src\utils\MarkdownRenderer_Mermaid.cpp" />

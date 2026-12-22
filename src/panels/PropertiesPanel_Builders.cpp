@@ -82,6 +82,7 @@ void PropertiesPanel::initializePropertyBuilders()
         {"WASHOUT", &PropertiesPanel::addWashoutPlot}, {"MOVING_AVG", &PropertiesPanel::addMovingAveragePlot},
         {"LUT_1D", &PropertiesPanel::addLutPlot}};
     for (const ElementSpec& spec : ElementSpecs::all()) {
+        if (spec.make) continue; // a class of its own, with rows of its own below
         const Hook first = before.value(spec.type), last = after.value(spec.type);
         auto build = [this, &spec, first, last](NodeBase* n) {
             if (!n) return;

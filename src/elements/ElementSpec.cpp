@@ -45,6 +45,7 @@ const QVector<ElementSpec>& all()
         addFilters(list);
         addComplex(list);
         addMeasurement(list);
+        addOwnClasses(list);
         return list;
     }();
     return specs;

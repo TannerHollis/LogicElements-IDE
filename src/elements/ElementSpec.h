@@ -112,6 +112,9 @@ struct ElementSpec
      *  describe them for the help page. Made again when one of pinsFrom changes; a pin that stays keeps its wires */
     std::function<void(const NodeBase&, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)> pinsOf;
     QStringList pinsFrom;
+    /** Makes the node of an element with a class of its own, which gives its pins, inspector rows and save to the
+     *  compiler. Its description then gives only the palette entry and the help: settings and pins for the help page */
+    std::function<NodeBase*(QGraphicsItem*)> make;
     /** Properties of the node that aren't settings, with their values when it is made */
     QVector<QPair<QString, QVariant>> properties;
 
@@ -148,6 +151,7 @@ void addTimersAndSignals(QVector<ElementSpec>& specs);
 void addFilters(QVector<ElementSpec>& specs);
 void addComplex(QVector<ElementSpec>& specs);
 void addMeasurement(QVector<ElementSpec>& specs);
+void addOwnClasses(QVector<ElementSpec>& specs);
 /** The points of a LUT_1D: "x:y, x:y", or a list of {x, y} or [x, y] from older projects. In their order */
 QVector<QPointF> lutPoints(const QVariant& points);
 /** The help page of an element */
