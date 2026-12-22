@@ -129,7 +129,7 @@ static void testBoardProfiles()
     auto builtins = BoardProfile::builtinProfiles();
     TEST_ASSERT(builtins.contains("STM32F401RE-Nucleo"), "Built-in profile Nucleo exists");
     TEST_ASSERT(builtins.contains("RP2040-Pico"), "Built-in profile Pico exists");
-    TEST_ASSERT(builtins.contains("ATmega328P-Arduino"), "Built-in profile Arduino exists");
+    TEST_ASSERT(!builtins.contains("ATmega328P-Arduino"), "The Arduino Uno is no longer a built-in board");
     TEST_ASSERT(builtins.contains("Desktop-Simulator"), "Built-in profile Simulator exists");
 
     BoardProfile nucleo = builtins["STM32F401RE-Nucleo"];
@@ -3504,11 +3504,6 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
         TEST_ASSERT(rp2040.workspaceBytes() == 4096, QString("RP2040 workspaceBytes is 4096 (got %1)").arg(rp2040.workspaceBytes()));
         TEST_ASSERT(rp2040.supportsComplex() == true, "RP2040 supports complex registers");
         TEST_ASSERT(rp2040.supportsAnalog() == true, "RP2040 supports analog inputs");
-
-        BoardProfile avr = BoardProfile::builtinProfiles()["ATmega328P-Arduino"];
-        TEST_ASSERT(avr.workspaceBytes() == 512, QString("AVR workspaceBytes is 512 (got %1)").arg(avr.workspaceBytes()));
-        TEST_ASSERT(avr.supportsComplex() == true, "AVR supports complex registers");
-        TEST_ASSERT(avr.supportsAnalog() == true, "AVR supports analog inputs");
 
         // CapsPayload conversion
         LogicElements::CapsPayload caps = {};
@@ -18895,7 +18890,7 @@ static void testBoardPinNames()
 
         // Another board, before anything is applied
         auto* boards = dialog.findChild<TargetBoardPage*>()->boardCombo();
-        boards->setCurrentIndex(boards->findData("builtin:Arduino Uno ATmega328P") >= 0 ? boards->findData("builtin:Arduino Uno ATmega328P") : boards->findData("builtin:STM32F401RE-Nucleo"));
+        boards->setCurrentIndex(boards->findData("builtin:STM32F401RE-Nucleo"));
         TEST_ASSERT(dialog.selectedProfile().name() != "Relay Card", "Another board was chosen: " + dialog.selectedProfile().name());
         TEST_ASSERT(dialog.selectedProfile().getPinAlias("%DIN1") == "START" && dialog.selectedProfile().getPinAlias("%AIN0") == "LOAD", "The names of the project stay");
         TEST_ASSERT(!names(dialog, PinKind::DigitalInput, 0).startsWith("IN_A") && names(dialog, PinKind::DigitalInput, 0).endsWith("|"), "Those of the former board don't");

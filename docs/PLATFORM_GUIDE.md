@@ -761,7 +761,6 @@ Adopters can fine-tune memory limits, core topology, and feature switches to mat
 ### Typical footprint across architectures
 | Target Platform | Arch | Flash Footprint | RAM Usage | Max Instructions | Slots Supported |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Microchip ATmega328P** | 8-bit AVR | 11.2 KB | 780 bytes | 48 instructions | 1 slot $\times$ 512B |
 | **STM32F0 / Cortex-M0+** | 32-bit ARM | 14.5 KB | 1.2 KB | 128 instructions | 2 slots $\times$ 1024B |
 | **STM32F4 / Cortex-M4F** | 32-bit ARM | 18.8 KB | 1.8 KB | 512 instructions | 3 slots $\times$ 2048B |
 | **RP2040 / Raspberry Pi Pico** | Dual M0+ | 19.4 KB | 2.1 KB | 1024 instructions| 4 slots $\times$ 4096B |

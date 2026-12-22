@@ -209,5 +209,5 @@ private:
     int m_pendingSlotActivation;
     quint8 m_slotSeq = 0;
     static constexpr int CHUNK_SIZE = 64;
-    static constexpr int CAPS_RETRIES = 10; // 5 seconds, since opening the port restarts an Arduino
+    static constexpr int CAPS_RETRIES = 10; // 5 seconds, for a board that restarts when its port opens
 };

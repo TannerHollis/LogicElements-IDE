@@ -461,7 +461,6 @@ The target hardware configuration defines microcontroller architecture, clock fr
   - `STM32F746G-DISCO` (ARM Cortex-M7 @ 216 MHz)
   - `RP2040-Pico` (Dual Cortex-M0+ @ 133 MHz)
   - `RP2350-Pico2-W` (Dual Cortex-M33 @ 150 MHz with Wi-Fi)
-  - `Arduino-Uno-ATmega328P` (AVR 8-bit @ 16 MHz)
   - `Desktop-Simulator-HAL` (Host x86/x64 emulation)
   - `Generic-Relay-32AI` (no product: 32 analog inputs, assumed ARM Cortex-M7 @ 600 MHz)
   - `RPi_Zero_W_BareMetal` (ARM1176JZF-S @ 1 GHz bare-metal runtime)
