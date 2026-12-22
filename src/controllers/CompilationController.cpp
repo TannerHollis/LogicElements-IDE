@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../elements/ElementSpec.h"
 #include "CompilationController.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/NodeGraphicsView.h"
@@ -395,13 +396,13 @@ CompilationController::UsedFeatures CompilationController::usedFeaturesOf(const 
     for (NodeBase* n : allNodes) {
         if (!n) continue;
         QString t = n->nodeType().toUpper();
-        if (t == "PID" || t == "OVERCURRENT" || t == "OVERCURRENT_51" || t == "DIRECTIONAL_67" || t == "RECLOSE_79" || t == "BREAKER_FAILURE_50BF" || t == "DISTANCE_21" || t == "PHASOR_1P" || t == "PHASOR_3P" || t == "FREQ_EST" || t == "SYM_COMP" || t == "DIFF_87" || t == "DIST_21" || t == "PHASE_COMP") usesProt = true;
+        if (ElementSpecs::usesProtection(t)) usesProt = true;
         if (t == "I2C" || t == "SPI") usesBus = true;
         if (t.contains("FILTER") || t == "MOVING_AVG" || t == "RATE_LIMITER" || t == "DEADBAND" || t == "WASHOUT" || t == "PEAK_DETECTOR" || t == "RMS" || t == "MEDIAN" || t == "DERIVATIVE" || t == "ZERO_CROSSING" || t == "LUT_1D" || t == "LUT" || t == "TOTALIZER" || t == "MIN_MAX_HOLD") {
             usesDsp = true;
             dspCount++;
         }
-        if (t == "COMPLEXREGISTER" || t == "COMPLEX_REGISTER" || t == "RECT2POLAR" || t == "POLAR2RECT" || t == "PHASOR_SHIFT" || t == "PHASOR_1P" || t == "PHASOR_3P" || t == "OVERCURRENT" || t == "OVERCURRENT_51" || t == "DIRECTIONAL_67" || t == "BREAKER_FAILURE_50BF" || t == "DISTANCE_21" || t == "SYM_COMP" || t == "DIFF_87" || t == "DIST_21" || t == "PHASE_COMP") {
+        if (ElementSpecs::usesComplex(t)) {
             usesComplex = true;
         }
     }

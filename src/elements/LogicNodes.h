@@ -724,47 +724,6 @@ public:
     void setDelayMs(int ms) { setPrefaultDurationMs(ms); }
 };
 
-/** Direction of a fault, from an impedance or an angle. */
-class DirectionalNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit DirectionalNode(QGraphicsItem* parent = nullptr);
-    bool usesAngle() const;
-    static QStringList settings();
-};
-
-/** Closes a breaker again after a trip, with up to eight shots. */
-class RecloseNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    static constexpr int MaxShots = 8;
-    explicit RecloseNode(QGraphicsItem* parent = nullptr);
-    static QString openTimeKey(int shot);
-    static QStringList settings();
-};
-
-/** Trips the breakers around one that didn't open. */
-class BreakerFailureNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit BreakerFailureNode(QGraphicsItem* parent = nullptr);
-    static QStringList settings();
-};
-
-/** One distance zone for a line with three phases: the six loops, each a mho circle, a quadrilateral, or both */
-class DistanceNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit DistanceNode(QGraphicsItem* parent = nullptr);
-    static QStringList settings();
-    /** Settings that are words, not numbers */
-    static QStringList words();
-};
-
 class PhaseCompNode : public NodeBase
 {
     Q_OBJECT

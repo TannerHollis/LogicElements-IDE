@@ -92,6 +92,9 @@
     <ClCompile Include="LogicElementsIDE_Help.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClInclude Include="src\elements\ElementSpec.h">
+      <Filter>Elements</Filter>
+    </ClInclude>
     <ClInclude Include="stdafx.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -243,6 +246,12 @@
       <Filter>Elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\GenericLogicNode.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\ElementSpec.cpp">
+      <Filter>Elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\ElementSpecs_Protection.cpp">
       <Filter>Elements</Filter>
     </ClCompile>
     <QtMoc Include="src\elements\GenericLogicNode.h">

@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "../elements/ElementSpec.h"
 #include "NodeBase.h"
 #include "NodePin.h"
 #include "CustomNodeDefinition.h"
@@ -30,7 +31,9 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         }
     }
 
-    if (type == "DIGITALINPUT" || type == "INPUT") {
+    if (const ElementSpec* spec = ElementSpecs::find(type)) {
+        ElementSpecs::writeSettings(*spec, *this, el);
+    } else if (type == "DIGITALINPUT" || type == "INPUT") {
         el["type"] = "DIGITALINPUT";
         QString explicitAddr = getProperty("address").toString().trimmed();
         if (explicitAddr.isEmpty()) {
@@ -436,23 +439,6 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
         QVariant vd = getProperty("prefault_duration_ms");
         if (!vd.isValid()) vd = getProperty("delay_ms");
         el["prefault_duration_ms"] = vd.isValid() ? vd.toInt() : 80;
-    } else if (type == "DIRECTIONAL_67" || type == "RECLOSE_79" || type == "BREAKER_FAILURE_50BF") {
-        el["type"] = type;
-        static const QSet<QString> words{"method", "without_voltage", "close_mode", "open_time_from", "opened_without_start", "power_up", "check", "reset_mode"};
-        for (const QString& key : type == "RECLOSE_79" ? RecloseNode::settings() : type == "DIRECTIONAL_67" ? DirectionalNode::settings()
-                                                                                                              : BreakerFailureNode::settings()) {
-            const QVariant value = getProperty(key);
-            if (!value.isValid() || value.toString().isEmpty()) continue; // the compiler knows what to use instead
-            el[key] = words.contains(key) ? QJsonValue(value.toString()) : QJsonValue(value.toDouble());
-        }
-    } else if (type == "DISTANCE_21") {
-        el["type"] = type;
-        const QStringList words = DistanceNode::words();
-        for (const QString& key : DistanceNode::settings()) {
-            const QVariant value = getProperty(key);
-            if (!value.isValid() || value.toString().isEmpty()) continue; // the compiler knows what to use instead
-            el[key] = words.contains(key) ? QJsonValue(value.toString()) : QJsonValue(value.toDouble());
-        }
     } else if (type == "PHASE_COMP" || type == "TRANSFORM_33" || type == "TCOMP") {
         el["type"] = "PHASE_COMP";
         QVariant vc = getProperty("compensation");

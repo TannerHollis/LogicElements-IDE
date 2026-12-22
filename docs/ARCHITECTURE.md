@@ -1490,6 +1490,32 @@ src/panels/
 
 ---
 
+### One Description per Element (`ElementSpec`)
+
+An element with a description is written down once, in `src/elements/ElementSpecs_*.cpp`. Everything the IDE shows or saves for it comes from there:
+
+```
+src/elements/
+├── ElementSpec.h                (ElementSpec, PinSpec, SettingSpec, SpecNode, and the ElementSpecs functions)
+├── ElementSpec.cpp              (Lookup, saving for the compiler, board features, help page, SpecNode)
+└── ElementSpecs_Protection.cpp  (DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21)
+```
+
+| What the IDE needs | Made from the description by |
+| :--- | :--- |
+| Palette entry | `NodeFactory::registerProtectionNodes`, a loop over `ElementSpecs::all()` |
+| Node on the canvas: pins, title, color, default settings | `SpecNode` |
+| Settings in the compiler's JSON | `ElementSpecs::writeSettings`, called first in `NodeBase::serializeToJson`. A setting that isn't set stays out, so the compiler uses its own default. Words go out as text, numbers and check boxes as numbers |
+| Inspector rows | `PropertiesPanel::populateSpecProperties`. A row with `shown` appears only when that holds; `changesRows` rebuilds the rows when it changes |
+| Help page and tooltip | `ElementSpecs::toDoc`, registered in `HelpManager::initializeCatalog` |
+| Board features (protection, complex numbers) | `ElementSpecs::usesProtection` / `usesComplex`, used by the resource estimate and `CompilationController` |
+
+What can't be described as data stays code: the plot of `DISTANCE_21` is `PropertiesPanel::addDistancePlot`, added after the rows through the `extras` map in `PropertiesPanel_Builders.cpp`. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, a label and help for each setting.
+
+To add an element with a description: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Elements without a description still use their own node class, registration, saving branch, inspector builder, and help entry.
+
+---
+
 ### Protection & Control Node Registration Architecture (RegisterProtectionNodes)
 
 RegisterProtectionNodes decouples ANSI protection and control relay element registration out of RegisterDspNodes:
@@ -1503,7 +1529,7 @@ src/nodes/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **RegisterDspNodes.cpp** | Registration of DSP signal processing blocks: LPF, BIQUAD, FIR_FILTER, MOVING_AVG, RATE_LIMITER, RMS, DEADBAND, WASHOUT, DERIVATIVE, PEAK_DETECTOR, MEDIAN_FILTER, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD. | registerDspNodes |
-| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `DIRECTIONAL_67`, `RECLOSE_79`, `BREAKER_FAILURE_50BF`, `DISTANCE_21`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas. | registerProtectionNodes |
+| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas, plus every element that has a description (`DIRECTIONAL_67`, `RECLOSE_79`, `BREAKER_FAILURE_50BF`, `DISTANCE_21`). | registerProtectionNodes |
 
 ---
 

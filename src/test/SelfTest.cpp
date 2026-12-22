@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../elements/ElementSpec.h"
 #include "SelfTest.h"
 #include <complex>
 #include "../boards/BoardProfile.h"
@@ -96,6 +97,12 @@
 #include <QtCore/QJsonArray>
 
 namespace LogicElements {
+
+/** A new node of an element that has a description */
+static NodeBase* specNode(const char* type)
+{
+    return new SpecNode(*ElementSpecs::find(type));
+}
 
 static int s_testsRun = 0;
 static int s_testsPassed = 0;
@@ -7330,11 +7337,11 @@ static void testDirectionAndReclosing()
         return unused;
     };
     int tried = 0;
-    QStringList unused = unusedRows([] { return new DirectionalNode(); }, tried);
-    unused += unusedRows([] { auto* n = new DirectionalNode(); n->setProperty("method", "Angle"); return n; }, tried);
-    unused += unusedRows([] { auto* n = new RecloseNode(); n->setProperty("shots", 7); return n; }, tried);
-    unused += unusedRows([] { return new BreakerFailureNode(); }, tried);
-    unused += unusedRows([] { auto* n = new DistanceNode(); n->setProperty("shape_phase", "Both"); n->setProperty("shape_ground", "Both"); return n; }, tried);
+    QStringList unused = unusedRows([] { return specNode("DIRECTIONAL_67"); }, tried);
+    unused += unusedRows([] { auto* n = specNode("DIRECTIONAL_67"); n->setProperty("method", "Angle"); return n; }, tried);
+    unused += unusedRows([] { auto* n = specNode("RECLOSE_79"); n->setProperty("shots", 7); return n; }, tried);
+    unused += unusedRows([] { return specNode("BREAKER_FAILURE_50BF"); }, tried);
+    unused += unusedRows([] { auto* n = specNode("DISTANCE_21"); n->setProperty("shape_phase", "Both"); n->setProperty("shape_ground", "Both"); return n; }, tried);
     unused += unusedRows([] { auto* n = new Diff87Node(); n->setProperty("more_pins", true); n->syncConfiguration(); return n; }, tried);
     unused += unusedRows([] { return new Phasor1PNode(); }, tried);
     unused += unusedRows([] { return new Phasor3PNode(); }, tried);
@@ -7342,7 +7349,7 @@ static void testDirectionAndReclosing()
     TEST_ASSERT(tried == 8 + 8 + 17 + 8 + 16 + 13 + 2 + 2 && unused.isEmpty(), QString("%1 settings reach the compiler, except: %2").arg(tried).arg(unused.join(", ")));
 
     // The bench gives both phasors the imaginary part 3
-    auto* direction = new DirectionalNode();
+    auto* direction = specNode("DIRECTIONAL_67");
     TEST_ASSERT(rowsOf(direction).contains("Forward Below") && !rowsOf(direction).contains("Voltage Memory"), "The method Impedance shows its own settings");
     TEST_ASSERT(!jsonOf(direction).contains("z_reverse") && !jsonOf(direction).contains("min_current_reverse"), "The compiler chooses what isn't set");
     direction->setProperty("z_reverse", 0.5);
@@ -7362,7 +7369,7 @@ static void testDirectionAndReclosing()
         TEST_ASSERT(bench.out("FORWARD") == 0.0 && bench.out("REVERSE") == 1.0, "Current against the voltage is reverse");
     }
 
-    auto* reclose = new RecloseNode();
+    auto* reclose = specNode("RECLOSE_79");
     reclose->setProperty("shots", 3);
     reclose->setProperty("open_time_1", 0.05);
     reclose->setProperty("open_time_2", 0.1);
@@ -7550,7 +7557,7 @@ static void testTransformerElements()
 
     // Breaker failure
     auto breaker = [](double openAfter, bool& retrip) {
-        auto* element = new BreakerFailureNode();
+        auto* element = specNode("BREAKER_FAILURE_50BF");
         element->setProperty("pickup", 50.0);
         element->setProperty("trip_time", 0.1);
         ElementBench bench(element, {"START", "A"});
@@ -7594,12 +7601,52 @@ static void lineFault(char kind, int k, double m, std::complex<double> v[3], std
     }
 }
 
+static void testElementSpecs()
+{
+    logMessage("\n--- Suite: Descriptions of Elements ---");
+    QStringList wrong;
+    for (const ElementSpec& spec : ElementSpecs::all()) {
+        // The palette, the node, and the help come from the description
+        const NodeMetadata meta = NodeFactory::instance()->getNodeMetadata(spec.type);
+        if (meta.displayName != spec.name || meta.category != spec.category || meta.description != spec.summary) wrong << spec.type + ": palette";
+        std::unique_ptr<NodeBase> node(NodeFactory::instance()->createNode(spec.type));
+        if (!node || node->inputPins().size() != spec.inputs.size() || node->outputPins().size() != spec.outputs.size() || node->title() != spec.title) {
+            wrong << spec.type + ": node";
+            continue;
+        }
+        const ElementDocInfo doc = HelpManager::getElementInfo(spec.type);
+        if (doc.inputs.size() != spec.inputs.size() || doc.outputs.size() != spec.outputs.size() || doc.summary != spec.summary || spec.anchor.isEmpty()) wrong << spec.type + ": help";
+        QStringList labels;
+        for (const SettingSpec& s : spec.settings) {
+            const QVariant value = node->getProperty(s.key);
+            if (s.value.isValid() && value != s.value) wrong << spec.type + "." + s.key + ": default";
+            if (s.kind == SettingSpec::Kind::Word && !s.choices.contains(s.value.toString())) wrong << spec.type + "." + s.key + ": default isn't a choice";
+            if (s.kind == SettingSpec::Kind::Number && s.value.isValid() && (s.value.toDouble() < s.low || s.value.toDouble() > s.high)) wrong << spec.type + "." + s.key + ": default out of range";
+            if (!s.value.isValid() && !s.optional) wrong << spec.type + "." + s.key + ": no default, and not optional";
+            if (s.label.isEmpty()) wrong << spec.type + "." + s.key + ": no label";
+            if (!s.shown && labels.contains(s.label)) wrong << spec.type + "." + s.key + ": label twice";
+            labels << s.label;
+        }
+        // Each setting has its help, by its own name or in a row for several
+        for (const QString& key : spec.keys()) {
+            bool found = false;
+            for (const ParamDocInfo& p : doc.parameters) found = found || p.name == key || p.name.startsWith(key.section('_', 0, -2) + "_1 to");
+            if (!found) wrong << spec.type + "." + key + ": no help";
+        }
+        if (ElementSpecs::usesComplex(spec.type) != spec.usesComplex() || !ElementSpecs::usesProtection(spec.type)) wrong << spec.type + ": board features";
+    }
+    TEST_ASSERT(wrong.isEmpty(), "Each description makes its palette entry, node, rows, and help: " + wrong.join("; "));
+    TEST_ASSERT(ElementSpecs::find("distance_21") && !ElementSpecs::find("DIST_21"), "Descriptions are found by type, whatever the case");
+    TEST_ASSERT(ElementSpecs::usesProtection("PHASOR_3P") && ElementSpecs::usesComplex("OVERCURRENT_51") && !ElementSpecs::usesComplex("RECLOSE_79") && !ElementSpecs::usesProtection("TON"),
+                "Elements without a description still count for the board");
+}
+
 static void testDistanceZone()
 {
     logMessage("\n=== A distance zone trips for faults on its part of the line, on the real runtime ===");
     const QStringList pins{"VA", "VB", "VC", "IA", "IB", "IC", "BLOCK"};
     auto zone = [&](bool reverse) {
-        auto* element = new DistanceNode();
+        auto* element = specNode("DISTANCE_21");
         element->setProperty("reach_phase", 1.56); // 80 % of the line
         element->setProperty("reach_ground", 1.56);
         element->setProperty("k0", 0.73);
@@ -19834,6 +19881,7 @@ static void testNewProjectWizard()
     Q_UNUSED(recent);
 }
 
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -19911,6 +19959,7 @@ int runSelfTests()
     runSafe("testInspectorSettingsMatter", testInspectorSettingsMatter);
     runSafe("testDirectionAndReclosing", testDirectionAndReclosing);
     runSafe("testDistanceZone", testDistanceZone);
+    runSafe("testElementSpecs", testElementSpecs);
     runSafe("testTransformerElements", testTransformerElements);
     runSafe("testInspectorSettingsAreRight", testInspectorSettingsAreRight);
     runSafe("testSafeOutputsRun", testSafeOutputsRun);

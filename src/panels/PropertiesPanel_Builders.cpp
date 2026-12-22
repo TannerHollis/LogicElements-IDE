@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../elements/ElementSpec.h"
 #include "PropertiesPanel.h"
 #include "BoundPropertyEditor.h"
 #include "../nodes/NodeBase.h"
@@ -96,10 +97,15 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("OC_51", [this](NodeBase* n) { populateOvercurrentProperties(n); });
     reg("DIFF_87", [this](NodeBase* n) { populateDiff87Properties(n); });
     reg("DIST_21", [this](NodeBase* n) { populateDist21Properties(n); });
-    reg("DIRECTIONAL_67", [this](NodeBase* n) { populateDirectionalProperties(n); });
-    reg("RECLOSE_79", [this](NodeBase* n) { populateRecloseProperties(n); });
-    reg("BREAKER_FAILURE_50BF", [this](NodeBase* n) { populateBreakerFailureProperties(n); });
-    reg("DISTANCE_21", [this](NodeBase* n) { populateDistanceProperties(n); });
+    // The elements with a description: their rows, then what can't be described, such as a plot
+    static const QMap<QString, void (PropertiesPanel::*)(NodeBase*)> extras{{"DISTANCE_21", &PropertiesPanel::addDistancePlot}};
+    for (const ElementSpec& spec : ElementSpecs::all()) {
+        const auto extra = extras.value(spec.type);
+        reg(spec.type, [this, &spec, extra](NodeBase* n) {
+            populateSpecProperties(n, spec);
+            if (extra && n) (this->*extra)(n);
+        });
+    }
     reg("FREQ_EST", [this](NodeBase* n) { populateFreqEstProperties(n); });
     reg("PHASOR_1P", [this](NodeBase* n) { populatePhasorProperties(n); });
     reg("PHASOR_3P", [this](NodeBase* n) { populatePhasorProperties(n); });

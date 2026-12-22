@@ -127,6 +127,7 @@
     <QtUic Include="LogicElementsIDE.ui" />
     <QtMoc Include="LogicElementsIDE.h" />
     <ResourceCompile Include="LogicElementsIDE.rc" />
+    <ClInclude Include="src\elements\ElementSpec.h" />
     <ClInclude Include="src\Version.h" />
     <ClCompile Include="LogicElementsIDE.cpp" />
     <ClCompile Include="LogicElementsIDE_Setup.cpp" />
@@ -199,6 +200,8 @@
     <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
+    <ClCompile Include="src\elements\ElementSpec.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Protection.cpp" />
     <ClCompile Include="src\elements\PortNodes.cpp" />
     <ClCompile Include="src\elements\CodeBlockNode.cpp" />
     <!-- Controllers -->
