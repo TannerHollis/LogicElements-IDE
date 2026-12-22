@@ -754,6 +754,17 @@ public:
     static QStringList settings();
 };
 
+/** One distance zone for a line with three phases: the six loops, each a mho circle, a quadrilateral, or both */
+class DistanceNode : public NodeBase
+{
+    Q_OBJECT
+public:
+    explicit DistanceNode(QGraphicsItem* parent = nullptr);
+    static QStringList settings();
+    /** Settings that are words, not numbers */
+    static QStringList words();
+};
+
 class PhaseCompNode : public NodeBase
 {
     Q_OBJECT

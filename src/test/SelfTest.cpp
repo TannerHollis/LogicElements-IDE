@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "SelfTest.h"
+#include <complex>
 #include "../boards/BoardProfile.h"
 #include "../compiler/CircuitCompiler.h"
 #include "../comms/BoardComms.h"
@@ -6916,7 +6917,8 @@ static void testEveryElementCompiles()
 class ElementBench
 {
 public:
-    ElementBench(NodeBase* node, const QStringList& wired, double fullScale = 1000.0) : m_graph("Main"), m_board(m_comms)
+    /** phasors: each complex input gets two analog inputs, for its real and imaginary part. Otherwise the imaginary part is 3. */
+    ElementBench(NodeBase* node, const QStringList& wired, double fullScale = 1000.0, bool phasors = false) : m_graph("Main"), m_board(m_comms)
     {
         m_graph.addNode(node);
         int digital = 0, analog = 0;
@@ -6944,9 +6946,23 @@ public:
             m_graph.addNode(source);
             NodePin* from = source->outputPins().first();
             if (pin->dataType() == DataType::Complex) {
-                auto* imaginary = new ConstantNode();
-                imaginary->setProperty("dataType", "Float");
-                imaginary->setProperty("value", 3.0);
+                NodeBase* imaginary = nullptr;
+                if (phasors) {
+                    auto* part = new AnalogInputNode();
+                    part->setChannel(analog);
+                    part->setMode("float");
+                    part->setRawMin(0.0);
+                    part->setRawMax(1000.0);
+                    part->setScaleMin(0.0);
+                    part->setScaleMax(fullScale);
+                    part->setClamp(false);
+                    m_imaginary[name] = analog++;
+                    imaginary = part;
+                } else {
+                    imaginary = new ConstantNode();
+                    imaginary->setProperty("dataType", "Float");
+                    imaginary->setProperty("value", 3.0);
+                }
                 NodeBase* phasor = NodeFactory::instance()->createNode("RECT2COMPLEX");
                 m_graph.addNode(imaginary);
                 m_graph.addNode(phasor);
@@ -6990,6 +7006,12 @@ public:
         if (input.first) m_board.setAnalog(input.second, static_cast<float>(value));
         else m_board.setInput(input.second, value != 0.0);
     }
+    /** For a bench with phasors */
+    void set(const QString& pin, std::complex<double> value)
+    {
+        set(pin, value.real());
+        m_board.setAnalog(m_imaginary.value(pin), static_cast<float>(value.imag()));
+    }
     void scan() { m_board.scan(); }
     double out(const QString& pin) const
     {
@@ -7025,6 +7047,7 @@ private:
     SimulatedBoard m_board;
     CompileResult m_program;
     QMap<QString, QPair<bool, int>> m_inputs;
+    QMap<QString, int> m_imaginary; // analog input of the imaginary part
     QStringList m_outputs;
 };
 
@@ -7201,7 +7224,7 @@ static void testInspectorSettingsMatter()
     int elements = 0, settings = 0;
     for (const QString& type : NodeFactory::instance()->getAvailableNodeTypes()) {
         if (NodeFactory::instance()->isCustomNodeType(type)) continue; // the inspector says that their values aren't sent
-        if (type == "DIRECTIONAL_67" || type == "RECLOSE_79" || type == "BREAKER_FAILURE_50BF") continue; // see testDirectionAndReclosing: they need a fault and a breaker
+        if (type == "DIRECTIONAL_67" || type == "RECLOSE_79" || type == "BREAKER_FAILURE_50BF" || type == "DISTANCE_21") continue; // see testDirectionAndReclosing and testDistanceZone: they need a fault and a breaker
         auto run = [&](int change, QString& label, int pins, int size) {
             NodeBase* node = NodeFactory::instance()->createNode(type);
             PropertiesPanel panel;
@@ -7311,11 +7334,12 @@ static void testDirectionAndReclosing()
     unused += unusedRows([] { auto* n = new DirectionalNode(); n->setProperty("method", "Angle"); return n; }, tried);
     unused += unusedRows([] { auto* n = new RecloseNode(); n->setProperty("shots", 7); return n; }, tried);
     unused += unusedRows([] { return new BreakerFailureNode(); }, tried);
+    unused += unusedRows([] { auto* n = new DistanceNode(); n->setProperty("shape_phase", "Both"); n->setProperty("shape_ground", "Both"); return n; }, tried);
     unused += unusedRows([] { auto* n = new Diff87Node(); n->setProperty("more_pins", true); n->syncConfiguration(); return n; }, tried);
     unused += unusedRows([] { return new Phasor1PNode(); }, tried);
     unused += unusedRows([] { return new Phasor3PNode(); }, tried);
     unused.removeOne("More Pins"); // it changes the pins, not the program
-    TEST_ASSERT(tried == 8 + 8 + 17 + 8 + 13 + 2 + 2 && unused.isEmpty(), QString("%1 settings reach the compiler, except: %2").arg(tried).arg(unused.join(", ")));
+    TEST_ASSERT(tried == 8 + 8 + 17 + 8 + 16 + 13 + 2 + 2 && unused.isEmpty(), QString("%1 settings reach the compiler, except: %2").arg(tried).arg(unused.join(", ")));
 
     // The bench gives both phasors the imaginary part 3
     auto* direction = new DirectionalNode();
@@ -7546,6 +7570,93 @@ static void testTransformerElements()
     const int failed = breaker(1000, retrip);
     TEST_ASSERT(std::abs(failed - 100) <= 2 && retrip, QString("A breaker that stays closed gets a retrip, and its neighbors a trip after 100 ms: %1").arg(failed));
     TEST_ASSERT(breaker(60, retrip) == -1, "One that opens in time doesn't");
+}
+
+/** Voltages and currents at the relay for a fault on a line fed from one end. kind: 'G' phase k to ground, 'P' the two other phases, '3' all three.
+ *  m: where on the line, as a part of its length. The line of SEL's 230 kV example, in secondary ohms. */
+static void lineFault(char kind, int k, double m, std::complex<double> v[3], std::complex<double> i[3])
+{
+    using cx = std::complex<double>;
+    const double deg = 3.14159265358979323846 / 180.0;
+    const cx zs1 = std::polar(0.5, 85 * deg), zs0 = std::polar(1.5, 80 * deg), z1 = std::polar(1.95, 84 * deg), z0 = std::polar(6.2, 81.5 * deg);
+    const cx a = std::polar(1.0, 120 * deg), ak = std::pow(a, k), back = std::pow(std::conj(a), k), e = 66.4 * back;
+    const cx t1 = zs1 + m * z1, t0 = zs0 + m * z0;
+    cx i1 = 0, i2 = 0, i0 = 0;
+    if (kind == 'G') i1 = i2 = i0 = e / (2.0 * t1 + t0);
+    else if (kind == 'P') { i1 = e / (2.0 * t1); i2 = -i1; }
+    else i1 = e / t1;
+    const cx s1[2] = {(e - i1 * zs1) * ak, i1 * ak}, s2[2] = {-i2 * zs1 * back, i2 * back}, s0[2] = {-i0 * zs0, i0};
+    for (int q = 0; q < 2; ++q) {
+        cx* x = q ? i : v;
+        x[0] = s0[q] + s1[q] + s2[q];
+        x[1] = s0[q] + a * a * s1[q] + a * s2[q];
+        x[2] = s0[q] + a * s1[q] + a * a * s2[q];
+    }
+}
+
+static void testDistanceZone()
+{
+    logMessage("\n=== A distance zone trips for faults on its part of the line, on the real runtime ===");
+    const QStringList pins{"VA", "VB", "VC", "IA", "IB", "IC", "BLOCK"};
+    auto zone = [&](bool reverse) {
+        auto* element = new DistanceNode();
+        element->setProperty("reach_phase", 1.56); // 80 % of the line
+        element->setProperty("reach_ground", 1.56);
+        element->setProperty("k0", 0.73);
+        element->setProperty("k0_angle", -3.7);
+        element->setProperty("tilt", 0.0);
+        element->setProperty("resistance_ground", 5.0);
+        element->setProperty("shape_ground", "Both");
+        if (reverse) element->setProperty("direction", "Reverse");
+        return element;
+    };
+    auto apply = [](ElementBench& bench, char kind, int k, double m, double sign = 1.0, int scans = 1) {
+        std::complex<double> v[3], i[3];
+        lineFault(kind, k, m, v, i);
+        static const char* const V[3] = {"VA", "VB", "VC"};
+        static const char* const I[3] = {"IA", "IB", "IC"};
+        for (int p = 0; p < 3; ++p) { bench.set(V[p], v[p]); bench.set(I[p], sign * i[p]); }
+        for (int n = 0; n < scans; ++n) bench.scan();
+    };
+    auto loops = [](ElementBench& bench) {
+        QStringList on;
+        for (const char* loop : {"AG", "BG", "CG", "AB", "BC", "CA"}) if (bench.out(loop) != 0.0) on << loop;
+        return on.join(' ');
+    };
+    struct Case { char kind; int k; double m, sign; bool reverse; const char* expected; const char* what; };
+    for (const Case& c : {Case{'G', 1, 0.5, 1, false, "BG", "B to ground in the middle"}, Case{'P', 0, 0.5, 1, false, "BC", "B to C in the middle"},
+                          Case{'3', 0, 0.5, 1, false, "AB BC CA", "all three phases"}, Case{'G', 0, 0.9, 1, false, "", "A to ground past the reach"},
+                          Case{'3', 0, 0.0, 1, false, "AB BC CA", "all three at the relay, on memory"}, Case{'3', 0, 0.0, -1, false, "", "the same behind the relay"},
+                          Case{'G', 2, 0.3, -1, true, "CG", "C to ground behind, in a reverse zone"}, Case{'G', 2, 0.3, 1, true, "", "and in front of it"}}) {
+        ElementBench bench(zone(c.reverse), pins, 1000.0, true);
+        apply(bench, '3', 0, 1.0, 1.0, 300); // no fault: a load of 66 V and some amperes
+        TEST_ASSERT(bench.ok && bench.out("POLARIZED") == 1.0 && bench.out("TRIP") == 0.0, QString("%1: the memory is ready, and load doesn't trip").arg(c.what));
+        apply(bench, c.kind, c.k, c.m, c.sign);
+        TEST_ASSERT(loops(bench) == c.expected && (bench.out("TRIP") != 0.0) == (QString(c.expected) != ""),
+                    QString("%1: %2, expected %3").arg(c.what, loops(bench), c.expected));
+    }
+    ElementBench blocked(zone(false), pins, 1000.0, true);
+    apply(blocked, '3', 0, 1.0, 1.0, 300);
+    blocked.set("BLOCK", 1.0);
+    apply(blocked, 'G', 0, 0.5);
+    TEST_ASSERT(blocked.ok && blocked.out("TRIP") == 0.0, "Block stops the trip");
+
+    // The plot shows the zones that the element uses
+    DspPlotWidget::DistanceZone z;
+    z.reach[0] = z.reach[1] = 2.0;
+    z.lineAngle = 80.0;
+    z.tilt = 0.0;
+    z.shape[0] = 1;
+    z.shape[1] = 2;
+    z.resistance[1] = 3.0;
+    const double deg = 3.14159265358979323846 / 180.0;
+    const QPainterPath phase = DspPlotWidget::distanceArea(z, 0), ground = DspPlotWidget::distanceArea(z, 1);
+    TEST_ASSERT(phase.contains(QPointF(1.9 * std::cos(80 * deg), 1.9 * std::sin(80 * deg))) && !phase.contains(QPointF(2.1 * std::cos(80 * deg), 2.1 * std::sin(80 * deg))),
+                "The circle ends at the reach");
+    TEST_ASSERT(ground.contains(QPointF(2.5, 1.0)) && !ground.contains(QPointF(3.6, 1.0)) && !ground.contains(QPointF(0.5, 2.1)) && !ground.contains(QPointF(-0.5, -1.0)),
+                "The quadrilateral ends at its resistance, at its reach, and at the relay");
+    z.reverse = true;
+    TEST_ASSERT(DspPlotWidget::distanceArea(z, 0).contains(QPointF(-1.9 * std::cos(80 * deg), -1.9 * std::sin(80 * deg))), "A reverse zone is behind");
 }
 
 static void testInspectorSettingsAreRight()
@@ -18034,7 +18145,7 @@ static void testArchitecturalDecompositionPhase14()
 
         // Verify all 8 protection elements are registered
         const QStringList protTypes = {
-            "OVERCURRENT_51", "DIRECTIONAL_67", "RECLOSE_79", "BREAKER_FAILURE_50BF", "PHASOR_1P", "PHASOR_3P", "FREQ_EST",
+            "OVERCURRENT_51", "DIRECTIONAL_67", "RECLOSE_79", "BREAKER_FAILURE_50BF", "DISTANCE_21", "PHASOR_1P", "PHASOR_3P", "FREQ_EST",
             "SYM_COMP", "DIFF_87", "DIST_21", "PHASE_COMP"
         };
         for (const QString& typeId : protTypes) {
@@ -19799,6 +19910,7 @@ int runSelfTests()
     runSafe("testExpandedElementsRun", testExpandedElementsRun);
     runSafe("testInspectorSettingsMatter", testInspectorSettingsMatter);
     runSafe("testDirectionAndReclosing", testDirectionAndReclosing);
+    runSafe("testDistanceZone", testDistanceZone);
     runSafe("testTransformerElements", testTransformerElements);
     runSafe("testInspectorSettingsAreRight", testInspectorSettingsAreRight);
     runSafe("testSafeOutputsRun", testSafeOutputsRun);

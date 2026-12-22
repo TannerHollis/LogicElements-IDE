@@ -94,6 +94,8 @@ void DspPlotWidget::paintEvent(QPaintEvent* /*event*/)
         paintDiff87Restraint(p, plotRect);
     } else if (m_mode == DspPlotMode::Dist21Mho) {
         paintDist21Mho(p, plotRect);
+    } else if (m_mode == DspPlotMode::DistanceZone) {
+        paintDistanceZone(p, plotRect);
     }
 }
 

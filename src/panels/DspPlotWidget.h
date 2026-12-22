@@ -4,6 +4,7 @@
 #include <QtCore/QVector>
 #include <QtCore/QPointF>
 #include <QtGui/QColor>
+#include <QtGui/QPainterPath>
 
 namespace LogicElements {
 
@@ -15,6 +16,7 @@ enum class DspPlotMode {
     OvercurrentTcc,
     Diff87Restraint,
     Dist21Mho,
+    DistanceZone,
     Empty
 };
 
@@ -41,6 +43,16 @@ public:
     /** Coefficients A, B, and p of a standard overcurrent curve. False if there is no curve with this name. */
     static bool overcurrentCurve(const QString& name, double& a, double& b, double& p);
     void setDist21Data(double reach, double lineAngleDeg, double offset = 0.0, double offsetAngleDeg = 75.0);
+    /** A zone of DISTANCE_21. Index 0: the loops between phases, 1: the loops to ground. Shapes: 0 off, 1 mho, 2 quadrilateral, 3 both */
+    struct DistanceZone {
+        double lineAngle = 84.0, tilt = -3.0;
+        bool reverse = false;
+        int shape[2] = {1, 1};
+        double reach[2] = {6.24, 6.24}, resistance[2] = {6.24, 12.48};
+    };
+    void setDistanceData(const DistanceZone& zone);
+    /** Where the zone trips, in ohms (R, X), for a fault fed from one end: the memory is the voltage before the fault */
+    static QPainterPath distanceArea(const DistanceZone& zone, int loops);
     void clearPlot();
 
     void setShowStemPlot(bool show) { m_showStemPlot = show; update(); }
@@ -91,6 +103,7 @@ private:
     double m_distLineAngle = 75.0;
     double m_distOffset = 0.0;
     double m_distOffsetAngle = 75.0;
+    DistanceZone m_zone;
 
     bool m_showStemPlot = false;
     QPoint m_hoverPos;
@@ -107,6 +120,7 @@ private:
     void paintOvercurrentTcc(QPainter& p, const QRect& rect);
     void paintDiff87Restraint(QPainter& p, const QRect& rect);
     void paintDist21Mho(QPainter& p, const QRect& rect);
+    void paintDistanceZone(QPainter& p, const QRect& rect);
 };
 
 } // namespace LogicElements

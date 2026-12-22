@@ -48,6 +48,16 @@ void NodeFactory::registerProtectionNodes()
         .creator([](QGraphicsItem* parent) -> NodeBase* { return new BreakerFailureNode(parent); })
         .build();
 
+    registerNode("DISTANCE_21")
+        .name("Distance (21)")
+        .category("Protection & Control")
+        .description("One distance zone for a line: all six fault loops, with mho circles, quadrilaterals, or both")
+        .tags({"protection", "relay", "distance", "21", "impedance", "mho", "quadrilateral", "quad", "zone", "line", "k0"})
+        .color(QColor(198, 40, 40))
+        .priority(61)
+        .creator([](QGraphicsItem* parent) -> NodeBase* { return new DistanceNode(parent); })
+        .build();
+
     registerNode("PHASOR_1P")
         .name("1P Phasor Extraction")
         .category("Protection & Control")

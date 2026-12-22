@@ -179,6 +179,63 @@ void HelpManager::initializeCatalogProtection()
 
     {
         ElementDocInfo d;
+        d.typeId = "DISTANCE_21";
+        d.displayName = "Distance (21)";
+        d.category = "Protection & Control";
+        d.standard = "ANSI 21";
+        d.summary = "One distance zone for a line: all six fault loops, with mho circles, quadrilaterals, or both";
+        d.detailedDescription = "Connect the three voltages and the three currents of the line, as phasors. The element measures the impedance of the six loops: AG, BG, and CG for faults to ground, and AB, BC, and CA for faults between phases. A loop trips if its impedance is inside the zone. Every loop compares its voltage with the voltage from before the fault, so a fault right at the relay still trips if it is in front, and doesn't if it is behind. Use one element for each zone, and add the zone's time with a TON. For a zone that looks behind, such as the reverse zone of POTT or DCB, set direction to Reverse. Don't synchronize the phasors to a voltage that collapses in a fault: the memory needs the angle from before it.";
+        d.formulaOrTiming = "Ground loop: Z = Va / (Ia + k0 (Ia + Ib + Ic)), k0 = (Z0 - Z1) / (3 Z1). Phase loop: Z = (Va - Vb) / (Ia - Ib). The plot shows the zone for a fault fed from one end; the source widens the circle backwards.";
+        d.inputs = {
+            {"VA", "Complex Phasor", "Voltage of phase A"},
+            {"VB", "Complex Phasor", "Voltage of phase B"},
+            {"VC", "Complex Phasor", "Voltage of phase C"},
+            {"IA", "Complex Phasor", "Current of phase A, positive into the line"},
+            {"IB", "Complex Phasor", "Current of phase B"},
+            {"IC", "Complex Phasor", "Current of phase C"},
+            {"Enable", "Bool", "FALSE: no loop trips. On if not connected"},
+            {"Block", "Bool", "TRUE: no loop trips. For example from loss of potential or a power swing"},
+            {"Phase_Permit", "Bool", "FALSE: the loops between phases don't trip. On if not connected"},
+            {"Ground_Permit", "Bool", "FALSE: the loops to ground don't trip. On if not connected"}
+        };
+        d.outputs = {
+            {"Trip", "Bool", "A loop is inside the zone"},
+            {"Phase", "Bool", "A loop between phases is inside"},
+            {"Ground", "Bool", "A loop to ground is inside"},
+            {"AG", "Bool", "The loop A to ground is inside. BG and CG are the same for B and C"},
+            {"BG", "Bool", "The loop B to ground is inside"},
+            {"CG", "Bool", "The loop C to ground is inside"},
+            {"AB", "Bool", "The loop between A and B is inside. BC and CA are the same for the other pairs"},
+            {"BC", "Bool", "The loop between B and C is inside"},
+            {"CA", "Bool", "The loop between C and A is inside"},
+            {"Polarized", "Bool", "The voltage memory is ready. Without it, no loop trips"}
+        };
+        d.parameters = {
+            {"direction", "String", "Forward", "Forward, or Reverse for a zone that looks behind the relay"},
+            {"line_angle", "Float", "84", "Angle of the line's positive-sequence impedance, 5 to 90 degrees"},
+            {"shape_phase", "String", "Mho", "Shape for the loops between phases: Mho, Quadrilateral, Both, or Off"},
+            {"shape_ground", "String", "Mho", "The same for the loops to ground"},
+            {"reach_phase", "Float", "6.24", "Reach along the line angle, in secondary ohms"},
+            {"reach_ground", "Float", "6.24", "The same for the loops to ground"},
+            {"resistance_phase", "Float", "6.24", "Half-width of the quadrilateral, in ohms of resistance"},
+            {"resistance_ground", "Float", "12.48", "The same for the loops to ground"},
+            {"k0", "Float", "0.726", "Size of the zero-sequence compensation (Z0 - Z1) / (3 Z1)"},
+            {"k0_angle", "Float", "-3.69", "Its angle, in degrees"},
+            {"tilt", "Float", "-3", "Turns the top of the quadrilateral, -45 to 45 degrees. Negative tilts it down, against overreach when load flows out"},
+            {"quad_polarizing", "String", "Negative sequence", "Current that sets the top of a ground quadrilateral: Negative sequence or Zero sequence"},
+            {"min_current_phase", "Float", "0.5", "A loop between phases needs at least this much current"},
+            {"min_current_ground", "Float", "0.5", "A loop to ground needs at least this much in its phase and in the residual current"},
+            {"min_voltage", "Float", "1", "Below this, the positive-sequence voltage is too small to use, and the memory fades"},
+            {"memory_time", "Float", "0.25", "Time constant of the voltage memory, in seconds"}
+        };
+        d.markdownFile = "ELEMENTS.md";
+        d.markdownAnchor = "distance_21";
+        d.exampleJson = "{\n  \"name\": \"Z1\",\n  \"type\": \"DISTANCE_21\",\n  \"reach_phase\": 1.56,\n  \"reach_ground\": 1.56,\n  \"line_angle\": 84,\n  \"shape_ground\": \"Both\"\n}";
+        registerDoc(d);
+    }
+
+    {
+        ElementDocInfo d;
         d.typeId = "PID";
         d.displayName = "PID Controller";
         d.category = "DSP & Filtering";

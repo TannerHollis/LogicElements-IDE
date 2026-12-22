@@ -135,6 +135,7 @@ private:
     void populateDirectionalProperties(NodeBase* node);
     void populateRecloseProperties(NodeBase* node);
     void populateBreakerFailureProperties(NodeBase* node);
+    void populateDistanceProperties(NodeBase* node);
     /** Row with a number. The text `special` stands for the lowest value. If `optional`, that value means not set. */
     void addNumberRow(NodeBase* node, const QString& label, const QString& key, double low, double high,
                       const QString& suffix = {}, const QString& special = {}, bool optional = false);

@@ -519,6 +519,10 @@ The output **Pickup** is on as soon as the current is above the pickup, before t
 
 `DIRECTIONAL_67` tells whether a fault is in front of or behind the relay. `RECLOSE_79` closes the breaker again after a trip, with up to eight shots, and has inputs and outputs for your own scheme. `BREAKER_FAILURE_50BF` trips the breakers around one that got a trip and didn't open. The [element reference](ELEMENTS.md#directional_67) describes all three.
 
+### ANSI 21: Distance
+
+`DISTANCE_21` is one distance zone for a line with three phases. Connect the three voltages and the three currents, as phasors. It measures all six fault loops (`AG`, `BG`, `CG`, `AB`, `BC`, `CA`), each with a mho circle, a quadrilateral, or both. The inspector draws the zone in the R-X plane: point at it to see whether an impedance trips. Use one element for each zone, add the zone's time with a `TON`, and set `Direction` to `Reverse` for a zone that looks behind the relay. The [element reference](ELEMENTS.md#distance_21) lists all its pins and settings. The older `DIST_21` measures one voltage and one current.
+
 ### ANSI 87: Percentage Differential Protection (Dual-Slope)
 
 Provides high-speed phase differential protection for transformers, generators, and busbars with dual-slope restraint:

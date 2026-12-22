@@ -99,6 +99,7 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("DIRECTIONAL_67", [this](NodeBase* n) { populateDirectionalProperties(n); });
     reg("RECLOSE_79", [this](NodeBase* n) { populateRecloseProperties(n); });
     reg("BREAKER_FAILURE_50BF", [this](NodeBase* n) { populateBreakerFailureProperties(n); });
+    reg("DISTANCE_21", [this](NodeBase* n) { populateDistanceProperties(n); });
     reg("FREQ_EST", [this](NodeBase* n) { populateFreqEstProperties(n); });
     reg("PHASOR_1P", [this](NodeBase* n) { populatePhasorProperties(n); });
     reg("PHASOR_3P", [this](NodeBase* n) { populatePhasorProperties(n); });

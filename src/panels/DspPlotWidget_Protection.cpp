@@ -108,6 +108,113 @@ void DspPlotWidget::setDist21Data(double reach, double lineAngleDeg, double offs
     update();
 }
 
+void DspPlotWidget::setDistanceData(const DistanceZone& zone)
+{
+    m_mode = DspPlotMode::DistanceZone;
+    m_zone = zone;
+    m_infoText = QString("21 Zone %1 | R-X in Ohm, for a fault fed from one end").arg(zone.reverse ? "behind" : "in front");
+    update();
+}
+
+QPainterPath DspPlotWidget::distanceArea(const DistanceZone& zone, int loops)
+{
+    constexpr double DEG = 3.14159265358979323846 / 180.0;
+    const int shape = zone.shape[loops];
+    const double reach = qMax(0.0, zone.reach[loops]);
+    QPainterPath area;
+    if (shape == 0 || reach <= 0.0) return area;
+    const double theta = (zone.lineAngle + (zone.reverse ? 180.0 : 0.0)) * DEG;
+    const QPointF u(std::cos(theta), std::sin(theta)); // along the line
+    const QPointF w(-u.y(), u.x());                      // across it
+    const QPointF tip = reach * u;
+    const double big = 1000.0 * (reach + zone.resistance[loops] + 1.0);
+    /** The side of a line through `at`, along `along`, that `inside` points to */
+    auto half = [big](QPointF at, QPointF along, QPointF inside) {
+        QPainterPath h;
+        h.addPolygon(QPolygonF({at - big * along, at + big * along, at + big * along + big * inside, at - big * along + big * inside}));
+        h.closeSubpath();
+        return h;
+    };
+    if (shape & 1) { // a circle from the origin to the reach, as the memory polarizes it before the source widens it
+        area.addEllipse(tip / 2.0, reach / 2.0, reach / 2.0);
+    }
+    if (shape & 2) {
+        const double side = qMax(0.0, zone.resistance[loops]) * std::sin(zone.lineAngle * DEG);
+        const QPointF t(std::cos(zone.tilt * DEG), std::sin(zone.tilt * DEG));
+        QPointF down(t.y(), -t.x());
+        if (QPointF::dotProduct(down, -tip) < 0) down = -down;
+        QPainterPath quad = half(QPointF(0, 0), w, u);           // in front of the relay
+        quad = quad.intersected(half(tip, t, down));             // below the reach
+        quad = quad.intersected(half(side * w, u, -w));          // within the resistance
+        quad = quad.intersected(half(-side * w, u, w));
+        area = area.united(quad);
+    }
+    return area.simplified();
+}
+
+void DspPlotWidget::paintDistanceZone(QPainter& p, const QRect& r)
+{
+    p.setFont(QFont("Segoe UI", 7));
+    const QPainterPath areas[2] = {distanceArea(m_zone, 0), distanceArea(m_zone, 1)};
+    const QColor colors[2] = {QColor(78, 201, 176), QColor(245, 166, 35)};
+    QRectF bounds(QPointF(0, 0), QSizeF(0, 0));
+    for (const QPainterPath& a : areas) if (!a.isEmpty()) bounds = bounds.united(a.boundingRect());
+    if (bounds.width() <= 0 || bounds.height() <= 0) bounds = QRectF(-1, -1, 2, 2);
+    bounds.adjust(-0.1 * bounds.width() - 0.1, -0.1 * bounds.height() - 0.1, 0.1 * bounds.width() + 0.1, 0.1 * bounds.height() + 0.1);
+    const double scale = qMin(r.width() / bounds.width(), r.height() / bounds.height());
+    const QPointF mid = bounds.center();
+    QTransform toScreen;
+    toScreen.translate(r.center().x(), r.center().y());
+    toScreen.scale(scale, -scale);
+    toScreen.translate(-mid.x(), -mid.y());
+    const QPointF origin = toScreen.map(QPointF(0, 0));
+
+    p.save();
+    p.setClipRect(r);
+    p.setPen(QPen(QColor(60, 60, 60), 1, Qt::DashLine));
+    p.drawLine(QPointF(r.left(), origin.y()), QPointF(r.right(), origin.y()));
+    p.drawLine(QPointF(origin.x(), r.top()), QPointF(origin.x(), r.bottom()));
+    p.setPen(QColor(110, 110, 110));
+    p.drawText(QRect(r.right() - 25, (int)origin.y() - 14, 22, 12), Qt::AlignRight, "+R");
+    p.drawText(QRect((int)origin.x() + 3, r.top() + 2, 25, 12), Qt::AlignLeft, "+jX");
+
+    constexpr double DEG = 3.14159265358979323846 / 180.0;
+    const double theta = (m_zone.lineAngle + (m_zone.reverse ? 180.0 : 0.0)) * DEG;
+    const double longest = qMax(m_zone.shape[0] ? m_zone.reach[0] : 0.0, m_zone.shape[1] ? m_zone.reach[1] : 0.0);
+    p.setPen(QPen(QColor(200, 200, 200, 120), 1, Qt::DashLine));
+    p.drawLine(origin, toScreen.map(QPointF(longest * std::cos(theta), longest * std::sin(theta))));
+
+    for (int k = 1; k >= 0; --k) {
+        if (areas[k].isEmpty()) continue;
+        QColor fill = colors[k];
+        fill.setAlpha(40);
+        p.setBrush(fill);
+        p.setPen(QPen(colors[k], 2));
+        p.drawPath(toScreen.map(areas[k]));
+    }
+    p.setBrush(QColor(220, 220, 220));
+    p.setPen(Qt::NoPen);
+    p.drawEllipse(origin, 2.5, 2.5);
+    p.setPen(colors[0]);
+    p.drawText(QRect(r.left() + 4, r.top() + 2, 60, 12), Qt::AlignLeft, "Phase");
+    p.setPen(colors[1]);
+    p.drawText(QRect(r.left() + 4, r.top() + 14, 60, 12), Qt::AlignLeft, "Ground");
+
+    if (m_hasHover && r.contains(m_hoverPos)) {
+        const QPointF z = toScreen.inverted().map(QPointF(m_hoverPos));
+        QStringList inside;
+        if (areas[0].contains(z)) inside << "phase";
+        if (areas[1].contains(z)) inside << "ground";
+        p.setPen(QPen(QColor(180, 180, 180, 150), 1, Qt::DashLine));
+        p.drawLine(m_hoverPos.x(), r.top(), m_hoverPos.x(), r.bottom());
+        p.drawLine(r.left(), m_hoverPos.y(), r.right(), m_hoverPos.y());
+        p.setPen(inside.isEmpty() ? QColor(100, 220, 150) : QColor(255, 100, 100));
+        p.drawText(QRect(r.left() + 4, r.bottom() - 16, 240, 14), Qt::AlignLeft,
+                   QString("R:%1 X:%2 Ohm -> %3").arg(z.x(), 0, 'f', 2).arg(z.y(), 0, 'f', 2).arg(inside.isEmpty() ? "outside" : "trips " + inside.join(", ")));
+    }
+    p.restore();
+}
+
 void DspPlotWidget::paintOvercurrentTcc(QPainter& p, const QRect& r)
 {
     if (m_curvePoints.isEmpty()) return;

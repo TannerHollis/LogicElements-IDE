@@ -132,6 +132,7 @@ function ids `>= 0x80` are dispatched to the board HAL `ext_call`:
 | `0x1A` | `LE_FUNC_OVERCURRENT_51_PICKUP` | `[i_c, enable] -> [trip, pickup]` (ANSI 51) |
 | `0x1B` | `LE_FUNC_DIFF_87_HARMONIC` | `[cph0..cphN-1, second, fourth, fifth, enable, block] -> [trip, restrained, unrestrained, blocked, operate, restraint]` (ANSI 87) |
 | `0x1C` | `LE_FUNC_BREAKER_FAILURE_50BF` | `[start, c_a, c_b, c_c, closed, enable, reset] -> [trip, retrip, timing, flowing, time_left]` (ANSI 50BF) |
+| `0x1D` | `LE_FUNC_DISTANCE_21` | `[va, vb, vc, ia, ib, ic, enable, block, phase_permit, ground_permit] -> [trip, phase, ground, ag, bg, cg, ab, bc, ca, polarized]` (ANSI 21) |
 | `0x06` | `LE_FUNC_COMPLEX2POLAR` | `[cplx] -> [mag, angle]` |
 | `0x07` | `LE_FUNC_COMPLEX2RECT` | `[cplx] -> [real, imag]` |
 | `0x0B` | `LE_FUNC_RECT2COMPLEX` | `[real, imag] -> [cplx]` |
@@ -1496,13 +1497,13 @@ RegisterProtectionNodes decouples ANSI protection and control relay element regi
 ```
 src/nodes/
 ├── RegisterDspNodes.cpp         (Digital filters [LPF, BIQUAD, FIR], rate limiters, RMS, deadband, washout, peak detector, median filter, LUT 1D, totalizers)
-└── RegisterProtectionNodes.cpp  (ANSI Protective Relays: OVERCURRENT_51, DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, PHASOR_1P, PHASOR_3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
+└── RegisterProtectionNodes.cpp  (ANSI Protective Relays: OVERCURRENT_51, DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21, PHASOR_1P, PHASOR_3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **RegisterDspNodes.cpp** | Registration of DSP signal processing blocks: LPF, BIQUAD, FIR_FILTER, MOVING_AVG, RATE_LIMITER, RMS, DEADBAND, WASHOUT, DERIVATIVE, PEAK_DETECTOR, MEDIAN_FILTER, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD. | registerDspNodes |
-| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `DIRECTIONAL_67`, `RECLOSE_79`, `BREAKER_FAILURE_50BF`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas. | registerProtectionNodes |
+| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `DIRECTIONAL_67`, `RECLOSE_79`, `BREAKER_FAILURE_50BF`, `DISTANCE_21`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas. | registerProtectionNodes |
 
 ---
 

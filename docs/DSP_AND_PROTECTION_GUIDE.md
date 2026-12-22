@@ -136,7 +136,15 @@ A harmonic needs more than two scans in each of its cycles: at 60 Hz, that's 300
 
 # 4. ANSI 21: Distance Protection & Mho Characteristics
 
-The **`DIST_21`** element evaluates measured positive-sequence impedance against a mho circle or quadrilateral reach characteristic.
+**`DISTANCE_21`** is one zone for a line with three phases. It measures the six loops at once, each with a mho circle, a quadrilateral, or both:
+
+- Loops to ground: $Z_{AG} = V_A / (I_A + k_0 I_R)$, with the residual current $I_R = I_A + I_B + I_C$ and $k_0 = (Z_0 - Z_1) / (3 Z_1)$.
+- Loops between phases: $Z_{AB} = (V_A - V_B) / (I_A - I_B)$.
+- Every loop is polarized by the positive-sequence voltage from before the fault. A fault right at the relay trips if it is in front, and not if it is behind.
+- The quadrilateral reaches faults with resistance: its sides are `resistance` ohms from the line, its top is at the reach, tilted by `tilt`.
+- `Direction` `Reverse` turns the zone around, for the reverse zone of POTT and DCB. `Block`, `Phase_Permit`, and `Ground_Permit` take loss of potential, power swing blocking, and fault-type selection.
+
+The older **`DIST_21`** compares one voltage and one current with a mho circle.
 
 ### Mho Circle Formulation
 
