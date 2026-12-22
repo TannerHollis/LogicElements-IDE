@@ -14,7 +14,7 @@ permissions:
 
 env:
   # The commit of LogicElements that goes into the program
-  LIBRARY: 9043634431ad6aee1df5973c2542ca3904f02fb9
+  LIBRARY: 695e3dae03ad5657ebffaab9a4aaa276be8acbc8
   QT: 6.9.0
 
 jobs:
