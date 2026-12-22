@@ -116,6 +116,7 @@ private:
     void populateIntRegisterProperties(IntRegisterNode* node);
     void populateFloatRegisterProperties(FloatRegisterNode* node);
     void populateComplexRegisterProperties(ComplexRegisterNode* node);
+    void addRetentiveRow(NodeBase* node);
     void populateConstantProperties(ConstantNode* node);
     void populateTimerProperties(NodeBase* node);
     void populateCounterProperties(NodeBase* node);

@@ -117,9 +117,9 @@ Microcontroller RAM is partitioned into isolated, strictly validated memory spac
 | **Digital Outputs** | `%DOUT0` .. `%DOUTn` | Boolean | Commanded physical digital output relays | Latched to GPIO at end of scan |
 | **Analog Inputs** | `%AIN0` .. `%AINn` | Float | Scaled physical analog sensor inputs | Overwritten every scan from ADC |
 | **Analog Outputs** | `%AOUT0` .. `%AOUTn` | Float | Commanded physical DAC or PWM outputs | Latched to DAC/PWM at end of scan |
-| **Boolean Registers** | `%B0` .. `%Mn` | Boolean | Internal logic flags, latches, coils | Retentive across scans |
+| **Boolean Registers** | `%B0` .. `%Bn` | Boolean | Internal logic flags, latches, coils | Retentive across scans |
 | **Integer Registers** | `%N0` .. `%Nn` | Int32 | Counters, state machine states, offsets | Retentive across scans |
-| **Float Registers** | `%F0` .. `%Rn` | Float32 | Process variables, calculations, setpoints | Retentive across scans |
+| **Float Registers** | `%F0` .. `%Fn` | Float32 | Process variables, calculations, setpoints | Retentive across scans |
 | **Complex Registers**| `%C0` .. `%Cn` | Phasor | Complex electrical phasors (Real + Imag) | Retentive across scans |
 | **Scratchpad Temp** | `T_BOOL`, `T_FLT` | Temp | Intermediate net evaluation storage | Automatically recycled by compiler |
 

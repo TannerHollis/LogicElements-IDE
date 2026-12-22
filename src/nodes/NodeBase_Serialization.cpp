@@ -500,5 +500,9 @@ void NodeBase::serializeToJson(QJsonObject& el, const BoardProfile& board,
     } else {
         el["type"] = type;
     }
+
+    // The board restores it when it loads the program, if its firmware saved it
+    static const QSet<QString> canKeep{"BOOLREGISTER", "INTREGISTER", "FLOATREGISTER", "COMPLEXREGISTER", "LATCH"};
+    if (getProperty("retentive").toBool() && canKeep.contains(el["type"].toString())) el["retentive"] = true;
 }
 

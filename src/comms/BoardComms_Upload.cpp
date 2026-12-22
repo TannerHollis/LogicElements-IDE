@@ -336,8 +336,8 @@ void BoardComms::continueUpload()
         case UPLOAD_WAITING_CHUNK_ACK:
             if (m_uploadOffset < m_uploadBuffer.size()) {
                 const QByteArray data = m_uploadBuffer.mid(m_uploadOffset, CHUNK_SIZE);
-                QByteArray chunk(2, 0);
-                qToLittleEndian(static_cast<quint16>(m_uploadOffset), chunk.data());
+                QByteArray chunk(4, 0);
+                qToLittleEndian(static_cast<quint32>(m_uploadOffset), chunk.data());
                 m_uploadOffset += data.size();
                 const int percent = (m_uploadOffset * 100) / m_uploadBuffer.size();
                 emit uploadProgress(percent, QString("Uploading: %1 / %2 bytes (%3%)").arg(m_uploadOffset).arg(m_uploadBuffer.size()).arg(percent));

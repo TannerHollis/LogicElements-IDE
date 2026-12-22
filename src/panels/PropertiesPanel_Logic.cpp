@@ -96,6 +96,7 @@ void PropertiesPanel::populateLatchTriggerProperties(NodeBase* node)
             }
         });
         addTableRow("Dominance", domCombo);
+        addRetentiveRow(node);
     } else if (type == "EVENT_REC_TRIG" || qobject_cast<EventRecTriggerNode*>(node)) {
         auto* trigNode = qobject_cast<EventRecTriggerNode*>(node);
         int curLvl = trigNode ? trigNode->targetLevel() : node->getProperty("target_level", 0).toInt();
