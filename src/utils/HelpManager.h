@@ -99,7 +99,6 @@ private:
     void initializeCatalogDspProt();
     void initializeCatalogProtection();
     void initializeCatalogDsp();
-    void initializeCatalogComplex();
     void initializeCatalogIo();
     void registerDoc(const ElementDocInfo& doc);
 

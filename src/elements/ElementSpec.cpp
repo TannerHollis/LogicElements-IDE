@@ -40,6 +40,7 @@ const QVector<ElementSpec>& all()
         addMathAndLogic(list);
         addTimersAndSignals(list);
         addFilters(list);
+        addComplex(list);
         return list;
     }();
     return specs;

@@ -1302,21 +1302,6 @@ src/styles/
 
 ---
 
-### Complex Arithmetic & Phasor Coordinate Transforms Architecture (LogicNodes_Complex)
-
-LogicNodes_Complex holds the complex arithmetic operations and polar/rectangular phasor conversions (the real math elements are described in `ElementSpecs_MathLogic.cpp`):
-
-```
-src/elements/
-└── LogicNodes_Complex.cpp   (Complex arithmetic [CADD, CSUB, CMUL, CDIV] and phasor polar/rectangular coordinate conversions [COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, POLAR2RECT, PHASOR_SHIFT])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **LogicNodes_Complex.cpp** | Complex algebra elements and AC phasor coordinate transforms: complex addition, subtraction, multiplication, and division; rectangular-to-polar and polar-to-rectangular conversions, and phase angle rotation. | CAddNode, CSubNode, CMulNode, CDivNode, Complex2PolarNode, Complex2RectNode, Rect2ComplexNode, Polar2ComplexNode, Rect2PolarNode, Polar2RectNode, PhasorShiftNode |
-
----
-
 ### Project Settings & Board Profile Lifecycle Architecture (ProjectSettingsDialog_Profiles)
 
 ProjectSettingsDialog_Profiles decouples board profile loading, saving, configuration synchronization, live MCU queries, and page accessor delegations out of ProjectSettingsDialog:
@@ -1440,21 +1425,6 @@ src/panels/
 
 ---
 
-### Complex Math & Phasor Node Registration Architecture (RegisterComplexNodes)
-
-RegisterComplexNodes registers the complex arithmetic and phasor coordinate transformation elements (the real math elements come from their descriptions):
-
-```
-src/nodes/
-└── RegisterComplexNodes.cpp  (Complex algebra [CADD, CSUB, CMUL, CDIV] and phasor polar/rectangular coordinate conversions [COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, POLAR2RECT, PHASOR_SHIFT])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **RegisterComplexNodes.cpp** | Registration of complex arithmetic nodes (`CADD`, `CSUB`, `CMUL`, `CDIV`) and coordinate transformation nodes (`COMPLEX2POLAR`, `COMPLEX2RECT`, `RECT2COMPLEX`, `POLAR2COMPLEX`, `RECT2POLAR`, `POLAR2RECT`, `PHASOR_SHIFT`) with typed pins, category tagging ("Complex Math & Phasors"), and factory instantiation lambdas. | registerComplexNodes |
-
----
-
 ### Project Variable Table & Topological DAG Evaluation Architecture (VariablePanel_Table)
 
 VariablePanel_Table decouples spreadsheet table population, hierarchical scope sorting, topological DAG evaluation, and live cell updates out of VariablePanel:
@@ -1485,7 +1455,8 @@ src/elements/
 ├── ElementSpecs_Protection.cpp  (DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21)
 ├── ElementSpecs_MathLogic.cpp   (math, comparators, gates, MUX, triggers, Latch, EVENT_REC_TRIG)
 ├── ElementSpecs_TimersSignals.cpp (timers, counters, signal blocks such as RATE_LIMITER, LUT_1D, TOTALIZER)
-└── ElementSpecs_Filters.cpp     (LPF, BIQUAD, FIR_FILTER; their design is in FilterDesign)
+├── ElementSpecs_Filters.cpp     (LPF, BIQUAD, FIR_FILTER; their design is in FilterDesign)
+└── ElementSpecs_Complex.cpp     (CADD, CSUB, CMUL, CDIV and the polar/rectangular conversions; angles in radians)
 ```
 
 | What the IDE needs | Made from the description by |
@@ -1588,21 +1559,6 @@ src/
 | :--- | :--- | :--- |
 | **LogicElementsIDE_Setup.cpp** | UI widget layout, QDockWidget instantiation, menu bar and status bar construction, and toolbar population. | setupStatusBar, setupDockWidgets, setupPanelsMenu, createActions, setupToolBar, setupHardwareToolBar |
 | **LogicElementsIDE_Connections.cpp** | Central signal-slot reactive interconnect: multi-sheet tab switching (`currentChanged`), scene selection synchronization, view coordinate tracking to status bar, compile error reporting to console panel, board comms telemetry / live timing reports, variable value synchronization, project modification tracking, and module change reload triggers. | setupConnections |
-
----
-
-### Complex Arithmetic & Coordinate Conversions Documentation Architecture (HelpCatalog_Complex)
-
-HelpCatalog_Complex documents complex phasor arithmetic and polar/rectangular coordinate conversions (the real math elements get their help from their descriptions):
-
-```
-src/utils/
-└── HelpCatalog_Complex.cpp  (Complex phasor arithmetic [CADD, CSUB, CMUL, CDIV] and coordinate conversions [COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, POLAR2RECT])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **HelpCatalog_Complex.cpp** | Documentation for complex arithmetic & phasor representations: CADD, CSUB, CMUL, CDIV, COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, and POLAR2RECT with formula definitions and pin documentation. | initializeCatalogComplex |
 
 ---
 

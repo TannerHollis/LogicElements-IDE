@@ -140,6 +140,7 @@ void addProtection(QVector<ElementSpec>& specs);
 void addMathAndLogic(QVector<ElementSpec>& specs);
 void addTimersAndSignals(QVector<ElementSpec>& specs);
 void addFilters(QVector<ElementSpec>& specs);
+void addComplex(QVector<ElementSpec>& specs);
 /** The points of a LUT_1D: "x:y, x:y", or a list of {x, y} or [x, y] from older projects. In their order */
 QVector<QPointF> lutPoints(const QVariant& points);
 /** The help page of an element */

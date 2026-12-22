@@ -3735,7 +3735,8 @@ static void testComplexElementsProtectionAndMath()
 
     // 3. Complex Arithmetic Operators (CADD, CSUB, CMUL, CDIV)
     {
-        CAddNode cadd;
+        std::unique_ptr<NodeBase> caddOwner(specNode("CADD"));
+        NodeBase& cadd = *caddOwner;
         TEST_ASSERT(cadd.nodeType() == "CADD", "CAddNode type is CADD");
         TEST_ASSERT(cadd.inputPins().size() == 2, "CAddNode has 2 input pins");
         TEST_ASSERT(cadd.outputPins().size() == 1, "CAddNode has 1 output pin");
@@ -3743,23 +3744,27 @@ static void testComplexElementsProtectionAndMath()
         TEST_ASSERT(cadd.inputPins()[1]->dataType() == DataType::Complex, "CAddNode input B is Complex");
         TEST_ASSERT(cadd.outputPins()[0]->dataType() == DataType::Complex, "CAddNode output is Complex");
 
-        CSubNode csub;
+        std::unique_ptr<NodeBase> csubOwner(specNode("CSUB"));
+        NodeBase& csub = *csubOwner;
         TEST_ASSERT(csub.nodeType() == "CSUB", "CSubNode type is CSUB");
         TEST_ASSERT(csub.inputPins().size() == 2 && csub.outputPins().size() == 1, "CSubNode has 2 inputs and 1 output");
         TEST_ASSERT(csub.inputPins()[0]->dataType() == DataType::Complex, "CSubNode inputs are Complex");
 
-        CMulNode cmul;
+        std::unique_ptr<NodeBase> cmulOwner(specNode("CMUL"));
+        NodeBase& cmul = *cmulOwner;
         TEST_ASSERT(cmul.nodeType() == "CMUL", "CMulNode type is CMUL");
         TEST_ASSERT(cmul.inputPins().size() == 2 && cmul.outputPins().size() == 1, "CMulNode has 2 inputs and 1 output");
 
-        CDivNode cdiv;
+        std::unique_ptr<NodeBase> cdivOwner(specNode("CDIV"));
+        NodeBase& cdiv = *cdivOwner;
         TEST_ASSERT(cdiv.nodeType() == "CDIV", "CDivNode type is CDIV");
         TEST_ASSERT(cdiv.inputPins().size() == 2 && cdiv.outputPins().size() == 1, "CDivNode has 2 inputs and 1 output");
     }
 
     // 4. Phasor & Complex Conversions
     {
-        Complex2PolarNode c2p;
+        std::unique_ptr<NodeBase> c2pOwner(specNode("COMPLEX2POLAR"));
+        NodeBase& c2p = *c2pOwner;
         TEST_ASSERT(c2p.nodeType() == "COMPLEX2POLAR", "Complex2PolarNode type is COMPLEX2POLAR");
         TEST_ASSERT(c2p.inputPins().size() == 1, "Complex2PolarNode has 1 input");
         TEST_ASSERT(c2p.inputPins()[0]->dataType() == DataType::Complex, "Complex2PolarNode input is Complex");
@@ -3767,30 +3772,36 @@ static void testComplexElementsProtectionAndMath()
         TEST_ASSERT(c2p.outputPins()[0]->name() == "Mag" && c2p.outputPins()[0]->dataType() == DataType::Float, "Complex2PolarNode out 0 is Mag (Float)");
         TEST_ASSERT(c2p.outputPins()[1]->name() == "Ang" && c2p.outputPins()[1]->dataType() == DataType::Float, "Complex2PolarNode out 1 is Ang (Float)");
 
-        Complex2RectNode c2r;
+        std::unique_ptr<NodeBase> c2rOwner(specNode("COMPLEX2RECT"));
+        NodeBase& c2r = *c2rOwner;
         TEST_ASSERT(c2r.nodeType() == "COMPLEX2RECT", "Complex2RectNode type is COMPLEX2RECT");
         TEST_ASSERT(c2r.outputPins().size() == 2, "Complex2RectNode has 2 outputs");
         TEST_ASSERT(c2r.outputPins()[0]->name() == "Real" && c2r.outputPins()[1]->name() == "Imag", "Complex2RectNode outputs are Real and Imag");
 
-        Rect2ComplexNode r2c;
+        std::unique_ptr<NodeBase> r2cOwner(specNode("RECT2COMPLEX"));
+        NodeBase& r2c = *r2cOwner;
         TEST_ASSERT(r2c.nodeType() == "RECT2COMPLEX", "Rect2ComplexNode type is RECT2COMPLEX");
         TEST_ASSERT(r2c.inputPins().size() == 2 && r2c.outputPins().size() == 1, "Rect2ComplexNode has 2 inputs and 1 output");
         TEST_ASSERT(r2c.inputPins()[0]->dataType() == DataType::Float && r2c.outputPins()[0]->dataType() == DataType::Complex, "Rect2Complex converts 2 Floats to Complex");
 
-        Polar2ComplexNode p2c;
+        std::unique_ptr<NodeBase> p2cOwner(specNode("POLAR2COMPLEX"));
+        NodeBase& p2c = *p2cOwner;
         TEST_ASSERT(p2c.nodeType() == "POLAR2COMPLEX", "Polar2ComplexNode type is POLAR2COMPLEX");
         TEST_ASSERT(p2c.inputPins().size() == 2 && p2c.outputPins().size() == 1, "Polar2ComplexNode has 2 inputs and 1 output");
         TEST_ASSERT(p2c.inputPins()[0]->name() == "Mag" && p2c.inputPins()[1]->name() == "Ang", "Polar2Complex input pins are Mag and Ang");
 
-        Rect2PolarNode r2p;
+        std::unique_ptr<NodeBase> r2pOwner(specNode("RECT2POLAR"));
+        NodeBase& r2p = *r2pOwner;
         TEST_ASSERT(r2p.nodeType() == "RECT2POLAR", "Rect2PolarNode type is RECT2POLAR");
         TEST_ASSERT(r2p.inputPins().size() == 2 && r2p.outputPins().size() == 2, "Rect2PolarNode has 2 inputs and 2 outputs");
 
-        Polar2RectNode p2r;
+        std::unique_ptr<NodeBase> p2rOwner(specNode("POLAR2RECT"));
+        NodeBase& p2r = *p2rOwner;
         TEST_ASSERT(p2r.nodeType() == "POLAR2RECT", "Polar2RectNode type is POLAR2RECT");
         TEST_ASSERT(p2r.inputPins().size() == 2 && p2r.outputPins().size() == 2, "Polar2RectNode has 2 inputs and 2 outputs");
 
-        PhasorShiftNode ps;
+        std::unique_ptr<NodeBase> psOwner(specNode("PHASOR_SHIFT"));
+        NodeBase& ps = *psOwner;
         TEST_ASSERT(ps.nodeType() == "PHASOR_SHIFT", "PhasorShiftNode type is PHASOR_SHIFT");
         TEST_ASSERT(ps.inputPins().size() == 3 && ps.outputPins().size() == 2, "PhasorShiftNode has 3 inputs and 2 outputs");
     }
@@ -4018,7 +4029,7 @@ static void testComplexElementsProtectionAndMath()
         graph.addNode(dout0);
 
         // Node 7: CAddNode (Complex addition of ph1 and ph2)
-        CAddNode* cadd = new CAddNode();
+        NodeBase* cadd = specNode("CADD");
         graph.addNode(cadd);
 
         // Node 8: ComplexRegisterNode (%C0) storing sum
@@ -17616,7 +17627,8 @@ static void testArchitecturalDecompositionPhase12()
     // 1. Verify LogicNodes_Complex (src/elements/LogicNodes_Complex.cpp):
     // Complex arithmetic operators (CADD, CSUB, CMUL, CDIV) and phasor polar/rectangular coordinate conversions
     {
-        CAddNode cadd;
+        std::unique_ptr<NodeBase> caddOwner(specNode("CADD"));
+        NodeBase& cadd = *caddOwner;
         TEST_ASSERT(cadd.nodeType() == "CADD", "CAddNode has nodeType CADD");
         TEST_ASSERT(cadd.inputPins().size() == 2, "CAddNode has 2 input pins");
         TEST_ASSERT(cadd.outputPins().size() == 1, "CAddNode has 1 output pin");
@@ -17624,44 +17636,54 @@ static void testArchitecturalDecompositionPhase12()
         TEST_ASSERT(cadd.outputPins()[0]->dataType() == DataType::Complex, "CAddNode output is Complex");
         TEST_ASSERT(cadd.backgroundColor() == QColor(230, 81, 0), "CAddNode background is orange (230, 81, 0)");
 
-        CSubNode csub;
+        std::unique_ptr<NodeBase> csubOwner(specNode("CSUB"));
+        NodeBase& csub = *csubOwner;
         TEST_ASSERT(csub.nodeType() == "CSUB", "CSubNode has nodeType CSUB");
         TEST_ASSERT(csub.inputPins().size() == 2 && csub.outputPins().size() == 1, "CSubNode pin counts correct");
 
-        CMulNode cmul;
+        std::unique_ptr<NodeBase> cmulOwner(specNode("CMUL"));
+        NodeBase& cmul = *cmulOwner;
         TEST_ASSERT(cmul.nodeType() == "CMUL", "CMulNode has nodeType CMUL");
 
-        CDivNode cdiv;
+        std::unique_ptr<NodeBase> cdivOwner(specNode("CDIV"));
+        NodeBase& cdiv = *cdivOwner;
         TEST_ASSERT(cdiv.nodeType() == "CDIV", "CDivNode has nodeType CDIV");
 
-        Complex2PolarNode c2p;
+        std::unique_ptr<NodeBase> c2pOwner(specNode("COMPLEX2POLAR"));
+        NodeBase& c2p = *c2pOwner;
         TEST_ASSERT(c2p.nodeType() == "COMPLEX2POLAR", "Complex2PolarNode has nodeType COMPLEX2POLAR");
         TEST_ASSERT(c2p.inputPins().size() == 1 && c2p.outputPins().size() == 2, "Complex2PolarNode has 1 in and 2 out pins");
         TEST_ASSERT(c2p.inputPins()[0]->dataType() == DataType::Complex, "Complex2PolarNode input is Complex");
         TEST_ASSERT(c2p.outputPins()[0]->dataType() == DataType::Float, "Complex2PolarNode output Mag is Float");
         TEST_ASSERT(c2p.outputPins()[1]->dataType() == DataType::Float, "Complex2PolarNode output Ang is Float");
 
-        Complex2RectNode c2r;
+        std::unique_ptr<NodeBase> c2rOwner(specNode("COMPLEX2RECT"));
+        NodeBase& c2r = *c2rOwner;
         TEST_ASSERT(c2r.nodeType() == "COMPLEX2RECT", "Complex2RectNode has nodeType COMPLEX2RECT");
         TEST_ASSERT(c2r.outputPins().size() == 2, "Complex2RectNode outputs Real and Imag");
 
-        Rect2ComplexNode r2c;
+        std::unique_ptr<NodeBase> r2cOwner(specNode("RECT2COMPLEX"));
+        NodeBase& r2c = *r2cOwner;
         TEST_ASSERT(r2c.nodeType() == "RECT2COMPLEX", "Rect2ComplexNode has nodeType RECT2COMPLEX");
         TEST_ASSERT(r2c.inputPins().size() == 2 && r2c.outputPins().size() == 1, "Rect2ComplexNode has 2 in and 1 out pins");
         TEST_ASSERT(r2c.outputPins()[0]->dataType() == DataType::Complex, "Rect2ComplexNode output is Complex");
 
-        Polar2ComplexNode p2c;
+        std::unique_ptr<NodeBase> p2cOwner(specNode("POLAR2COMPLEX"));
+        NodeBase& p2c = *p2cOwner;
         TEST_ASSERT(p2c.nodeType() == "POLAR2COMPLEX", "Polar2ComplexNode has nodeType POLAR2COMPLEX");
 
-        Rect2PolarNode r2p;
+        std::unique_ptr<NodeBase> r2pOwner(specNode("RECT2POLAR"));
+        NodeBase& r2p = *r2pOwner;
         TEST_ASSERT(r2p.nodeType() == "RECT2POLAR", "Rect2PolarNode has nodeType RECT2POLAR");
         TEST_ASSERT(r2p.inputPins().size() == 2 && r2p.outputPins().size() == 2, "Rect2PolarNode has 2 in and 2 out pins");
 
-        Polar2RectNode p2r;
+        std::unique_ptr<NodeBase> p2rOwner(specNode("POLAR2RECT"));
+        NodeBase& p2r = *p2rOwner;
         TEST_ASSERT(p2r.nodeType() == "POLAR2RECT", "Polar2RectNode has nodeType POLAR2RECT");
         TEST_ASSERT(p2r.inputPins().size() == 2 && p2r.outputPins().size() == 2, "Polar2RectNode has 2 in and 2 out pins");
 
-        PhasorShiftNode pshift;
+        std::unique_ptr<NodeBase> pshiftOwner(specNode("PHASOR_SHIFT"));
+        NodeBase& pshift = *pshiftOwner;
         TEST_ASSERT(pshift.nodeType() == "PHASOR_SHIFT", "PhasorShiftNode has nodeType PHASOR_SHIFT");
         TEST_ASSERT(pshift.inputPins().size() == 3 && pshift.outputPins().size() == 2, "PhasorShiftNode has 3 in (Real, Imag, Delta) and 2 out (Real, Imag)");
     }
@@ -19965,6 +19987,7 @@ static void testNewProjectWizard()
     TEST_ASSERT(window.projectManager()->recentProjects().value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is");
     Q_UNUSED(recent);
 }
+
 
 
 

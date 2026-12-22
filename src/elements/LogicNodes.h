@@ -416,86 +416,20 @@ public:
 // Complex Arithmetic Operations
 // =============================================================================
 
-class CAddNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CAddNode(QGraphicsItem* parent = nullptr);
-};
 
-class CSubNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CSubNode(QGraphicsItem* parent = nullptr);
-};
 
-class CMulNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CMulNode(QGraphicsItem* parent = nullptr);
-};
 
-class CDivNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit CDivNode(QGraphicsItem* parent = nullptr);
-};
 
 // =============================================================================
 // Phasor & Complex Conversions
 // =============================================================================
 
-class Complex2PolarNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Complex2PolarNode(QGraphicsItem* parent = nullptr);
-};
 
-class Complex2RectNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Complex2RectNode(QGraphicsItem* parent = nullptr);
-};
 
-class Rect2ComplexNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Rect2ComplexNode(QGraphicsItem* parent = nullptr);
-};
 
-class Polar2ComplexNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Polar2ComplexNode(QGraphicsItem* parent = nullptr);
-};
 
-class Rect2PolarNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Rect2PolarNode(QGraphicsItem* parent = nullptr);
-};
 
-class Polar2RectNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit Polar2RectNode(QGraphicsItem* parent = nullptr);
-};
 
-class PhasorShiftNode : public NodeBase
-{
-    Q_OBJECT
-public:
-    explicit PhasorShiftNode(QGraphicsItem* parent = nullptr);
-};
 
 // =============================================================================
 // Digital Signal Processing (DSP) & Filters
