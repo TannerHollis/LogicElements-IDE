@@ -349,6 +349,8 @@ BoardProfile BoardProfile::createDefaultRP2350()
     lim.slotSizeBytes = 1048576; // 1 MB flash program slot
     lim.dspFilters = 32;
     lim.nsPerAbstractCycle = 100; // Cortex-M33 at 150 MHz
+    lim.nvramTotalBytes = 16384; // Kept values: 4 sectors of flash below the program slots
+    lim.nvramBlockSize = 4096;
     p.setLimits(lim);
 
     BoardFeatures feat;
@@ -537,7 +539,7 @@ BoardProfile BoardProfile::createDefaultRPiZero()
     lim.configSlots = 4;
     lim.slotSizeBytes = 16384;
     lim.nsPerAbstractCycle = 50; // ARM1176JZF-S @ 1 GHz with VFPv2 hardware float
-    lim.nvramTotalBytes = 65536; // Kept values: flash
+    lim.nvramTotalBytes = 65536; // Kept values: RAM, through an upload or a stop but not a power cycle
     lim.nvramBlockSize = 4096;
     p.setLimits(lim);
 
