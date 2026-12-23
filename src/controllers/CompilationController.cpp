@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../circuit/CanvasCircuit.h"
 #include "../elements/ElementSpec.h"
 #include "CompilationController.h"
 #include "../canvas/NodeGraphicsScene.h"
@@ -311,7 +312,7 @@ QString CompilationController::fingerprint() const
     const auto add = [&](const QList<NodeBase*>& n, const QList<NodeConnection*>& c) {
         if (n.isEmpty()) return;
         for (NodeBase* node : n) if (node) types.insert(node->nodeType());
-        const QString json = CircuitCompiler::graphToJson(n, c, board, QString(),
+        const QString json = CircuitCompiler::graphToJson(circuitOf(n, c), board, QString(),
                                                           m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>{}, {},
                                                           m_projectModel ? m_projectModel->scanRateHz() : 0,
                                                           m_projectModel ? m_projectModel->safetyMarginPct() : 150,

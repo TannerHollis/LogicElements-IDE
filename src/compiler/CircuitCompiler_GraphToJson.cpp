@@ -4,20 +4,9 @@
 #include "RecordedLevel.h"
 #include "SerProgram.h"
 #include "ElementExpansion.h"
-#include "../models/NodeGraph.h"
-#include "../models/ProjectModel.h"
-#include "../nodes/NodeBase.h"
-#include "../nodes/NodePin.h"
-#include "../nodes/NodeConnection.h"
-#include "../elements/LogicNodes.h"
-#include "../nodes/CustomNodeDefinition.h"
-#include "../elements/CustomNode.h"
-#include "../nodes/NodeFactory.h"
-#include "../modules/ModuleDefinition.h"
-#include "../modules/ModuleManager.h"
-#include "../modules/ModuleNode.h"
-#include "../elements/PortNodes.h"
-#include "../serialization/JsonSerializer.h"
+#include "ElementWriting.h"
+#include "../boards/BoardProfile.h"
+#include "../circuit/Circuit.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 #include <QtCore/QJsonDocument>
@@ -25,8 +14,7 @@
 #include <QtCore/QJsonArray>
 #include <QtCore/QSet>
 
-QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
-                                     const QList<NodeConnection*>& connections,
+QString CircuitCompiler::graphToJson(const Circuit& circuit,
                                      const BoardProfile& board,
                                      const QString& projectName,
                                      const QMap<QString, QString>& aliases,
@@ -37,20 +25,18 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
                                      const SerConfig& serCfg)
 {
     QJsonArray elementsArray;
-    CircuitWriting circuit(board);
+    CircuitWriting writing(board);
 
-    for (NodeBase* node : nodes) {
-        if (!node) continue;
-        QString type = node->nodeType().toUpper();
+    for (const CircuitElement& element : circuit.elements) {
+        const QString type = element.nodeType().toUpper();
         if (type == "REGION") continue; // Visual organization region only
-        QString name = !node->nodeId().isEmpty() ? node->nodeId() : node->title();
 
         QJsonObject el;
-        el["name"] = name;
+        el["name"] = element.compilerName();
 
-        node->writeForCompiler(el, circuit);
+        writeElement(element, el, writing);
 
-        if ((node->isBooleanGate() || type == "NOT") && node->getProperty("invertOut").toBool()) {
+        if ((element.isBooleanGate() || type == "NOT") && element.getProperty("invertOut").toBool()) {
             QString curType = el["type"].toString();
             if (curType == "AND") el["type"] = "NAND";
             else if (curType == "NAND") el["type"] = "AND";
@@ -60,51 +46,25 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
         }
 
         // A frequency that comes from a variable is only known now
-        auto bound = [node](const char* key) { return node->propertyVariableBindings().contains(key) || node->properties().value(key).toString().startsWith('@'); };
-        if (node->nodeType() == "FIR_FILTER" && node->getProperty("filter_type").toString() != "Custom" && (bound("taps") || bound("cutoff_hz") || bound("cutoff2_hz"))) {
-            el["coefficients"] = FilterDesign::text(FilterDesign::fir(node->getProperty("filter_type").toString(), node->getProperty("window_type").toString(),
-                                                                     FilterDesign::firTaps(*node), node->getProperty("cutoff_hz", 100.0).toDouble(),
-                                                                     node->getProperty("cutoff2_hz", 200.0).toDouble(), scanRateHz));
+        auto bound = [&element](const char* key) { return element.propertyVariableBindings().contains(key) || element.properties().value(key).toString().startsWith('@'); };
+        if (element.nodeType() == "FIR_FILTER" && element.getProperty("filter_type").toString() != "Custom" && (bound("taps") || bound("cutoff_hz") || bound("cutoff2_hz"))) {
+            el["coefficients"] = FilterDesign::text(FilterDesign::fir(element.getProperty("filter_type").toString(), element.getProperty("window_type").toString(),
+                                                                     FilterDesign::firTaps(element), element.getProperty("cutoff_hz", 100.0).toDouble(),
+                                                                     element.getProperty("cutoff2_hz", 200.0).toDouble(), scanRateHz));
         } else if (type == "LPF" && bound("cutoff_hz")) {
-            el["alpha"] = qBound(0.001, 1.0 - std::exp(-2.0 * 3.141592653589793 * node->getProperty("cutoff_hz").toDouble() / qMax(1, scanRateHz)), 1.0);
+            el["alpha"] = qBound(0.001, 1.0 - std::exp(-2.0 * 3.141592653589793 * element.getProperty("cutoff_hz").toDouble() / qMax(1, scanRateHz)), 1.0);
         }
 
         elementsArray.append(el);
     }
 
     QJsonArray netsArray;
-    for (NodeConnection* conn : connections) {
-        if (!conn || !conn->startPin() || !conn->endPin()) continue;
-        NodePin* pStart = conn->startPin();
-        NodePin* pEnd = conn->endPin();
-
-        NodePin* outPin = (pStart->pinType() == PinType::Output) ? pStart : pEnd;
-        NodePin* inPin = (pStart->pinType() == PinType::Input) ? pStart : pEnd;
-
-        NodeBase* srcNode = dynamic_cast<NodeBase*>(outPin->parentItem());
-        NodeBase* dstNode = dynamic_cast<NodeBase*>(inPin->parentItem());
-
-        if (srcNode && dstNode) {
-            QString srcName = !srcNode->nodeId().isEmpty() ? srcNode->nodeId() : srcNode->title();
-            QString dstName = !dstNode->nodeId().isEmpty() ? dstNode->nodeId() : dstNode->title();
-            QString portName = inPin->name().toLower();
-
-            QJsonObject netObj;
-            QJsonObject outObj;
-            outObj["name"] = srcName;
-            // The pin of an analog input is called Val on the sheet
-            outObj["port"] = srcNode->nodeType().compare("AnalogInput", Qt::CaseInsensitive) == 0 ? QString("out") : outPin->name().toLower();
-            netObj["output"] = outObj;
-
-            QJsonArray inArray;
-            QJsonObject inObj;
-            inObj["name"] = dstName;
-            inObj["port"] = portName;
-            inArray.append(inObj);
-            netObj["inputs"] = inArray;
-
-            netsArray.append(netObj);
-        }
+    for (const CircuitWire& wire : circuit.wires) {
+        const CircuitElement& source = circuit.elementAt(wire.from);
+        // The pin of an analog input is called Val on the sheet
+        const QString output = source.nodeType().compare("AnalogInput", Qt::CaseInsensitive) == 0 ? QString("out") : wire.from.pin.toLower();
+        netsArray.append(QJsonObject{{"output", QJsonObject{{"name", source.compilerName()}, {"port", output}}},
+                                     {"inputs", QJsonArray{QJsonObject{{"name", circuit.elementAt(wire.to).compilerName()}, {"port", wire.to.pin.toLower()}}}}});
     }
 
     // Variables
@@ -195,26 +155,24 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
             aliasesObj[al] = addr;
         }
     }
-    for (NodeBase* node : nodes) {
-        if (!node) continue;
-        QString al = node->getProperty("alias").toString().trimmed();
+    for (const CircuitElement& element : circuit.elements) {
+        QString al = element.getProperty("alias").toString().trimmed();
         if (!al.isEmpty() && al.length() <= 7) {
-            QString name = !node->nodeId().isEmpty() ? node->nodeId() : node->title();
-            QString typeUpper = node->nodeType().toUpper();
+            QString typeUpper = element.nodeType().toUpper();
             bool isRegisterNode = (typeUpper == "BOOLREGISTER" || typeUpper == "INTREGISTER" ||
                                    typeUpper == "FLOATREGISTER" || typeUpper == "COMPLEXREGISTER");
             if (isRegisterNode) {
-                aliasesObj[al] = name;
+                aliasesObj[al] = element.compilerName();
             } else {
-                QString explicitAddr = circuit.addresses.value(node).trimmed();
+                QString explicitAddr = writing.addresses.value(&element).trimmed();
                 if (explicitAddr.isEmpty()) {
-                    explicitAddr = node->getProperty("address").toString().trimmed();
+                    explicitAddr = element.getProperty("address").toString().trimmed();
                 }
                 if (explicitAddr.isEmpty() && (typeUpper == "ANALOGINPUT" || typeUpper == "ANALOG_INPUT")) {
-                    explicitAddr = QString("%AIN%1").arg(node->getProperty("channel").toInt());
+                    explicitAddr = QString("%AIN%1").arg(element.getProperty("channel").toInt());
                 }
                 if (explicitAddr.isEmpty() && (typeUpper == "ANALOGOUTPUT" || typeUpper == "ANALOG_OUTPUT")) {
-                    explicitAddr = QString("%AOUT%1").arg(node->getProperty("channel").toInt());
+                    explicitAddr = QString("%AOUT%1").arg(element.getProperty("channel").toInt());
                 }
                 if (!explicitAddr.isEmpty()) {
                     aliasesObj[al] = BoardProfile::normalizeAddressKey(explicitAddr);
@@ -239,7 +197,7 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
     }
 
     // Sequence of events. The compiler keeps the order, so channel i on the board is signal i here.
-    const SerProgram ser = serProgram(nodes, serCfg, aliases);
+    const SerProgram ser = serProgram(circuit, serCfg, aliases);
     if (!ser.watched.isEmpty()) {
         QJsonArray channels;
         for (const SerProgram::Signal& signal : ser.watched) {
@@ -249,7 +207,7 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
     }
 
     // Event Recorder. Signals go by element name, because the compiler numbers the registers itself.
-    const QList<RecordedLevel> levels = recordedLevels(nodes, connections, eventRecCfg, aliases);
+    const QList<RecordedLevel> levels = recordedLevels(circuit, eventRecCfg, aliases);
     if (!levels.isEmpty()) {
         QJsonArray levelArray;
         for (const RecordedLevel& level : levels) {

@@ -15,6 +15,8 @@
 
 struct ElementDocInfo;
 struct ExpandedElement;
+struct CircuitElement;
+struct CircuitWriting;
 
 /** An input or output pin */
 struct PinSpec
@@ -56,7 +58,7 @@ struct SettingSpec
     Send send = Send::IfSet;
     Format format = Format::Auto; ///< Auto: whole numbers as Int, other numbers as Double, words as Text, checks as Bool
     /** When it goes to the compiler at all. Empty: always */
-    std::function<bool(const NodeBase&)> sentWhen;
+    std::function<bool(const ElementData&)> sentWhen;
     // Number
     double low = 0.0, high = 1e6;
     int decimals = 3;             ///< 0: a whole number
@@ -76,7 +78,7 @@ struct SettingSpec
     /** The row can take its value from a variable */
     bool bindable = true;
     /** When the inspector shows the row. Empty: always */
-    std::function<bool(const NodeBase&)> shown;
+    std::function<bool(const ElementData&)> shown;
 };
 
 /** The faint drawing in the body of its node, if the view shows them: a shape, or a short text such as "+" */
@@ -115,19 +117,22 @@ struct ElementSpec
     QString example;              ///< JSON for the help page
     QString disasm;               ///< Disassembly for the help page
     /** Writes what the settings can't say into the JSON for the compiler, after them */
-    std::function<void(const NodeBase&, QJsonObject&)> save;
+    std::function<void(const ElementData&, QJsonObject&)> save;
     /** Finishes a new node after its defaults, such as the coefficients of a filter */
     std::function<void(NodeBase&)> made;
     /** The title of the node, made again when one of titleFrom changes. Empty: title stays */
-    std::function<QString(const NodeBase&)> titleOf;
+    std::function<QString(const ElementData&)> titleOf;
     QStringList titleFrom;
     /** The pins of a node whose pins depend on its settings, in place of inputs and outputs, which then only
      *  describe them for the help page. Made again when one of pinsFrom changes; a pin that stays keeps its wires */
-    std::function<void(const NodeBase&, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)> pinsOf;
+    std::function<void(const ElementData&, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)> pinsOf;
     QStringList pinsFrom;
-    /** Makes the node of an element with a class of its own, which gives its pins, inspector rows and save to the
-     *  compiler. Its description then gives only the palette entry and the help: settings and pins for the help page */
+    /** Makes the node of an element with a class of its own, which gives its pins and inspector rows. Its description
+     *  then gives the palette entry, the help, with settings and pins for the help page only, and write */
     std::function<NodeBase*(QGraphicsItem*)> make;
+    /** Writes it into the JSON for the compiler, in place of the settings: one of the write functions of
+     *  compiler/ElementWriting.h. Empty: the settings say it */
+    std::function<void(const CircuitElement&, QJsonObject&, CircuitWriting&)> write;
     /** Writes it, in the JSON for the compiler, with elements the compiler has: for an element the compiler doesn't
      *  have, or pins and settings it can't take. One of the expand functions of compiler/ElementExpansion.h. Empty: as it is */
     std::function<void(ExpandedElement&)> expand;
@@ -150,11 +155,11 @@ const QVector<ElementSpec>& all();
 /** The description of a type, of the node's type, or of another name of it, or nullptr. Case does not matter. */
 const ElementSpec* find(const QString& type);
 /** The value of a setting in a node: from its key, or an older name. Not valid if neither is set */
-QVariant valueOf(const SettingSpec& setting, const NodeBase& node);
+QVariant valueOf(const SettingSpec& setting, const ElementData& node);
 /** The same, or its default if neither is set */
-QVariant valueOrDefault(const SettingSpec& setting, const NodeBase& node);
+QVariant valueOrDefault(const SettingSpec& setting, const ElementData& node);
 /** Writes the settings of a node into its JSON for the compiler */
-void writeSettings(const ElementSpec& spec, const NodeBase& node, QJsonObject& el);
+void writeSettings(const ElementSpec& spec, const ElementData& node, QJsonObject& el);
 /** Whether a program with this element needs protection, or complex numbers, on the board */
 bool usesProtection(const QString& type);
 bool usesComplex(const QString& type);

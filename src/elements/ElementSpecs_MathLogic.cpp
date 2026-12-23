@@ -1095,7 +1095,7 @@ ElementSpec event_rec_trig_()
 {
     ElementSpec e;
     e.type = "EVENT_REC_TRIG";
-    e.titleOf = [](const NodeBase& n) { const int level = n.getProperty("target_level").toInt(); return QString("REC TRIG %1").arg(level == 0 ? QString("ALL") : QString("L%1").arg(level)); };
+    e.titleOf = [](const ElementData& n) { const int level = n.getProperty("target_level").toInt(); return QString("REC TRIG %1").arg(level == 0 ? QString("ALL") : QString("L%1").arg(level)); };
     e.titleFrom = {"target_level"};
     e.name = "Event Recorder Trigger";
     e.title = "REC TRIG";

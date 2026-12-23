@@ -22,7 +22,7 @@ ElementSpec ton_()
     e.tags = {"timer", "ton", "delay", "time", "clock"};
     e.color = QColor(239, 108, 0);
     e.symbol = ElementSymbol::Clock;
-    e.titleOf = [](const NodeBase& n) { return QString("TON [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
+    e.titleOf = [](const ElementData& n) { return QString("TON [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
     e.titleFrom = {"preset_ms"};
     e.priority = 30;
     e.inputs = {{"IN", DataType::Boolean, "Timer enable input"},
@@ -61,7 +61,7 @@ ElementSpec tof_()
     e.tags = {"timer", "tof", "offdelay", "time", "clock"};
     e.color = QColor(239, 108, 0);
     e.symbol = ElementSymbol::Clock;
-    e.titleOf = [](const NodeBase& n) { return QString("TOF [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
+    e.titleOf = [](const ElementData& n) { return QString("TOF [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
     e.titleFrom = {"preset_ms"};
     e.priority = 31;
     e.inputs = {{"IN", DataType::Boolean, "Timer trigger input"},
@@ -99,7 +99,7 @@ ElementSpec tp_()
     e.tags = {"timer", "tp", "pulse", "monostable"};
     e.color = QColor(239, 108, 0);
     e.symbol = ElementSymbol::Clock;
-    e.titleOf = [](const NodeBase& n) { return QString("TP [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
+    e.titleOf = [](const ElementData& n) { return QString("TP [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
     e.titleFrom = {"preset_ms"};
     e.priority = 32;
     e.inputs = {{"IN", DataType::Boolean, "Rising edge trigger input"},
@@ -137,7 +137,7 @@ ElementSpec ctu_()
     e.tags = {"counter", "ctu", "up", "count"};
     e.color = QColor(239, 108, 0);
     e.symbol = ElementSymbol::Counter;
-    e.titleOf = [](const NodeBase& n) { return QString("CTU [PV: %1]").arg(n.getProperty("preset").toInt()); };
+    e.titleOf = [](const ElementData& n) { return QString("CTU [PV: %1]").arg(n.getProperty("preset").toInt()); };
     e.titleFrom = {"preset"};
     e.priority = 33;
     e.expand = expandCounter;
@@ -174,7 +174,7 @@ ElementSpec ctd_()
     e.tags = {"counter", "ctd", "down", "count"};
     e.color = QColor(239, 108, 0);
     e.symbol = ElementSymbol::Counter;
-    e.titleOf = [](const NodeBase& n) { return QString("CTD [PV: %1]").arg(n.getProperty("preset").toInt()); };
+    e.titleOf = [](const ElementData& n) { return QString("CTD [PV: %1]").arg(n.getProperty("preset").toInt()); };
     e.titleFrom = {"preset"};
     e.priority = 34;
     e.expand = expandCounter;
@@ -212,7 +212,7 @@ ElementSpec ctud_()
     e.tags = {"counter", "ctud", "updown", "count"};
     e.color = QColor(239, 108, 0);
     e.symbol = ElementSymbol::Counter;
-    e.titleOf = [](const NodeBase& n) { return QString("CTUD [PV: %1]").arg(n.getProperty("preset").toInt()); };
+    e.titleOf = [](const ElementData& n) { return QString("CTUD [PV: %1]").arg(n.getProperty("preset").toInt()); };
     e.titleFrom = {"preset"};
     e.priority = 35;
     e.expand = expandCounter;
@@ -604,7 +604,7 @@ ElementSpec lut_1d_()
         s.help = "Comma-separated breakpoint pairs x:y in ascending x order. They go to the compiler as num_points, x and y";
         e.settings << s;
     }
-    e.save = [](const NodeBase& node, QJsonObject& el) {
+    e.save = [](const ElementData& node, QJsonObject& el) {
         QJsonArray x, y;
         for (const QPointF& p : ElementSpecs::lutPoints(node.getProperty("points"))) { x.append(p.x()); y.append(p.y()); }
         if (x.isEmpty()) return;

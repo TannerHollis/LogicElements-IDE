@@ -8,13 +8,13 @@
 
 namespace {
 
-bool definiteTime(const NodeBase& n)
+bool definiteTime(const ElementData& n)
 {
     return n.getProperty("curve_type").toString().compare("Definite Time", Qt::CaseInsensitive) == 0;
 }
 
 /** DIFF_87 also has the pins for harmonics, enable, block, and the measured currents */
-bool morePins(const NodeBase& n)
+bool morePins(const ElementData& n)
 {
     return n.getProperty("more_pins").toBool();
 }
@@ -149,7 +149,7 @@ ElementSpec overcurrent_51_()
         s.low = 0.01; s.high = 100; s.decimals = 2;
         s.send = SettingSpec::Send::Always;
         s.help = "Time dial multiplier scaling operating and reset curves. With Definite Time, the delay in seconds, or 0 to trip at once";
-        s.shown = [](const NodeBase& n) { return !definiteTime(n); };
+        s.shown = [](const ElementData& n) { return !definiteTime(n); };
         e.settings << s;
     }
     {
@@ -187,10 +187,10 @@ ElementSpec overcurrent_51_()
         s.low = low; s.high = high; s.decimals = 4;
         s.send = SettingSpec::Send::Never; // save sends them as curve_a, curve_b, curve_p
         s.help = help;
-        s.shown = [](const NodeBase& n) { return n.getProperty("curve_type").toString().compare("Custom", Qt::CaseInsensitive) == 0; };
+        s.shown = [](const ElementData& n) { return n.getProperty("curve_type").toString().compare("Custom", Qt::CaseInsensitive) == 0; };
         e.settings << s;
     }
-    e.save = [](const NodeBase& n, QJsonObject& el) {
+    e.save = [](const ElementData& n, QJsonObject& el) {
         const QString curve = n.getProperty("curve_type", "IEC Very Inverse").toString();
         if (curve.compare("Custom", Qt::CaseInsensitive) == 0) { // coefficients win over the name of a curve
             el["curve_a"] = n.getProperty("param_a", 13.5).toDouble();
@@ -436,7 +436,7 @@ ElementSpec diff_87_()
                  {"Blocked", DataType::Boolean, "A harmonic blocks now. With More Pins"},
                  {"Operate", DataType::Float, "Operate current. With More Pins"},
                  {"Restraint", DataType::Float, "Restraint current. With More Pins"}};
-    e.pinsOf = [](const NodeBase& n, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs) {
+    e.pinsOf = [](const ElementData& n, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs) {
         const int count = qBound(2, n.getProperty("input_count", 2).toInt(), 30);
         for (int k = 0; k < count; ++k) inputs.append({k < 26 ? QString(QChar('A' + k)) : QString("In_%1").arg(k), DataType::Complex});
         outputs.append({"Trip", DataType::Boolean});

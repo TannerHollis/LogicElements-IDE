@@ -7,8 +7,8 @@
 #include <QtCore/QMap>
 #include <QtCore/QString>
 
-class NodeBase;
-class NodeConnection;
+class ElementData;
+struct Circuit;
 
 /**
  * One level of the event recorder, worked out from the marks and the trigger blocks on the sheets.
@@ -42,15 +42,11 @@ struct RecordedLevel
     bool runsOn(const le_event_rec_status_t& status) const; // true if the board uses the same settings and registers
 };
 
-/** Name of an element in the circuit JSON. */
-QString recordedElementName(const NodeBase* node);
-
 /** What the user calls the signal of an element. */
-QString recordedLabel(const NodeBase* node, const QMap<QString, QString>& pinAliases);
+QString recordedLabel(const ElementData& element, const QMap<QString, QString>& pinAliases);
 
 /** The enabled levels, or nothing if the project doesn't record. */
-QList<RecordedLevel> recordedLevels(const QList<NodeBase*>& nodes,
-                                    const QList<NodeConnection*>& connections,
+QList<RecordedLevel> recordedLevels(const Circuit& circuit,
                                     const EventRecorderConfig& config,
                                     const QMap<QString, QString>& pinAliases = {});
 

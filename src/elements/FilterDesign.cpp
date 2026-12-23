@@ -178,7 +178,7 @@ FilterDesign::Biquad FilterDesign::biquad(const QString& type, double fc, double
 
 // The settings of a FIR_FILTER or BIQUAD node
 
-int FilterDesign::firTaps(const NodeBase& node)
+int FilterDesign::firTaps(const ElementData& node)
 {
     const QVariant taps = node.getProperty("taps");
     return qBound(2, taps.isValid() ? taps.toInt() : 16, 128);
@@ -189,7 +189,7 @@ void FilterDesign::setFirTaps(NodeBase& node, int taps)
     node.setProperty("taps", qBound(2, taps, 128));
 }
 
-QVector<double> FilterDesign::firCoefficients(const NodeBase& node)
+QVector<double> FilterDesign::firCoefficients(const ElementData& node)
 {
     QVector<double> result;
     for (const QString& part : node.getProperty("coefficients").toString().split(QRegularExpression("[,;\\s]+"), Qt::SkipEmptyParts)) {

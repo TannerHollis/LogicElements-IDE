@@ -1,9 +1,7 @@
 #include "stdafx.h"
 #include "ElementExpansion.h"
 #include "../elements/ElementSpec.h"
-#include "../nodes/NodeBase.h"
-#include "../nodes/NodeConnection.h"
-#include "../nodes/NodePin.h"
+#include "../circuit/Circuit.h"
 #include "le_loader.h"
 #include <QtCore/QJsonObject>
 #include <QtCore/QMap>
@@ -239,23 +237,24 @@ bool hasSafeOutputs(const QByteArray& program)
            view.safe_len > 0;
 }
 
-QString unsupportedElements(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections)
+QString unsupportedElements(const Circuit& circuit)
 {
     QStringList problems;
-    for (const NodeBase* node : nodes) {
-        const ElementSpec* spec = node ? ElementSpecs::find(node->nodeType()) : nullptr;
-        if (spec && !spec->unsupported.isEmpty()) problems << QString("'%1': %2").arg(node->title(), spec->unsupported);
+    for (const CircuitElement& element : circuit.elements) {
+        const ElementSpec* spec = ElementSpecs::find(element.nodeType());
+        if (spec && !spec->unsupported.isEmpty()) problems << QString("'%1': %2").arg(element.title(), spec->unsupported);
     }
-    for (const NodeConnection* connection : connections) {
-        if (!connection || !connection->startPin() || !connection->endPin()) continue;
-        for (const NodePin* pin : {connection->startPin(), connection->endPin()}) {
-            const auto* node = dynamic_cast<const NodeBase*>(pin->parentItem());
-            const ElementSpec* spec = node ? ElementSpecs::find(node->nodeType()) : nullptr;
-            if (!spec) continue;
-            for (const PinSpec& p : pin->pinType() == PinType::Output ? spec->outputs : spec->inputs) {
-                if (p.name == pin->name() && !p.unsupported.isEmpty()) problems << QString("'%1': %2").arg(node->title(), p.unsupported);
-            }
+    auto checkPin = [&](const CircuitWire::End& end, QVector<PinSpec> ElementSpec::*pins) {
+        const CircuitElement& element = circuit.elementAt(end);
+        const ElementSpec* spec = ElementSpecs::find(element.nodeType());
+        if (!spec) return;
+        for (const PinSpec& pin : spec->*pins) {
+            if (pin.name == end.pin && !pin.unsupported.isEmpty()) problems << QString("'%1': %2").arg(element.title(), pin.unsupported);
         }
+    };
+    for (const CircuitWire& wire : circuit.wires) {
+        checkPin(wire.from, &ElementSpec::outputs);
+        checkPin(wire.to, &ElementSpec::inputs);
     }
     problems.removeDuplicates();
     return problems.join("\n");

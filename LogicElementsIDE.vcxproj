@@ -166,7 +166,6 @@
     <!-- Node System -->
     <ClCompile Include="src\nodes\NodeBase.cpp" />
     <ClCompile Include="src\nodes\NodeBase_ContextMenu.cpp" />
-    <ClCompile Include="src\nodes\NodeBase_Serialization.cpp" />
     <ClCompile Include="src\nodes\NodeBase_Paint.cpp" />
     <ClCompile Include="src\nodes\NodeBase_Properties.cpp" />
     <ClCompile Include="src\nodes\NodePin.cpp" />
@@ -333,6 +332,11 @@
     <ClInclude Include="src\compiler\SerProgram.h" />
     <ClInclude Include="src\comms\RegisterName.h" />
     <ClInclude Include="src\compiler\ElementExpansion.h" />
+    <ClInclude Include="src\compiler\ElementWriting.h" />
+    <ClInclude Include="src\circuit\DataType.h" />
+    <ClInclude Include="src\circuit\ElementData.h" />
+    <ClInclude Include="src\circuit\Circuit.h" />
+    <ClInclude Include="src\circuit\CanvasCircuit.h" />
     <ClInclude Include="src\compiler\CompilerNames.h" />
     <ClInclude Include="src\test\SimulatedBoard.h" />
     <!-- Communications -->
@@ -345,6 +349,9 @@
     <ClCompile Include="src\viewers\SerViewerDialog_Board.cpp" />
     <ClCompile Include="src\compiler\RecordedLevel.cpp" />
     <ClCompile Include="src\compiler\ElementExpansion.cpp" />
+    <ClCompile Include="src\compiler\ElementWriting.cpp" />
+    <ClCompile Include="src\circuit\ElementData.cpp" />
+    <ClCompile Include="src\circuit\CanvasCircuit.cpp" />
     <ClCompile Include="src\compiler\CompilerNames.cpp" />
     <ClCompile Include="src\viewers\EventViewerDialog_Board.cpp" />
     <!-- Self Test -->

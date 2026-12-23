@@ -65,14 +65,14 @@ const ElementSpec* find(const QString& type)
     return byName.value(type.toUpper());
 }
 
-QVariant valueOf(const SettingSpec& setting, const NodeBase& node)
+QVariant valueOf(const SettingSpec& setting, const ElementData& node)
 {
     QVariant value = node.getProperty(setting.key);
     for (int i = 0; !value.isValid() && i < setting.oldKeys.size(); ++i) value = node.getProperty(setting.oldKeys[i]);
     return value;
 }
 
-QVariant valueOrDefault(const SettingSpec& setting, const NodeBase& node)
+QVariant valueOrDefault(const SettingSpec& setting, const ElementData& node)
 {
     const QVariant value = valueOf(setting, node);
     return value.isValid() ? value : setting.value;
@@ -84,7 +84,7 @@ static bool same(const QVariant& a, const QVariant& b)
     return std::abs(a.toDouble() - b.toDouble()) <= 1e-9;
 }
 
-void writeSettings(const ElementSpec& spec, const NodeBase& node, QJsonObject& el)
+void writeSettings(const ElementSpec& spec, const ElementData& node, QJsonObject& el)
 {
     el["type"] = !spec.jsonType.isEmpty() ? spec.jsonType : node.nodeType().toUpper();
     QSet<QString> done;
