@@ -4,6 +4,7 @@
 #include "CompilerNames.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
+#include "../circuit/CanvasCircuit.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodePin.h"
 #include "../nodes/NodeConnection.h"
@@ -167,16 +168,19 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
         }
     }
 
-    const QString unsupported = unsupportedElements(effectiveNodes, effectiveConnections);
+    // From here on the circuit is plain data, and the copies of the modules' elements aren't needed any more
+    const Circuit circuit = circuitOf(effectiveNodes, effectiveConnections);
+    cleanupAllocated();
+
+    const QString unsupported = unsupportedElements(circuit);
     if (!unsupported.isEmpty()) {
         CompileResult res;
         res.success = false;
         res.errorMessage = unsupported;
-        cleanupAllocated();
         return res;
     }
 
-    QString circuitJson = graphToJson(effectiveNodes, effectiveConnections, board, "LogicElements_Project", aliases, variables, scanRateHz, safetyMarginPct, eventRecCfg, serCfg);
+    QString circuitJson = graphToJson(circuit, board, "LogicElements_Project", aliases, variables, scanRateHz, safetyMarginPct, eventRecCfg, serCfg);
 
     QJsonObject boardJsonObj = board.toJson();
     QJsonArray customNodesArr = boardJsonObj.value("custom_nodes").toArray();
@@ -184,17 +188,15 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
     for (const auto& cnVal : customNodesArr) {
         existingCustomTypes.insert(cnVal.toObject().value("type_id").toString());
     }
-    for (NodeBase* node : effectiveNodes) {
-        if (!node) continue;
+    for (const CircuitElement& element : circuit.elements) {
         const CustomNodeDefinition* customDef = nullptr;
         CustomNodeDefinition localDef;
-        if (auto* cnode = qobject_cast<CustomNode*>(node)) {
-            localDef = cnode->definition();
-            customDef = &localDef;
-        } else if (board.hasCustomNode(node->nodeType())) {
-            customDef = board.findCustomNode(node->nodeType());
-        } else if (NodeFactory::instance()->isCustomNodeType(node->nodeType())) {
-            localDef = NodeFactory::instance()->getCustomNodeDefinition(node->nodeType());
+        if (element.custom) {
+            customDef = element.custom.get();
+        } else if (board.hasCustomNode(element.nodeType())) {
+            customDef = board.findCustomNode(element.nodeType());
+        } else if (NodeFactory::instance()->isCustomNodeType(element.nodeType())) {
+            localDef = NodeFactory::instance()->getCustomNodeDefinition(element.nodeType());
             customDef = &localDef;
         }
         if (customDef && !existingCustomTypes.contains(customDef->typeId)) {
@@ -223,11 +225,10 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
     }
 
     CompileResult result = compileJson(circuitJson, boardJson, optLevel, optsToUse);
-    result.recordedLevels = recordedLevels(effectiveNodes, effectiveConnections, eventRecCfg, aliases);
+    result.recordedLevels = recordedLevels(circuit, eventRecCfg, aliases);
     readCompiledLevels(result.binaryData, result.recordedLevels);
-    result.ser = serProgram(effectiveNodes, serCfg, aliases);
+    result.ser = serProgram(circuit, serCfg, aliases);
     readCompiledSer(result.binaryData, result.ser);
-    cleanupAllocated();
     return result;
 }
 

@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "SerProgram.h"
 #include "RecordedLevel.h"
-#include "../nodes/NodeBase.h"
+#include "../circuit/Circuit.h"
 #include "le_loader.h"
 #include <algorithm>
 #include <cstring>
@@ -14,16 +14,16 @@ bool SerProgram::runsOn(const QList<le_ser_channel_t>& board) const
            });
 }
 
-SerProgram serProgram(const QList<NodeBase*>& nodes, const SerConfig& config, const QMap<QString, QString>& pinAliases)
+SerProgram serProgram(const Circuit& circuit, const SerConfig& config, const QMap<QString, QString>& pinAliases)
 {
     SerProgram program;
     program.capacity = config.capacity;
     if (config.off) return program;
 
-    for (const NodeBase* node : nodes) {
-        if (!node || !node->isSerEnabled()) continue;
-        SerProgram::Signal signal{recordedElementName(node), recordedLabel(node, pinAliases),
-                                  node->getProperty("address").toString().trimmed(), node->serTrigger()};
+    for (const CircuitElement& element : circuit.elements) {
+        if (!element.isSerEnabled()) continue;
+        SerProgram::Signal signal{element.compilerName(), recordedLabel(element, pinAliases),
+                                  element.getProperty("address").toString().trimmed(), element.serTrigger()};
 
         // A pin can be on several sheets. It is still one signal.
         const bool isPin = signal.address.startsWith("%DIN") || signal.address.startsWith("%DOUT");

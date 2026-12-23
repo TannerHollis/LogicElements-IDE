@@ -80,11 +80,3 @@ void CustomNode::setCustomProperty(const QString& key, const QVariant& value)
     emit propertyChanged(key, value);
     update();
 }
-
-void CustomNode::writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const
-{
-    Q_UNUSED(circuit);
-    el["type"] = "LE_CUSTOM";
-    el["custom_type"] = m_definition.typeId;
-    el["function_id"] = static_cast<int>(m_definition.functionId);
-}

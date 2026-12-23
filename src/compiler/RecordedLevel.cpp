@@ -1,30 +1,27 @@
 #include "stdafx.h"
 #include "RecordedLevel.h"
-#include "../elements/LogicNodes.h"
-#include "../nodes/NodeBase.h"
-#include "../nodes/NodeConnection.h"
-#include "../nodes/NodePin.h"
+#include "../circuit/Circuit.h"
 #include "le_loader.h"
 #include <algorithm>
 
 namespace {
 
-QString addressOf(const NodeBase* node)
+QString addressOf(const ElementData& element)
 {
-    return node->getProperty("address").toString().trimmed();
+    return element.getProperty("address").toString().trimmed();
 }
 
-int sampleSize(const NodeBase* node)
+int sampleSize(const ElementData& element)
 {
-    const QString type = node->nodeType().toUpper();
+    const QString type = element.nodeType().toUpper();
     if (type.contains("COMPLEX")) return 8;
     if (type.contains("FLOAT") || type.contains("INTREG") || type.contains("ANALOG")) return 4;
     return 1;
 }
 
-bool isTriggerBlock(const NodeBase* node)
+bool isTriggerBlock(const ElementData& element)
 {
-    return node->nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0;
+    return element.nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0;
 }
 
 struct Trigger {
@@ -34,18 +31,13 @@ struct Trigger {
 
 } // namespace
 
-QString recordedElementName(const NodeBase* node)
+QString recordedLabel(const ElementData& element, const QMap<QString, QString>& pinAliases)
 {
-    return node->nodeId().isEmpty() ? node->title() : node->nodeId();
-}
-
-QString recordedLabel(const NodeBase* node, const QMap<QString, QString>& pinAliases)
-{
-    const QString address = addressOf(node);
-    for (const QString& name : {node->getProperty("alias").toString().trimmed(), pinAliases.value(address), node->title()}) {
+    const QString address = addressOf(element);
+    for (const QString& name : {element.getProperty("alias").toString().trimmed(), pinAliases.value(address), element.title()}) {
         if (!name.isEmpty()) return name;
     }
-    return recordedElementName(node);
+    return element.compilerName();
 }
 
 int RecordedLevel::sampleBytes() const
@@ -65,29 +57,23 @@ bool RecordedLevel::runsOn(const le_event_rec_status_t& status) const
            std::equal(compiled.channels, compiled.channels + compiled.channel_count, status.channels);
 }
 
-QList<RecordedLevel> recordedLevels(const QList<NodeBase*>& nodes,
-                                    const QList<NodeConnection*>& connections,
+QList<RecordedLevel> recordedLevels(const Circuit& circuit,
                                     const EventRecorderConfig& config,
                                     const QMap<QString, QString>& pinAliases)
 {
     bool records = config.enabled;
     QList<Trigger> triggers;
-    for (const NodeBase* node : nodes) {
-        if (!node) continue;
-        records = records || node->isEventRecEnabled() || node->isEventRecTrigger();
-        if (!isTriggerBlock(node)) continue;
+    for (const CircuitElement& element : circuit.elements) {
+        records = records || element.isEventRecEnabled() || element.isEventRecTrigger();
+        if (!isTriggerBlock(element)) continue;
 
-        for (const NodeConnection* wire : connections) {
-            if (!wire || !wire->startPin() || !wire->endPin()) continue;
-            const NodePin* in = wire->startPin()->pinType() == PinType::Input ? wire->startPin() : wire->endPin();
-            const NodePin* out = in == wire->startPin() ? wire->endPin() : wire->startPin();
-            const auto* source = dynamic_cast<const NodeBase*>(out->parentItem());
-            if (in->parentItem() != node || !source) continue;
-
+        for (const CircuitWire& wire : circuit.wires) {
+            if (&circuit.elementAt(wire.to) != &element) continue;
+            const CircuitElement& source = circuit.elementAt(wire.from);
             QString label = recordedLabel(source, pinAliases);
-            if (source->outputPins().size() > 1) label += "." + out->name();
-            const QString edge = node->getProperty("trigger_edge").toString().toLower();
-            triggers.append({node->getProperty("target_level").toInt(), recordedElementName(source) + "." + out->name().toLower(),
+            if (source.outputs.size() > 1) label += "." + wire.from.pin;
+            const QString edge = element.getProperty("trigger_edge").toString().toLower();
+            triggers.append({element.getProperty("target_level").toInt(), source.compilerName() + "." + wire.from.pin.toLower(),
                              label, addressOf(source), edge.isEmpty() ? QString("rising") : edge});
             break;
         }
@@ -96,11 +82,11 @@ QList<RecordedLevel> recordedLevels(const QList<NodeBase*>& nodes,
 
     // Project files can also name a trigger. It only counts where no block does.
     Trigger fromFile;
-    for (const NodeBase* node : nodes) {
-        if (!node || isTriggerBlock(node)) continue;
-        const QStringList names = {recordedElementName(node), addressOf(node), node->getProperty("alias").toString().trimmed(), node->title()};
-        if (node->isEventRecTrigger() || (!config.trigger.isEmpty() && names.contains(config.trigger))) {
-            fromFile = {0, recordedElementName(node), recordedLabel(node, pinAliases), addressOf(node), config.triggerEdge};
+    for (const CircuitElement& element : circuit.elements) {
+        if (isTriggerBlock(element)) continue;
+        const QStringList names = {element.compilerName(), addressOf(element), element.getProperty("alias").toString().trimmed(), element.title()};
+        if (element.isEventRecTrigger() || (!config.trigger.isEmpty() && names.contains(config.trigger))) {
+            fromFile = {0, element.compilerName(), recordedLabel(element, pinAliases), addressOf(element), config.triggerEdge};
             break;
         }
     }
@@ -113,9 +99,9 @@ QList<RecordedLevel> recordedLevels(const QList<NodeBase*>& nodes,
         level.rateDiv = settings.rateDiv;
         level.length = settings.length;
         level.preTrigger = settings.preTrigger;
-        for (const NodeBase* node : nodes) {
-            if (node && !isTriggerBlock(node) && node->isEventRecEnabledForLevel(level.levelId)) {
-                level.channels.append({recordedElementName(node), recordedLabel(node, pinAliases), addressOf(node), sampleSize(node)});
+        for (const CircuitElement& element : circuit.elements) {
+            if (!isTriggerBlock(element) && element.isEventRecEnabledForLevel(level.levelId)) {
+                level.channels.append({element.compilerName(), recordedLabel(element, pinAliases), addressOf(element), sampleSize(element)});
             }
         }
 

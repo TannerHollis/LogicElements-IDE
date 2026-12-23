@@ -7,8 +7,7 @@
 #include <QtCore/QSet>
 #include <QtCore/QString>
 
-class NodeBase;
-class NodeConnection;
+struct Circuit;
 
 /**
  * Writes elements that the compiler doesn't have with the ones that it has.
@@ -41,5 +40,5 @@ void expandComparator(ExpandedElement& e);  ///< A comparator with hysteresis
 /** Whether the program carries safe values for outputs. Older firmware ignores them. */
 bool hasSafeOutputs(const QByteArray& program);
 
-/** Says which elements or wires on the sheets can't work on any board yet. Empty if there are none. */
-QString unsupportedElements(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections);
+/** Says which elements or wires of the circuit can't work on any board yet. Empty if there are none. */
+QString unsupportedElements(const Circuit& circuit);

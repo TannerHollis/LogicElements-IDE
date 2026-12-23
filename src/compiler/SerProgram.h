@@ -7,7 +7,7 @@
 #include <QtCore/QMap>
 #include <QtCore/QString>
 
-class NodeBase;
+struct Circuit;
 
 /**
  * The signals whose changes the board lists, worked out from the marks on the sheets.
@@ -34,7 +34,7 @@ struct SerProgram
 };
 
 /** The marked signals, or none if the list is switched off. */
-SerProgram serProgram(const QList<NodeBase*>& nodes, const SerConfig& config, const QMap<QString, QString>& pinAliases = {});
+SerProgram serProgram(const Circuit& circuit, const SerConfig& config, const QMap<QString, QString>& pinAliases = {});
 
 /** Fills in SerProgram::compiled from a compiled program, and returns the RAM that the list needs. */
 int readCompiledSer(const QByteArray& binary, SerProgram& program);

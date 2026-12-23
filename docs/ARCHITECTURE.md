@@ -374,32 +374,53 @@ CircuitCompiler
 
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`CircuitCompiler_GraphToJson.cpp`** | Traverses graphical canvas nodes and connections, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
+| **`CircuitCompiler_GraphToJson.cpp`** | Goes through the elements and wires of a `Circuit`, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
+| **`ElementWriting.cpp`** | Writes one element into the JSON: a custom element, the function its description names in `write` (board I/O, registers, Constant, tags, code blocks), or else its settings. `CircuitWriting` carries what the elements of one circuit share: the board, the addresses of I/O and registers, and the next free digital pins. | `writeElement`, `CircuitWriting` |
 | **`CircuitCompiler_Elaboration.cpp`** | Orchestrates hierarchical module elaboration, recursive subcircuit expansion, port bridging, variable scope resolution, parameter overrides, and scoped pin/node alias collision validation. | `elaborateModules`, `validateScopeAliases` |
 | **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
 
 ---
 
+### The Circuit as Plain Data (`src/circuit`)
+
+The compiler doesn't read the canvas. It reads a `Circuit`: a list of elements and a list of wires, without a scene, a window or anything drawn.
+
+```
+nodes and connections of the canvas
+  -> elaborateModules   puts a copy of its circuit in place of each module (still with nodes of the canvas)
+  -> circuitOf          copies them into a Circuit
+  -> graphToJson, recordedLevels, serProgram, unsupportedElements   read only the Circuit
+```
+
+| File | What it has |
+| :--- | :--- |
+| **`ElementData.h`** | What an element is, without its drawing: type, id, title, settings with the variables that give their values, and the marks for the recorders. `NodeBase` and `CircuitElement` both build on it, so a rule about settings is written once and works with either |
+| **`Circuit.h`** | `Circuit`, with its `CircuitElement`s (their pins, sheet and module) and `CircuitWire`s (from an output to an input) |
+| **`CanvasCircuit.cpp`** | `circuitOf`, the only place that turns nodes and connections into a `Circuit` |
+| **`DataType.h`** | `DataType` and `PinType` |
+
+A `Circuit` is a copy: a later change on the canvas doesn't change it, and it can be used after the nodes are gone. A setting that names a variable still gives the value that the variable has when it is read. The headers of `Circuit` need only QtCore; keep it that way.
+
+---
+
 ### Node Graphics Architecture (`NodeBase`)
 
-To maintain clean separation between scene-graph geometry, interactive context menus, variable bindings, and bytecode/circuit lowering, `NodeBase` is partitioned across five focused compilation units:
+To maintain clean separation between scene-graph geometry, interactive context menus, variable bindings, and bytecode/circuit lowering, `NodeBase` is partitioned across four focused compilation units. What an element is, such as its settings, is in `ElementData` (see The Circuit as Plain Data):
 
 ```
 src/nodes/
 â”œâ”€â”€ NodeBase.cpp               (Core QGraphicsItem lifecycle, layout, pin alignment, bounding rect, hover & drag)
 â”œâ”€â”€ NodeBase_Properties.cpp    (Variable property bindings (@VAR), SER trigger, Event Recorder levels, gate arity & op switching)
 â”œâ”€â”€ NodeBase_Paint.cpp         (The element's faint symbol, theme surfaces, SER & Event Recorder badges)
-â”œâ”€â”€ NodeBase_ContextMenu.cpp   (Interactive context menus, multi-selection alignment & distribution, dynamic gate/port conversions)
-â””â”€â”€ NodeBase_Serialization.cpp (Standardized circuit JSON serialization across default element types and custom nodes)
+â””â”€â”€ NodeBase_ContextMenu.cpp   (Interactive context menus, multi-selection alignment & distribution, dynamic gate/port conversions)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
-| **`NodeBase_Properties.cpp`** | Scoped variable property bindings (`@VAR`), Sequence of Events (SER) triggers, multi-level Event Recorder bitmask telemetry, dynamic gate input arity, and arithmetic operator polymorphism. | `setProperty`, `getProperty`, `setPropertyVariable`, `clearPropertyVariable`, `isSerEnabled`, `serTrigger`, `eventRecLevelsMask`, `switchOperation`, `setGateInputCount`, `setArithmeticDataType` |
+| **`NodeBase_Properties.cpp`** | Changes the settings, their variables (`@VAR`) and the marks for the recorders, which `ElementData` reads; number of gate inputs, and switching between operators. | `setProperty`, `setPropertyVariable`, `clearPropertyVariable`, `setSerEnabled`, `setEventRecLevelsMask`, `switchOperation`, `setGateInputCount`, `setArithmeticDataType` |
 | **`NodeBase_Paint.cpp`** | The node's body and title, the faint symbol its description names (`ElementSymbol`: a gate, clock, wave and so on, or a short text such as `+`), SER badge overlays, and Event Recorder monitoring badges. | `paint`, `drawSymbol` |
 | **`NodeBase_ContextMenu.cpp`** | Context menu event handling, multi-item CAD alignment and distribution actions, dynamic gate input counting, logic gate / math operator conversions, tag jumping, and SER/Event Recorder monitoring toggles. | `contextMenuEvent` |
-| **`NodeBase_Serialization.cpp`** | Writes an element into the compiler's JSON: a board's custom node, the settings of an element from its description, or the type of an element with a class of its own, whose class adds the rest by overriding `writeForCompiler` (board I/O, registers, Constant, tags, code blocks). `CircuitWriting` carries what the elements of one circuit share: the board, the addresses of I/O and registers, and the next free digital pins. | `writeForCompiler`, `CircuitWriting` |
 
 ---
 ### Element Node Hierarchy (`LogicNodes`)
@@ -1440,7 +1461,7 @@ src/elements/
 | Node on the canvas: pins, title, color, default settings | `SpecNode`. It looks its description up by its current type, because a node can switch type in its family (ADD to SUBTRACT). `titleOf` remakes the title when a setting in `titleFrom` changes |
 | Loading a project | `NodeFactory::normalizeTypeId` finds a description by its type, its node type, or one of its `aliases` (`SUBTRACT`, `LE_CLAMP`) |
 | Symbol on the node | `symbol`, drawn by `drawSymbol` in `NodeBase_Paint.cpp` when the view shows symbols |
-| Settings in the compiler's JSON | `ElementSpecs::writeSettings`, called by `NodeBase::writeForCompiler`. Each setting says when it goes out (`send`: if set, always, only if changed, never), under which name (`json`), and in which form (`format`). An older property name in `oldKeys` is read too. A default that isn't `stored` is used without being written into the node. The `save` hook writes what isn't one value per setting |
+| Settings in the compiler's JSON | `ElementSpecs::writeSettings`, called by `writeElement`. Each setting says when it goes out (`send`: if set, always, only if changed, never), under which name (`json`), and in which form (`format`). An older property name in `oldKeys` is read too. A default that isn't `stored` is used without being written into the node. The `save` hook writes what isn't one value per setting |
 | Elements the compiler doesn't have | `expand`, one of the functions of `compiler/ElementExpansion.h`, which `expandElements` runs on the element's JSON with the inputs that have wires |
 | What can't compile yet | `unsupported`, on the element (I2C, SPI) or on one of its pins (the ACTIVE pin of EVENT_REC_TRIG), reported by `unsupportedElements` |
 | Inspector rows | `PropertiesPanel::populateSpecProperties`. A row with `shown` appears only when that holds; `changesRows` rebuilds the rows when it changes |
@@ -1451,7 +1472,7 @@ What can't be described as data stays code, in the `before` and `after` maps of 
 
 To add an element: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Nothing else names its type.
 
-An element whose node needs a class of its own (an address, a tag's links, a module's pins, painting, an editor) has `make`, which makes that node. Its class gives the pins, the inspector rows and, in `writeForCompiler`, what goes to the compiler; its description gives the palette entry and the help page, with `settings` and pins that only describe it there. The self-test checks that those pins and settings are the ones the class makes.
+An element whose node needs a class of its own (an address, a tag's links, a module's pins, painting, an editor) has `make`, which makes that node. Its class gives the pins and the inspector rows. Its description gives the palette entry, the help page, with `settings` and pins that only describe it there, and `write`, one of the functions of `compiler/ElementWriting.h`, which says what goes to the compiler. The self-test checks that those pins and settings are the ones the class makes.
 
 ---
 

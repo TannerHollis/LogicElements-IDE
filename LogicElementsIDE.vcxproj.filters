@@ -151,9 +151,6 @@
     <ClCompile Include="src\nodes\NodeBase_ContextMenu.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
-    <ClCompile Include="src\nodes\NodeBase_Serialization.cpp">
-      <Filter>Nodes</Filter>
-    </ClCompile>
     <ClCompile Include="src\nodes\NodeBase_Paint.cpp">
       <Filter>Nodes</Filter>
     </ClCompile>
@@ -816,6 +813,15 @@
     <ClCompile Include="src\compiler\ElementExpansion.cpp">
       <Filter>Compiler</Filter>
     </ClCompile>
+    <ClCompile Include="src\compiler\ElementWriting.cpp">
+      <Filter>Compiler</Filter>
+    </ClCompile>
+    <ClCompile Include="src\circuit\ElementData.cpp">
+      <Filter>Compiler</Filter>
+    </ClCompile>
+    <ClCompile Include="src\circuit\CanvasCircuit.cpp">
+      <Filter>Compiler</Filter>
+    </ClCompile>
     <ClCompile Include="src\compiler\CompilerNames.cpp">
       <Filter>Compiler</Filter>
     </ClCompile>
@@ -823,6 +829,21 @@
       <Filter>Compiler</Filter>
     </ClInclude>
     <ClInclude Include="src\compiler\ElementExpansion.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\compiler\ElementWriting.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\circuit\DataType.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\circuit\ElementData.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\circuit\Circuit.h">
+      <Filter>Compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\circuit\CanvasCircuit.h">
       <Filter>Compiler</Filter>
     </ClInclude>
     <ClInclude Include="src\compiler\CompilerNames.h">

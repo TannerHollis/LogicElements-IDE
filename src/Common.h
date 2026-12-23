@@ -50,6 +50,7 @@
 #include <QtCore/QFile>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
+#include "circuit/DataType.h"
 #include <QtCore/QDebug>
 #include <QtCore/QTimer>
 #include <QtCore/QVariantList>
@@ -645,36 +646,6 @@ class CustomNode;
 struct CustomNodeDefinition;
 
 // Enums
-enum class PinType
-{
-    Input,
-    Output
-};
-using PinDirection = PinType;
-
-enum class DataType
-{
-    Boolean,
-    Integer,
-    Float,
-    String,
-    Signal,
-    Complex
-};
-
-inline QString dataTypeToString(DataType dt)
-{
-    switch (dt) {
-        case DataType::Boolean: return "Bool";
-        case DataType::Integer: return "Int";
-        case DataType::Float:   return "Float";
-        case DataType::String:  return "String";
-        case DataType::Signal:  return "Signal";
-        case DataType::Complex: return "Complex";
-        default:                return "Unknown";
-    }
-}
-
 enum class LogLevel
 {
     Info,

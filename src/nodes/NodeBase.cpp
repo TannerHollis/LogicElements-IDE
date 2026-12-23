@@ -23,9 +23,7 @@
 NodeBase::NodeBase(const QString& nodeType, QGraphicsItem* parent)
     : QObject(nullptr)
     , QGraphicsItem(parent)
-    , m_nodeType(nodeType)
-    , m_nodeId(QUuid::createUuid().toString())
-    , m_title(nodeType)
+    , ElementData(nodeType, QUuid::createUuid().toString(), nodeType)
     , m_hovered(false)
     , m_selected(false)
     , m_dragging(false)
@@ -567,5 +565,3 @@ QColor NodeBase::getDefaultBorderColor() const
 
 // Note: Gate & arithmetic operation quick-switching, data types, arity,
 // and syncConfiguration are implemented in NodeBase_Properties.cpp.
-
-// Note: serializeToJson extracted to NodeBase_Serialization.cpp

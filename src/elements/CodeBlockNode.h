@@ -23,7 +23,6 @@ public:
     bool hasEditableTitle() const override { return true; }
 
     void syncConfiguration() override;
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void openCodeBlockEditor();
     void rebuildPins();
 

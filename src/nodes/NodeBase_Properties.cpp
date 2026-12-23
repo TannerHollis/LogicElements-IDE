@@ -3,14 +3,12 @@
 #include "NodePin.h"
 #include "NodeConnection.h"
 #include "../canvas/NodeGraphicsScene.h"
-#include "../variables/VariableManager.h"
-#include "../variables/VariableDefinition.h"
 #include "../styles/ThemeManager.h"
 #include "../utils/HelpManager.h"
 #include <QtCore/QVariant>
 
 // ============================================================================
-// Variable Property Bindings (@VAR)
+// Settings, and the variables that give their values (@VAR). ElementData reads them
 // ============================================================================
 
 void NodeBase::setProperty(const QString& name, const QVariant& value)
@@ -28,46 +26,6 @@ void NodeBase::setProperty(const QString& name, const QVariant& value)
 
     m_properties[name] = value;
     emit propertyChanged(name, value);
-}
-
-QVariant NodeBase::getProperty(const QString& name, const QVariant& defaultValue) const
-{
-    // 1. Check explicit binding
-    if (m_propertyVariables.contains(name)) {
-        QString varName = m_propertyVariables.value(name).trimmed();
-        if (varName.startsWith('@') || varName.startsWith('$')) {
-            varName = varName.mid(1);
-        }
-        if (VariableManager* vm = VariableManager::instance()) {
-            if (VariableDefinition* def = vm->getVariableByName(varName)) {
-                QVariant val = def->currentValue();
-                if (!val.isValid() || (val.typeId() == QMetaType::QString && val.toString().isEmpty())) {
-                    val = def->defaultValue();
-                }
-                if (val.isValid()) return val;
-            }
-        }
-    }
-
-    // 2. Check if literal property is a variable reference (e.g. "@SETPOINT")
-    QVariant rawVal = m_properties.value(name);
-    if (rawVal.isValid() && rawVal.typeId() == QMetaType::QString) {
-        QString str = rawVal.toString().trimmed();
-        if ((str.startsWith('@') || str.startsWith('$')) && str.length() > 1) {
-            QString varName = str.mid(1);
-            if (VariableManager* vm = VariableManager::instance()) {
-                if (VariableDefinition* def = vm->getVariableByName(varName)) {
-                    QVariant val = def->currentValue();
-                    if (!val.isValid() || (val.typeId() == QMetaType::QString && val.toString().isEmpty())) {
-                        val = def->defaultValue();
-                    }
-                    if (val.isValid()) return val;
-                }
-            }
-        }
-    }
-
-    return rawVal.isValid() ? rawVal : defaultValue;
 }
 
 void NodeBase::setPropertyVariable(const QString& propertyName, const QString& variableName)
@@ -92,16 +50,7 @@ void NodeBase::clearPropertyVariable(const QString& propertyName)
     if (cur.typeId() == QMetaType::QString) {
         QString s = cur.toString().trimmed();
         if (s.startsWith('@') || s.startsWith('$')) {
-            QString vName = s.mid(1);
-            QVariant resolved;
-            if (VariableManager* vm = VariableManager::instance()) {
-                if (VariableDefinition* def = vm->getVariableByName(vName)) {
-                    resolved = def->currentValue();
-                    if (!resolved.isValid() || (resolved.typeId() == QMetaType::QString && resolved.toString().isEmpty())) {
-                        resolved = def->defaultValue();
-                    }
-                }
-            }
+            const QVariant resolved = valueOfVariable(s.mid(1));
             if (resolved.isValid()) {
                 m_properties[propertyName] = resolved;
             } else {
@@ -110,32 +59,6 @@ void NodeBase::clearPropertyVariable(const QString& propertyName)
         }
     }
     emit propertyChanged(propertyName, getProperty(propertyName));
-}
-
-bool NodeBase::hasPropertyVariable(const QString& propertyName) const
-{
-    if (m_propertyVariables.contains(propertyName)) return true;
-    QVariant v = m_properties.value(propertyName);
-    if (v.typeId() == QMetaType::QString) {
-        QString s = v.toString().trimmed();
-        return (s.startsWith('@') || s.startsWith('$')) && s.length() > 1;
-    }
-    return false;
-}
-
-QString NodeBase::getPropertyVariable(const QString& propertyName) const
-{
-    if (m_propertyVariables.contains(propertyName)) {
-        return m_propertyVariables.value(propertyName);
-    }
-    QVariant v = m_properties.value(propertyName);
-    if (v.typeId() == QMetaType::QString) {
-        QString s = v.toString().trimmed();
-        if ((s.startsWith('@') || s.startsWith('$')) && s.length() > 1) {
-            return s.mid(1);
-        }
-    }
-    return QString();
 }
 
 void NodeBase::setPropertyVariableBindings(const QMap<QString, QString>& bindings)
@@ -147,23 +70,11 @@ void NodeBase::setPropertyVariableBindings(const QMap<QString, QString>& binding
 // Sequence of Events (SER) & Event Recorder Properties
 // ============================================================================
 
-bool NodeBase::isSerEnabled() const
-{
-    return getProperty("ser", false).toBool() || getProperty("serEnabled", false).toBool();
-}
-
 void NodeBase::setSerEnabled(bool enabled)
 {
     setProperty("ser", enabled);
     setProperty("serEnabled", enabled);
     update();
-}
-
-QString NodeBase::serTrigger() const
-{
-    QString t = getProperty("serTrigger").toString().trimmed();
-    if (t.isEmpty()) t = getProperty("ser_trigger", "rising").toString().trimmed();
-    return t.isEmpty() ? "rising" : t.toLower();
 }
 
 void NodeBase::setSerTrigger(const QString& trigger)
@@ -172,11 +83,6 @@ void NodeBase::setSerTrigger(const QString& trigger)
     setProperty("serTrigger", t);
     setProperty("ser_trigger", t);
     update();
-}
-
-bool NodeBase::isEventRecEnabled() const
-{
-    return eventRecLevelsMask() != 0 || getProperty("eventRecEnabled", false).toBool() || getProperty("event_rec_enabled", false).toBool();
 }
 
 void NodeBase::setEventRecEnabled(bool enabled)
@@ -188,19 +94,6 @@ void NodeBase::setEventRecEnabled(bool enabled)
             setEventRecLevelsMask(1); // default level 1
         }
     }
-}
-
-uint8_t NodeBase::eventRecLevelsMask() const
-{
-    if (m_properties.contains("event_rec_levels_mask")) {
-        return static_cast<uint8_t>(m_properties["event_rec_levels_mask"].toUInt());
-    }
-    if (getProperty("eventRecEnabled", false).toBool() || getProperty("event_rec_enabled", false).toBool()) {
-        int lvl = getProperty("eventRecLevel", 1).toInt();
-        if (lvl >= 1 && lvl <= 3) return static_cast<uint8_t>(1 << (lvl - 1));
-        return 1;
-    }
-    return 0;
 }
 
 void NodeBase::setEventRecLevelsMask(uint8_t mask)
@@ -217,12 +110,6 @@ void NodeBase::setEventRecLevelsMask(uint8_t mask)
     update();
 }
 
-bool NodeBase::isEventRecEnabledForLevel(int level) const
-{
-    if (level < 1 || level > 3) return false;
-    return (eventRecLevelsMask() & (1 << (level - 1))) != 0;
-}
-
 void NodeBase::setEventRecLevelEnabled(int level, bool enabled)
 {
     if (level < 1 || level > 3) return;
@@ -235,33 +122,11 @@ void NodeBase::setEventRecLevelEnabled(int level, bool enabled)
     setEventRecLevelsMask(mask);
 }
 
-QList<int> NodeBase::eventRecLevels() const
-{
-    QList<int> res;
-    uint8_t mask = eventRecLevelsMask();
-    for (int l = 1; l <= 3; ++l) {
-        if (mask & (1 << (l - 1))) res.append(l);
-    }
-    return res;
-}
-
-int NodeBase::eventRecLevel() const
-{
-    QList<int> lvls = eventRecLevels();
-    if (!lvls.isEmpty()) return lvls.first();
-    return getProperty("eventRecLevel", 1).toInt();
-}
-
 void NodeBase::setEventRecLevel(int level)
 {
     if (level < 1) level = 1;
     if (level > 3) level = 3;
     setEventRecLevelsMask(static_cast<uint8_t>(1 << (level - 1)));
-}
-
-bool NodeBase::isEventRecTrigger() const
-{
-    return getProperty("eventRecTrigger", false).toBool() || getProperty("event_rec_trigger", false).toBool();
 }
 
 void NodeBase::setEventRecTrigger(bool trigger)
@@ -274,27 +139,6 @@ void NodeBase::setEventRecTrigger(bool trigger)
 // ============================================================================
 // Gate & Arithmetic Operations Quick-Switching and Arity
 // ============================================================================
-
-bool NodeBase::isBooleanGate() const
-{
-    QString t = m_nodeType.toUpper();
-    return t == "AND" || t == "OR" || t == "XOR" || t == "NAND" || t == "NOR";
-}
-
-bool NodeBase::isArithmeticOp() const
-{
-    QString t = m_nodeType.toUpper();
-    return t == "ADD" || t == "SUBTRACT" || t == "SUB" ||
-           t == "MULTIPLY" || t == "MUL" ||
-           t == "DIVIDE" || t == "DIV" ||
-           t == "MIN" || t == "MAX";
-}
-
-bool NodeBase::isComparator() const
-{
-    QString t = m_nodeType.toUpper();
-    return t.startsWith("CMP_") || t == "CMP" || t == "COMPARE";
-}
 
 void NodeBase::switchOperation(const QString& targetType)
 {

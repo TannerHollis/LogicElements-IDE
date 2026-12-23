@@ -33,7 +33,7 @@ SettingSpec word(const QString& key, const QString& label, const QStringList& ch
 }
 
 /** A row that the inspector shows only if `when` holds */
-SettingSpec only(SettingSpec s, std::function<bool(const NodeBase&)> when)
+SettingSpec only(SettingSpec s, std::function<bool(const ElementData&)> when)
 {
     s.shown = std::move(when);
     return s;
@@ -47,7 +47,7 @@ SettingSpec special(SettingSpec s, const QString& text, bool optional = false)
     return s;
 }
 
-bool is(const NodeBase& n, const char* key, const char* word)
+bool is(const ElementData& n, const char* key, const char* word)
 {
     return n.getProperty(key).toString().compare(word, Qt::CaseInsensitive) == 0;
 }
@@ -75,8 +75,8 @@ ElementSpec directional()
     e.outputs = {{"Forward", DataType::Boolean, "The fault is in front of the relay"},
                  {"Reverse", DataType::Boolean, "The fault is behind the relay"},
                  {"Measured", DataType::Float, "The impedance z, or the angle by which the current lags, in degrees"}};
-    auto angle = [](const NodeBase& n) { return is(n, "method", "Angle"); };
-    auto impedance = [](const NodeBase& n) { return !is(n, "method", "Angle"); };
+    auto angle = [](const ElementData& n) { return is(n, "method", "Angle"); };
+    auto impedance = [](const ElementData& n) { return !is(n, "method", "Angle"); };
     const QString same = "Same as forward";
     SettingSpec zReverse = special(number("z_reverse", "Reverse Above", QVariant(), -1e6, 1e6, " Ohm", "Impedance: reverse above this value"), same, true);
     zReverse.docDefault = "as z_forward";
@@ -149,7 +149,7 @@ ElementSpec reclose()
             open.docDefault = "0.5, 10.0";
             open.help = "Open time before each shot, in seconds. Without one of its own, a shot uses the time before it";
         }
-        e.settings << only(open, [shot](const NodeBase& n) { return n.getProperty("shots").toInt() >= shot; });
+        e.settings << only(open, [shot](const ElementData& n) { return n.getProperty("shots").toInt() >= shot; });
     }
     e.settings << word("open_time_from", "Open Time From", {"Breaker open", "Start"}, "Where the open time starts: Breaker open or Start")
                << number("reset_time", "Reset Time", 30.0, 0, 1e6, " s", "Closed time after which the shots start over, in seconds")
@@ -249,9 +249,9 @@ ElementSpec distance()
                  {"CA", DataType::Boolean, "The loop between C and A is inside"},
                  {"Polarized", DataType::Boolean, "The voltage memory is ready. Without it, no loop trips"}};
     const QStringList shapes{"Mho", "Quadrilateral", "Both", "Off"};
-    auto quad = [](const char* key) { return [key](const NodeBase& n) { return is(n, key, "Quadrilateral") || is(n, key, "Both"); }; };
-    auto on = [](const char* key) { return [key](const NodeBase& n) { return !is(n, key, "Off"); }; };
-    auto anyQuad = [quad](const NodeBase& n) { return quad("shape_phase")(n) || quad("shape_ground")(n); };
+    auto quad = [](const char* key) { return [key](const ElementData& n) { return is(n, key, "Quadrilateral") || is(n, key, "Both"); }; };
+    auto on = [](const char* key) { return [key](const ElementData& n) { return !is(n, key, "Off"); }; };
+    auto anyQuad = [quad](const ElementData& n) { return quad("shape_phase")(n) || quad("shape_ground")(n); };
     e.settings = {
         word("direction", "Direction", {"Forward", "Reverse"}, "Forward, or Reverse for a zone that looks behind the relay"),
         number("line_angle", "Line Angle", 84.0, 5, 90, " deg", "Angle of the line's positive-sequence impedance, 5 to 90 degrees"),
@@ -265,7 +265,7 @@ ElementSpec distance()
         only(number("k0", "k0", 0.726, 0, 10, {}, "Size of the zero-sequence compensation (Z0 - Z1) / (3 Z1)"), on("shape_ground")),
         only(number("k0_angle", "k0 Angle", -3.69, -180, 180, " deg", "Its angle, in degrees"), on("shape_ground")),
         only(word("quad_polarizing", "Quad Polarizing", {"Negative sequence", "Zero sequence"}, "Current that sets the top of a ground quadrilateral: Negative sequence or Zero sequence"),
-             [quad, on](const NodeBase& n) { return on("shape_ground")(n) && quad("shape_ground")(n); }),
+             [quad, on](const ElementData& n) { return on("shape_ground")(n) && quad("shape_ground")(n); }),
         only(number("min_current_ground", "Min Ground Current", 0.5, 0, 1e6, {}, "A loop to ground needs at least this much in its phase and in the residual current"), on("shape_ground")),
         only(number("tilt", "Quad Tilt", -3.0, -45, 45, " deg", "Turns the top of the quadrilateral, -45 to 45 degrees. Negative tilts it down, against overreach when load flows out"), anyQuad),
         number("min_voltage", "Min Voltage", 1.0, 0, 1e6, {}, "Below this, the positive-sequence voltage is too small to use, and the memory fades"),

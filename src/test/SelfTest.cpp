@@ -4,6 +4,8 @@
 #include "SelfTest.h"
 #include <complex>
 #include "../boards/BoardProfile.h"
+#include "../circuit/CanvasCircuit.h"
+#include "../compiler/ElementWriting.h"
 #include "../compiler/CircuitCompiler.h"
 #include "../comms/BoardComms.h"
 #include "../models/NodeGraph.h"
@@ -2815,7 +2817,7 @@ static void testCanonicalCompilerJsonInterface()
         g->addConnection(new NodeConnection(din->outputPins().first(), dout->inputPins().first()));
 
         BoardProfile nucleo = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
-        QString generatedJson = CircuitCompiler::graphToJson(g->nodes(), g->connections(), nucleo);
+        QString generatedJson = CircuitCompiler::graphToJson(circuitOf(g->nodes(), g->connections()), nucleo);
         TEST_ASSERT(generatedJson.contains("\"elements\"") && generatedJson.contains("\"nets\""), "graphToJson generated valid circuit JSON structure");
         TEST_ASSERT(generatedJson.contains("DIN_OPT") && generatedJson.contains("DOUT_OPT"), "graphToJson contains node IDs");
 
@@ -3085,7 +3087,7 @@ static void testDspFilterNodesAndCompilation()
         g->addConnection(new NodeConnection(rate->outputPins().first(), freg->inputPins().first()));
 
         BoardProfile stm32 = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
-        QString jsonStr = CircuitCompiler::graphToJson(g->nodes(), g->connections(), stm32);
+        QString jsonStr = CircuitCompiler::graphToJson(circuitOf(g->nodes(), g->connections()), stm32);
         TEST_ASSERT(jsonStr.contains("\"LPF\""), "Serialized circuit JSON contains LPF node");
         TEST_ASSERT(jsonStr.contains("\"RATE_LIMITER\""), "Serialized circuit JSON contains RATE_LIMITER node");
         TEST_ASSERT(jsonStr.contains("\"HDL_BLOCK\""), "The FIR filter goes out as an HDL block");
@@ -3282,7 +3284,7 @@ static void testDataProcessingAndAdvancedDspNodes()
         g->addConnection(new NodeConnection(tot->outputPins().first(), r1->inputPins().first()));
 
         BoardProfile stm32 = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
-        QString jsonStr = CircuitCompiler::graphToJson(g->nodes(), g->connections(), stm32);
+        QString jsonStr = CircuitCompiler::graphToJson(circuitOf(g->nodes(), g->connections()), stm32);
         TEST_ASSERT(jsonStr.contains("\"MEDIAN_FILTER\""), "JSON serialization contains MEDIAN_FILTER");
         TEST_ASSERT(jsonStr.contains("\"TOTALIZER\""), "JSON serialization contains TOTALIZER");
         TEST_ASSERT(jsonStr.contains("\"time_base_sec\""), "JSON serialization contains canonical time_base_sec for TOTALIZER");
@@ -3368,7 +3370,7 @@ static void testVariableAndAliasSerializationAndCompilation()
         BoardProfile stm32 = BoardProfile::builtinProfiles()["STM32F401RE-Nucleo"];
 
         // Test graphToJson
-        QString jsonStr = CircuitCompiler::graphToJson(g->nodes(), g->connections(), stm32, "VarCircuit", testAliases, testVars);
+        QString jsonStr = CircuitCompiler::graphToJson(circuitOf(g->nodes(), g->connections()), stm32, "VarCircuit", testAliases, testVars);
         TEST_ASSERT(jsonStr.contains("\"variables\""), "Generated JSON includes 'variables' section");
         TEST_ASSERT(jsonStr.contains("\"FREQ\": 60"), "Generated JSON includes 'FREQ' numeric variable");
         TEST_ASSERT(jsonStr.contains("\"OMEGA\""), "Generated JSON includes 'OMEGA' formula variable");
@@ -4087,7 +4089,7 @@ static void testComplexElementsProtectionAndMath()
         TEST_ASSERT(!res.binaryData.isEmpty(), "Generated binary data is non-empty");
 
         // Verify compiler JSON schema contains canonical element keys
-        QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), nucleo);
+        QString jsonStr = CircuitCompiler::graphToJson(circuitOf(graph.nodes(), graph.connections()), nucleo);
         QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonStr.toUtf8());
         QJsonObject json = jsonDoc.object();
         QJsonArray elements = json["elements"].toArray();
@@ -4687,7 +4689,7 @@ static void testDeterministicTimingAndAdvancedProtection()
         TEST_ASSERT(res.complexCount >= 3, QString("Circuit allocates complex registers for 3 phases (count: %1)").arg(res.complexCount));
 
         // Check canonical JSON contains all new element types and timing parameters
-        QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), stm32, "TimingProtectionTest", {}, {}, 960, 150);
+        QString jsonStr = CircuitCompiler::graphToJson(circuitOf(graph.nodes(), graph.connections()), stm32, "TimingProtectionTest", {}, {}, 960, 150);
         QJsonDocument jdoc = QJsonDocument::fromJson(jsonStr.toUtf8());
         TEST_ASSERT(!jdoc.isNull(), "graphToJson produces valid JSON");
         QJsonObject root = jdoc.object();
@@ -4876,7 +4878,7 @@ static void testAnalogPinAliasesAndDistanceProtection()
     graph.addConnection(new NodeConnection(d21->outputPins()[0], doutTrip->inputPins()[0]));
 
     // 3. Test graphToJson: ensure alias target is %AIN0, NOT GUID {uuid}
-    QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), stm32, "Dist21Project");
+    QString jsonStr = CircuitCompiler::graphToJson(circuitOf(graph.nodes(), graph.connections()), stm32, "Dist21Project");
     QJsonDocument doc = QJsonDocument::fromJson(jsonStr.toUtf8());
     TEST_ASSERT(!doc.isNull(), "Dist21 circuit graphToJson produces valid JSON");
     QJsonObject root = doc.object();
@@ -5403,8 +5405,8 @@ void testVariablePropertyBindings()
     vm->setVariableValue(v1Id, 0);
     QJsonObject tonJson;
     const BoardProfile simulator = BoardProfile::createDefaultSimulator();
-    CircuitWriting tonCircuit(simulator);
-    ton.writeForCompiler(tonJson, tonCircuit);
+    CircuitWriting tonWriting(simulator);
+    writeElement(circuitOf({&ton}, {}).elements.first(), tonJson, tonWriting);
     TEST_ASSERT(tonJson["preset"].toInt(-1) == 0, "A timer preset of 0 ms stays 0 for the compiler");
     vm->setVariableValue(v1Id, 4500);
 
@@ -5444,7 +5446,7 @@ void testVariablePropertyBindings()
     scaleGraph->setPropertyVariable("in_max", "MAX_SPEED");
     graph.addNode(scaleGraph);
     TEST_ASSERT(compiler.compile(&graph, nucleo).success, "Scale with a variable compiles");
-    QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), nucleo);
+    QString jsonStr = CircuitCompiler::graphToJson(circuitOf(graph.nodes(), graph.connections()), nucleo);
     QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonStr.toUtf8());
     QJsonObject json = jsonDoc.object();
     QJsonArray elements = json["elements"].toArray();
@@ -6193,11 +6195,11 @@ static void testSerAndEventRecorderOverlayAndSettings()
         flag.setEventRecLevelEnabled(1, true);
         volts.setEventRecLevelEnabled(1, true);
         volts.setEventRecTrigger(true);
-        QList<RecordedLevel> levels = recordedLevels({&flag, &volts}, {}, recCfg);
+        QList<RecordedLevel> levels = recordedLevels(circuitOf({&flag, &volts}, {}), recCfg);
         // B=1 byte, F=4 bytes -> row = 8 (time) + 1 + 4 = 13 bytes
         TEST_ASSERT(levels.size() == 1 && levels[0].sampleBytes() == 100 * 13, "Memory of a level is length times row size");
         recCfg.off = true;
-        TEST_ASSERT(recordedLevels({&flag, &volts}, {}, recCfg).isEmpty(), "Marks don't count while the recorder is switched off");
+        TEST_ASSERT(recordedLevels(circuitOf({&flag, &volts}, {}), recCfg).isEmpty(), "Marks don't count while the recorder is switched off");
     }
 
     // 4. Project Serialization to/from JSON preserving SER and Event Recorder
@@ -6260,7 +6262,7 @@ static void testSerAndEventRecorderOverlayAndSettings()
         rCfg.levels = {l1};
 
         BoardProfile testBoard("TestBoard");
-        QString jsonStr = CircuitCompiler::graphToJson(nodes, connections, testBoard, "SER_REC_Test", {}, {}, 0, 150, rCfg, sCfg);
+        QString jsonStr = CircuitCompiler::graphToJson(circuitOf(nodes, connections), testBoard, "SER_REC_Test", {}, {}, 0, 150, rCfg, sCfg);
         QJsonDocument doc = QJsonDocument::fromJson(jsonStr.toUtf8());
         QJsonObject json = doc.object();
 
@@ -6641,7 +6643,7 @@ static void testAnalogOutputsAndProjectSettingsTabs()
         graph.addConnection(new NodeConnection(ain->outputPins().first(), aout->inputPins().first()));
 
         BoardProfile simProf = BoardProfile::createDefaultSimulator();
-        QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), simProf);
+        QString jsonStr = CircuitCompiler::graphToJson(circuitOf(graph.nodes(), graph.connections()), simProf);
         TEST_ASSERT(jsonStr.contains("\"ANALOGOUTPUT\""), "Canonical JSON contains ANALOGOUTPUT block");
         TEST_ASSERT(jsonStr.contains("\"%AOUT2\""), "Canonical JSON contains %AOUT2 address");
         TEST_ASSERT(jsonStr.contains("\"HTR_CMD\""), "Canonical JSON contains HTR_CMD alias");
@@ -7385,8 +7387,8 @@ static void testDirectionAndReclosing()
     auto jsonOf = [](NodeBase* node) {
         QJsonObject json;
         const BoardProfile simulator = BoardProfile::createDefaultSimulator();
-        CircuitWriting circuit(simulator);
-        node->writeForCompiler(json, circuit);
+        CircuitWriting writing(simulator);
+        writeElement(circuitOf({node}, {}).elements.first(), json, writing);
         return json;
     };
 
@@ -7497,8 +7499,8 @@ static void testTransformerElements()
     auto jsonOf = [](NodeBase* node) {
         QJsonObject json;
         const BoardProfile simulator = BoardProfile::createDefaultSimulator();
-        CircuitWriting circuit(simulator);
-        node->writeForCompiler(json, circuit);
+        CircuitWriting writing(simulator);
+        writeElement(circuitOf({node}, {}).elements.first(), json, writing);
         return json;
     };
 
@@ -7775,9 +7777,10 @@ static void testElementSpecs()
     const BoardProfile simulator = BoardProfile::createDefaultSimulator();
     auto compiled = [&](NodeBase& node) {
         QJsonObject json;
-        CircuitWriting circuit(simulator);
-        node.writeForCompiler(json, circuit);
-        return QPair<QJsonObject, QString>(json, circuit.addresses.value(&node));
+        const Circuit circuit = circuitOf({&node}, {});
+        CircuitWriting writing(simulator);
+        writeElement(circuit.elements.first(), json, writing);
+        return QPair<QJsonObject, QString>(json, writing.addresses.value(&circuit.elements.first()));
     };
     IntRegisterNode count;
     count.setInitialValue(7);
@@ -8230,7 +8233,7 @@ static void testVariableFormulasCompile()
     logMessage("\n=== Variables with formulas reach the compiler as values ===");
     const BoardProfile profile = BoardProfile::createDefaultSimulator();
     const QMap<QString, QVariant> variables = {{"HZ", "60"}, {"SCAN", "HZ * 16"}, {"WAIT", "SCAN > 500 ? 2000 : 4000"}, {"BAD", "HZ +* 2"}};
-    const QString json = CircuitCompiler::graphToJson({}, {}, profile, "Test", {}, variables);
+    const QString json = CircuitCompiler::graphToJson(Circuit(), profile, "Test", {}, variables);
     const QJsonObject sent = QJsonDocument::fromJson(json.toUtf8()).object()["variables"].toObject();
     TEST_ASSERT(sent["HZ"].toInt() == 60 && sent["SCAN"].toDouble() == 960.0, "Formulas are worked out");
     TEST_ASSERT(sent["WAIT"].toDouble() == 2000.0, "So are conditions");
@@ -8867,7 +8870,7 @@ static void testRegisterAutoAliasAndTitleEditing()
 
         QMap<QString, QString> aliases;
         QMap<QString, QVariant> vars;
-        QString jsonStr = CircuitCompiler::graphToJson(graph.nodes(), graph.connections(), stm32, "TestReg", aliases, vars);
+        QString jsonStr = CircuitCompiler::graphToJson(circuitOf(graph.nodes(), graph.connections()), stm32, "TestReg", aliases, vars);
         QJsonDocument doc = QJsonDocument::fromJson(jsonStr.toUtf8());
         TEST_ASSERT(!doc.isNull() && doc.isObject(), "graphToJson produced valid JSON");
         QJsonObject root = doc.object();
@@ -8931,7 +8934,7 @@ static void testCombinatorialFeedbackLogic()
         if (!p.alias.isEmpty()) pinAliases[p.address] = p.alias;
     }
 
-    QString json = CircuitCompiler::graphToJson(nodes, conns, board, "LogicElements_Project", pinAliases, {}, 4800, 150);
+    QString json = CircuitCompiler::graphToJson(circuitOf(nodes, conns), board, "LogicElements_Project", pinAliases, {}, 4800, 150);
     std::cout << "GENERATED JSON:\n" << json.toStdString() << "\n";
 
     CompileResult res = compiler.compile(nodes, conns, board, 2, pinAliases, {}, 4800, 150);
@@ -12916,7 +12919,7 @@ static void testThemeColorsRegionsToolbarStateAndFixes()
         }
 
         BoardProfile stm32 = BoardProfile::createDefaultSTM32();
-        QString circuitJson = CircuitCompiler::graphToJson(g->nodes(), g->connections(), stm32);
+        QString circuitJson = CircuitCompiler::graphToJson(circuitOf(g->nodes(), g->connections()), stm32);
         TEST_ASSERT(!circuitJson.contains("\"REGION\""), "CircuitCompiler::graphToJson skips REGION visual organizational nodes");
     }
 
@@ -20131,6 +20134,49 @@ static void testNewProjectWizard()
 
 
 
+static void testCircuitModel()
+{
+    logMessage("\n=== The circuit as plain data ===");
+    const BoardProfile simulator = BoardProfile::createDefaultSimulator();
+    auto* button = new DigitalInputNode();
+    button->setNodeId("Button");
+    button->setAddress("%DIN0");
+    NodeBase* timer = specNode("TON");
+    timer->setNodeId("Delay");
+    timer->setProperty("preset_ms", 250);
+    timer->setSerEnabled(true);
+    auto* lamp = new DigitalOutputNode();
+    lamp->setNodeId("Lamp");
+    lamp->setAddress("%DOUT0");
+    auto* first = new NodeConnection(button->outputPins().first(), timer->inputPins().first());
+    auto* second = new NodeConnection(lamp->inputPins().first(), timer->outputPins().first()); // drawn from the input
+
+    const Circuit circuit = circuitOf({button, timer, lamp}, {first, second});
+    TEST_ASSERT(circuit.elements.size() == 3 && circuit.wires.size() == 2, "The circuit has the elements and wires of the canvas");
+    const CircuitWire& wire = circuit.wires.at(1);
+    TEST_ASSERT(circuit.elementAt(wire.from).nodeId() == "Delay" && circuit.elementAt(wire.to).nodeId() == "Lamp" && wire.from.pin == timer->outputPins().first()->name(),
+                "A wire goes from the output to the input, from whichever end it was drawn");
+    TEST_ASSERT(circuit.elements.at(1).inputs.size() == timer->inputPins().size() && circuit.elements.at(1).outputs.first().type == timer->outputPins().first()->dataType(),
+                "An element has the pins of its node");
+
+    const Circuit reached = circuitOf({timer}, {first});
+    TEST_ASSERT(reached.elements.size() == 2 && reached.elements.at(0).nodeId() == "Delay" && reached.elements.at(1).nodeId() == "Button",
+                "An element that only a wire reaches comes along, so that the wire isn't lost");
+    TEST_ASSERT(circuitOf({nullptr, timer}, {nullptr}).elements.size() == 1, "Missing nodes and wires are left out");
+
+    const QString before = CircuitCompiler::graphToJson(circuit, simulator);
+    timer->setProperty("preset_ms", 900);
+    TEST_ASSERT(circuit.elements.at(1).getProperty("preset_ms").toInt() == 250, "A change on the canvas doesn't change the copy");
+    delete first;
+    delete second;
+    delete button;
+    delete timer;
+    delete lamp;
+    TEST_ASSERT(before.contains("250") && CircuitCompiler::graphToJson(circuit, simulator) == before, "It compiles the same after the canvas is gone");
+    const SerProgram watched = serProgram(circuit, SerConfig());
+    TEST_ASSERT(watched.watched.size() == 1 && watched.watched.first().element == "Delay", "The recorders read it without the canvas too");
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -20167,6 +20213,7 @@ int runSelfTests()
     };
 
     runSafe("testBoardProfiles", testBoardProfiles);
+    runSafe("testCircuitModel", testCircuitModel);
     runSafe("testCircuitCompilation", testCircuitCompilation);
     runSafe("testCommsFraming", testCommsFraming);
     runSafe("testWireDraggingAndConnections", testWireDraggingAndConnections);

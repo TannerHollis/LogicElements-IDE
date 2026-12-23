@@ -3,11 +3,12 @@
 #include "LogicNodes.h"
 #include "PortNodes.h"
 #include "CodeBlockNode.h"
+#include "../compiler/ElementWriting.h"
 #include "../modules/ModuleNode.h"
 
 // The elements with a class of their own: board I/O, registers, the constant, tags, the serial
 // buses, module ports, modules, regions and code blocks. Their classes make their nodes, pins and
-// inspector rows, and say what goes to the compiler; these descriptions give the palette and the help.
+// inspector rows; these descriptions give the palette, the help, and what writes them for the compiler.
 
 namespace {
 
@@ -46,6 +47,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
     const QString io = "Board I/O";
     ElementSpec din = element<DigitalInputNode>("DigitalInput", "Digital Input", io, "Reads a digital input of the board", QColor(46, 125, 50), 1);
     din.symbol = ElementSymbol::Arrow;
+    din.write = writeDigitalInput;
     din.standard = "Microcontroller GPIO";
     din.details = "Its value is read at the start of each scan, before the logic runs.";
     din.tags = {"io", "input", "hardware", "pin", "din", "board"};
@@ -57,6 +59,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
 
     ElementSpec dout = element<DigitalOutputNode>("DigitalOutput", "Digital Output", io, "Switches a digital output of the board", QColor(21, 101, 192), 2);
     dout.symbol = ElementSymbol::Arrow;
+    dout.write = writeDigitalOutput;
     dout.standard = "Microcontroller GPIO";
     dout.details = "Its value goes to the board at the end of each scan. When the program stops, or a scan fails, the output takes its safe state.";
     dout.tags = {"io", "output", "hardware", "relay", "dout", "board"};
@@ -69,6 +72,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
 
     ElementSpec ain = element<AnalogInputNode>("AnalogInput", "Analog Input", io, "Reads an analog input of the board, unscaled or in engineering units", QColor(0, 137, 123), 3);
     ain.symbol = ElementSymbol::Arrow;
+    ain.write = writeAnalogInput;
     ain.standard = "Microcontroller ADC";
     ain.details = "Unscaled, it gives the value from the board: volts for most boards. Scaled, the compiler maps raw_min..raw_max to scale_min..scale_max.";
     ain.formula = "Val = scale_min + (raw - raw_min) * (scale_max - scale_min) / (raw_max - raw_min)";
@@ -87,6 +91,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
 
     ElementSpec aout = element<AnalogOutputNode>("AnalogOutput", "Analog Output", io, "Drives an analog output of the board", QColor(0, 105, 92), 4);
     aout.symbol = ElementSymbol::Arrow;
+    aout.write = writeAnalogOutput;
     aout.standard = "Microcontroller DAC";
     aout.details = "Its value goes to the board's DAC, or filtered PWM, at the end of each scan. When the program stops, or a scan fails, the output takes its safe value.";
     aout.tags = {"io", "output", "analog", "dac", "actuator", "aout", "voltage", "board"};
@@ -107,12 +112,13 @@ void addMemory(QVector<ElementSpec>& specs)
                               Register{"FloatRegister", "Float Register", "F", DataType::Float, QColor(0, 131, 143), true, "0.0", "float"},
                               Register{"ComplexRegister", "Complex Register", "C", DataType::Complex, QColor(230, 81, 0), false, "", "complex"}}) {
         const QString kind = QString(r.tag);
-        ElementSpec e;
         const QString summary = QString("Keeps a %1 value in a register (%%2) between scans").arg(kind == "bool" ? "boolean" : kind == "int" ? "whole-number" : kind == "float" ? "floating-point" : "complex", r.letter);
-        if (kind == "bool") e = element<BoolRegisterNode>(r.type, r.name, memory, summary, r.color, priority++);
-        else if (kind == "int") e = element<IntRegisterNode>(r.type, r.name, memory, summary, r.color, priority++);
-        else if (kind == "float") e = element<FloatRegisterNode>(r.type, r.name, memory, summary, r.color, priority++);
-        else e = element<ComplexRegisterNode>(r.type, r.name, memory, summary, r.color, priority++);
+        ElementSpec e = kind == "bool"  ? element<BoolRegisterNode>(r.type, r.name, memory, summary, r.color, priority)
+                      : kind == "int"   ? element<IntRegisterNode>(r.type, r.name, memory, summary, r.color, priority)
+                      : kind == "float" ? element<FloatRegisterNode>(r.type, r.name, memory, summary, r.color, priority)
+                                        : element<ComplexRegisterNode>(r.type, r.name, memory, summary, r.color, priority);
+        ++priority;
+        e.write = kind == "bool" ? writeBoolRegister : kind == "int" ? writeIntRegister : kind == "float" ? writeFloatRegister : writeComplexRegister;
         e.symbol = ElementSymbol::Register;
         e.standard = QString("Register (%%1)").arg(r.letter);
         e.details = "Other elements, tags and the HMI read and write it by its name. Unwired, it keeps the last value written to it.";
@@ -130,6 +136,7 @@ void addMemory(QVector<ElementSpec>& specs)
     }
 
     ElementSpec c = element<ConstantNode>("Constant", "Constant Value", memory, "A fixed value: true or false, a whole number, or a floating-point number", QColor(84, 110, 122), 5);
+    c.write = writeConstant;
     c.standard = "Literal";
     c.details = "The compiler puts the value into the instructions that read it.";
     c.tags = {"constant", "literal", "true", "false"};
@@ -155,6 +162,7 @@ void addTags(QVector<ElementSpec>& specs)
                       : kind == "Complex" ? element<ComplexTagNode>(t.type, t.name, tags, summary, t.color, priority)
                                           : element<BoolTagNode>(t.type, t.name, tags, summary, t.color, priority);
         ++priority;
+        e.write = writeTag;
         e.standard = "Tag";
         e.details = QString("A tag that sends has an input; a tag that receives has an output with the value sent under its name, without a wire across the pages.%1")
                         .arg(kind.isEmpty() ? " It starts as a Bool Tag; its data type can change." : "");
@@ -251,6 +259,7 @@ void addCodeBlocks(QVector<ElementSpec>& specs)
     hdl.symbol = "{ ; }";
     hdl.priority = 99;
     hdl.make = [](QGraphicsItem* parent) -> NodeBase* { return new CodeBlockNode(parent, "HDL_BLOCK"); };
+    hdl.write = writeCodeBlock;
     hdl.standard = "LogicElements Hardware Description Language (HDL)";
     hdl.details = "'wire' statements define combinational nets and 'reg' statements registers that update once per scan. It has the complex functions too "
                   "(polar2complex, rect2complex, .real/.imag/.mag/.angle). The compiler turns the block into elements: no interpreter runs on the board.";

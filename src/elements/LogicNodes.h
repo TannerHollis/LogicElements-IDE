@@ -12,7 +12,6 @@ class DigitalInputNode : public NodeBase
     Q_OBJECT
 public:
     explicit DigitalInputNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void setAddress(const QString& addr);
     QString address() const;
     void setAlias(const QString& alias);
@@ -29,7 +28,6 @@ class DigitalOutputNode : public NodeBase
     Q_OBJECT
 public:
     explicit DigitalOutputNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void setAddress(const QString& addr);
     QString address() const;
     void setAlias(const QString& alias);
@@ -46,7 +44,6 @@ class AnalogInputNode : public NodeBase
     Q_OBJECT
 public:
     explicit AnalogInputNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
 
     int channel() const;
     void setChannel(int ch);
@@ -88,7 +85,6 @@ class AnalogOutputNode : public NodeBase
     Q_OBJECT
 public:
     explicit AnalogOutputNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
 
     int channel() const;
     void setChannel(int ch);
@@ -112,7 +108,6 @@ class BoolRegisterNode : public NodeBase
     Q_OBJECT
 public:
     explicit BoolRegisterNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void setAddress(const QString& addr);
     QString address() const;
     void setAlias(const QString& alias);
@@ -128,7 +123,6 @@ class IntRegisterNode : public NodeBase
     Q_OBJECT
 public:
     explicit IntRegisterNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void setAddress(const QString& addr);
     QString address() const;
     void setAlias(const QString& alias);
@@ -146,7 +140,6 @@ class FloatRegisterNode : public NodeBase
     Q_OBJECT
 public:
     explicit FloatRegisterNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void setAddress(const QString& addr);
     QString address() const;
     void setAlias(const QString& alias);
@@ -164,7 +157,6 @@ class ComplexRegisterNode : public NodeBase
     Q_OBJECT
 public:
     explicit ComplexRegisterNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void setAddress(const QString& addr);
     QString address() const;
     void setAlias(const QString& alias);
@@ -178,7 +170,6 @@ class ConstantNode : public NodeBase
     Q_OBJECT
 public:
     explicit ConstantNode(QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void setValue(const QVariant& val);
     QVariant value() const;
     DataType dataType() const;
@@ -360,7 +351,6 @@ class TagNode : public NodeBase
     Q_OBJECT
 public:
     explicit TagNode(DataType dataType = DataType::Boolean, const QString& typeName = "Tag", QGraphicsItem* parent = nullptr);
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
 
     QString tagName() const;
     void setTagName(const QString& name);

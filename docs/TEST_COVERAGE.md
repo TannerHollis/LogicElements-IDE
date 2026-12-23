@@ -150,6 +150,7 @@ Integrated Qt UI self-tests run via `LogicElements-IDE --self-test` (or `--test`
 | 62 | Connect & Upload Window | **34** | The state of the link; the verdict in green, amber, or red; too many inputs block the upload; slots, and starting one; the toolbar button |
 | 63 | Sequence of Events From the Board | **48** | Marks on two sheets to the compiler, a simulated board, and the viewer: a pulse of 3 ms, exact times, names, lost replies, a dropped connection, more changes than the board keeps, clearing, saved lists, another program, old firmware, the memory budget |
 | 64 | Descriptions of Elements | **3** | Each `ElementSpec` makes its palette entry, node (pins, title, defaults), and help page; defaults within their range and among their choices; a label and help for every setting; lookup by type in any case; elements without a description still count for the board |
+| 65 | The Circuit as Plain Data | **8** | `circuitOf` gives the elements, pins and wires of the canvas, whichever end a wire was drawn from; an element that only a wire reaches; missing nodes; a later change on the canvas doesn't change the copy; it compiles the same, and the recorders read it, after the nodes are deleted |
 
 > [!NOTE]
 > Test 37 grew to 77 assertions after the catalog was completed to cover all 78 registered element types — every type now has a rich HTML tooltip, full pin/parameter documentation, and a docs-browser page with formula or timing model.

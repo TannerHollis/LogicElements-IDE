@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "EventViewerDialog.h"
 #include "EventTabWidget.h"
+#include "../circuit/CanvasCircuit.h"
 #include "../comms/BoardComms.h"
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
@@ -45,7 +46,7 @@ void EventViewerDialog::triggerSimulatedEvent()
             nodes.append(graph->nodes());
             wires.append(graph->connections());
         }
-        const QList<RecordedLevel> levels = recordedLevels(nodes, wires, m_projectModel->eventRecorderConfig(), labels);
+        const QList<RecordedLevel> levels = recordedLevels(circuitOf(nodes, wires), m_projectModel->eventRecorderConfig(), labels);
         if (!levels.isEmpty()) {
             const RecordedLevel& level = levels.first();
             if (!level.trigger.isEmpty()) {

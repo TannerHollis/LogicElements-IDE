@@ -199,7 +199,7 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
             if (!graph) continue;
             for (NodeBase* node : graph->nodes()) {
                 if (!node || !node->isSerEnabled()) continue;
-                const QStringList cells = {node->getProperty("address").toString().trimmed(), recordedLabel(node, model->pinAliases()),
+                const QStringList cells = {node->getProperty("address").toString().trimmed(), recordedLabel(*node, model->pinAliases()),
                                            node->serTrigger().toUpper(), graph->name()};
                 const int row = m_serRegistersTable->rowCount();
                 m_serRegistersTable->insertRow(row);

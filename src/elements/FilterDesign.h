@@ -2,6 +2,7 @@
 #include <QtCore/QString>
 #include <QtCore/QVector>
 
+class ElementData;
 class NodeBase;
 
 /** The design of the filters FIR_FILTER and BIQUAD: from a shape and frequencies to coefficients */
@@ -18,10 +19,10 @@ Biquad biquad(const QString& type, double hz, double q, double gainDb, double sa
 QString text(const QVector<double>& coefficients);
 
 // The settings of a FIR_FILTER node
-int firTaps(const NodeBase& node);
+int firTaps(const ElementData& node);
 void setFirTaps(NodeBase& node, int taps);
 /** Its coefficients, or an average over its taps if it has none */
-QVector<double> firCoefficients(const NodeBase& node);
+QVector<double> firCoefficients(const ElementData& node);
 /** Sets the coefficients, and the taps to their number */
 void setFirCoefficients(NodeBase& node, const QVector<double>& coefficients);
 /** New coefficients from its shape, window, taps and frequencies */

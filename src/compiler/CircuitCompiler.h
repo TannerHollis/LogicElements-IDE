@@ -14,6 +14,7 @@ class NodeGraph;
 class NodeBase;
 class NodeConnection;
 class QGraphicsItem;
+struct Circuit;
 
 struct CompileResult {
     bool success = false;
@@ -129,8 +130,8 @@ public:
                                  QString& errorMessage,
                                  const QMap<QString, QString>& extraPinAliases = {});
 
-    static QString graphToJson(const QList<NodeBase*>& nodes,
-                               const QList<NodeConnection*>& connections,
+    /** A circuit, without modules, as the compiler of the library reads it */
+    static QString graphToJson(const Circuit& circuit,
                                const BoardProfile& board,
                                const QString& projectName = "LogicElements_Project",
                                const QMap<QString, QString>& aliases = {},

@@ -17,7 +17,6 @@ public:
     void setDefinition(const CustomNodeDefinition& def);
 
     void syncConfiguration() override;
-    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
 
     // Direct property helpers for custom properties
     QVariant customProperty(const QString& key) const;
