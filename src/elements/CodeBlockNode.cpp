@@ -18,15 +18,6 @@
 #include <QtWidgets/QLineEdit>
 #include <QtGui/QPainter>
 
-static DataType parseDataTypeString(const QString& typeStr)
-{
-    QString s = typeStr.toLower().trimmed();
-    if (s.startsWith("bool")) return DataType::Boolean;
-    if (s.startsWith("int")) return DataType::Integer;
-    if (s.startsWith("complex")) return DataType::Complex;
-    return DataType::Float;
-}
-
 static bool areIoListsEquivalent(const QVariantList& a, const QVariantList& b)
 {
     if (a.size() != b.size()) return false;
@@ -116,159 +107,19 @@ void CodeBlockNode::syncConfiguration()
 
 void CodeBlockNode::rebuildPins()
 {
-    struct DesiredPinInfo {
-        QString name;
-        DataType dataType;
-    };
-
-    // 1. Gather desired input pins
-    QList<DesiredPinInfo> desiredInputs;
-    QVariantList ins = inputsList();
-    for (const auto& item : ins) {
-        QVariantMap m = item.toMap();
-        QString name = m.value("name").toString().trimmed();
-        QString typeStr = m.value("type").toString().trimmed();
-        if (name.isEmpty()) continue;
-
-        DataType dt = parseDataTypeString(typeStr);
-        // Check for array syntax e.g. float[4]
-        int bpos = typeStr.indexOf('[');
-        if (bpos != -1) {
-            int endpos = typeStr.indexOf(']', bpos);
-            if (endpos != -1) {
-                int arrLen = typeStr.mid(bpos + 1, endpos - bpos - 1).trimmed().toInt();
-                if (arrLen > 0 && arrLen <= 32) {
-                    for (int k = 0; k < arrLen; ++k) {
-                        desiredInputs.append({QString("%1_%2").arg(name).arg(k), dt});
-                    }
-                    continue;
-                }
-            }
-        }
-        desiredInputs.append({name, dt});
-    }
-
-    // 2. Gather desired output pins
-    QList<DesiredPinInfo> desiredOutputs;
-    QVariantList outs = outputsList();
-    for (const auto& item : outs) {
-        QVariantMap m = item.toMap();
-        QString name = m.value("name").toString().trimmed();
-        QString typeStr = m.value("type").toString().trimmed();
-        if (name.isEmpty()) continue;
-
-        DataType dt = parseDataTypeString(typeStr);
-        int bpos = typeStr.indexOf('[');
-        if (bpos != -1) {
-            int endpos = typeStr.indexOf(']', bpos);
-            if (endpos != -1) {
-                int arrLen = typeStr.mid(bpos + 1, endpos - bpos - 1).trimmed().toInt();
-                if (arrLen > 0 && arrLen <= 32) {
-                    for (int k = 0; k < arrLen; ++k) {
-                        desiredOutputs.append({QString("%1_%2").arg(name).arg(k), dt});
-                    }
-                    continue;
-                }
-            }
-        }
-        desiredOutputs.append({name, dt});
-    }
-
-    // 3. Fast path check: if existing pins already match desired pins, do not touch pins or wires!
-    bool inputsMatch = (m_inputPins.size() == desiredInputs.size());
-    if (inputsMatch) {
-        for (int i = 0; i < desiredInputs.size(); ++i) {
-            if (m_inputPins[i]->name() != desiredInputs[i].name ||
-                m_inputPins[i]->dataType() != desiredInputs[i].dataType) {
-                inputsMatch = false;
-                break;
-            }
+    const QList<NodePin*> retyped = matchPins();
+    auto* sheet = dynamic_cast<NodeGraphicsScene*>(scene());
+    if (!sheet) return;
+    // A wire doesn't stay on a pin that now has another type than its other end
+    for (NodePin* pin : retyped) {
+        const auto wires = pin->connections();
+        for (NodeConnection* wire : wires) {
+            if (!wire) continue;
+            const NodePin* other = wire->startPin() == pin ? wire->endPin() : wire->startPin();
+            if (other && other->dataType() != pin->dataType()) sheet->removeConnection(wire);
         }
     }
-
-    bool outputsMatch = (m_outputPins.size() == desiredOutputs.size());
-    if (outputsMatch) {
-        for (int i = 0; i < desiredOutputs.size(); ++i) {
-            if (m_outputPins[i]->name() != desiredOutputs[i].name ||
-                m_outputPins[i]->dataType() != desiredOutputs[i].dataType) {
-                outputsMatch = false;
-                break;
-            }
-        }
-    }
-
-    if (inputsMatch && outputsMatch) {
-        return;
-    }
-
-    // 4. Reconcile pins safely without destroying connections to unchanged pins
-    auto reconcilePinList = [this](QList<NodePin*>& currentPins, const QList<DesiredPinInfo>& desiredPins, PinType pType) {
-        QList<NodePin*> newPinList;
-        QSet<NodePin*> keptPins;
-
-        auto removePinSafely = [this](NodePin* pin) {
-            if (!pin) return;
-            if (auto* ngs = dynamic_cast<NodeGraphicsScene*>(scene())) {
-                const auto conns = pin->connections();
-                for (NodeConnection* conn : conns) {
-                    if (conn) ngs->removeConnection(conn);
-                }
-            }
-            if (scene()) scene()->removeItem(pin);
-            delete pin;
-        };
-
-        for (const auto& desired : desiredPins) {
-            NodePin* match = nullptr;
-            for (NodePin* existing : currentPins) {
-                if (existing && !keptPins.contains(existing) && existing->name() == desired.name) {
-                    match = existing;
-                    break;
-                }
-            }
-
-            if (match) {
-                if (match->dataType() != desired.dataType) {
-                    match->setDataType(desired.dataType);
-                    if (auto* ngs = dynamic_cast<NodeGraphicsScene*>(scene())) {
-                        const auto conns = match->connections();
-                        for (NodeConnection* conn : conns) {
-                            if (!conn) continue;
-                            NodePin* other = (conn->startPin() == match) ? conn->endPin() : conn->startPin();
-                            if (other && (desired.dataType != other->dataType())) {
-                                ngs->removeConnection(conn);
-                            }
-                        }
-                    }
-                }
-                keptPins.insert(match);
-                newPinList.append(match);
-            } else {
-                NodePin* newPin = new NodePin(desired.name, pType, desired.dataType, this);
-                connect(newPin, &NodePin::pinClicked, this, &CodeBlockNode::onPinClicked);
-                connect(newPin, &NodePin::dataTypeChanged, this, &CodeBlockNode::onPinDataTypeChanged);
-                newPinList.append(newPin);
-            }
-        }
-
-        for (NodePin* existing : currentPins) {
-            if (existing && !keptPins.contains(existing)) {
-                removePinSafely(existing);
-            }
-        }
-
-        currentPins = newPinList;
-    };
-
-    reconcilePinList(m_inputPins, desiredInputs, PinType::Input);
-    reconcilePinList(m_outputPins, desiredOutputs, PinType::Output);
-
-    updateNodeSize();
-    layoutPins();
-    update();
-    if (scene()) {
-        scene()->update();
-    }
+    sheet->update();
 }
 
 void CodeBlockNode::openCodeBlockEditor()

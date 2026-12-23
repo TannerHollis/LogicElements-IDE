@@ -368,7 +368,8 @@ PropertiesPanel (QWidget)
 ```
 CircuitCompiler
 â”œâ”€â”€ CircuitCompiler_GraphToJson.cpp   (AST graph traversal, pin/net resolution, alias validation, circuit JSON formulation)
-â”œâ”€â”€ CircuitCompiler_Elaboration.cpp (Hierarchical module expansion, subcircuit cloning, port substitution, variable scoping)
+â”œâ”€â”€ CircuitCompiler_Aliases.cpp       (Whether each alias names one element or pin only)
+â”œâ”€â”€ ModuleExpansion.cpp               (A copy of its circuit in place of each module, on the plain circuit)
 â””â”€â”€ CircuitCompiler.cpp               (C compiler API bridge, options validation, disassembly, CRC32, Ed25519)
 ```
 
@@ -376,7 +377,8 @@ CircuitCompiler
 | :--- | :--- | :--- |
 | **`CircuitCompiler_GraphToJson.cpp`** | Goes through the elements and wires of a `Circuit`, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
 | **`ElementWriting.cpp`** | Writes one element into the JSON: a custom element, the function its description names in `write` (board I/O, registers, Constant, tags, code blocks), or else its settings. `CircuitWriting` carries what the elements of one circuit share: the board, the addresses of I/O and registers, and the next free digital pins. | `writeElement`, `CircuitWriting` |
-| **`CircuitCompiler_Elaboration.cpp`** | Orchestrates hierarchical module elaboration, recursive subcircuit expansion, port bridging, variable scope resolution, parameter overrides, and scoped pin/node alias collision validation. | `elaborateModules`, `validateScopeAliases` |
+| **`ModuleExpansion.cpp`** | Puts a copy of its circuit in place of each module, also of those inside others: names and aliases that nothing else has, the values of parameters and module variables in this instance, the pins those values change, and wires through the ports. It works on a `Circuit` only. | `expandModules` |
+| **`CircuitCompiler_Aliases.cpp`** | Checks that an alias names one element or pin only, on the sheets and inside each module. | `validateScopeAliases` |
 | **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
 
 ---
@@ -387,19 +389,21 @@ The compiler doesn't read the canvas. It reads a `Circuit`: a list of elements a
 
 ```
 nodes and connections of the canvas
-  -> elaborateModules   puts a copy of its circuit in place of each module (still with nodes of the canvas)
-  -> circuitOf          copies them into a Circuit
+  -> circuitOf, moduleCircuitsOf   copy the sheets, and each module they use once, into plain circuits
+  -> expandModules      puts a copy of its circuit in place of each module
   -> graphToJson, recordedLevels, serProgram, unsupportedElements   read only the Circuit
 ```
 
 | File | What it has |
 | :--- | :--- |
 | **`ElementData.h`** | What an element is, without its drawing: type, id, title, settings with the variables that give their values, and the marks for the recorders. `NodeBase` and `CircuitElement` both build on it, so a rule about settings is written once and works with either |
-| **`Circuit.h`** | `Circuit`, with its `CircuitElement`s (their pins, sheet and module) and `CircuitWire`s (from an output to an input) |
-| **`CanvasCircuit.cpp`** | `circuitOf`, the only place that turns nodes and connections into a `Circuit` |
+| **`Circuit.h`** | `Circuit`, with its `CircuitElement`s (their pins, sheet and module) and `CircuitWire`s (from an output to an input), and `ModuleCircuits`: the circuit inside each module, with the values of its parameters |
+| **`CanvasCircuit.cpp`** | `circuitOf` and `moduleCircuitsOf`, the only place that turns nodes and connections into a `Circuit` |
 | **`DataType.h`** | `DataType` and `PinType` |
 
 A `Circuit` is a copy: a later change on the canvas doesn't change it, and it can be used after the nodes are gone. A setting that names a variable still gives the value that the variable has when it is read. The headers of `Circuit` need only QtCore; keep it that way.
+
+Some pins depend on settings, such as the number of inputs of a gate. The description of the element says how, in `ElementSpec::pinsOf`: it changes the pins the element has now into those its settings ask for. `NodeBase::matchPins` applies it on the canvas, where a pin that stays keeps its wires, and `expandModules` applies it to a copy whose settings got values from its instance.
 
 ---
 
@@ -1468,7 +1472,7 @@ src/elements/
 | Help page and tooltip | `ElementSpecs::toDoc`, registered in `HelpManager::initializeCatalog` |
 | Board features (protection, complex numbers, DSP) | `ElementSpecs::usesProtection` (the category Protection & Control) / `usesComplex` (a complex pin, or the category Complex Math & Phasors) / `usesDsp` (its `dsp` flag; each counts as one of the board's DSP filters), as the runtime builds them. Used by the resource estimate and `CompilationController` |
 
-What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plots (`addDistancePlot`, `addPidPlot`, `addOvercurrentPlot`, `addDifferentialPlot`, `addMhoPlot`, and `addRateLimiterPlot` and the others through `addSpecPlot`, which draws again whenever a setting changes), and the filter editors that design coefficients (`addLpfRows`, `addBiquadRows`, `addFirRows`). A description's `made` hook finishes a new node after its defaults, as FIR_FILTER does by designing its coefficients. Its `pinsOf` hook gives pins that depend on its settings, as DIFF_87's number of currents: `SpecNode` makes them again when a setting in `pinsFrom` changes, and a pin that stays keeps its wires. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
+What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plots (`addDistancePlot`, `addPidPlot`, `addOvercurrentPlot`, `addDifferentialPlot`, `addMhoPlot`, and `addRateLimiterPlot` and the others through `addSpecPlot`, which draws again whenever a setting changes), and the filter editors that design coefficients (`addLpfRows`, `addBiquadRows`, `addFirRows`). A description's `made` hook finishes a new node after its defaults, as FIR_FILTER does by designing its coefficients. Its `pinsOf` hook changes the pins into those its settings ask for, as DIFF_87's number of currents: `NodeBase::matchPins` applies it when the node syncs, or at once when a setting in `pinsFrom` changes, and a pin that stays keeps its wires. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
 
 To add an element: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Nothing else names its type.
 

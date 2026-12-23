@@ -1,8 +1,6 @@
 #include "stdafx.h"
 #include "ElementSpec.h"
 #include "../utils/HelpManager.h"
-#include "../nodes/NodePin.h"
-#include "../canvas/NodeGraphicsScene.h"
 
 QStringList ElementSpec::keys() const
 {
@@ -116,6 +114,12 @@ void writeSettings(const ElementSpec& spec, const ElementData& node, QJsonObject
     if (spec.save) spec.save(node, el);
 }
 
+void matchPins(const ElementData& element, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)
+{
+    const ElementSpec* spec = find(element.nodeType());
+    if (spec && spec->pinsOf) spec->pinsOf(element, inputs, outputs);
+}
+
 bool usesProtection(const QString& type)
 {
     const ElementSpec* spec = find(type);
@@ -189,14 +193,12 @@ ElementDocInfo toDoc(const ElementSpec& spec)
 SpecNode::SpecNode(const ElementSpec& spec, QGraphicsItem* parent)
     : NodeBase(spec.nodeType.isEmpty() ? spec.type : spec.nodeType, parent)
 {
-    if (!spec.pinsOf) {
-        for (const PinSpec& p : spec.inputs) addInputPin(p.name, p.type);
-        for (const PinSpec& p : spec.outputs) addOutputPin(p.name, p.type);
-    }
+    for (const PinSpec& p : spec.inputs) addInputPin(p.name, p.type);
+    for (const PinSpec& p : spec.outputs) addOutputPin(p.name, p.type);
     for (const SettingSpec& s : spec.settings)
         if (s.stored && s.value.isValid() && !getProperty(s.key).isValid()) setProperty(s.key, s.value);
     for (const auto& [key, value] : spec.properties) setProperty(key, value);
-    if (spec.pinsOf) matchPins(spec); // after the settings it depends on
+    matchPins(); // after the settings they depend on
     setTitle(spec.title); // after the settings, which may make a title of their own
     if (spec.made) spec.made(*this);
     setBackgroundColor(spec.color);
@@ -207,45 +209,5 @@ void SpecNode::setProperty(const QString& name, const QVariant& value)
     NodeBase::setProperty(name, value);
     const ElementSpec* now = spec();
     if (now && now->titleOf && now->titleFrom.contains(name)) setTitle(now->titleOf(*this));
-    if (now && now->pinsOf && now->pinsFrom.contains(name)) matchPins(*now);
-}
-
-void SpecNode::syncConfiguration()
-{
-    NodeBase::syncConfiguration();
-    if (const ElementSpec* now = spec(); now && now->pinsOf) matchPins(*now);
-}
-
-void SpecNode::matchPins(const ElementSpec& spec)
-{
-    QVector<PinSpec> inputs, outputs;
-    spec.pinsOf(*this, inputs, outputs);
-    auto match = [this](QList<NodePin*>& pins, const QVector<PinSpec>& wanted, bool input) {
-        QList<NodePin*> old = pins;
-        pins.clear();
-        for (const PinSpec& p : wanted) {
-            const auto same = std::find_if(old.begin(), old.end(), [&p](const NodePin* pin) { return pin->name() == p.name; });
-            if (same != old.end()) {
-                pins.append(*same);
-                old.erase(same);
-            } else if (input) {
-                addInputPin(p.name, p.type);
-            } else {
-                addOutputPin(p.name, p.type);
-            }
-        }
-        for (NodePin* pin : old) {
-            if (auto* sheet = dynamic_cast<NodeGraphicsScene*>(scene())) {
-                const auto wires = pin->connections();
-                for (NodeConnection* wire : wires) sheet->removeConnection(wire);
-            }
-            if (scene()) scene()->removeItem(pin);
-            delete pin;
-        }
-    };
-    match(m_inputPins, inputs, true);
-    match(m_outputPins, outputs, false);
-    updateNodeSize();
-    layoutPins();
-    update();
+    if (now && now->pinsOf && now->pinsFrom.contains(name)) matchPins();
 }

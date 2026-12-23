@@ -116,19 +116,11 @@ public:
 
     static bool generateEd25519Keypair(QString& outPublicKeyHex, QString& outSecretKeyHex, const QByteArray& seed32 = QByteArray());
 
-    static bool validateScopeAliases(const QList<NodeBase*>& scopeNodes,
+    /** Whether each alias of a circuit names one element or pin only. Otherwise false, and errorMessage says which */
+    static bool validateScopeAliases(const Circuit& circuit,
                                      const QString& scopeName,
                                      const QMap<QString, QString>& pinAliases,
                                      QString& errorMessage);
-
-    static bool elaborateModules(const QList<NodeBase*>& nodes,
-                                 const QList<NodeConnection*>& connections,
-                                 const ProjectModel* project,
-                                 QList<NodeBase*>& outNodes,
-                                 QList<NodeConnection*>& outConnections,
-                                 QList<QGraphicsItem*>& allocatedObjects,
-                                 QString& errorMessage,
-                                 const QMap<QString, QString>& extraPinAliases = {});
 
     /** A circuit, without modules, as the compiler of the library reads it */
     static QString graphToJson(const Circuit& circuit,

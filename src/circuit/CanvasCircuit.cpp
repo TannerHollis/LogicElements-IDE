@@ -2,11 +2,15 @@
 #include "CanvasCircuit.h"
 #include "../elements/CustomNode.h"
 #include "../models/NodeGraph.h"
+#include "../models/ProjectModel.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
+#include "../modules/ModuleNode.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
+#include "../serialization/JsonSerializer.h"
+#include "../variables/VariableDefinition.h"
 #include <QtCore/QHash>
 
 namespace {
@@ -30,6 +34,38 @@ QList<CircuitPin> pinsOf(const QList<NodePin*>& pins)
     return list;
 }
 
+/** The definition of a module on a sheet, or nullptr if neither it nor the project has it */
+const ModuleDefinition* definitionOf(const ModuleNode* node, const ProjectModel* project)
+{
+    if (node->definition()) return node->definition();
+    return project && !node->referencedModuleId().isEmpty() ? project->getModule(node->referencedModuleId()) : nullptr;
+}
+
+void addModuleCircuits(const QList<NodeBase*>& nodes, const ProjectModel* project, ModuleCircuits& modules)
+{
+    for (const NodeBase* node : nodes) {
+        const auto* instance = qobject_cast<const ModuleNode*>(node);
+        const ModuleDefinition* definition = instance ? definitionOf(instance, project) : nullptr;
+        if (!definition || modules.contains(definition->moduleId())) continue;
+
+        ModuleCircuit module;
+        module.name = definition->moduleName();
+        for (const VariableDefinition* parameter : definition->parameters()) {
+            if (parameter) module.parameters[parameter->name()] = parameter->defaultValue();
+        }
+        // One that nobody opened yet has its circuit only as it was saved
+        NodeGraph opened(definition->moduleName());
+        const NodeGraph* graph = definition->graph();
+        if (!graph) {
+            JsonSerializer().deserializeGraph(&opened, definition->internalGraph());
+            graph = &opened;
+        }
+        module.circuit = circuitOf(graph->nodes(), graph->connections());
+        modules.insert(definition->moduleId(), module); // before those inside, so that a module inside itself ends
+        addModuleCircuits(graph->nodes(), project, modules);
+    }
+}
+
 } // namespace
 
 Circuit circuitOf(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections)
@@ -46,6 +82,10 @@ Circuit circuitOf(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& c
         element.inputs = pinsOf(node->inputPins());
         element.outputs = pinsOf(node->outputPins());
         if (const auto* custom = qobject_cast<const CustomNode*>(node)) element.custom = std::make_shared<CustomNodeDefinition>(custom->definition());
+        if (const auto* instance = qobject_cast<const ModuleNode*>(node)) {
+            element.instanceOf = instance->definition() ? instance->definition()->moduleId() : instance->referencedModuleId();
+            element.parameters = instance->instanceOverrides();
+        }
         const NodeGraph* graph = node->graph();
         if (!modules.contains(graph)) modules.insert(graph, moduleOf(graph));
         if (graph) element.sheet = graph->name();
@@ -76,4 +116,11 @@ Circuit circuitOf(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& c
         circuit.wires.append(CircuitWire{{fromPlace, from->name()}, {toPlace, to->name()}});
     }
     return circuit;
+}
+
+ModuleCircuits moduleCircuitsOf(const QList<NodeBase*>& nodes, const ProjectModel* project)
+{
+    ModuleCircuits modules;
+    addModuleCircuits(nodes, project, modules);
+    return modules;
 }

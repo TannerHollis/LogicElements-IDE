@@ -438,6 +438,8 @@ ElementSpec diff_87_()
                  {"Restraint", DataType::Float, "Restraint current. With More Pins"}};
     e.pinsOf = [](const ElementData& n, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs) {
         const int count = qBound(2, n.getProperty("input_count", 2).toInt(), 30);
+        inputs.clear();
+        outputs.clear();
         for (int k = 0; k < count; ++k) inputs.append({k < 26 ? QString(QChar('A' + k)) : QString("In_%1").arg(k), DataType::Complex});
         outputs.append({"Trip", DataType::Boolean});
         if (!morePins(n)) return;

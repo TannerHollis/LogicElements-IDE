@@ -6,6 +6,25 @@
 
 namespace {
 
+/** A gate has as many inputs as it says, 2 to 32. Without a number of its own, it keeps those it has */
+void gatePins(const ElementData& gate, QVector<PinSpec>& inputs, QVector<PinSpec>&)
+{
+    const int count = gate.getRawProperty("input_count").toInt();
+    if (count < 2 || count > 32) return;
+    if (count < inputs.size()) inputs.resize(count);
+    for (int k = static_cast<int>(inputs.size()); k < count; ++k) inputs.append({k < 26 ? QString(QChar('A' + k)) : QString("In%1").arg(k), DataType::Boolean});
+}
+
+/** Arithmetic works with one data type, on all its pins */
+void arithmeticPins(const ElementData& element, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)
+{
+    bool chosen = false;
+    const auto type = static_cast<DataType>(element.getRawProperty("dataType").toInt(&chosen));
+    if (!chosen) return;
+    for (PinSpec& pin : inputs) pin.type = type;
+    for (PinSpec& pin : outputs) pin.type = type;
+}
+
 ElementSpec add_()
 {
     ElementSpec e;
@@ -25,6 +44,7 @@ ElementSpec add_()
     e.inputs = {{"A", DataType::Float, "First addend", {}, "Float/Int"},
                    {"B", DataType::Float, "Second addend", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Float, "Sum (a + b)", {}, "Float/Int"}};
+    e.pinsOf = arithmeticPins;
     return e;
 }
 
@@ -48,6 +68,7 @@ ElementSpec sub_()
     e.inputs = {{"A", DataType::Float, "Minuend", {}, "Float/Int"},
                    {"B", DataType::Float, "Subtrahend", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Float, "Difference (a - b)", {}, "Float/Int"}};
+    e.pinsOf = arithmeticPins;
     return e;
 }
 
@@ -71,6 +92,7 @@ ElementSpec mul_()
     e.inputs = {{"A", DataType::Float, "Multiplicand", {}, "Float/Int"},
                    {"B", DataType::Float, "Multiplier", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Float, "Product (a * b)", {}, "Float/Int"}};
+    e.pinsOf = arithmeticPins;
     return e;
 }
 
@@ -94,6 +116,7 @@ ElementSpec div_()
     e.inputs = {{"A", DataType::Float, "Numerator", {}, "Float/Int"},
                    {"B", DataType::Float, "Denominator", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Float, "Quotient (a / b)", {}, "Float/Int"}};
+    e.pinsOf = arithmeticPins;
     return e;
 }
 
@@ -116,6 +139,7 @@ ElementSpec min_()
     e.inputs = {{"A", DataType::Float, "First operand", {}, "Float/Int"},
                    {"B", DataType::Float, "Second operand", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Float, "Minimum of a and b", {}, "Float/Int"}};
+    e.pinsOf = arithmeticPins;
     return e;
 }
 
@@ -138,6 +162,7 @@ ElementSpec max_()
     e.inputs = {{"A", DataType::Float, "First operand", {}, "Float/Int"},
                    {"B", DataType::Float, "Second operand", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Float, "Maximum of a and b", {}, "Float/Int"}};
+    e.pinsOf = arithmeticPins;
     return e;
 }
 
@@ -859,6 +884,7 @@ ElementSpec and_()
                    {"B", DataType::Boolean, "Second input operand"}};
     e.outputs = {{"Out", DataType::Boolean, "Resulting boolean value"}};
     e.properties << qMakePair(QString("input_count"), QVariant(2));
+    e.pinsOf = gatePins;
     e.disasm = "[0000]  AND            DIN[0]       DIN[1]       -> DOUT[0]";
     return e;
 }
@@ -883,6 +909,7 @@ ElementSpec or_()
                    {"B", DataType::Boolean, "Second input operand"}};
     e.outputs = {{"Out", DataType::Boolean, "Resulting boolean value"}};
     e.properties << qMakePair(QString("input_count"), QVariant(2));
+    e.pinsOf = gatePins;
     return e;
 }
 
@@ -927,6 +954,7 @@ ElementSpec xor_()
                    {"B", DataType::Boolean, "Second input operand"}};
     e.outputs = {{"Out", DataType::Boolean, "Result of exclusive-OR"}};
     e.properties << qMakePair(QString("input_count"), QVariant(2));
+    e.pinsOf = gatePins;
     return e;
 }
 
@@ -950,6 +978,7 @@ ElementSpec nand_()
                    {"B", DataType::Boolean, "Input 2"}};
     e.outputs = {{"Out", DataType::Boolean, "Result of NAND"}};
     e.properties << qMakePair(QString("input_count"), QVariant(2));
+    e.pinsOf = gatePins;
     return e;
 }
 
@@ -973,6 +1002,7 @@ ElementSpec nor_()
                    {"B", DataType::Boolean, "Input 2"}};
     e.outputs = {{"Out", DataType::Boolean, "Result of NOR"}};
     e.properties << qMakePair(QString("input_count"), QVariant(2));
+    e.pinsOf = gatePins;
     return e;
 }
 

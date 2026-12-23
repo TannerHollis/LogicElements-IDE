@@ -10,8 +10,8 @@
  * What an element is, without its drawing: its type, its names, its settings, and its marks for the recorders.
  *
  * The node on the canvas (NodeBase) and the element of a plain circuit (CircuitElement) both build on this, so
- * a rule about settings is written once and works with either. It only reads: NodeBase changes the values, and
- * tells the page about it.
+ * a rule about settings is written once and works with either. Its public part only reads: both classes change
+ * the values with the protected functions, and NodeBase also tells the page about it.
  */
 class ElementData
 {
@@ -57,6 +57,11 @@ public:
 protected:
     ElementData(const ElementData&) = default;
     ElementData& operator=(const ElementData&) = default;
+
+    /** Keeps the value of a setting. A text such as "@SETPOINT" names the variable that gives it */
+    void storeProperty(const QString& name, const QVariant& value);
+    /** Takes the variable away from a setting, which keeps the value that the variable has now */
+    void releaseProperty(const QString& name);
 
     /** The value of a variable now, or its default. Not valid: there is no such variable */
     static QVariant valueOfVariable(const QString& name);

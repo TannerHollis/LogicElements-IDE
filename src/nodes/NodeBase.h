@@ -49,6 +49,9 @@ public:
     void addInputPin(const QString& name, DataType dataType);
     void addOutputPin(const QString& name, DataType dataType);
     void clearPins();
+    /** Gives it the pins that its settings ask for, as its description says. A pin that stays keeps its wires, the
+     *  others go with theirs. Returns those that stay with another data type */
+    QList<NodePin*> matchPins();
     
     // Properties
     virtual void setProperty(const QString& name, const QVariant& value);

@@ -7,8 +7,9 @@
 #include "../modules/ModuleNode.h"
 
 // The elements with a class of their own: board I/O, registers, the constant, tags, the serial
-// buses, module ports, modules, regions and code blocks. Their classes make their nodes, pins and
-// inspector rows; these descriptions give the palette, the help, and what writes them for the compiler.
+// buses, module ports, modules, regions and code blocks. Their classes make their nodes, first pins and
+// inspector rows; these descriptions give the palette, the help, the pins that depend on settings, and
+// what writes them for the compiler.
 
 namespace {
 
@@ -37,6 +38,57 @@ ElementSpec element(const QString& type, const QString& name, const QString& cat
     e.priority = priority;
     e.make = [](QGraphicsItem* parent) -> NodeBase* { return new Node(parent); };
     return e;
+}
+
+// The pins that depend on settings
+
+void analogInputPins(const ElementData& element, QVector<PinSpec>&, QVector<PinSpec>& outputs)
+{
+    for (PinSpec& pin : outputs) pin.type = element.getProperty("mode").toString() == "float" ? DataType::Float : DataType::Integer;
+}
+
+void constantPins(const ElementData& element, QVector<PinSpec>&, QVector<PinSpec>& outputs)
+{
+    for (PinSpec& pin : outputs) pin.type = constantType(element, pin.type);
+}
+
+void tagPins(const ElementData& element, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)
+{
+    const auto type = static_cast<DataType>(element.getProperty("data_type").toInt());
+    inputs.clear();
+    outputs.clear();
+    if (element.getProperty("direction").toString().toLower() == "send") {
+        inputs.append({"In", type});
+    } else {
+        outputs.append({"Out", type});
+    }
+}
+
+/** A pin of a code block: its type is a word, such as "bool". One like "float[4]" is a pin for each place, name_0 to name_3 */
+void addCodePins(const QVariant& list, QVector<PinSpec>& pins)
+{
+    pins.clear();
+    for (const QVariant& item : list.toList()) {
+        const QVariantMap pin = item.toMap();
+        const QString name = pin.value("name").toString().trimmed();
+        const QString word = pin.value("type").toString().trimmed().toLower();
+        if (name.isEmpty()) continue;
+        const DataType type = word.startsWith("bool") ? DataType::Boolean : word.startsWith("int") ? DataType::Integer
+                            : word.startsWith("complex") ? DataType::Complex : DataType::Float;
+        const int open = static_cast<int>(word.indexOf('[')), close = static_cast<int>(word.indexOf(']', open));
+        const int places = open >= 0 && close > open ? word.mid(open + 1, close - open - 1).trimmed().toInt() : 0;
+        if (places < 1 || places > 32) {
+            pins.append({name, type});
+            continue;
+        }
+        for (int k = 0; k < places; ++k) pins.append({QString("%1_%2").arg(name).arg(k), type});
+    }
+}
+
+void codeBlockPins(const ElementData& element, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)
+{
+    addCodePins(element.getProperty("inputs"), inputs);
+    addCodePins(element.getProperty("outputs"), outputs);
 }
 
 const SettingSpec registerAlias = doc("alias", "String", "", "Name of the register, used by tags, the HMI and the board's names. The compiler chooses its place unless address says");
@@ -73,6 +125,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
     ElementSpec ain = element<AnalogInputNode>("AnalogInput", "Analog Input", io, "Reads an analog input of the board, unscaled or in engineering units", QColor(0, 137, 123), 3);
     ain.symbol = ElementSymbol::Arrow;
     ain.write = writeAnalogInput;
+    ain.pinsOf = analogInputPins;
     ain.standard = "Microcontroller ADC";
     ain.details = "Unscaled, it gives the value from the board: volts for most boards. Scaled, the compiler maps raw_min..raw_max to scale_min..scale_max.";
     ain.formula = "Val = scale_min + (raw - raw_min) * (scale_max - scale_min) / (raw_max - raw_min)";
@@ -137,6 +190,7 @@ void addMemory(QVector<ElementSpec>& specs)
 
     ElementSpec c = element<ConstantNode>("Constant", "Constant Value", memory, "A fixed value: true or false, a whole number, or a floating-point number", QColor(84, 110, 122), 5);
     c.write = writeConstant;
+    c.pinsOf = constantPins;
     c.standard = "Literal";
     c.details = "The compiler puts the value into the instructions that read it.";
     c.tags = {"constant", "literal", "true", "false"};
@@ -163,6 +217,7 @@ void addTags(QVector<ElementSpec>& specs)
                                           : element<BoolTagNode>(t.type, t.name, tags, summary, t.color, priority);
         ++priority;
         e.write = writeTag;
+        e.pinsOf = tagPins;
         e.standard = "Tag";
         e.details = QString("A tag that sends has an input; a tag that receives has an output with the value sent under its name, without a wire across the pages.%1")
                         .arg(kind.isEmpty() ? " It starts as a Bool Tag; its data type can change." : "");
@@ -260,6 +315,7 @@ void addCodeBlocks(QVector<ElementSpec>& specs)
     hdl.priority = 99;
     hdl.make = [](QGraphicsItem* parent) -> NodeBase* { return new CodeBlockNode(parent, "HDL_BLOCK"); };
     hdl.write = writeCodeBlock;
+    hdl.pinsOf = codeBlockPins;
     hdl.standard = "LogicElements Hardware Description Language (HDL)";
     hdl.details = "'wire' statements define combinational nets and 'reg' statements registers that update once per scan. It has the complex functions too "
                   "(polar2complex, rect2complex, .real/.imag/.mag/.angle). The compiler turns the block into elements: no interpreter runs on the board.";
