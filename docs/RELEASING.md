@@ -5,7 +5,7 @@ A release is a tag. GitHub Actions builds the program, tests it, and makes a dra
 1. In [src/Version.h](../src/Version.h), change both forms of the version.
 2. In [release.yml](../.github/workflows/release.yml), set `LIBRARY` to the commit of LogicElements that you built and tested with.
 3. Describe the changes in [RELEASE_NOTES.md](../packaging/RELEASE_NOTES.md).
-4. Merge that into `main`. The pull request builds and tests the same zip, and keeps it under **Artifacts** of its run.
+4. Merge that into `main`. The pull request builds and tests the same zip, and keeps it under **Artifacts** of its run. So does every other pull request, unless it changes only the guide or the README.
 5. Tag the merge, and push the tag:
 
    ```
