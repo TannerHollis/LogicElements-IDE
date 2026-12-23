@@ -29,30 +29,14 @@ class IntRegisterNode;
 class FloatRegisterNode;
 class ComplexRegisterNode;
 class ConstantNode;
-class ScaleNode;
-class ClampNode;
-class PidNode;
-class OvercurrentNode;
-class Diff87Node;
-class Dist21Node;
-class FreqEstNode;
-class PhaseCompNode;
 class I2CNode;
 class SpiNode;
 class TagNode;
 class CustomNode;
 class PortInputNode;
 class PortOutputNode;
-class LpfNode;
-class BiquadNode;
-class FirFilterNode;
-class MovingAvgNode;
-class RateLimiterNode;
-class DeadbandNode;
-class WashoutNode;
-class PeakDetectorNode;
-class RmsNode;
 class CodeBlockNode;
+namespace LogicElements { class DspPlotWidget; }
 
 class PropertiesPanel : public QWidget
 {
@@ -118,34 +102,40 @@ private:
     void populateComplexRegisterProperties(ComplexRegisterNode* node);
     void addRetentiveRow(NodeBase* node);
     void populateConstantProperties(ConstantNode* node);
-    void populateTimerProperties(NodeBase* node);
-    void populateCounterProperties(NodeBase* node);
-    void populateScaleProperties(NodeBase* node);
-    void populateClampProperties(NodeBase* node);
-    void populateComparatorProperties(NodeBase* node);
+    void addComparisonRow(NodeBase* node);
     void populateArithmeticProperties(NodeBase* node);
     void populateLogicGateProperties(NodeBase* node);
-    void populateLatchTriggerProperties(NodeBase* node);
-    void populatePidProperties(NodeBase* node);
-    void populateOvercurrentProperties(NodeBase* node);
-    void populateDiff87Properties(NodeBase* node);
-    void populateDist21Properties(NodeBase* node);
-    void populatePhasorProperties(NodeBase* node);
-    void populateFreqEstProperties(NodeBase* node);
-    void populateDirectionalProperties(NodeBase* node);
-    void populateRecloseProperties(NodeBase* node);
-    void populateBreakerFailureProperties(NodeBase* node);
-    void populateDistanceProperties(NodeBase* node);
+    void addTriggerTypeRow(NodeBase* node);
+    void populateSpecProperties(NodeBase* node, const struct ElementSpec& spec);
+    void addWholeRow(NodeBase* node, const struct SettingSpec& setting);
+    void addSpecChoiceRow(NodeBase* node, const struct SettingSpec& setting);
+    void addSpecCheckRow(NodeBase* node, const struct SettingSpec& setting);
+    void addSpecNumberRow(NodeBase* node, const struct SettingSpec& setting);
+    void addSpecTextRow(NodeBase* node, const struct SettingSpec& setting);
+    /** A plot under the rows, drawn again whenever a setting changes */
+    void addSpecPlot(std::function<void(LogicElements::DspPlotWidget*)> draw, int height);
+    // Plots after the rows of a described element
+    void addRateLimiterPlot(NodeBase* node);
+    void addDeadbandPlot(NodeBase* node);
+    void addWashoutPlot(NodeBase* node);
+    void addMovingAveragePlot(NodeBase* node);
+    void addLutPlot(NodeBase* node);
+    void addDistancePlot(NodeBase* node);
+    void addPidPlot(NodeBase* node);
+    void addOvercurrentPlot(NodeBase* node);
+    void addDifferentialPlot(NodeBase* node);
+    void addMhoPlot(NodeBase* node);
     /** Row with a number. The text `special` stands for the lowest value. If `optional`, that value means not set. */
     void addNumberRow(NodeBase* node, const QString& label, const QString& key, double low, double high,
-                      const QString& suffix = {}, const QString& special = {}, bool optional = false);
+                      const QString& suffix = {}, const QString& special = {}, bool optional = false, int decimals = 3);
     void addChoiceRow(NodeBase* node, const QString& label, const QString& key, const QStringList& choices, bool changesRows = false);
     void addCheckRow(NodeBase* node, const QString& label, const QString& key, const QString& text);
-    void populatePhaseCompProperties(NodeBase* node);
     void populateI2CProperties(NodeBase* node);
     void populateSpiProperties(NodeBase* node);
-    void populateDspProperties(NodeBase* node);
-    void populateConditioningProperties(NodeBase* node);
+    // The editors of the filters, which design their coefficients
+    void addLpfRows(NodeBase* node);
+    void addBiquadRows(NodeBase* node);
+    void addFirRows(NodeBase* node);
     void populateCustomNodeProperties(CustomNode* node);
     void populateVariableProperties(NodeBase* node);
     void populateModuleProperties(class ModuleNode* node);

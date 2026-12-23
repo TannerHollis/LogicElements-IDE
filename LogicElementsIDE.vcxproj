@@ -127,6 +127,8 @@
     <QtUic Include="LogicElementsIDE.ui" />
     <QtMoc Include="LogicElementsIDE.h" />
     <ResourceCompile Include="LogicElementsIDE.rc" />
+    <ClInclude Include="src\elements\ElementSpec.h" />
+    <ClInclude Include="src\elements\FilterDesign.h" />
     <ClInclude Include="src\Version.h" />
     <ClCompile Include="LogicElementsIDE.cpp" />
     <ClCompile Include="LogicElementsIDE_Setup.cpp" />
@@ -171,14 +173,6 @@
     <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClCompile Include="src\nodes\NodeConnection.cpp" />
     <ClCompile Include="src\nodes\NodeFactory.cpp" />
-    <ClCompile Include="src\nodes\RegisterIoNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterMemoryNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterLogicNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterMathNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterComparatorNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterComplexNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterProtectionNodes.cpp" />
-    <ClCompile Include="src\nodes\RegisterDspNodes.cpp" />
     <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp" />
     <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
     <!-- Node Traits -->
@@ -188,17 +182,19 @@
     <ClCompile Include="src\elements\LogicNodes_Io.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Registers.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Constant.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Logic.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Memory.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Math.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Complex.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Dsp.cpp" />
-    <ClCompile Include="src\elements\FirFilter_Design.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Protection.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Bus.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
     <ClCompile Include="src\elements\GenericLogicNode.cpp" />
+    <ClCompile Include="src\elements\ElementSpec.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Protection.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Io.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Measurement.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Complex.cpp" />
+    <ClCompile Include="src\elements\FilterDesign.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Filters.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_TimersSignals.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_MathLogic.cpp" />
     <ClCompile Include="src\elements\PortNodes.cpp" />
     <ClCompile Include="src\elements\CodeBlockNode.cpp" />
     <!-- Controllers -->
@@ -235,7 +231,6 @@
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Conditioning.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Phasors.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp" />
@@ -262,13 +257,6 @@
     <!-- Utils -->
     <ClCompile Include="src\utils\Logger.cpp" />
     <ClCompile Include="src\utils\HelpManager.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Protection.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Dsp.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Logic.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Memory.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Math.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Complex.cpp" />
-    <ClCompile Include="src\utils\HelpCatalog_Io.cpp" />
     <ClInclude Include="src\utils\HelpManager.h" />
     <ClCompile Include="src\utils\MarkdownRenderer.cpp" />
     <ClCompile Include="src\utils\MarkdownRenderer_Mermaid.cpp" />

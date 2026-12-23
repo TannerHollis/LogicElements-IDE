@@ -96,14 +96,6 @@ public:
 private:
     HelpManager();
     void initializeCatalog();
-    void initializeCatalogDspProt();
-    void initializeCatalogProtection();
-    void initializeCatalogDsp();
-    void initializeCatalogLogic();
-    void initializeCatalogMemory();
-    void initializeCatalogMath();
-    void initializeCatalogComplex();
-    void initializeCatalogIo();
     void registerDoc(const ElementDocInfo& doc);
 
     QMap<QString, ElementDocInfo> m_catalog;

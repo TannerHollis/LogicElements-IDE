@@ -1,26 +1,25 @@
 #include "stdafx.h"
-#include "LogicNodes.h"
+#include "FilterDesign.h"
+#include "../nodes/NodeBase.h"
+#include <QtCore/QRegularExpression>
 #include <cmath>
 #include <algorithm>
 #include <QtCore/QVector>
 #include <QtCore/QString>
 
-void FirFilterNode::designFilter(double sampleRateHz)
+QVector<double> FilterDesign::fir(const QString& filterType, const QString& windowType, int taps, double cutoffHz, double cutoff2Hz, double sampleRateHz)
 {
     if (sampleRateHz <= 0.0) sampleRateHz = 1000.0;
-    int N = taps();
-    if (N < 2) N = 2;
-    if (N > 128) N = 128;
+    int N = qBound(2, taps, 128);
 
-    QString fType = filterType().toLower();
-    QString wType = windowType().toLower();
+    const QString fType = filterType.toLower();
+    const QString wType = windowType.toLower();
 
     // Highpass and Bandstop symmetric FIR filters mathematically require an odd number of taps (Type I)
     // to avoid an inherent zero at Nyquist.
     if ((fType.contains("high") || fType.contains("stop") || fType.contains("notch")) && (N % 2 == 0)) {
         if (N < 127) N += 1;
         else N -= 1;
-        setTaps(N);
     }
 
     QVector<double> h(N, 0.0);
@@ -28,12 +27,11 @@ void FirFilterNode::designFilter(double sampleRateHz)
     if (fType.contains("moving") || fType.contains("average")) {
         double val = 1.0 / N;
         for (int i = 0; i < N; ++i) h[i] = val;
-        setParsedCoefficients(h);
-        return;
+        return h;
     }
 
-    double fc1 = qBound(0.001, cutoffHz() / sampleRateHz, 0.499);
-    double fc2 = qBound(0.001, cutoff2Hz() / sampleRateHz, 0.499);
+    double fc1 = qBound(0.001, cutoffHz / sampleRateHz, 0.499);
+    double fc2 = qBound(0.001, cutoff2Hz / sampleRateHz, 0.499);
     if (fc2 < fc1) std::swap(fc1, fc2);
 
     double M = (N - 1) / 2.0;
@@ -115,17 +113,12 @@ void FirFilterNode::designFilter(double sampleRateHz)
         }
     }
 
-    setParsedCoefficients(h);
+    return h;
 }
 
-void BiquadNode::designFilter(double sampleRateHz)
+FilterDesign::Biquad FilterDesign::biquad(const QString& type, double fc, double Q, double gainDb, double sampleRateHz)
 {
-    const QString type = filterType();
-    if (type == "Custom") return;
     if (sampleRateHz <= 0.0) sampleRateHz = 1000.0;
-    const double fc = getProperty("design_hz", 100.0).toDouble();
-    const double Q = getProperty("design_q", 0.7071).toDouble();
-    const double gainDb = getProperty("design_gain_db", 0.0).toDouble();
 
     constexpr double PI = 3.14159265358979323846;
     double w0 = 2.0 * PI * (fc / sampleRateHz);
@@ -180,9 +173,63 @@ void BiquadNode::designFilter(double sampleRateHz)
     a1 /= a0;
     a2 /= a0;
 
-    setB0(b0);
-    setB1(b1);
-    setB2(b2);
-    setA1(a1);
-    setA2(a2);
+    return {b0, b1, b2, a1, a2};
+}
+
+// The settings of a FIR_FILTER or BIQUAD node
+
+int FilterDesign::firTaps(const NodeBase& node)
+{
+    const QVariant taps = node.getProperty("taps");
+    return qBound(2, taps.isValid() ? taps.toInt() : 16, 128);
+}
+
+void FilterDesign::setFirTaps(NodeBase& node, int taps)
+{
+    node.setProperty("taps", qBound(2, taps, 128));
+}
+
+QVector<double> FilterDesign::firCoefficients(const NodeBase& node)
+{
+    QVector<double> result;
+    for (const QString& part : node.getProperty("coefficients").toString().split(QRegularExpression("[,;\\s]+"), Qt::SkipEmptyParts)) {
+        bool ok = false;
+        const double value = part.toDouble(&ok);
+        if (ok) result.append(value);
+    }
+    if (result.isEmpty()) result = QVector<double>(firTaps(node), 1.0 / firTaps(node)); // no coefficients: an average
+    return result;
+}
+
+QString FilterDesign::text(const QVector<double>& coefficients)
+{
+    QStringList list;
+    list.reserve(coefficients.size());
+    for (double c : coefficients) list.append(QString::number(c, 'g', 6));
+    return list.join(", ");
+}
+
+void FilterDesign::setFirCoefficients(NodeBase& node, const QVector<double>& coefficients)
+{
+    node.setProperty("coefficients", text(coefficients));
+    setFirTaps(node, int(coefficients.size()));
+}
+
+void FilterDesign::designFir(NodeBase& node, double sampleRateHz)
+{
+    setFirCoefficients(node, fir(node.getProperty("filter_type").toString(), node.getProperty("window_type").toString(), firTaps(node),
+                                 node.getProperty("cutoff_hz", 100.0).toDouble(), node.getProperty("cutoff2_hz", 200.0).toDouble(), sampleRateHz));
+}
+
+void FilterDesign::designBiquad(NodeBase& node, double sampleRateHz)
+{
+    const QString type = node.getProperty("filter_type").toString();
+    if (type == "Custom") return;
+    const Biquad c = biquad(type, node.getProperty("design_hz", 100.0).toDouble(), node.getProperty("design_q", 0.7071).toDouble(),
+                            node.getProperty("design_gain_db", 0.0).toDouble(), sampleRateHz);
+    node.setProperty("b0", c.b0);
+    node.setProperty("b1", c.b1);
+    node.setProperty("b2", c.b2);
+    node.setProperty("a1", c.a1);
+    node.setProperty("a2", c.a2);
 }

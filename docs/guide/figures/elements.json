@@ -45,13 +45,13 @@
         "category": "Board I/O",
         "name": "Analog Input",
         "type": "AnalogInput",
-        "what": "Microcontroller ADC input with raw integer or scaled floating point output"
+        "what": "Reads an analog input of the board, unscaled or in engineering units"
     },
     {
         "category": "Board I/O",
         "name": "Analog Output",
         "type": "AnalogOutput",
-        "what": "Microcontroller DAC output taking floating-point engineering or voltage value"
+        "what": "Drives an analog output of the board"
     },
     {
         "category": "DSP & Filtering",
@@ -69,13 +69,13 @@
         "category": "Registers & Memory",
         "name": "Bool Register",
         "type": "BoolRegister",
-        "what": "Internal boolean register (%B) for intermediate logic state and flags"
+        "what": "Keeps a boolean value in a register (%B) between scans"
     },
     {
         "category": "Tags & Off-Page Links",
         "name": "Bool Tag",
         "type": "BoolTag",
-        "what": "Boolean cross-page signal link (send/receive tag)"
+        "what": "Links a boolean signal across pages by name: one tag sends, others receive"
     },
     {
         "category": "Complex Math & Phasors",
@@ -141,7 +141,7 @@
         "category": "Embedded Code",
         "name": "Code Block (HDL)",
         "type": "CODE_BLOCK",
-        "what": "Legacy alias for HDL Block, synthesizing deterministically to hardware logic and registers"
+        "what": "The HDL Block under its older name, for older projects"
     },
     {
         "category": "Complex Math & Phasors",
@@ -189,19 +189,19 @@
         "category": "Registers & Memory",
         "name": "Complex Register",
         "type": "ComplexRegister",
-        "what": "Complex phasor (%C) storage register for protection and calculations"
+        "what": "Keeps a complex value in a register (%C) between scans"
     },
     {
         "category": "Tags & Off-Page Links",
         "name": "Complex Tag",
         "type": "ComplexTag",
-        "what": "Complex phasor cross-page signal link (send/receive tag)"
+        "what": "Links a complex signal across pages by name: one tag sends, others receive"
     },
     {
         "category": "Registers & Memory",
         "name": "Constant Value",
         "type": "Constant",
-        "what": "Static literal constant (True, False, or Numeric)"
+        "what": "A fixed value: true or false, a whole number, or a floating-point number"
     },
     {
         "category": "DSP & Filtering",
@@ -249,13 +249,13 @@
         "category": "Board I/O",
         "name": "Digital Input",
         "type": "DigitalInput",
-        "what": "Physical digital input pin from target microcontroller"
+        "what": "Reads a digital input of the board"
     },
     {
         "category": "Board I/O",
         "name": "Digital Output",
         "type": "DigitalOutput",
-        "what": "Physical digital output pin flushing to microcontroller GPIO"
+        "what": "Switches a digital output of the board"
     },
     {
         "category": "Latches & Triggers",
@@ -268,6 +268,12 @@
         "name": "Exponential (eˣ)",
         "type": "EXP",
         "what": "Computes the natural exponential function: Out = exp(In)"
+    },
+    {
+        "category": "Protection & Control",
+        "name": "Fault Type",
+        "type": "FAULT_TYPE",
+        "what": "Which phases a fault involves, from the three currents: and so which distance loops may trip, and whether a single-pole trip is right"
     },
     {
         "category": "DSP & Filtering",
@@ -303,37 +309,37 @@
         "category": "Registers & Memory",
         "name": "Float Register",
         "type": "FloatRegister",
-        "what": "32-bit floating point storage register (%F) for sensor data and calculations"
+        "what": "Keeps a floating-point value in a register (%F) between scans"
     },
     {
         "category": "Tags & Off-Page Links",
         "name": "Float Tag",
         "type": "FloatTag",
-        "what": "Float cross-page signal link (send/receive tag)"
+        "what": "Links a float signal across pages by name: one tag sends, others receive"
     },
     {
         "category": "Embedded Code",
         "name": "HDL Block",
         "type": "HDL_BLOCK",
-        "what": "Hardware description language block synthesizing deterministically to logic gates, arithmetic, MUX, and state registers (wire/reg)"
+        "what": "Statements that the compiler turns into gates, arithmetic, multiplexers and registers (wire/reg)"
     },
     {
         "category": "Serial Bus Master",
         "name": "I2C Master (not supported yet)",
         "type": "I2C",
-        "what": "Not supported yet: it can't exchange data with a device"
+        "what": "Not supported yet: it can't exchange data with a device, and a circuit with it doesn't compile"
     },
     {
         "category": "Registers & Memory",
         "name": "Int Register",
         "type": "IntRegister",
-        "what": "Integer storage register (%N) for whole numbers, counters, and states"
+        "what": "Keeps a whole-number value in a register (%N) between scans"
     },
     {
         "category": "Tags & Off-Page Links",
         "name": "Int Tag",
         "type": "IntTag",
-        "what": "Integer cross-page signal link (send/receive tag)"
+        "what": "Links an integer signal across pages by name: one tag sends, others receive"
     },
     {
         "category": "Math & Comparators",
@@ -411,7 +417,7 @@
         "category": "Project Modules",
         "name": "Module",
         "type": "Module",
-        "what": "Custom reusable project module instance"
+        "what": "An instance of a module of the project"
     },
     {
         "category": "Combinational Logic",
@@ -507,13 +513,13 @@
         "category": "Module Ports",
         "name": "Port Input",
         "type": "PortInput",
-        "what": "Boundary input port receiving signals into the module"
+        "what": "Brings a signal into a module"
     },
     {
         "category": "Module Ports",
         "name": "Port Output",
         "type": "PortOutput",
-        "what": "Boundary output port emitting signals from the module"
+        "what": "Takes a signal out of a module"
     },
     {
         "category": "DSP & Filtering",
@@ -543,7 +549,7 @@
         "category": "Organization & Annotations",
         "name": "Circuit Region",
         "type": "REGION",
-        "what": "Visual region box with top-left subtitle for grouping and organizing circuit sections"
+        "what": "A box with a subtitle, to group part of a circuit"
     },
     {
         "category": "DSP & Filtering",
@@ -573,7 +579,7 @@
         "category": "Serial Bus Master",
         "name": "SPI Master (not supported yet)",
         "type": "SPI",
-        "what": "Not supported yet: it can't exchange data with a device"
+        "what": "Not supported yet: it can't exchange data with a device, and a circuit with it doesn't compile"
     },
     {
         "category": "Math & Comparators",
@@ -627,7 +633,7 @@
         "category": "Tags & Off-Page Links",
         "name": "Tag",
         "type": "Tag",
-        "what": "Generic cross-page signal link (send/receive tag)"
+        "what": "Links a signal across pages by name: one tag sends, others receive"
     },
     {
         "category": "DSP & Filtering",

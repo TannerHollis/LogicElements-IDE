@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../elements/ElementSpec.h"
 #include "PropertiesPanel.h"
 #include "BoundPropertyEditor.h"
 #include "../nodes/NodeBase.h"
@@ -56,55 +57,42 @@ void PropertiesPanel::initializePropertyBuilders()
         [this](NodeBase* n) { populateConstantProperties(qobject_cast<ConstantNode*>(n)); }
     });
 
-    // Timers
-    for (const QString& t : {"TON", "TOF", "TP"}) {
-        reg(t, [this](NodeBase* n) { populateTimerProperties(n); });
-    }
-
-    // Counters
-    for (const QString& t : {"CTU", "CTD", "CTUD"}) {
-        reg(t, [this](NodeBase* n) { populateCounterProperties(n); });
-    }
-
-    // Scale / Clamp
-    reg("SCALE", [this](NodeBase* n) { populateScaleProperties(n); });
-    reg("CLAMP", [this](NodeBase* n) { populateClampProperties(n); });
-
-    // Comparators
-    for (const QString& t : {"CMP", "COMPARE", "EQ", "NE", "LT", "LE", "GT", "GE"}) {
-        reg(t, [this](NodeBase* n) { populateComparatorProperties(n); });
-    }
-
-    // Arithmetic
-    for (const QString& t : {"ADD", "SUBTRACT", "SUB", "MULTIPLY", "MUL", "DIVIDE", "DIV", "MIN", "MAX"}) {
-        reg(t, [this](NodeBase* n) { populateArithmeticProperties(n); });
-    }
-
-    // Logic Gates
-    for (const QString& t : {"AND", "OR", "XOR", "NAND", "NOR", "NOT"}) {
-        reg(t, [this](NodeBase* n) { populateLogicGateProperties(n); });
-    }
-
-    // Latch / Triggers
-    for (const QString& t : {"RTRIG", "FTRIG", "LATCH", "EVENT_REC_TRIG"}) {
-        reg(t, [this](NodeBase* n) { populateLatchTriggerProperties(n); });
-    }
-
     // Control & Protection
-    reg("PID", [this](NodeBase* n) { populatePidProperties(n); });
-    reg("OVERCURRENT", [this](NodeBase* n) { populateOvercurrentProperties(n); });
-    reg("OC_51", [this](NodeBase* n) { populateOvercurrentProperties(n); });
-    reg("DIFF_87", [this](NodeBase* n) { populateDiff87Properties(n); });
-    reg("DIST_21", [this](NodeBase* n) { populateDist21Properties(n); });
-    reg("DIRECTIONAL_67", [this](NodeBase* n) { populateDirectionalProperties(n); });
-    reg("RECLOSE_79", [this](NodeBase* n) { populateRecloseProperties(n); });
-    reg("BREAKER_FAILURE_50BF", [this](NodeBase* n) { populateBreakerFailureProperties(n); });
-    reg("DISTANCE_21", [this](NodeBase* n) { populateDistanceProperties(n); });
-    reg("FREQ_EST", [this](NodeBase* n) { populateFreqEstProperties(n); });
-    reg("PHASOR_1P", [this](NodeBase* n) { populatePhasorProperties(n); });
-    reg("PHASOR_3P", [this](NodeBase* n) { populatePhasorProperties(n); });
-    reg("SYM_COMP", [this](NodeBase* n) { populatePhasorProperties(n); });
-    reg("PHASE_COMP", [this](NodeBase* n) { populatePhaseCompProperties(n); });
+    // The elements with a description: their rows, with what can't be described before or after them, such as a plot.
+    // Under the type of the node too, and under each type it can switch to
+    using Hook = void (PropertiesPanel::*)(NodeBase*);
+    // A family's rows that switch between its types come first
+    static const QMap<QString, Hook> before{
+        {"ADD", &PropertiesPanel::populateArithmeticProperties}, {"SUB", &PropertiesPanel::populateArithmeticProperties},
+        {"MUL", &PropertiesPanel::populateArithmeticProperties}, {"DIV", &PropertiesPanel::populateArithmeticProperties},
+        {"MIN", &PropertiesPanel::populateArithmeticProperties}, {"MAX", &PropertiesPanel::populateArithmeticProperties},
+        {"CMP_GT", &PropertiesPanel::addComparisonRow}, {"CMP_LT", &PropertiesPanel::addComparisonRow}, {"CMP_GE", &PropertiesPanel::addComparisonRow},
+        {"CMP_LE", &PropertiesPanel::addComparisonRow}, {"CMP_EQ", &PropertiesPanel::addComparisonRow}, {"CMP_NE", &PropertiesPanel::addComparisonRow},
+        {"AND", &PropertiesPanel::populateLogicGateProperties}, {"OR", &PropertiesPanel::populateLogicGateProperties},
+        {"XOR", &PropertiesPanel::populateLogicGateProperties}, {"NAND", &PropertiesPanel::populateLogicGateProperties},
+        {"NOR", &PropertiesPanel::populateLogicGateProperties}, {"NOT", &PropertiesPanel::populateLogicGateProperties},
+        {"RTRIG", &PropertiesPanel::addTriggerTypeRow}, {"FTRIG", &PropertiesPanel::addTriggerTypeRow},
+        // The filters design their coefficients in editors of their own
+        {"LPF", &PropertiesPanel::addLpfRows}, {"BIQUAD", &PropertiesPanel::addBiquadRows}, {"FIR_FILTER", &PropertiesPanel::addFirRows}};
+    static const QMap<QString, Hook> after{
+        {"DISTANCE_21", &PropertiesPanel::addDistancePlot}, {"Latch", &PropertiesPanel::addRetentiveRow},
+        {"PID", &PropertiesPanel::addPidPlot}, {"OVERCURRENT_51", &PropertiesPanel::addOvercurrentPlot},
+        {"DIFF_87", &PropertiesPanel::addDifferentialPlot}, {"DIST_21", &PropertiesPanel::addMhoPlot},
+        {"RATE_LIMITER", &PropertiesPanel::addRateLimiterPlot}, {"DEADBAND", &PropertiesPanel::addDeadbandPlot},
+        {"WASHOUT", &PropertiesPanel::addWashoutPlot}, {"MOVING_AVG", &PropertiesPanel::addMovingAveragePlot},
+        {"LUT_1D", &PropertiesPanel::addLutPlot}};
+    for (const ElementSpec& spec : ElementSpecs::all()) {
+        if (spec.make) continue; // a class of its own, with rows of its own below
+        const Hook first = before.value(spec.type), last = after.value(spec.type);
+        auto build = [this, &spec, first, last](NodeBase* n) {
+            if (!n) return;
+            if (first) (this->*first)(n);
+            populateSpecProperties(n, spec);
+            if (last) (this->*last)(n);
+        };
+        reg(spec.type, build);
+        if (!spec.nodeType.isEmpty()) reg(spec.nodeType, build);
+    }
 
     // Comm
     reg("I2C_MASTER", [this](NodeBase* n) { populateI2CProperties(n); });
@@ -112,67 +100,7 @@ void PropertiesPanel::initializePropertyBuilders()
     reg("SPI_MASTER", [this](NodeBase* n) { populateSpiProperties(n); });
     reg("SPI", [this](NodeBase* n) { populateSpiProperties(n); });
 
-    // DSP & Filtering
-    for (const QString& t : {"LPF", "BIQUAD", "FIR_FILTER", "MOVING_AVG"}) {
-        reg(t, [this](NodeBase* n) { populateDspProperties(n); });
-    }
-
-    // Signal Conditioning & Dynamic Elements
-    for (const QString& t : {"RATE_LIMITER", "DEADBAND", "WASHOUT", "PEAK_DETECTOR", "RMS",
-                             "MEDIAN_FILTER", "MEDIAN", "DERIVATIVE", "ZERO_CROSSING", "LUT_1D",
-                             "TOTALIZER", "MIN_MAX_HOLD"}) {
-        reg(t, [this](NodeBase* n) { populateConditioningProperties(n); });
-    }
-
     // Predicate builders
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && n->isComparator(); },
-        [this](NodeBase* n) { populateComparatorProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && n->isArithmeticOp(); },
-        [this](NodeBase* n) { populateArithmeticProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && n->isBooleanGate(); },
-        [this](NodeBase* n) { populateLogicGateProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<LatchNode*>(n) || qobject_cast<EventRecTriggerNode*>(n)); },
-        [this](NodeBase* n) { populateLatchTriggerProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<ScaleNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateScaleProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<ClampNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateClampProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<PidNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populatePidProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<OvercurrentNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateOvercurrentProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<Diff87Node*>(n) != nullptr); },
-        [this](NodeBase* n) { populateDiff87Properties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<Dist21Node*>(n) != nullptr); },
-        [this](NodeBase* n) { populateDist21Properties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<FreqEstNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateFreqEstProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<PhaseCompNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populatePhaseCompProperties(n); }
-    });
     m_predicateBuilders.append({
         [](NodeBase* n) { return n && (qobject_cast<I2CNode*>(n) != nullptr); },
         [this](NodeBase* n) { populateI2CProperties(n); }
@@ -180,19 +108,6 @@ void PropertiesPanel::initializePropertyBuilders()
     m_predicateBuilders.append({
         [](NodeBase* n) { return n && (qobject_cast<SpiNode*>(n) != nullptr); },
         [this](NodeBase* n) { populateSpiProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) {
-            return n && (qobject_cast<LpfNode*>(n) || qobject_cast<BiquadNode*>(n) ||
-                         qobject_cast<FirFilterNode*>(n) || qobject_cast<MovingAvgNode*>(n) ||
-                         qobject_cast<RateLimiterNode*>(n) || qobject_cast<DeadbandNode*>(n) ||
-                         qobject_cast<WashoutNode*>(n) || qobject_cast<PeakDetectorNode*>(n) ||
-                         qobject_cast<RmsNode*>(n) || qobject_cast<MedianFilterNode*>(n) ||
-                         qobject_cast<DerivativeNode*>(n) || qobject_cast<ZeroCrossingNode*>(n) ||
-                         qobject_cast<Lut1DNode*>(n) || qobject_cast<TotalizerNode*>(n) ||
-                         qobject_cast<MinMaxHoldNode*>(n));
-        },
-        [this](NodeBase* n) { populateDspProperties(n); }
     });
     m_predicateBuilders.append({
         [](NodeBase* n) { return n && (qobject_cast<CustomNode*>(n) != nullptr); },

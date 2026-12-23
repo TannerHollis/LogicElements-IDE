@@ -133,6 +133,7 @@ function ids `>= 0x80` are dispatched to the board HAL `ext_call`:
 | `0x1B` | `LE_FUNC_DIFF_87_HARMONIC` | `[cph0..cphN-1, second, fourth, fifth, enable, block] -> [trip, restrained, unrestrained, blocked, operate, restraint]` (ANSI 87) |
 | `0x1C` | `LE_FUNC_BREAKER_FAILURE_50BF` | `[start, c_a, c_b, c_c, closed, enable, reset] -> [trip, retrip, timing, flowing, time_left]` (ANSI 50BF) |
 | `0x1D` | `LE_FUNC_DISTANCE_21` | `[va, vb, vc, ia, ib, ic, enable, block, phase_permit, ground_permit] -> [trip, phase, ground, ag, bg, cg, ab, bc, ca, polarized]` (ANSI 21) |
+| `0x1E` | `LE_FUNC_FAULT_TYPE` | `[ia, ib, ic, enable] -> [type, a, b, c, ground, single, ag, bg, cg, ab, bc, ca]` (fault-type selection) |
 | `0x06` | `LE_FUNC_COMPLEX2POLAR` | `[cplx] -> [mag, angle]` |
 | `0x07` | `LE_FUNC_COMPLEX2RECT` | `[cplx] -> [real, imag]` |
 | `0x0B` | `LE_FUNC_RECT2COMPLEX` | `[real, imag] -> [cplx]` |
@@ -410,11 +411,6 @@ src/elements/
 â”œâ”€â”€ LogicNodes.cpp           (Architectural index and header inclusion unit)
 â”œâ”€â”€ LogicNodes_Io.cpp        (Physical I/O pins, registers %DIN/%DOUT/%B/%F/%W/%C, constants)
 â”œâ”€â”€ LogicNodes_Tags.cpp      (Project-wide variable tags, publisher/subscriber cross-sheet sync, direction toggling)
-â”œâ”€â”€ LogicNodes_Logic.cpp     (Combinational gates AND/OR/XOR/NOT, MUX, R_TRIG/F_TRIG, latches)
-â”œâ”€â”€ LogicNodes_Memory.cpp    (IEC 61131-3 timers TON/TOF/TP and counters CTU/CTD/CTUD)
-â”œâ”€â”€ LogicNodes_Math.cpp      (Arithmetic ADD/SUB/MUL/DIV, trigonometry, comparators, CLAMP, SCALE, phasor conversions)
-â”œâ”€â”€ LogicNodes_Dsp.cpp       (Digital signal processing filters, windowed FIR designer, moving averages, LUT 1D, totalizer)
-â”œâ”€â”€ LogicNodes_Protection.cpp (Protection relays 51/87/21, phasors, frequency estimation, symmetric components, I2C/SPI buses)
 â””â”€â”€ LogicNodes_Visual.cpp    (CAD visual organization and commentary region nodes)
 ```
 
@@ -424,11 +420,6 @@ src/elements/
 | **`LogicNodes_Registers.cpp`** | `BoolRegisterNode`, `IntRegisterNode`, `FloatRegisterNode`, `ComplexRegisterNode` | Internal microcontroller process image memory registers (%B, %F, %N, %C), aliasing, and initial states. |
 | **`LogicNodes_Constant.cpp`** | `ConstantNode` | Polymorphic numeric/boolean constants (Boolean, Integer, Float, Complex), variable binding (`@VAR`), and inline canvas editing. |
 | **`LogicNodes_Tags.cpp`** | `TagNode`, `BoolTagNode`, `FloatTagNode`, `IntTagNode`, `ComplexTagNode` | Project-wide cross-sheet signal routing, publisher/subscriber name synchronization, and direction toggles. |
-| **`LogicNodes_Logic.cpp`** | `AndNode`, `OrNode`, `NotNode`, `XorNode`, `NandNode`, `NorNode`, `XnorNode`, `MuxNode`, `RTrigNode`, `FTrigNode`, `EventRecTriggerNode`, `LatchNode` | Combinational logic gates, multiplexers, rising/falling edge detection triggers, and SR/RS latch bistables. |
-| **`LogicNodes_Memory.cpp`** | `TonNode`, `TofNode`, `TpNode`, `CtuNode`, `CtdNode`, `CtudNode` | Standard IEC 61131-3 on-delay, off-delay, pulse timers, and up/down event counters with retentive states. |
-| **`LogicNodes_Math.cpp`** | `AddNode`, `SubNode`, `MulNode`, `DivNode`, `CAddNode`, `CSubNode`, `CMulNode`, `CDivNode`, `SinNode`, `CosNode`, `TanNode`, `SqrtNode`, `AbsNode`, `CmpEqNode`, `CmpGtNode`, `CmpLtNode`, `ClampNode`, `ScaleNode`, `Rect2PolarNode`, `Polar2RectNode`, `PhasorShiftNode`, `Complex2PolarNode`, `Complex2RectNode`, `Rect2ComplexNode`, `Polar2ComplexNode` | Scalar float and complex arithmetic, trigonometry, boundary clamping, linear calibration scaling, and phasor coordinate transformations. |
-| **`LogicNodes_Dsp.cpp`** | `LpfNode`, `BiquadNode`, `FirFilterNode`, `MovingAvgNode`, `DataHoldNode`, `RateLimiterNode`, `DeadbandNode`, `WashoutNode`, `PeakDetectorNode`, `RmsNode`, `MedianFilterNode`, `DerivativeNode`, `ZeroCrossingNode`, `Lut1DNode`, `TotalizerNode`, `MinMaxHoldNode` | Digital filters (IIR/FIR), moving averages, rate limiters, deadband, totalizer accumulation, and 1D look-up tables. |
-| **`LogicNodes_Protection.cpp`** | `PidNode`, `Overcurrent51Node`, `Diff87Node`, `Dist21Node`, `Phasor1PNode`, `Phasor3PNode`, `FreqEstNode`, `SymCompNode`, `PhaseCompNode`, `I2cMasterNode`, `SpiMasterNode` | Protective relay logic, closed-loop PID control, sequence components, phasor extraction, frequency estimation, and serial bus communications. |
 | **`LogicNodes_Visual.cpp`** | `RegionNode` | Resizable colored canvas grouping boxes for visual organization and documentation of sub-circuits. |
 
 ---
@@ -470,26 +461,13 @@ The target hardware configuration defines microcontroller architecture, clock fr
 
 ### Help & Documentation Catalog Architecture (`HelpManager`)
 
-`HelpManager` provides high-density HTML tooltips, technical element documentation dialogs (`ElementDocDialog`), and GitHub-flavored markdown rendering for user guides. To eliminate monolithic data files while aligning with the domain categories established across `NodeFactory` and `LogicNodes`, the element reference specifications are modularized across five domain catalog units:
+`HelpManager` provides high-density HTML tooltips, technical element documentation dialogs (`ElementDocDialog`), and GitHub-flavored markdown rendering for user guides. The help page of every element comes from its description (see One Description per Element): `HelpManager::initializeCatalog` registers `ElementSpecs::toDoc` of each.
 
 ```
 src/utils/
-â”œâ”€â”€ HelpManager.h            (Central catalog queries, markdown parsing, and HTML generator)
-â”œâ”€â”€ HelpManager.cpp          (Singleton lifecycle, markdown-to-rich-HTML, and dialog launchers)
-â”œâ”€â”€ HelpCatalog_DspProt.cpp  (Protection & control relays 51/87/21, DSP filters, PID, phasors, frequency estimation)
-â”œâ”€â”€ HelpCatalog_Logic.cpp    (Combinational gates AND/OR/XOR/NOT/NAND/NOR, MUX, latches, edge triggers)
-â”œâ”€â”€ HelpCatalog_Memory.cpp   (IEC 61131-3 timers TON/TOF/TP and event counters CTU/CTD/CTUD)
-â”œâ”€â”€ HelpCatalog_Math.cpp     (Arithmetic, trigonometry, comparators, scale, clamp, complex coordinate conversions, FMA/FMS)
-â””â”€â”€ HelpCatalog_Io.cpp       (Microcontroller GPIO %DIN/%DOUT, ADC/DAC, memory coils/registers %B/%F/%N/%C, tags, I2C/SPI, code blocks)
+├── HelpManager.h            (Central catalog queries, markdown parsing, and HTML generator)
+└── HelpManager.cpp          (Singleton lifecycle, the catalog from the descriptions, markdown-to-rich-HTML, and dialog launchers)
 ```
-
-| Catalog Unit | Method | Domain Elements Documented |
-| :--- | :--- | :--- |
-| **`HelpCatalog_DspProt.cpp`** | `initializeCatalogDspProt()` | `OVERCURRENT_51`, `PID`, `DIFF_87`, `DIST_21`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `PHASE_COMP`, `LPF`, `BIQUAD`, `FIR_FILTER`, `MOVING_AVG`, `RATE_LIMITER`, `RMS`, `DEADBAND`, `PHASOR_SHIFT`, `WASHOUT`, `DERIVATIVE`, `PEAK_DETECTOR`, `MEDIAN_FILTER`, `ZERO_CROSSING`, `LUT_1D`, `TOTALIZER`, `MIN_MAX_HOLD` |
-| **`HelpCatalog_Logic.cpp`** | `initializeCatalogLogic()` | `AND`, `OR`, `NOT`, `XOR`, `NAND`, `NOR`, `MUX`, `RTRIG`, `FTRIG`, `Latch` |
-| **`HelpCatalog_Memory.cpp`** | `initializeCatalogMemory()` | `TON`, `TOF`, `TP`, `CTU`, `CTD`, `CTUD` |
-| **`HelpCatalog_Math.cpp`** | `initializeCatalogMath()` | `ADD`, `SUB`, `MUL`, `DIV`, `SCALE`, `CLAMP`, `CMP_GT`, `CMP_LT`, `CMP_EQ`, `NEG`, `ABS`, `MIN`, `MAX`, `CMP_GE`, `CMP_LE`, `CMP_NE`, `CADD`, `CSUB`, `CMUL`, `CDIV`, `COMPLEX2POLAR`, `COMPLEX2RECT`, `RECT2COMPLEX`, `POLAR2COMPLEX`, `RECT2POLAR`, `POLAR2RECT`, `SQRT`, `POW`, `EXP`, `LOG`, `LOG10`, `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN`, `ATAN2`, `FMA`, `FMS` |
-| **`HelpCatalog_Io.cpp`** | `initializeCatalogIo()` | `DigitalInput`, `DigitalOutput`, `AnalogInput`, `AnalogOutput`, `BoolRegister`, `FloatRegister`, `Constant`, `I2C`, `SPI`, `BoolTag`, `IntTag`, `FloatTag`, `ComplexTag`, `Tag`, `IntRegister`, `ComplexRegister`, `CODE_BLOCK` |
 
 ---
 
@@ -1035,20 +1013,22 @@ src/controllers/
 
 ---
 
-### Digital Signal Processing FIR Filter Design Architecture (FirFilter_Design)
+### Filter Design (FilterDesign)
 
-`FirFilter_Design` decouples digital signal processing filter synthesis, window generation algorithms, and gain normalization out of `LogicNodes_Dsp`:
+`FilterDesign` turns a filter's shape and frequencies into coefficients. The inspector, the filter designer dialog, and the compiler (which designs a FIR filter again at the scan rate when its taps or cutoffs are bound to variables) all call it:
 
 ```
 src/elements/
-├── LogicNodes_Dsp.h / .cpp  (LPF, Biquad, Moving Average, Rate Limiter, Deadband, Washout, Peak Detector, RMS, Median, Derivative, Zero Crossing, LUT 1D, Totalizer, Min/Max Hold nodes)
-└── FirFilter_Design.cpp     (Windowed-sinc FIR synthesis, Hamming/Hann/Blackman/Rectangular windows, Type I symmetry, DC/center gain normalization)
+├── FilterDesign.h / .cpp        (FIR and biquad design, and the FIR_FILTER and BIQUAD settings they read and write)
+└── ElementSpecs_Filters.cpp     (LPF, BIQUAD, FIR_FILTER descriptions; a new FIR_FILTER designs its coefficients through `made`)
 ```
 
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **LogicNodes_Dsp.cpp** | DSP element node instantiation, pin specifications, properties getters/setters, FIR taps and coefficient string serialization. | 	aps, setTaps, coefficients, setCoefficients, parsedCoefficients, setParsedCoefficients, ilterType, setFilterType, cutoffHz, setCutoffHz, cutoff2Hz, setCutoff2Hz, windowType, setWindowType |
-| **FirFilter_Design.cpp** | Mathematical windowed-sinc synthesis: ideal lowpass prototype sinc calculation, highpass delta-lowpass subtraction, bandpass dual-cutoff subtraction, bandstop notch calculation, window application (Hamming $\alpha=0.54$, Hann, Blackman 3-term, Rectangular), Type I odd-tap symmetry enforcement for highpass/bandstop filters to prevent Nyquist zero, and DC / center frequency unity gain calibration. | FirFilterNode::designFilter |
+| Function | Does |
+| :--- | :--- |
+| `fir` | Windowed-sinc synthesis: lowpass prototype, highpass and bandstop by subtraction from a delta, bandpass from two cutoffs, Hamming/Hann/Blackman/Rectangular windows, an odd number of taps for highpass and bandstop (no zero at Nyquist), and unity gain at DC or the center frequency. Moving average is uniform |
+| `biquad` | Second-order section from the Audio EQ Cookbook (lowpass, highpass, bandpass, notch, peaking EQ), normalized to a0 = 1 |
+| `designFir`, `designBiquad` | The same, reading and writing a node's settings |
+| `firTaps`, `firCoefficients`, `setFirCoefficients`, `text` | The `taps` and `coefficients` settings of a FIR_FILTER node, as numbers |
 
 ---
 
@@ -1144,17 +1124,15 @@ src/canvas/
 
 ### Serial Bus Communication Elements Architecture (LogicNodes_Bus)
 
-LogicNodes_Bus decouples synchronous/asynchronous microcontroller peripheral bus interfaces (I2CNode, SpiNode) out of LogicNodes_Protection:
+LogicNodes_Bus holds the microcontroller peripheral bus interfaces (I2CNode, SpiNode):
 
 ```
 src/elements/
-├── LogicNodes_Protection.cpp    (Protective relaying: ANSI 51 Overcurrent, ANSI 87 Differential, ANSI 21 Distance, Symmetrical Components, Frequency Estimation, Phase Compensation, PID)
 └── LogicNodes_Bus.cpp           (Hardware bus masters: I2C Master device addressing, registers, and clock rates; SPI Master CS pin, SPI modes, bus frequency)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **LogicNodes_Protection.cpp** | Protection relays, ANSI curves, complex phasor transforms, differential restraint boundaries, mho circles, and continuous PID control loops. | PidNode, OvercurrentNode, Phasor1PNode, Phasor3PNode, FreqEstNode, SymCompNode, Diff87Node, Dist21Node, PhaseCompNode |
 | **LogicNodes_Bus.cpp** | I2C and SPI peripheral bus master elements, device address formatting, register offsets, transaction polling rates, SPI chip select routing, and clock speed negotiation. | I2CNode, devAddr, setDevAddr, reg, setReg, speed, setSpeed, pollRateMs, setPollRateMs, SpiNode, csPin, setCsPin, mode, setMode |
 
 ---
@@ -1314,23 +1292,6 @@ src/styles/
 
 ---
 
-### Complex Arithmetic & Phasor Coordinate Transforms Architecture (LogicNodes_Complex)
-
-LogicNodes_Complex decouples complex arithmetic operations and polar/rectangular phasor conversions out of LogicNodes_Math:
-
-```
-src/elements/
-├── LogicNodes_Math.cpp      (Real floating-point arithmetic, clamp, scale, min/max, square root, powers, logs, trigonometry, and comparison operators)
-└── LogicNodes_Complex.cpp   (Complex arithmetic [CADD, CSUB, CMUL, CDIV] and phasor polar/rectangular coordinate conversions [COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, POLAR2RECT, PHASOR_SHIFT])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **LogicNodes_Math.cpp** | Real-valued scalar floating-point math: additions, subtractions, multiplications, divisions, negations, absolute values, limits (clamp, min, max), linear scale transformations, transcendentals (sqrt, pow, exp, log), trigonometric functions (sin, cos, tan, asin, acos, atan), and comparison checks (GT, LT, GE, LE, EQ, NE). | AddNode, SubtractNode, MultiplyNode, DivideNode, NegNode, AbsNode, MinNode, MaxNode, ClampNode, ScaleNode, SqrtNode, PowNode, ExpNode, LogNode, SinNode, CosNode, TanNode, AsinNode, AcosNode, AtanNode, CmpGtNode, CmpLtNode, CmpGeNode, CmpLeNode, CmpEqNode, CmpNeNode |
-| **LogicNodes_Complex.cpp** | Complex algebra elements and AC phasor coordinate transforms: complex addition, subtraction, multiplication, and division; rectangular-to-polar and polar-to-rectangular conversions, and phase angle rotation. | CAddNode, CSubNode, CMulNode, CDivNode, Complex2PolarNode, Complex2RectNode, Rect2ComplexNode, Polar2ComplexNode, Rect2PolarNode, Polar2RectNode, PhasorShiftNode |
-
----
-
 ### Project Settings & Board Profile Lifecycle Architecture (ProjectSettingsDialog_Profiles)
 
 ProjectSettingsDialog_Profiles decouples board profile loading, saving, configuration synchronization, live MCU queries, and page accessor delegations out of ProjectSettingsDialog:
@@ -1420,23 +1381,6 @@ src/controllers/
 
 ---
 
-### AC Phasor Analysis & Frequency Estimation Property Inspection Architecture (PropertiesPanel_Phasors)
-
-PropertiesPanel_Phasors decouples AC phasor analysis, frequency estimation, and phase compensation property forms out of PropertiesPanel_Protection:
-
-```
-src/panels/
-├── PropertiesPanel_Protection.cpp  (Protective relaying: ANSI 51 Overcurrent, ANSI 87 Differential, ANSI 21 Distance, Symmetrical Components, and PID control)
-└── PropertiesPanel_Phasors.cpp     (AC phasor analysis [Phasor1P, Phasor3P], frequency estimation [FreqEst], and phase compensation [PhaseComp])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel_Protection.cpp** | Protective relay forms: ANSI 51 inverse-time curves, ANSI 87 dual-slope restraint boundaries, ANSI 21 mho circle reach, sequence component transforms, and PID closed-loop control. | populatePidProperties, populateOvercurrentProperties, populateDiff87Properties, populateDist21Properties |
-| **PropertiesPanel_Phasors.cpp** | AC power system instrument forms: single-phase and three-phase phasor extraction parameters (nominal frequency, samples per cycle, self-sync tracking, filter windowing), dynamic frequency estimation configuration (tracking rate, deadband, hysteresis, nominal carrier rate), and transformer phase compensation parameters (vector group connection, zero-sequence elimination, ratio matching). | populatePhasorProperties, populateFreqEstProperties, populatePhaseCompProperties |
-
----
-
 ### Signal Conditioning & Non-Linear Property Inspection Architecture (PropertiesPanel_Conditioning)
 
 PropertiesPanel_Conditioning decouples non-linear and time-domain signal conditioning property forms out of PropertiesPanel_Dsp:
@@ -1451,23 +1395,6 @@ src/panels/
 | :--- | :--- | :--- |
 | **PropertiesPanel_Dsp.cpp** | Frequency-domain filter forms: Low-Pass Filter cutoff frequencies, Biquad filter types and Q factor, interactive FIR filter designer modal launch, and moving average sample buffer size. | populateDspProperties |
 | **PropertiesPanel_Conditioning.cpp** | Non-linear and time-domain signal conditioning element forms: rate limiter rising/falling slew rates, deadband width thresholds, washout filter time constants, peak detector decay modes, true RMS calculation windows, median filter window lengths, derivative time steps, zero-crossing threshold/hysteresis, 1D look-up table interpolation breakpoints, totalizer accumulation scale/reset, and min/max hold tracking modes. | populateConditioningProperties |
-
----
-
-### Complex Math & Phasor Node Registration Architecture (RegisterComplexNodes)
-
-RegisterComplexNodes decouples complex arithmetic and phasor coordinate transformation element registration out of RegisterMathNodes:
-
-```
-src/nodes/
-├── RegisterMathNodes.cpp     (Real scalar arithmetic, powers, transcendentals, trigonometry, and comparison elements)
-└── RegisterComplexNodes.cpp  (Complex algebra [CADD, CSUB, CMUL, CDIV] and phasor polar/rectangular coordinate conversions [COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, POLAR2RECT, PHASOR_SHIFT])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **RegisterMathNodes.cpp** | Registration of real arithmetic (ADD, SUB, MUL, DIV, NEG, ABS, MIN, MAX, CLAMP, SCALE), transcendentals (SQRT, POW, EXP, LOG), trigonometric functions (SIN, COS, TAN, ASIN, ACOS, ATAN), and relational comparators (GT, LT, GE, LE, EQ, NE). | registerMathNodes |
-| **RegisterComplexNodes.cpp** | Registration of complex arithmetic nodes (`CADD`, `CSUB`, `CMUL`, `CDIV`) and coordinate transformation nodes (`COMPLEX2POLAR`, `COMPLEX2RECT`, `RECT2COMPLEX`, `POLAR2COMPLEX`, `RECT2POLAR`, `POLAR2RECT`, `PHASOR_SHIFT`) with typed pins, category tagging ("Complex Math & Phasors"), and factory instantiation lambdas. | registerComplexNodes |
 
 ---
 
@@ -1490,37 +1417,38 @@ src/panels/
 
 ---
 
-### Protection & Control Node Registration Architecture (RegisterProtectionNodes)
+### One Description per Element (`ElementSpec`)
 
-RegisterProtectionNodes decouples ANSI protection and control relay element registration out of RegisterDspNodes:
-
-```
-src/nodes/
-├── RegisterDspNodes.cpp         (Digital filters [LPF, BIQUAD, FIR], rate limiters, RMS, deadband, washout, peak detector, median filter, LUT 1D, totalizers)
-└── RegisterProtectionNodes.cpp  (ANSI Protective Relays: OVERCURRENT_51, DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21, PHASOR_1P, PHASOR_3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **RegisterDspNodes.cpp** | Registration of DSP signal processing blocks: LPF, BIQUAD, FIR_FILTER, MOVING_AVG, RATE_LIMITER, RMS, DEADBAND, WASHOUT, DERIVATIVE, PEAK_DETECTOR, MEDIAN_FILTER, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD. | registerDspNodes |
-| **RegisterProtectionNodes.cpp** | Registration of ANSI protection and control relay elements (`OVERCURRENT_51`, `DIRECTIONAL_67`, `RECLOSE_79`, `BREAKER_FAILURE_50BF`, `DISTANCE_21`, `PHASOR_1P`, `PHASOR_3P`, `FREQ_EST`, `SYM_COMP`, `DIFF_87`, `DIST_21`, `PHASE_COMP`) with typed pins, protection red badge colors (`#C62828`), and factory instantiation lambdas. | registerProtectionNodes |
-
----
-
-### Decoupled Element Documentation Catalogs Architecture (HelpCatalog_Protection & HelpCatalog_Dsp)
-
-Replaced the monolithic `HelpCatalog_DspProt.cpp` by cleanly partitioning documentation definitions between power system protection relays and digital signal processing:
+An element with a description is written down once, in `src/elements/ElementSpecs_*.cpp`. Everything the IDE shows or saves for it comes from there:
 
 ```
-src/utils/
-├── HelpCatalog_Protection.cpp  (Documentation for ANSI Protective Relaying, AC instruments, Fortescue sequences, and PID controllers)
-└── HelpCatalog_Dsp.cpp         (Documentation for digital filters, signal conditioning, moving averages, RMS, and non-linear mathematical transforms)
+src/elements/
+├── ElementSpec.h                (ElementSpec, PinSpec, SettingSpec, SpecNode, and the ElementSpecs functions)
+├── ElementSpec.cpp              (Lookup, saving for the compiler, board features, help page, SpecNode)
+├── ElementSpecs_Protection.cpp  (DIRECTIONAL_67, RECLOSE_79, BREAKER_FAILURE_50BF, DISTANCE_21, FAULT_TYPE)
+├── ElementSpecs_MathLogic.cpp   (math, comparators, gates, MUX, triggers, Latch, EVENT_REC_TRIG)
+├── ElementSpecs_TimersSignals.cpp (timers, counters, signal blocks such as RATE_LIMITER, LUT_1D, TOTALIZER)
+├── ElementSpecs_Filters.cpp     (LPF, BIQUAD, FIR_FILTER; their design is in FilterDesign)
+├── ElementSpecs_Complex.cpp     (CADD, CSUB, CMUL, CDIV and the polar/rectangular conversions; angles in radians)
+├── ElementSpecs_Measurement.cpp (PID, OVERCURRENT_51, PHASOR_1P/3P, FREQ_EST, SYM_COMP, DIFF_87, DIST_21, PHASE_COMP)
+└── ElementSpecs_Io.cpp          (elements with a class of their own: board I/O, registers, Constant, tags, I2C/SPI, module ports, Module, REGION, HDL_BLOCK)
 ```
 
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **HelpCatalog_Protection.cpp** | Element documentation for protective relaying and AC power systems: ANSI 51 (Inverse Overcurrent), ANSI 87 (Transformer Differential), ANSI 21 (Mho Distance Zone), Grid / 81 (Frequency Estimator), Symmetrical Components (Fortescue decomposition), Phase Compensation (87T transformer matrices), Single-Phase and Three-Phase Phasor extractors, and industrial PID controllers. | initializeCatalogProtection |
-| **HelpCatalog_Dsp.cpp** | Element documentation for digital signal processing: Low-Pass Filter, Biquad, FIR filter, Moving Average, Rate Limiter, true RMS, Deadband, Phasor Shift, Washout, Derivative, Peak Detector, Median Filter, Zero Crossing, 1D Look-Up Table, Totalizer, and Min/Max Hold. Includes backwards-compatible `initializeCatalogDspProt()` forwarder. | initializeCatalogDsp, initializeCatalogDspProt |
+| What the IDE needs | Made from the description by |
+| :--- | :--- |
+| Palette entry | `NodeFactory::initializeDefaultNodes`, a loop over `ElementSpecs::all()` |
+| Node on the canvas: pins, title, color, default settings | `SpecNode`. It looks its description up by its current type, because a node can switch type in its family (ADD to SUBTRACT). `titleOf` remakes the title when a setting in `titleFrom` changes |
+| Loading a project | `NodeFactory::normalizeTypeId` finds a description by its type, its node type, or one of its `aliases` (`SUBTRACT`, `LE_CLAMP`) |
+| Settings in the compiler's JSON | `ElementSpecs::writeSettings`, called first in `NodeBase::serializeToJson`. Each setting says when it goes out (`send`: if set, always, only if changed, never), under which name (`json`), and in which form (`format`). An older property name in `oldKeys` is read too. A default that isn't `stored` is used without being written into the node. The `save` hook writes what isn't one value per setting |
+| Inspector rows | `PropertiesPanel::populateSpecProperties`. A row with `shown` appears only when that holds; `changesRows` rebuilds the rows when it changes |
+| Help page and tooltip | `ElementSpecs::toDoc`, registered in `HelpManager::initializeCatalog` |
+| Board features (protection, complex numbers, DSP) | `ElementSpecs::usesProtection` (the category Protection & Control) / `usesComplex` (a complex pin, or the category Complex Math & Phasors) / `usesDsp` (its `dsp` flag; each counts as one of the board's DSP filters), as the runtime builds them. Used by the resource estimate and `CompilationController` |
+
+What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plots (`addDistancePlot`, `addPidPlot`, `addOvercurrentPlot`, `addDifferentialPlot`, `addMhoPlot`, and `addRateLimiterPlot` and the others through `addSpecPlot`, which draws again whenever a setting changes), the retentive row of the latch, and the filter editors that design coefficients (`addLpfRows`, `addBiquadRows`, `addFirRows`). A description's `made` hook finishes a new node after its defaults, as FIR_FILTER does by designing its coefficients. Its `pinsOf` hook gives pins that depend on its settings, as DIFF_87's number of currents: `SpecNode` makes them again when a setting in `pinsFrom` changes, and a pin that stays keeps its wires. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
+
+To add an element with a description: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Elements without a description still use their own node class, registration, saving branch, inspector builder, and help entry.
+
+An element whose node needs a class of its own (an address, a tag's links, a module's pins, painting, an editor) has `make`, which makes that node. Its class gives the pins, the inspector rows and the save to the compiler; its description gives the palette entry and the help page, with `settings` and pins that only describe it there. The self-test checks that those pins and settings are the ones the class makes.
 
 ---
 
@@ -1574,40 +1502,6 @@ src/
 | :--- | :--- | :--- |
 | **LogicElementsIDE_Setup.cpp** | UI widget layout, QDockWidget instantiation, menu bar and status bar construction, and toolbar population. | setupStatusBar, setupDockWidgets, setupPanelsMenu, createActions, setupToolBar, setupHardwareToolBar |
 | **LogicElementsIDE_Connections.cpp** | Central signal-slot reactive interconnect: multi-sheet tab switching (`currentChanged`), scene selection synchronization, view coordinate tracking to status bar, compile error reporting to console panel, board comms telemetry / live timing reports, variable value synchronization, project modification tracking, and module change reload triggers. | setupConnections |
-
----
-
-### Complex Arithmetic & Coordinate Conversions Documentation Architecture (HelpCatalog_Complex)
-
-HelpCatalog_Complex decouples complex phasor arithmetic and polar/rectangular coordinate conversion documentation out of HelpCatalog_Math:
-
-```
-src/utils/
-├── HelpCatalog_Math.cpp     (Real scalar arithmetic, clamping, scaling, absolute value, and transcendental functions)
-└── HelpCatalog_Complex.cpp  (Complex phasor arithmetic [CADD, CSUB, CMUL, CDIV] and coordinate conversions [COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, POLAR2RECT])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **HelpCatalog_Math.cpp** | Documentation for real scalar operations: Addition, Subtraction, Multiplication, Division, Linear Scaler, Clamp, Negate, Absolute Value, Min, Max, Square Root, Power, Exponential, Logarithms (natural & base-10), Trigonometric functions (sin, cos, tan, asin, acos, atan, atan2), and Fused Multiply-Add / Subtract (FMA, FMS). | initializeCatalogMath |
-| **HelpCatalog_Complex.cpp** | Documentation for complex arithmetic & phasor representations: CADD, CSUB, CMUL, CDIV, COMPLEX2POLAR, COMPLEX2RECT, RECT2COMPLEX, POLAR2COMPLEX, RECT2POLAR, and POLAR2RECT with formula definitions and pin documentation. | initializeCatalogComplex |
-
----
-
-### Numeric & Boolean Comparator Node Registration Architecture (RegisterComparatorNodes)
-
-RegisterComparatorNodes decouples boolean comparator element registration out of RegisterMathNodes into a dedicated node registration unit:
-
-```
-src/nodes/
-├── RegisterMathNodes.cpp        (Scalar arithmetic and transcendental math: ADD, SUB, MUL, DIV, NEG, ABS, MIN, MAX, CLAMP, SCALE, SQRT, POW, EXP, LOG, TRIG, FMA, FMS)
-└── RegisterComparatorNodes.cpp  (Numeric and boolean comparators: CMP_GT, CMP_LT, CMP_GE, CMP_LE, CMP_EQ, CMP_NE)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **RegisterMathNodes.cpp** | Registration of floating-point arithmetic and trigonometric node types: ADD, SUB, MUL, DIV, NEG, ABS, MIN, MAX, CLAMP, SCALE, SQRT, POW, EXP, LOG, LOG10, SIN, COS, TAN, ASIN, ACOS, ATAN, ATAN2, FMA, FMS. | registerMathNodes |
-| **RegisterComparatorNodes.cpp** | Registration of numeric relational comparators (`CMP_GT`, `CMP_LT`, `CMP_GE`, `CMP_LE`, `CMP_EQ`, `CMP_NE`) with typed inputs, boolean outputs, category tagging, and node creator lambdas. | registerComparatorNodes |
 
 ---
 

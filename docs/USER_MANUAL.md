@@ -523,6 +523,8 @@ The output **Pickup** is on as soon as the current is above the pickup, before t
 
 `DISTANCE_21` is one distance zone for a line with three phases. Connect the three voltages and the three currents, as phasors. It measures all six fault loops (`AG`, `BG`, `CG`, `AB`, `BC`, `CA`), each with a mho circle, a quadrilateral, or both. The inspector draws the zone in the R-X plane: point at it to see whether an impedance trips. Use one element for each zone, add the zone's time with a `TON`, and set `Direction` to `Reverse` for a zone that looks behind the relay. The [element reference](ELEMENTS.md#distance_21) lists all its pins and settings. The older `DIST_21` measures one voltage and one current.
 
+`FAULT_TYPE` tells which phases a fault involves, from the three currents. Connect its loop outputs (`AG` to `CA`) with the same loops of `DISTANCE_21` through `AND` gates, so that only the faulted loops trip; `Single` tells when a single-pole trip is right. The [element reference](ELEMENTS.md#fault_type) explains how it decides.
+
 ### ANSI 87: Percentage Differential Protection (Dual-Slope)
 
 Provides high-speed phase differential protection for transformers, generators, and busbars with dual-slope restraint:

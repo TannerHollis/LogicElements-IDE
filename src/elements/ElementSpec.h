@@ -1,0 +1,175 @@
+#pragma once
+
+#include "../Common.h"
+#include "../nodes/NodeBase.h"
+
+#include <QtCore/QJsonObject>
+#include <QtCore/QPointF>
+#include <functional>
+
+/**
+ * One description of an element: everything that the palette, the node, the inspector, the save to the
+ * compiler, and the help page say about it. Add an element by adding its ElementSpec, in ElementSpecs_*.cpp.
+ * What can't be described as data, such as a plot, goes into a hook of the inspector.
+ */
+
+struct ElementDocInfo;
+
+/** An input or output pin */
+struct PinSpec
+{
+    QString name;
+    DataType type = DataType::Boolean;
+    QString help;
+    QString docName;              ///< Name on the help page, if not name
+    QString docType;              ///< Type on the help page, if not the name of type
+};
+
+/** A setting: a property of the node, usually also for the compiler */
+struct SettingSpec
+{
+    enum class Kind { Number, Word, Check, Text };
+    /** When it goes to the compiler */
+    enum class Send {
+        IfSet,      ///< Only if the property is set, so the compiler chooses otherwise
+        Always,     ///< Always: value, if the property isn't set
+        IfChanged,  ///< Only if it differs from value, so older firmware still takes the program
+        Never       ///< It stays in the IDE
+    };
+    /** How it goes to the compiler */
+    enum class Format { Auto, Int, Double, Bool, Text, Lower };
+
+    QString key;                  ///< Name of the property, kept in project files
+    QString label;                ///< Row in the inspector. Empty: no row
+    Kind kind = Kind::Number;
+    QVariant value;               ///< Default. Not valid: not set, so the compiler chooses
+    bool stored = true;           ///< A new node keeps value. false: value is used while the property isn't set
+    QString help;                 ///< For the help page. Empty: a second row of the same key, not listed again
+    QString docDefault;           ///< Default as the help page shows it, if not value
+    QString docName;              ///< Name on the help page, if not json
+    QString docType;              ///< Type on the help page, if not the one of kind
+    // For the compiler
+    QString json;                 ///< Its name for the compiler, if not key
+    QStringList oldKeys;          ///< Names of the property in older projects, read if key is missing
+    Send send = Send::IfSet;
+    Format format = Format::Auto; ///< Auto: whole numbers as Int, other numbers as Double, words as Text, checks as Bool
+    /** When it goes to the compiler at all. Empty: always */
+    std::function<bool(const NodeBase&)> sentWhen;
+    // Number
+    double low = 0.0, high = 1e6;
+    int decimals = 3;             ///< 0: a whole number
+    QString suffix;               ///< Such as " s" or " Ohm"
+    QString special;              ///< Shown instead of the lowest value. Text: shown while it's empty
+    double step = 0.0;            ///< Step of the arrows. 0: one, or one of the last decimal
+    /** Corrects a value from the inspector before it's kept, such as an even window to the next odd one */
+    std::function<QVariant(const QVariant&)> fix;
+    bool optional = false;        ///< The lowest value clears the property, so the compiler chooses
+    // Word
+    QStringList choices;          ///< As the inspector shows them
+    QVariantList choiceValues;    ///< As the property keeps them, if not the text of choices
+    // Check
+    QString checkText;
+    /** The rows of the inspector depend on this setting */
+    bool changesRows = false;
+    /** The row can take its value from a variable */
+    bool bindable = true;
+    /** When the inspector shows the row. Empty: always */
+    std::function<bool(const NodeBase&)> shown;
+};
+
+struct ElementSpec
+{
+    QString type;                 ///< Type in the palette, and of the node and for the compiler unless said below
+    QString nodeType;             ///< Type of the node, and in project files, if not type
+    QString jsonType;             ///< Type for the compiler, if not the type of the node
+    QStringList aliases;          ///< Other names of the type: in older projects, and from other tools
+    QString name;                 ///< In the palette and the help
+    QString title;                ///< On the node
+    QString category;
+    QString standard;             ///< Such as "ANSI 21"
+    QString summary;              ///< One line, in the palette and the help
+    QString helpName, helpCategory, helpSummary; ///< On the help page, if not name, category, summary
+    QString details;
+    QString formula;
+    QStringList tags;
+    QColor color;
+    int priority = 100;
+    bool dsp = false;             ///< The runtime has it only with DSP: it needs that on the board, and counts as one of its DSP filters
+    QVector<PinSpec> inputs, outputs;
+    QVector<SettingSpec> settings;
+    QString docFile = "ELEMENTS.md";
+    QString anchor;               ///< Heading in docFile
+    QString example;              ///< JSON for the help page
+    QString disasm;               ///< Disassembly for the help page
+    /** Writes what the settings can't say into the JSON for the compiler, after them */
+    std::function<void(const NodeBase&, QJsonObject&)> save;
+    /** Finishes a new node after its defaults, such as the coefficients of a filter */
+    std::function<void(NodeBase&)> made;
+    /** The title of the node, made again when one of titleFrom changes. Empty: title stays */
+    std::function<QString(const NodeBase&)> titleOf;
+    QStringList titleFrom;
+    /** The pins of a node whose pins depend on its settings, in place of inputs and outputs, which then only
+     *  describe them for the help page. Made again when one of pinsFrom changes; a pin that stays keeps its wires */
+    std::function<void(const NodeBase&, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)> pinsOf;
+    QStringList pinsFrom;
+    /** Makes the node of an element with a class of its own, which gives its pins, inspector rows and save to the
+     *  compiler. Its description then gives only the palette entry and the help: settings and pins for the help page */
+    std::function<NodeBase*(QGraphicsItem*)> make;
+    /** Properties of the node that aren't settings, with their values when it is made */
+    QVector<QPair<QString, QVariant>> properties;
+
+    /** Its settings, each key once, in order */
+    QStringList keys() const;
+    /** The first setting of this key */
+    const SettingSpec* setting(const QString& key) const;
+    bool usesProtection() const;  ///< In the category Protection & Control
+    bool usesComplex() const;     ///< Has a complex pin, or is in the category Complex Math & Phasors
+};
+
+namespace ElementSpecs {
+/** All described elements */
+const QVector<ElementSpec>& all();
+/** The description of a type, of the node's type, or of another name of it, or nullptr. Case does not matter. */
+const ElementSpec* find(const QString& type);
+/** The value of a setting in a node: from its key, or an older name. Not valid if neither is set */
+QVariant valueOf(const SettingSpec& setting, const NodeBase& node);
+/** The same, or its default if neither is set */
+QVariant valueOrDefault(const SettingSpec& setting, const NodeBase& node);
+/** Writes the settings of a node into its JSON for the compiler */
+void writeSettings(const ElementSpec& spec, const NodeBase& node, QJsonObject& el);
+/** Whether a program with this element needs protection, or complex numbers, on the board */
+bool usesProtection(const QString& type);
+bool usesComplex(const QString& type);
+bool usesDsp(const QString& type);
+/** Name of a data type, as the help shows it */
+QString typeName(DataType type);
+
+// The descriptions, by group
+void addProtection(QVector<ElementSpec>& specs);
+void addMathAndLogic(QVector<ElementSpec>& specs);
+void addTimersAndSignals(QVector<ElementSpec>& specs);
+void addFilters(QVector<ElementSpec>& specs);
+void addComplex(QVector<ElementSpec>& specs);
+void addMeasurement(QVector<ElementSpec>& specs);
+void addOwnClasses(QVector<ElementSpec>& specs);
+/** The points of a LUT_1D: "x:y, x:y", or a list of {x, y} or [x, y] from older projects. In their order */
+QVector<QPointF> lutPoints(const QVariant& points);
+/** The help page of an element */
+ElementDocInfo toDoc(const ElementSpec& spec);
+} // namespace ElementSpecs
+
+/** A node made from its description */
+class SpecNode : public NodeBase
+{
+public:
+    explicit SpecNode(const ElementSpec& spec, QGraphicsItem* parent = nullptr);
+    void setProperty(const QString& name, const QVariant& value) override;
+    /** Also makes its pins again, if they depend on its settings */
+    void syncConfiguration() override;
+    /** Its description now: a node can switch to another type of its family, such as ADD to SUBTRACT */
+    const ElementSpec* spec() const { return ElementSpecs::find(nodeType()); }
+
+private:
+    /** Pins as pinsOf says: those that stay keep their wires, the others go with theirs */
+    void matchPins(const ElementSpec& spec);
+};

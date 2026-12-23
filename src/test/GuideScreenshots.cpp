@@ -201,7 +201,6 @@ StartStop drawStartStop(Sheet& sheet)
     s.latch = sheet.add("Latch", {240, 40});
     s.delay = sheet.add("TON", {460, 40}, {{"preset_ms", 2000}});
     s.motor = sheet.add("DigitalOutput", {700, 40}, {{"address", "%DOUT4"}, {"alias", "CONVEYOR"}});
-    if (auto* ton = qobject_cast<TonNode*>(s.delay)) ton->setPresetMs(2000);
     sheet.wire(s.start, 0, s.latch, 0);
     sheet.wire(s.stop, 0, s.latch, 1);
     sheet.wire(s.latch, 0, s.delay, 0);

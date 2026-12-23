@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../elements/ElementSpec.h"
 #include "HelpManager.h"
 #include "MarkdownRenderer.h"
 #include "../panels/ElementDocDialog.h"
@@ -40,6 +41,7 @@ bool HelpManager::hasElementInfo(const QString& typeId)
 {
     QString key = typeId;
     if (key == "OVERCURRENT") key = "OVERCURRENT_51";
+    if (const ElementSpec* spec = ElementSpecs::find(key)) key = spec->type; // also by the node's type, or another name
     return instance()->m_catalog.contains(key);
 }
 
@@ -47,6 +49,7 @@ ElementDocInfo HelpManager::getElementInfo(const QString& typeId)
 {
     QString key = typeId;
     if (key == "OVERCURRENT") key = "OVERCURRENT_51";
+    if (const ElementSpec* spec = ElementSpecs::find(key)) key = spec->type; // also by the node's type, or another name
     if (instance()->m_catalog.contains(key)) {
         return instance()->m_catalog.value(key);
     }
@@ -229,11 +232,5 @@ QString HelpManager::markdownToRichHtml(const QString& markdown, const ThemeColo
 
 void HelpManager::initializeCatalog()
 {
-    initializeCatalogProtection();
-    initializeCatalogDsp();
-    initializeCatalogLogic();
-    initializeCatalogMemory();
-    initializeCatalogMath();
-    initializeCatalogComplex();
-    initializeCatalogIo();
+    for (const ElementSpec& spec : ElementSpecs::all()) registerDoc(ElementSpecs::toDoc(spec));
 }
