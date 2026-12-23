@@ -20134,6 +20134,137 @@ static void testCircuitModel()
     TEST_ASSERT(watched.watched.size() == 1 && watched.watched.first().element == "Delay", "The recorders read it without the canvas too");
 }
 
+static void testModuleExpansion()
+{
+    logMessage("\n=== Modules in the plain circuit ===");
+    VariableManager* variables = VariableManager::instance();
+    variables->clearVariables();
+    ProjectModel project;
+    const auto add = [](NodeGraph* graph, NodeBase* node, const QString& id) {
+        node->setNodeId(id);
+        graph->addNode(node);
+        return node;
+    };
+    const auto port = [&add](NodeGraph* graph, auto* node, const QString& name) {
+        node->setPortName(name);
+        node->setPortDataType(DataType::Boolean);
+        return add(graph, node, name + "_port");
+    };
+    const auto wire = [](NodeGraph* graph, NodeBase* from, const QString& output, NodeBase* to, const QString& input) {
+        graph->addConnection(new NodeConnection(from->getPinByName(output, PinType::Output), to->getPinByName(input, PinType::Input)));
+    };
+    const auto placeOf = [](const Circuit& circuit, const QString& name) {
+        for (int i = 0; i < circuit.elements.size(); ++i) if (circuit.elements.at(i).nodeId() == name) return i;
+        return -1;
+    };
+    /** What drives an input, as "element.pin", or several */
+    const auto driverOf = [](const Circuit& circuit, const QString& name, const QString& input) {
+        QStringList drivers;
+        for (const CircuitWire& w : circuit.wires)
+            if (circuit.elementAt(w.to).nodeId() == name && w.to.pin == input) drivers << circuit.elementAt(w.from).nodeId() + "." + w.from.pin;
+        return drivers.join(", ");
+    };
+
+    // A gate with a timer after it, and a straight way through
+    auto* inner = new ModuleDefinition("MOD_INNER", "Inner", &project);
+    inner->addParameter("DELAY", DataType::Float, 10.0);
+    inner->addParameter("COUNT", DataType::Integer, 2);
+    auto* in = new NodeGraph("Inner", inner);
+    NodeBase* a = port(in, new PortInputNode(), "A");
+    NodeBase* b = port(in, new PortInputNode(), "B");
+    NodeBase* q = port(in, new PortOutputNode(), "Q");
+    NodeBase* copy = port(in, new PortOutputNode(), "Copy");
+    NodeBase* gate = add(in, specNode("AND"), "gate");
+    gate->setGateInputCount(3);
+    NodeBase* timer = add(in, specNode("TON"), "timer");
+    wire(in, a, "out", gate, "A");
+    wire(in, b, "out", gate, "B");
+    wire(in, b, "out", gate, "C");
+    wire(in, gate, "Out", timer, "IN");
+    wire(in, timer, "Q", q, "in");
+    wire(in, a, "out", copy, "in");
+    timer->setPropertyVariable("preset_ms", "DELAY");
+    gate->setPropertyVariable("input_count", "COUNT");
+    inner->setGraph(in);
+    project.addModule(inner);
+
+    // A module with one of those inside, which gets its delay from outside
+    auto* outer = new ModuleDefinition("MOD_OUTER", "Outer", &project);
+    outer->addParameter("WAIT", DataType::Float, 20.0);
+    auto* around = new NodeGraph("Outer", outer);
+    NodeBase* oa = port(around, new PortInputNode(), "A");
+    NodeBase* oq = port(around, new PortOutputNode(), "Q");
+    auto* inside = new ModuleNode(inner);
+    add(around, inside, "inside");
+    inside->setPropertyVariable("DELAY", "WAIT");
+    wire(around, oa, "out", inside, "A");
+    wire(around, inside, "Q", oq, "in");
+    outer->setGraph(around);
+    project.addModule(outer);
+
+    auto* sheet = new NodeGraph("Main", &project);
+    project.addGraph(sheet);
+    auto* button = new DigitalInputNode();
+    button->setAddress("%DIN0");
+    add(sheet, button, "Button");
+    QList<NodeBase*> lamps;
+    for (int i = 0; i < 4; ++i) {
+        auto* lamp = new DigitalOutputNode();
+        lamp->setAddress(QString("%DOUT%1").arg(i));
+        lamps << add(sheet, lamp, QString("Lamp%1").arg(i));
+    }
+    auto* nested = new ModuleNode(outer);
+    add(sheet, nested, "nested");
+    nested->setParameterOverride("WAIT", 750.0);
+    wire(sheet, button, "Out", nested, "A");
+    wire(sheet, nested, "Q", lamps[0], "In");
+    auto* loop = new ModuleNode(inner);
+    add(sheet, loop, "loop");
+    wire(sheet, button, "Out", loop, "A");
+    wire(sheet, loop, "Q", loop, "B"); // holds itself on
+    wire(sheet, loop, "Q", lamps[1], "In");
+    wire(sheet, loop, "Copy", lamps[2], "In");
+    auto* chain = new ModuleNode(inner);
+    add(sheet, chain, "chain");
+    chain->setParameterOverride("COUNT", 3);
+    wire(sheet, button, "Out", chain, "A");
+    wire(sheet, chain, "Copy", chain, "B"); // through it, and in again
+    wire(sheet, chain, "Q", lamps[3], "In");
+
+    Circuit flat = circuitOf(sheet->nodes(), sheet->connections());
+    QString error;
+    TEST_ASSERT(expandModules(flat, moduleCircuitsOf(sheet->nodes(), &project), {}, error), "It expands: " + error);
+    TEST_ASSERT(driverOf(flat, "nested__inside__gate", "A") == "Button.Out" && driverOf(flat, "Lamp0", "In") == "nested__inside__timer.Q",
+                "A module inside another keeps its wires: " + driverOf(flat, "Lamp0", "In"));
+    const int delayed = placeOf(flat, "nested__inside__timer");
+    TEST_ASSERT(delayed >= 0 && flat.elements.at(delayed).getProperty("preset_ms").toDouble() == 750.0, "It gets the value that the outer module hands on");
+    TEST_ASSERT(driverOf(flat, "loop__gate", "B") == "loop__timer.Q" && driverOf(flat, "Lamp1", "In") == "loop__timer.Q",
+                "A module can be wired back to itself: " + driverOf(flat, "loop__gate", "B"));
+    TEST_ASSERT(driverOf(flat, "Lamp2", "In") == "Button.Out", "A wire goes straight through a module, from a port to a port: " + driverOf(flat, "Lamp2", "In"));
+    TEST_ASSERT(driverOf(flat, "chain__gate", "B") == "Button.Out", "Both at once: " + driverOf(flat, "chain__gate", "B"));
+
+    // The parameter changes the pins of the copy
+    const int two = placeOf(flat, "loop__gate"), three = placeOf(flat, "chain__gate");
+    TEST_ASSERT(two >= 0 && flat.elements.at(two).inputs.size() == 2 && driverOf(flat, "loop__gate", "C").isEmpty(), "A pin that a parameter takes away goes with its wire");
+    TEST_ASSERT(three >= 0 && flat.elements.at(three).inputs.size() == 3 && driverOf(flat, "chain__gate", "C") == "Button.Out", "A copy with the value it was drawn with keeps its pins");
+    TEST_ASSERT(gate->inputPins().size() == 3, "The module itself doesn't change");
+    const bool ends = std::all_of(flat.wires.begin(), flat.wires.end(), [&flat](const CircuitWire& w) {
+        return w.from.element >= 0 && w.from.element < flat.elements.size() && w.to.element >= 0 && w.to.element < flat.elements.size(); });
+    TEST_ASSERT(ends && std::none_of(flat.elements.begin(), flat.elements.end(), [](const CircuitElement& e) { return e.isModule(); }), "No module stays, and no wire ends nowhere");
+
+    const CompileResult result = CircuitCompiler().compile(&project, BoardProfile::createDefaultSimulator());
+    TEST_ASSERT(result.success, "It compiles: " + result.errorMessage);
+
+    // A module that only goes through itself in a circle has nothing to drive it, and must end
+    auto* circle = new NodeGraph("Circle", &project);
+    auto* alone = new ModuleNode(inner);
+    add(circle, alone, "alone");
+    wire(circle, alone, "Copy", alone, "A");
+    Circuit round = circuitOf(circle->nodes(), circle->connections());
+    TEST_ASSERT(expandModules(round, moduleCircuitsOf(circle->nodes(), &project), {}, error) && driverOf(round, "alone__gate", "A").isEmpty(), "A circle of ports ends");
+    variables->clearVariables();
+}
+
 int runSelfTests()
 {
     QTemporaryDir testUserDataDir;
@@ -20171,6 +20302,7 @@ int runSelfTests()
 
     runSafe("testBoardProfiles", testBoardProfiles);
     runSafe("testCircuitModel", testCircuitModel);
+    runSafe("testModuleExpansion", testModuleExpansion);
     runSafe("testCircuitCompilation", testCircuitCompilation);
     runSafe("testCommsFraming", testCommsFraming);
     runSafe("testWireDraggingAndConnections", testWireDraggingAndConnections);

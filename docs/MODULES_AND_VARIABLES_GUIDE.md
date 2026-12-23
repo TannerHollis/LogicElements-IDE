@@ -100,6 +100,7 @@ Double-clicking any `ModuleNode` opens the **Module Editor**:
 - **Independent Canvas Workspace**: Features full zoom, pan, grid styling, and wiring tools identical to the main schematic.
 - **Dynamic Port Synchronization**: Adding, deleting, or renaming a port node inside the editor immediately updates all parent instances across all sheets in your project in real time.
 - **Nested Hierarchies**: Modules can themselves contain child modules, enabling deep hierarchical nesting.
+- **Handing Values On**: Bind a parameter of a child module to a parameter of the module around it, and each instance hands its own value on.
 
 ---
 

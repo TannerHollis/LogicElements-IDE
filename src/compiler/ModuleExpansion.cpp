@@ -5,6 +5,7 @@
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
 #include <QtCore/QSet>
+#include <functional>
 
 namespace {
 
@@ -88,7 +89,9 @@ void applyValues(CircuitElement& element, const QVariantMap& values)
     };
     const QMap<QString, QString> variables = element.propertyVariableBindings();
     for (auto it = variables.begin(); it != variables.end(); ++it) {
-        if (values.contains(it.value())) set(it.key(), values.value(it.value()));
+        if (!values.contains(it.value())) continue;
+        set(it.key(), values.value(it.value()));
+        if (element.isModule()) element.parameters[it.key()] = values.value(it.value()); // handed on to a module inside
     }
     // A parameter with the name of a setting gives its value too
     for (auto it = values.begin(); it != values.end(); ++it) {
@@ -258,19 +261,41 @@ private:
             if (from.element >= 0 && to.element >= 0) m_circuit.wires.append(CircuitWire{from, to});
         };
 
+        // What drives an end inside the module: a copy, or through a port, what the instance is wired to. That can be
+        // the instance itself, so it goes back inside then. A port met twice is a circle that nothing drives.
+        std::function<QList<CircuitWire::End>(const CircuitWire::End&, QStringList)> sourcesOf;
+        sourcesOf = [&](const CircuitWire::End& from, QStringList met) -> QList<CircuitWire::End> {
+            if (!module.elementAt(from).isPortInput()) return {copyOf(from, &CircuitElement::outputs)};
+            const QString pin = pinOfPort(instance.inputs, module.elementAt(from));
+            if (met.contains(pin)) return {};
+            met << pin;
+            QList<CircuitWire::End> sources;
+            for (const CircuitWire& outer : outside) {
+                if (outer.to.element != place || outer.to.pin != pin) continue;
+                if (outer.from.element != place) {
+                    sources << outer.from;
+                    continue;
+                }
+                for (const CircuitWire& wire : module.wires) {
+                    const CircuitElement& end = module.elementAt(wire.to);
+                    if (end.isPortOutput() && pinOfPort(instance.outputs, end) == outer.from.pin) sources << sourcesOf(wire.from, met);
+                }
+            }
+            return sources;
+        };
+
         for (const CircuitWire& wire : module.wires) connect(copyOf(wire.from, &CircuitElement::outputs), copyOf(wire.to, &CircuitElement::inputs));
         for (const CircuitWire& wire : module.wires) {
             if (!module.elementAt(wire.from).isPortInput()) continue;
-            const QString pin = pinOfPort(instance.inputs, module.elementAt(wire.from));
-            for (const CircuitWire& outer : outside) {
-                if (outer.to.element == place && outer.to.pin == pin) connect(outer.from, copyOf(wire.to, &CircuitElement::inputs));
-            }
+            for (const CircuitWire::End& source : sourcesOf(wire.from, {})) connect(source, copyOf(wire.to, &CircuitElement::inputs));
         }
         for (const CircuitWire& wire : module.wires) {
             if (!module.elementAt(wire.to).isPortOutput()) continue;
             const QString pin = pinOfPort(instance.outputs, module.elementAt(wire.to));
+            const QList<CircuitWire::End> sources = sourcesOf(wire.from, {});
             for (const CircuitWire& outer : outside) {
-                if (outer.from.element == place && outer.from.pin == pin) connect(copyOf(wire.from, &CircuitElement::outputs), outer.to);
+                if (outer.from.element != place || outer.from.pin != pin || outer.to.element == place) continue;
+                for (const CircuitWire::End& source : sources) connect(source, outer.to);
             }
         }
         m_circuit.wires.removeIf([place](const CircuitWire& wire) { return wire.from.element == place || wire.to.element == place; });
