@@ -5,8 +5,9 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Every pull request, unless it changes only these. The other files of docs are the help in the program, which the tests read.
   pull_request:
-    paths: [".github/workflows/release.yml", "packaging/**", "CMakeLists.txt", "LogicElementsIDE.rc", "src/Version.h"]
+    paths-ignore: ["docs/guide/**", "README.md", ".github/workflows/guide.yml"]
   workflow_dispatch:
 
 permissions:
