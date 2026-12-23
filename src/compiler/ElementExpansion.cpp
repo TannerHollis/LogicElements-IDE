@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ElementExpansion.h"
+#include "../elements/ElementSpec.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
@@ -47,8 +48,12 @@ private:
     QJsonArray m_inputs, m_outputs;
 };
 
-QJsonObject scale(const QJsonObject& el, const QSet<QString>& wired)
+} // namespace
+
+void expandScale(ExpandedElement& e)
 {
+    const QJsonObject& el = e.json;
+    const QSet<QString>& wired = e.wired;
     Block block(el, wired);
     const QString x = block.input("in", "float", "0.0");
     const QString inMin = block.input("inmin", "float", number(el["in_min"].toDouble(0.0)));
@@ -65,11 +70,13 @@ QJsonObject scale(const QJsonObject& el, const QSet<QString>& wired)
                        .arg(inMax, inMin, outMin, x, outMax);
     code += el["clamp"].toBool(true) ? QString("out = max(min(%1, %2), min(max(%1, %2), result));\n").arg(outMin, outMax)
                                      : QString("out = result;\n");
-    return block.finish(code);
+    e.json = block.finish(code);
 }
 
-QJsonObject firFilter(const QJsonObject& el, const QSet<QString>& wired)
+void expandFirFilter(ExpandedElement& e)
 {
+    const QJsonObject& el = e.json;
+    const QSet<QString>& wired = e.wired;
     QList<double> weights;
     static const QRegularExpression separators("[,;\\s]+");
     for (const QString& part : el["coefficients"].toString().split(separators, Qt::SkipEmptyParts)) {
@@ -92,12 +99,15 @@ QJsonObject firFilter(const QJsonObject& el, const QSet<QString>& wired)
         sums += QString("float s%1 = s%2 + %3 * z%1;\n").arg(i).arg(i - 1).arg(number(weights[i]));
         shifts += QString("z%1 = %2;\n").arg(i).arg(i == 1 ? x : QString("z%1").arg(i - 1));
     }
-    return block.finish(declarations + sums.join(QString()) + QString("out = s%1;\n").arg(weights.size() - 1) + shifts);
+    e.json = block.finish(declarations + sums.join(QString()) + QString("out = s%1;\n").arg(weights.size() - 1) + shifts);
 }
 
 /** A comparison that changes back only when the values are further apart than the hysteresis. */
-QJsonObject comparator(const QJsonObject& el, const QSet<QString>& wired)
+void expandComparator(ExpandedElement& e)
 {
+    if (!e.json.contains("hysteresis")) return;
+    const QJsonObject& el = e.json;
+    const QSet<QString>& wired = e.wired;
     const QString type = el["type"].toString(), h = number(el["hysteresis"].toDouble());
     Block block(el, wired);
     const QString a = block.input("a", "float", "0.0"), b = block.input("b", "float", "0.0");
@@ -107,16 +117,20 @@ QJsonObject comparator(const QJsonObject& el, const QSet<QString>& wired)
     const QString first = equality ? QString("%1 == %2").arg(a, b) : QString("%1 %2 %3").arg(a, sign, b);
     const QString then = equality ? QString("abs(%1 - %2) <= %3").arg(a, b, h)
                                   : QString("%1 %2 %3 %4 %5").arg(a, sign, b, sign.startsWith('>') ? "-" : "+", h);
-    return block.finish(QString("reg bool was = false;\n"
+    e.json = block.finish(QString("reg bool was = false;\n"
                                 "bool now = was ? (%1) : (%2);\n"
                                 "out = %3now;\n"
                                 "was = now;\n").arg(then, first, type == "CMP_NE" ? "!" : ""));
 }
 
 /** Counters follow the rules of the built-in ones: every pin acts when it switches on. */
-QJsonObject counter(const QJsonObject& el, const QSet<QString>& wired)
+void expandCounter(ExpandedElement& e)
 {
+    const QJsonObject& el = e.json;
+    const QSet<QString>& wired = e.wired;
     const QString type = el["type"].toString();
+    // The compiler's counters take PV only as a setting, and only CTUD has Reset and Load pins it can't take
+    if (!wired.contains("pv") && !(type == "CTUD" && (wired.contains("reset") || wired.contains("load")))) return;
     Block block(el, wired);
     const QString pv = block.input("pv", "int", QString("(%1)").arg(el["preset"].toInt()));
     QString code = "reg int count = 0;\n", memory;
@@ -153,10 +167,30 @@ QJsonObject counter(const QJsonObject& el, const QSet<QString>& wired)
         }
     }
     block.output("cv", "int");
-    return block.finish(code + memory + "count = cv;\n");
+    e.json = block.finish(code + memory + "count = cv;\n");
 }
 
-} // namespace
+void expandClamp(ExpandedElement& e)
+{
+    for (const char* port : {"min", "max"}) {
+        const double limit = e.json.take(port).toDouble();
+        if (!e.wired.contains(port)) e.addConstant(port, limit);
+    }
+}
+
+void expandAlpha(ExpandedElement& e)
+{
+    if (!e.wired.contains("alpha")) e.addConstant("alpha", e.json["alpha"].toDouble());
+}
+
+void ExpandedElement::addConstant(const QString& port, double value)
+{
+    const QString element = json["name"].toString();
+    const QString constant = element + "_" + port;
+    elements.append(QJsonObject{{"name", constant}, {"type", "CONSTANT"}, {"dataType", "Float"}, {"value", value}});
+    nets.append(QJsonObject{{"output", QJsonObject{{"name", constant}, {"port", "out"}}},
+                            {"inputs", QJsonArray{QJsonObject{{"name", element}, {"port", port}}}}});
+}
 
 void expandElements(QJsonArray& elements, QJsonArray& nets)
 {
@@ -167,37 +201,16 @@ void expandElements(QJsonArray& elements, QJsonArray& nets)
         }
     }
 
-    auto addConstant = [&](const QString& element, const QString& port, double value) {
-        const QString constant = element + "_" + port;
-        elements.append(QJsonObject{{"name", constant}, {"type", "CONSTANT"}, {"dataType", "Float"}, {"value", value}});
-        nets.append(QJsonObject{{"output", QJsonObject{{"name", constant}, {"port", "out"}}},
-                                {"inputs", QJsonArray{QJsonObject{{"name", element}, {"port", port}}}}});
-    };
-
     const qsizetype count = elements.size();
     for (qsizetype i = 0; i < count; ++i) {
         QJsonObject el = elements[i].toObject();
-        const QString type = el["type"].toString(), name = el["name"].toString();
+        const QString name = el["name"].toString();
         const QSet<QString> wired = wiredPorts.value(name);
+        const ElementSpec* spec = ElementSpecs::find(el["type"].toString());
 
-        if (type == "SCALE") {
-            el = scale(el, wired);
-        } else if (type == "FIR_FILTER") {
-            el = firFilter(el, wired);
-        } else if (((type == "CTU" || type == "CTD" || type == "CTUD") && wired.contains("pv")) ||
-                   (type == "CTUD" && (wired.contains("reset") || wired.contains("load")))) {
-            el = counter(el, wired);
-        } else if (type == "CLAMP") {
-            for (const char* port : {"min", "max"}) {
-                const double limit = el.take(port).toDouble();
-                if (wired.contains(port)) continue;
-                addConstant(name, port, limit);
-            }
-        } else if ((type == "LPF" || type == "DERIVATIVE") && !wired.contains("alpha")) {
-            // Without a wire, the compiler passes 0 here, which wins over the property and stops the filter
-            addConstant(name, "alpha", el["alpha"].toDouble());
-        } else if (type.startsWith("CMP_") && el.contains("hysteresis")) {
-            el = comparator(el, wired);
+        if (spec && spec->expand) {
+            ExpandedElement expanded{el, wired, elements, nets};
+            spec->expand(expanded);
         } else if (el.take("invert_out").toBool()) {
             const QString inverter = name + "_inverted";
             for (qsizetype n = 0; n < nets.size(); ++n) {
@@ -230,17 +243,17 @@ QString unsupportedElements(const QList<NodeBase*>& nodes, const QList<NodeConne
 {
     QStringList problems;
     for (const NodeBase* node : nodes) {
-        const QString type = node ? node->nodeType().toUpper() : QString();
-        if (type == "I2C" || type == "SPI") {
-            problems << QString("'%1': %2 blocks can't exchange data with a device yet. Remove the block, or use a custom node.").arg(node->title(), type);
-        }
+        const ElementSpec* spec = node ? ElementSpecs::find(node->nodeType()) : nullptr;
+        if (spec && !spec->unsupported.isEmpty()) problems << QString("'%1': %2").arg(node->title(), spec->unsupported);
     }
     for (const NodeConnection* connection : connections) {
         if (!connection || !connection->startPin() || !connection->endPin()) continue;
         for (const NodePin* pin : {connection->startPin(), connection->endPin()}) {
             const auto* node = dynamic_cast<const NodeBase*>(pin->parentItem());
-            if (node && pin->pinType() == PinType::Output && node->nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0) {
-                problems << QString("'%1': the ACTIVE pin doesn't work yet. Remove its wire.").arg(node->title());
+            const ElementSpec* spec = node ? ElementSpecs::find(node->nodeType()) : nullptr;
+            if (!spec) continue;
+            for (const PinSpec& p : pin->pinType() == PinType::Output ? spec->outputs : spec->inputs) {
+                if (p.name == pin->name() && !p.unsupported.isEmpty()) problems << QString("'%1': %2").arg(node->title(), p.unsupported);
             }
         }
     }

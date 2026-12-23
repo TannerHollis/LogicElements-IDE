@@ -45,6 +45,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
 {
     const QString io = "Board I/O";
     ElementSpec din = element<DigitalInputNode>("DigitalInput", "Digital Input", io, "Reads a digital input of the board", QColor(46, 125, 50), 1);
+    din.symbol = ElementSymbol::Arrow;
     din.standard = "Microcontroller GPIO";
     din.details = "Its value is read at the start of each scan, before the logic runs.";
     din.tags = {"io", "input", "hardware", "pin", "din", "board"};
@@ -55,6 +56,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
     specs.append(din);
 
     ElementSpec dout = element<DigitalOutputNode>("DigitalOutput", "Digital Output", io, "Switches a digital output of the board", QColor(21, 101, 192), 2);
+    dout.symbol = ElementSymbol::Arrow;
     dout.standard = "Microcontroller GPIO";
     dout.details = "Its value goes to the board at the end of each scan. When the program stops, or a scan fails, the output takes its safe state.";
     dout.tags = {"io", "output", "hardware", "relay", "dout", "board"};
@@ -66,6 +68,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
     specs.append(dout);
 
     ElementSpec ain = element<AnalogInputNode>("AnalogInput", "Analog Input", io, "Reads an analog input of the board, unscaled or in engineering units", QColor(0, 137, 123), 3);
+    ain.symbol = ElementSymbol::Arrow;
     ain.standard = "Microcontroller ADC";
     ain.details = "Unscaled, it gives the value from the board: volts for most boards. Scaled, the compiler maps raw_min..raw_max to scale_min..scale_max.";
     ain.formula = "Val = scale_min + (raw - raw_min) * (scale_max - scale_min) / (raw_max - raw_min)";
@@ -83,6 +86,7 @@ void addBoardIo(QVector<ElementSpec>& specs)
     specs.append(ain);
 
     ElementSpec aout = element<AnalogOutputNode>("AnalogOutput", "Analog Output", io, "Drives an analog output of the board", QColor(0, 105, 92), 4);
+    aout.symbol = ElementSymbol::Arrow;
     aout.standard = "Microcontroller DAC";
     aout.details = "Its value goes to the board's DAC, or filtered PWM, at the end of each scan. When the program stops, or a scan fails, the output takes its safe value.";
     aout.tags = {"io", "output", "analog", "dac", "actuator", "aout", "voltage", "board"};
@@ -109,6 +113,7 @@ void addMemory(QVector<ElementSpec>& specs)
         else if (kind == "int") e = element<IntRegisterNode>(r.type, r.name, memory, summary, r.color, priority++);
         else if (kind == "float") e = element<FloatRegisterNode>(r.type, r.name, memory, summary, r.color, priority++);
         else e = element<ComplexRegisterNode>(r.type, r.name, memory, summary, r.color, priority++);
+        e.symbol = ElementSymbol::Register;
         e.standard = QString("Register (%%1)").arg(r.letter);
         e.details = "Other elements, tags and the HMI read and write it by its name. Unwired, it keeps the last value written to it.";
         e.tags = {"register", kind, "storage", "memory"};
@@ -169,6 +174,7 @@ void addBuses(QVector<ElementSpec>& specs)
 {
     const QString bus = "Serial Bus Master";
     const QString summary = "Not supported yet: it can't exchange data with a device, and a circuit with it doesn't compile";
+    const QString unsupported = "%1 blocks can't exchange data with a device yet. Remove the block, or use a custom node.";
     auto pins = [](ElementSpec& e) {
         e.inputs = {{"Trigger", DataType::Boolean, "Starts a transfer"}};
         e.outputs = {{"Status", DataType::Boolean, "The device answered"}, {"Data", DataType::Float, "Value read"}};
@@ -177,6 +183,7 @@ void addBuses(QVector<ElementSpec>& specs)
     i2c.standard = "I2C";
     i2c.tags = {"serial", "i2c", "sensor", "hardware", "bus"};
     pins(i2c);
+    i2c.unsupported = unsupported.arg("I2C");
     i2c.settings = {doc("dev_addr", "String", "0x48", "7-bit address of the device"),
                     doc("reg", "Integer", "0", "Register of the device"),
                     doc("speed", "String", "100 kHz (Standard)", "Clock of the bus"),
@@ -187,6 +194,7 @@ void addBuses(QVector<ElementSpec>& specs)
     spi.standard = "SPI";
     spi.tags = {"serial", "spi", "sensor", "hardware", "bus"};
     pins(spi);
+    spi.unsupported = unsupported.arg("SPI");
     spi.settings = {doc("cs_pin", "Integer", "10", "Pin that selects the device"),
                     doc("speed", "String", "4 MHz", "Clock of the bus"),
                     doc("mode", "Integer", "0", "SPI mode, 0 to 3"),
@@ -198,6 +206,7 @@ void addModules(QVector<ElementSpec>& specs)
 {
     const QString ports = "Module Ports";
     ElementSpec in = element<PortInputNode>("PortInput", "Port Input", ports, "Brings a signal into a module", QColor(0, 180, 136), 95);
+    in.symbol = ElementSymbol::Arrow;
     in.details = "Each Port Input of a module is an input of its instances.";
     in.tags = {"port", "input", "module", "boundary", "inport"};
     in.outputs = {{"out", DataType::Boolean, "The signal wired to the instance", {}, "Bool / Integer / Float / Complex Phasor"}};
@@ -206,6 +215,7 @@ void addModules(QVector<ElementSpec>& specs)
     specs.append(in);
 
     ElementSpec out = element<PortOutputNode>("PortOutput", "Port Output", ports, "Takes a signal out of a module", QColor(230, 110, 40), 96);
+    out.symbol = ElementSymbol::Arrow;
     out.details = "Each Port Output of a module is an output of its instances.";
     out.tags = {"port", "output", "module", "boundary", "outport"};
     out.inputs = {{"in", DataType::Boolean, "The signal for the instance's output", {}, "Bool / Integer / Float / Complex Phasor"}};
@@ -214,6 +224,7 @@ void addModules(QVector<ElementSpec>& specs)
     specs.append(out);
 
     ElementSpec module = element<ModuleNode>("Module", "Module", "Project Modules", "An instance of a module of the project", QColor(171, 71, 188), 97);
+    module.symbol = "[ IC ]";
     module.details = "Its pins are the module's Port Inputs and Port Outputs. The compiler puts a copy of the module's circuit in its place.";
     module.tags = {"module", "subcircuit", "custom", "instance"};
     module.settings = {doc("alias", "String", "", "Name of the instance")};
@@ -237,6 +248,7 @@ void addCodeBlocks(QVector<ElementSpec>& specs)
     hdl.category = "Embedded Code";
     hdl.summary = "Statements that the compiler turns into gates, arithmetic, multiplexers and registers (wire/reg)";
     hdl.color = QColor(40, 53, 147);
+    hdl.symbol = "{ ; }";
     hdl.priority = 99;
     hdl.make = [](QGraphicsItem* parent) -> NodeBase* { return new CodeBlockNode(parent, "HDL_BLOCK"); };
     hdl.standard = "LogicElements Hardware Description Language (HDL)";

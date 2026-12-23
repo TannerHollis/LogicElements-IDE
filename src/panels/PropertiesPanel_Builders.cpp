@@ -75,7 +75,7 @@ void PropertiesPanel::initializePropertyBuilders()
         // The filters design their coefficients in editors of their own
         {"LPF", &PropertiesPanel::addLpfRows}, {"BIQUAD", &PropertiesPanel::addBiquadRows}, {"FIR_FILTER", &PropertiesPanel::addFirRows}};
     static const QMap<QString, Hook> after{
-        {"DISTANCE_21", &PropertiesPanel::addDistancePlot}, {"Latch", &PropertiesPanel::addRetentiveRow},
+        {"DISTANCE_21", &PropertiesPanel::addDistancePlot},
         {"PID", &PropertiesPanel::addPidPlot}, {"OVERCURRENT_51", &PropertiesPanel::addOvercurrentPlot},
         {"DIFF_87", &PropertiesPanel::addDifferentialPlot}, {"DIST_21", &PropertiesPanel::addMhoPlot},
         {"RATE_LIMITER", &PropertiesPanel::addRateLimiterPlot}, {"DEADBAND", &PropertiesPanel::addDeadbandPlot},

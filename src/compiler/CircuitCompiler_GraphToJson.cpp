@@ -37,9 +37,7 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
                                      const SerConfig& serCfg)
 {
     QJsonArray elementsArray;
-    int autoDinIdx = 0;
-    int autoDoutIdx = 0;
-    QMap<NodeBase*, QString> nodeAddresses;
+    CircuitWriting circuit(board);
 
     for (NodeBase* node : nodes) {
         if (!node) continue;
@@ -50,7 +48,7 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
         QJsonObject el;
         el["name"] = name;
 
-        node->serializeToJson(el, board, nodeAddresses, autoDinIdx, autoDoutIdx);
+        node->writeForCompiler(el, circuit);
 
         if ((node->isBooleanGate() || type == "NOT") && node->getProperty("invertOut").toBool()) {
             QString curType = el["type"].toString();
@@ -208,7 +206,7 @@ QString CircuitCompiler::graphToJson(const QList<NodeBase*>& nodes,
             if (isRegisterNode) {
                 aliasesObj[al] = name;
             } else {
-                QString explicitAddr = nodeAddresses.value(node).trimmed();
+                QString explicitAddr = circuit.addresses.value(node).trimmed();
                 if (explicitAddr.isEmpty()) {
                     explicitAddr = node->getProperty("address").toString().trimmed();
                 }

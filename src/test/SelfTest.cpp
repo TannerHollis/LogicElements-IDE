@@ -5402,9 +5402,9 @@ void testVariablePropertyBindings()
     TEST_ASSERT(ton.getProperty("preset_ms").toInt() == 4500, "TonNode getProperty resolves updated 4500");
     vm->setVariableValue(v1Id, 0);
     QJsonObject tonJson;
-    QMap<NodeBase*, QString> tonAddresses;
-    int tonDin = 0, tonDout = 0;
-    ton.serializeToJson(tonJson, BoardProfile::createDefaultSimulator(), tonAddresses, tonDin, tonDout);
+    const BoardProfile simulator = BoardProfile::createDefaultSimulator();
+    CircuitWriting tonCircuit(simulator);
+    ton.writeForCompiler(tonJson, tonCircuit);
     TEST_ASSERT(tonJson["preset"].toInt(-1) == 0, "A timer preset of 0 ms stays 0 for the compiler");
     vm->setVariableValue(v1Id, 4500);
 
@@ -7384,9 +7384,9 @@ static void testDirectionAndReclosing()
     };
     auto jsonOf = [](NodeBase* node) {
         QJsonObject json;
-        int digitalIn = 0, digitalOut = 0;
-        QMap<NodeBase*, QString> addresses;
-        node->serializeToJson(json, BoardProfile::createDefaultSimulator(), addresses, digitalIn, digitalOut);
+        const BoardProfile simulator = BoardProfile::createDefaultSimulator();
+        CircuitWriting circuit(simulator);
+        node->writeForCompiler(json, circuit);
         return json;
     };
 
@@ -7496,9 +7496,9 @@ static void testTransformerElements()
     };
     auto jsonOf = [](NodeBase* node) {
         QJsonObject json;
-        int digitalIn = 0, digitalOut = 0;
-        QMap<NodeBase*, QString> addresses;
-        node->serializeToJson(json, BoardProfile::createDefaultSimulator(), addresses, digitalIn, digitalOut);
+        const BoardProfile simulator = BoardProfile::createDefaultSimulator();
+        CircuitWriting circuit(simulator);
+        node->writeForCompiler(json, circuit);
         return json;
     };
 
@@ -7758,6 +7758,48 @@ static void testElementSpecs()
     TEST_ASSERT(ElementSpecs::usesComplex("ComplexRegister"), "Elements without a description still count for the board");
     TEST_ASSERT(ElementSpecs::usesDsp("LPF") && ElementSpecs::usesDsp("BIQUAD") && ElementSpecs::usesDsp("PID") && ElementSpecs::usesDsp("median") && !ElementSpecs::usesDsp("FIR_FILTER") && !ElementSpecs::usesDsp("TON"),
                 "The elements the runtime has only with DSP need it on the board; FIR_FILTER, made of plain math, doesn't");
+
+    // How each element is drawn, compiled and kept comes from its description or its class, not from its name
+    for (const ElementSpec& spec : ElementSpecs::all()) {
+        TEST_ASSERT((spec.symbol.shape == ElementSymbol::Text) == !spec.symbol.text.isEmpty(), spec.type + ": a text symbol has its text, a shape none");
+    }
+    TEST_ASSERT(ElementSpecs::find("SUBTRACT")->symbol.text == QString::fromUtf8("\u2212") && ElementSpecs::find("DIVIDE")->symbol.text == QString::fromUtf8("\u00f7"),
+                "A node of SUB or DIV, whose type is SUBTRACT or DIVIDE, has the symbol of its description");
+    TEST_ASSERT(ElementSpecs::find("NAND")->symbol.shape == ElementSymbol::Nand && ElementSpecs::find("TON")->symbol.shape == ElementSymbol::Clock &&
+                ElementSpecs::find("PID")->symbol.shape == ElementSymbol::None, "Gates, timers and others have their shapes; most have none");
+    int expanding = 0;
+    for (const ElementSpec& spec : ElementSpecs::all()) expanding += spec.expand ? 1 : 0;
+    TEST_ASSERT(expanding == 14, QString("14 elements are rewritten for the compiler, %1 now").arg(expanding));
+    TEST_ASSERT(!ElementSpecs::find("I2C")->unsupported.isEmpty() && ElementSpecs::find("TON")->unsupported.isEmpty(), "The buses say why they don't compile yet");
+
+    const BoardProfile simulator = BoardProfile::createDefaultSimulator();
+    auto compiled = [&](NodeBase& node) {
+        QJsonObject json;
+        CircuitWriting circuit(simulator);
+        node.writeForCompiler(json, circuit);
+        return QPair<QJsonObject, QString>(json, circuit.addresses.value(&node));
+    };
+    IntRegisterNode count;
+    count.setInitialValue(7);
+    count.setAddress("3");
+    TEST_ASSERT(compiled(count).first["value"].toInt() == 7 && count.getProperty("initialValue").toInt() == 7,
+                "The initial value of an int register, as its accessor sets it, goes to the compiler");
+    TEST_ASSERT(compiled(count).second == "%N3", "A register address of only a number gets its letter");
+    BoolRegisterNode flag;
+    flag.setAddress("4");
+    TEST_ASSERT(compiled(flag).second == "%B4" && !compiled(flag).first.contains("retentive"), "Bool registers too, and they're kept only when asked");
+    FloatRegisterNode level;
+    TEST_ASSERT(!compiled(level).first.contains("value") && level.initialValue() == 0.0, "A float register without an initial value leaves it to the compiler");
+
+    std::unique_ptr<NodeBase> latch(specNode("Latch"));
+    PropertiesPanel panel;
+    panel.setNode(latch.get());
+    panel.updateProperties();
+    int retentiveRows = 0;
+    for (int r = 0; r < panel.propertiesTable()->rowCount(); ++r)
+        retentiveRows += panel.propertiesTable()->item(r, 0) && panel.propertiesTable()->item(r, 0)->text() == "Retentive" ? 1 : 0;
+    panel.clearNode();
+    TEST_ASSERT(retentiveRows == 1, QString("The latch has one Retentive row, from its description; %1 now").arg(retentiveRows));
 }
 
 static void testFaultType()
@@ -20077,6 +20119,7 @@ static void testNewProjectWizard()
     TEST_ASSERT(window.projectManager()->recentProjects().value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is");
     Q_UNUSED(recent);
 }
+
 
 
 

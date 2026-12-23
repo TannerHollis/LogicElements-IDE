@@ -5,6 +5,17 @@
 class NodeGraph;
 class BoardProfile;
 class QJsonObject;
+class NodeBase;
+
+/** What the elements of one circuit share while each is written into the JSON for the compiler */
+struct CircuitWriting
+{
+    explicit CircuitWriting(const BoardProfile& board) : board(board) {}
+    const BoardProfile& board;
+    QMap<const NodeBase*, QString> addresses; ///< Of the I/O and registers, for the elements that read them
+    int nextDin = 0;                          ///< The next digital input, for one without an address
+    int nextDout = 0;
+};
 
 class NodeBase : public QObject, public QGraphicsItem
 {
@@ -14,10 +25,8 @@ public:
     explicit NodeBase(const QString& nodeType, QGraphicsItem* parent = nullptr);
     virtual ~NodeBase();
 
-    // Serialization for Compiler Graph-to-JSON
-    virtual void serializeToJson(QJsonObject& el, const BoardProfile& board,
-                                 QMap<NodeBase*, QString>& nodeAddresses,
-                                 int& autoDinIdx, int& autoDoutIdx) const;
+    /** Writes the element into the JSON for the compiler: its type and settings. Its name is already there */
+    virtual void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const;
 
     // Node properties
     QString nodeType() const { return m_nodeType; }

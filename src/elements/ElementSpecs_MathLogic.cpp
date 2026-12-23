@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ElementSpec.h"
+#include "../compiler/ElementExpansion.h"
 
 // Made from the IDE as it was, then kept by hand
 
@@ -19,6 +20,7 @@ ElementSpec add_()
     e.helpSummary = "Addition of two numeric operands (a + b)";
     e.tags = {"math", "float", "add", "plus"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "+";
     e.priority = 40;
     e.inputs = {{"A", DataType::Float, "First addend", {}, "Float/Int"},
                    {"B", DataType::Float, "Second addend", {}, "Float/Int"}};
@@ -41,6 +43,7 @@ ElementSpec sub_()
     e.helpSummary = "Subtraction of two numeric operands (a - b)";
     e.tags = {"math", "float", "sub", "minus"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "−";
     e.priority = 41;
     e.inputs = {{"A", DataType::Float, "Minuend", {}, "Float/Int"},
                    {"B", DataType::Float, "Subtrahend", {}, "Float/Int"}};
@@ -63,6 +66,7 @@ ElementSpec mul_()
     e.helpSummary = "Multiplication of two numeric operands (a * b)";
     e.tags = {"math", "float", "mul", "times"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "×";
     e.priority = 42;
     e.inputs = {{"A", DataType::Float, "Multiplicand", {}, "Float/Int"},
                    {"B", DataType::Float, "Multiplier", {}, "Float/Int"}};
@@ -85,6 +89,7 @@ ElementSpec div_()
     e.helpSummary = "Division of two numeric operands (a / b) with zero-division safeguard";
     e.tags = {"math", "float", "div", "divide"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "÷";
     e.priority = 43;
     e.inputs = {{"A", DataType::Float, "Numerator", {}, "Float/Int"},
                    {"B", DataType::Float, "Denominator", {}, "Float/Int"}};
@@ -151,6 +156,7 @@ ElementSpec neg_()
     e.formula = "out = -in";
     e.tags = {"math", "float", "negate"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "±";
     e.priority = 44;
     e.inputs = {{"In", DataType::Float, "Value to negate", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Float, "Negated result (-in)", {}, "Float/Int"}};
@@ -172,6 +178,7 @@ ElementSpec abs_()
     e.formula = "out = |in|";
     e.tags = {"math", "float", "abs"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "|x|";
     e.priority = 45;
     e.inputs = {{"In", DataType::Float, "Input value (positive or negative)", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Float, "Absolute magnitude of in", {}, "Float/Int"}};
@@ -196,6 +203,7 @@ ElementSpec clamp_()
     e.tags = {"math", "float", "clamp", "limit"};
     e.color = QColor(0, 150, 136);
     e.priority = 48;
+    e.expand = expandClamp;
     e.inputs = {{"In", DataType::Float, "Input value to bound"},
                    {"Min", DataType::Float, "Optional lower bound"},
                    {"Max", DataType::Float, "Optional upper bound"}};
@@ -247,6 +255,7 @@ ElementSpec scale_()
     e.tags = {"math", "float", "scale", "map"};
     e.color = QColor(0, 150, 136);
     e.priority = 49;
+    e.expand = expandScale;
     e.inputs = {{"In", DataType::Float, "Input raw value to scale"},
                    {"InMin", DataType::Float, "Optional input range", "InMin, InMax", {}},
                    {"InMax", DataType::Float, {}},
@@ -328,6 +337,7 @@ ElementSpec sqrt_()
     e.formula = "out = sqrt(in)";
     e.tags = {"math", "float", "sqrt", "root", "algebra"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "√";
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Input value (>= 0)"}};
     e.outputs = {{"Out", DataType::Float, "Square root of input"}};
@@ -349,6 +359,7 @@ ElementSpec sin_()
     e.formula = "out = sin(in)";
     e.tags = {"math", "trig", "sine", "sin", "trigonometry", "radians", "wave"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Angle in radians"}};
     e.outputs = {{"Out", DataType::Float, "Sine value in range [-1.0, 1.0]"}};
@@ -370,6 +381,7 @@ ElementSpec cos_()
     e.formula = "out = cos(in)";
     e.tags = {"math", "trig", "cosine", "cos", "trigonometry", "radians", "wave"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Angle in radians"}};
     e.outputs = {{"Out", DataType::Float, "Cosine value in range [-1.0, 1.0]"}};
@@ -391,6 +403,7 @@ ElementSpec tan_()
     e.formula = "out = tan(in) = sin(in) / cos(in)";
     e.tags = {"math", "trig", "tangent", "tan", "trigonometry", "radians"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Angle in radians"}};
     e.outputs = {{"Out", DataType::Float, "Tangent value"}};
@@ -412,6 +425,7 @@ ElementSpec asin_()
     e.formula = "out = asin(in)";
     e.tags = {"math", "trig", "asin", "arcsin", "trigonometry", "inverse"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Value in range [-1.0, 1.0]"}};
     e.outputs = {{"Out", DataType::Float, "Angle in radians [-pi/2, +pi/2]"}};
@@ -433,6 +447,7 @@ ElementSpec acos_()
     e.formula = "out = acos(in)";
     e.tags = {"math", "trig", "acos", "arccos", "trigonometry", "inverse"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Value in range [-1.0, 1.0]"}};
     e.outputs = {{"Out", DataType::Float, "Angle in radians [0, pi]"}};
@@ -454,6 +469,7 @@ ElementSpec atan_()
     e.formula = "out = atan(in)";
     e.tags = {"math", "trig", "atan", "arctan", "trigonometry", "inverse"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Input value"}};
     e.outputs = {{"Out", DataType::Float, "Angle in radians [-pi/2, +pi/2]"}};
@@ -475,6 +491,7 @@ ElementSpec atan2_()
     e.formula = "out = atan2(a, b) = atan2(y, x)";
     e.tags = {"math", "trig", "atan2", "angle", "phase", "trigonometry"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 49;
     e.inputs = {{"A", DataType::Float, "Y coordinate"},
                    {"B", DataType::Float, "X coordinate"}};
@@ -497,6 +514,7 @@ ElementSpec pow_()
     e.formula = "out = pow(a, b)";
     e.tags = {"math", "float", "pow", "power", "exponent", "algebra"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "xʸ";
     e.priority = 49;
     e.inputs = {{"A", DataType::Float, "Base operand"},
                    {"B", DataType::Float, "Exponent operand"}};
@@ -519,6 +537,7 @@ ElementSpec exp_()
     e.formula = "out = exp(in) = e^in";
     e.tags = {"math", "float", "exp", "exponential", "euler", "algebra"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "eˣ";
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Exponent value"}};
     e.outputs = {{"Out", DataType::Float, "e^in"}};
@@ -539,6 +558,7 @@ ElementSpec log_()
     e.formula = "out = ln(in)";
     e.tags = {"math", "float", "log", "ln", "logarithm", "algebra"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "log";
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Input value (> 0)"}};
     e.outputs = {{"Out", DataType::Float, "Natural logarithm of input"}};
@@ -560,6 +580,7 @@ ElementSpec log10_()
     e.formula = "out = log10(in)";
     e.tags = {"math", "float", "log10", "logarithm", "decibel", "algebra"};
     e.color = QColor(0, 150, 136);
+    e.symbol = "log";
     e.priority = 49;
     e.inputs = {{"In", DataType::Float, "Input value (> 0)"}};
     e.outputs = {{"Out", DataType::Float, "Common logarithm of input"}};
@@ -625,7 +646,9 @@ ElementSpec cmp_gt_()
     e.helpSummary = "Evaluates whether operand a is strictly greater than operand b (a > b)";
     e.tags = {"compare", "gt", "greater", "boolean"};
     e.color = QColor(92, 107, 115);
+    e.symbol = ">";
     e.priority = 50;
+    e.expand = expandComparator;
     e.inputs = {{"A", DataType::Float, "First value", {}, "Float/Int"},
                    {"B", DataType::Float, "Second value", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Boolean, "TRUE if a > b"}};
@@ -657,7 +680,9 @@ ElementSpec cmp_lt_()
     e.helpSummary = "Evaluates whether operand a is strictly less than operand b (a < b)";
     e.tags = {"compare", "lt", "less", "boolean"};
     e.color = QColor(92, 107, 115);
+    e.symbol = "<";
     e.priority = 51;
+    e.expand = expandComparator;
     e.inputs = {{"A", DataType::Float, "First value", {}, "Float/Int"},
                    {"B", DataType::Float, "Second value", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Boolean, "TRUE if a < b"}};
@@ -690,7 +715,9 @@ ElementSpec cmp_ge_()
     e.helpSummary = "Evaluates whether operand a is greater than or equal to operand b (a >= b)";
     e.tags = {"compare", "ge", "greater", "equal"};
     e.color = QColor(92, 107, 115);
+    e.symbol = "≥";
     e.priority = 52;
+    e.expand = expandComparator;
     e.inputs = {{"A", DataType::Float, "First value", {}, "Float/Int"},
                    {"B", DataType::Float, "Second value", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Boolean, "TRUE if a >= b"}};
@@ -723,7 +750,9 @@ ElementSpec cmp_le_()
     e.helpSummary = "Evaluates whether operand a is less than or equal to operand b (a <= b)";
     e.tags = {"compare", "le", "less", "equal"};
     e.color = QColor(92, 107, 115);
+    e.symbol = "≤";
     e.priority = 53;
+    e.expand = expandComparator;
     e.inputs = {{"A", DataType::Float, "First value", {}, "Float/Int"},
                    {"B", DataType::Float, "Second value", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Boolean, "TRUE if a <= b"}};
@@ -755,7 +784,9 @@ ElementSpec cmp_eq_()
     e.helpSummary = "Evaluates equality between two operands (a == b)";
     e.tags = {"compare", "eq", "equal"};
     e.color = QColor(92, 107, 115);
+    e.symbol = "==";
     e.priority = 54;
+    e.expand = expandComparator;
     e.inputs = {{"A", DataType::Float, "First value", {}, "Float/Int"},
                    {"B", DataType::Float, "Second value", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Boolean, "TRUE if a == b"}};
@@ -787,7 +818,9 @@ ElementSpec cmp_ne_()
     e.helpSummary = "Evaluates inequality between two operands (a != b)";
     e.tags = {"compare", "ne", "notequal"};
     e.color = QColor(92, 107, 115);
+    e.symbol = "!=";
     e.priority = 55;
+    e.expand = expandComparator;
     e.inputs = {{"A", DataType::Float, "First value", {}, "Float/Int"},
                    {"B", DataType::Float, "Second value", {}, "Float/Int"}};
     e.outputs = {{"Out", DataType::Boolean, "TRUE if a != b"}};
@@ -820,6 +853,7 @@ ElementSpec and_()
     e.formula = "out = in1 AND in2";
     e.tags = {"logic", "gate", "boolean", "and"};
     e.color = QColor(30, 136, 229);
+    e.symbol = ElementSymbol::And;
     e.priority = 10;
     e.inputs = {{"A", DataType::Boolean, "First input operand"},
                    {"B", DataType::Boolean, "Second input operand"}};
@@ -843,6 +877,7 @@ ElementSpec or_()
     e.formula = "out = in1 OR in2";
     e.tags = {"logic", "gate", "boolean", "or"};
     e.color = QColor(30, 136, 229);
+    e.symbol = ElementSymbol::Or;
     e.priority = 11;
     e.inputs = {{"A", DataType::Boolean, "First input operand"},
                    {"B", DataType::Boolean, "Second input operand"}};
@@ -865,6 +900,7 @@ ElementSpec not_()
     e.formula = "out = NOT in";
     e.tags = {"logic", "gate", "boolean", "not", "inverter"};
     e.color = QColor(30, 136, 229);
+    e.symbol = ElementSymbol::Not;
     e.priority = 12;
     e.inputs = {{"In", DataType::Boolean, "Signal to invert"}};
     e.outputs = {{"Out", DataType::Boolean, "Inverted boolean output"}};
@@ -885,6 +921,7 @@ ElementSpec xor_()
     e.formula = "out = in1 XOR in2";
     e.tags = {"logic", "gate", "boolean", "xor"};
     e.color = QColor(30, 136, 229);
+    e.symbol = ElementSymbol::Xor;
     e.priority = 13;
     e.inputs = {{"A", DataType::Boolean, "First input operand"},
                    {"B", DataType::Boolean, "Second input operand"}};
@@ -907,6 +944,7 @@ ElementSpec nand_()
     e.formula = "out = NOT (in1 AND in2)";
     e.tags = {"logic", "gate", "boolean", "nand"};
     e.color = QColor(30, 136, 229);
+    e.symbol = ElementSymbol::Nand;
     e.priority = 14;
     e.inputs = {{"A", DataType::Boolean, "Input 1"},
                    {"B", DataType::Boolean, "Input 2"}};
@@ -929,6 +967,7 @@ ElementSpec nor_()
     e.formula = "out = NOT (in1 OR in2)";
     e.tags = {"logic", "gate", "boolean", "nor"};
     e.color = QColor(30, 136, 229);
+    e.symbol = ElementSymbol::Nor;
     e.priority = 15;
     e.inputs = {{"A", DataType::Boolean, "Input 1"},
                    {"B", DataType::Boolean, "Input 2"}};
@@ -952,6 +991,7 @@ ElementSpec mux_()
     e.formula = "out = (sel ? in1 : in0)";
     e.tags = {"logic", "multiplexer", "mux", "select"};
     e.color = QColor(30, 136, 229);
+    e.symbol = ElementSymbol::Mux;
     e.priority = 16;
     e.inputs = {{"A", DataType::Boolean, "Input selected when sel is FALSE", {}, "Any"},
                    {"B", DataType::Boolean, "Input selected when sel is TRUE", {}, "Any"},
@@ -1018,6 +1058,7 @@ ElementSpec latch_()
     e.formula = "Q = (Set OR prev_Q) AND NOT Reset";
     e.tags = {"latch", "flipflop", "sr", "rs", "memory", "bistable", "set", "reset"};
     e.color = QColor(142, 36, 170);
+    e.symbol = ElementSymbol::Register;
     e.priority = 22;
     e.inputs = {{"S", DataType::Boolean, "Set input (forces output high)"},
                    {"R", DataType::Boolean, "Reset input (forces output low with priority)"}};
@@ -1031,6 +1072,19 @@ ElementSpec latch_()
         s.choices = {"Reset Dominant", "Set Dominant"};
         s.send = SettingSpec::Send::Always;
         s.help = "Which input wins while Set and Reset are both on";
+        s.bindable = false;
+        e.settings << s;
+    }
+    {
+        SettingSpec s;
+        s.key = "retentive";
+        s.label = "Retentive";
+        s.kind = SettingSpec::Kind::Check;
+        s.checkText = "Keep through a restart";
+        s.value = false;
+        s.stored = false;
+        s.send = SettingSpec::Send::IfChanged; // only when on
+        s.help = "Keep the state through a restart, if the board's firmware saves it";
         s.bindable = false;
         e.settings << s;
     }
@@ -1053,7 +1107,7 @@ ElementSpec event_rec_trig_()
     e.color = QColor(0, 150, 136);
     e.priority = 22;
     e.inputs = {{"TRIG", DataType::Boolean, "The signal whose edge starts a record"}};
-    e.outputs = {{"ACTIVE", DataType::Boolean, {}}};
+    e.outputs = {{"ACTIVE", DataType::Boolean, "Not available yet: the compiler gives it no value", {}, {}, "the ACTIVE pin doesn't work yet. Remove its wire."}};
     e.properties << qMakePair(QString("eventRecTrigger"), QVariant(true));
     e.properties << qMakePair(QString("event_rec_trigger"), QVariant(true));
     {

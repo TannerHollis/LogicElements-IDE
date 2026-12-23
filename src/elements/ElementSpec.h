@@ -14,6 +14,7 @@
  */
 
 struct ElementDocInfo;
+struct ExpandedElement;
 
 /** An input or output pin */
 struct PinSpec
@@ -23,6 +24,7 @@ struct PinSpec
     QString help;
     QString docName;              ///< Name on the help page, if not name
     QString docType;              ///< Type on the help page, if not the name of type
+    QString unsupported;          ///< Why a wire to it can't compile yet. Empty: it can
 };
 
 /** A setting: a property of the node, usually also for the compiler */
@@ -77,6 +79,16 @@ struct SettingSpec
     std::function<bool(const NodeBase&)> shown;
 };
 
+/** The faint drawing in the body of its node, if the view shows them: a shape, or a short text such as "+" */
+struct ElementSymbol
+{
+    enum Shape { None, Text, And, Nand, Or, Nor, Xor, Not, Mux, Clock, Counter, Register, Wave, Filter, Arrow };
+    ElementSymbol(Shape shape = None) : shape(shape) {}
+    ElementSymbol(const char* text) : shape(Text), text(QString::fromUtf8(text)) {}
+    Shape shape;
+    QString text;
+};
+
 struct ElementSpec
 {
     QString type;                 ///< Type in the palette, and of the node and for the compiler unless said below
@@ -93,6 +105,7 @@ struct ElementSpec
     QString formula;
     QStringList tags;
     QColor color;
+    ElementSymbol symbol;
     int priority = 100;
     bool dsp = false;             ///< The runtime has it only with DSP: it needs that on the board, and counts as one of its DSP filters
     QVector<PinSpec> inputs, outputs;
@@ -115,6 +128,11 @@ struct ElementSpec
     /** Makes the node of an element with a class of its own, which gives its pins, inspector rows and save to the
      *  compiler. Its description then gives only the palette entry and the help: settings and pins for the help page */
     std::function<NodeBase*(QGraphicsItem*)> make;
+    /** Writes it, in the JSON for the compiler, with elements the compiler has: for an element the compiler doesn't
+     *  have, or pins and settings it can't take. One of the expand functions of compiler/ElementExpansion.h. Empty: as it is */
+    std::function<void(ExpandedElement&)> expand;
+    /** Why a circuit with it can't compile yet. Empty: it can */
+    QString unsupported;
     /** Properties of the node that aren't settings, with their values when it is made */
     QVector<QPair<QString, QVariant>> properties;
 

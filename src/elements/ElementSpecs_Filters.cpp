@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ElementSpec.h"
+#include "../compiler/ElementExpansion.h"
 #include "FilterDesign.h"
 
 // The filters LPF, BIQUAD and FIR_FILTER: one description each. Their editors, which design the
@@ -46,7 +47,9 @@ ElementSpec lpf_()
     e.formula = "y[n] = y[n-1] + alpha * (x[n] - y[n-1])   (0.0 <= alpha <= 1.0)";
     e.tags = {"dsp", "filter", "lpf", "ewma", "analog", "smooth", "adc"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Filter;
     e.priority = 80;
+    e.expand = expandAlpha;
     e.inputs = {{"In", DataType::Float, "Raw input signal (x)"}};
     e.outputs = {{"Out", DataType::Float, "Smoothed low-pass filtered output"}};
     e.settings << number("alpha", 0.2, 0.001, 1.0, 4, "Smoothing factor alpha (lower = heavier filtering, higher = faster response)");
@@ -68,6 +71,7 @@ ElementSpec biquad_()
     e.formula = "w[n] = x[n] - a1*w[n-1] - a2*w[n-2]\ny[n] = b0*w[n] + b1*w[n-1] + b2*w[n-2]";
     e.tags = {"dsp", "filter", "biquad", "iir", "notch", "butterworth", "second-order"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Filter;
     e.priority = 81;
     e.inputs = {{"In", DataType::Float, "Input discrete signal sample"}};
     e.outputs = {{"Out", DataType::Float, "Filtered output sample"}};
@@ -100,7 +104,9 @@ ElementSpec fir_filter_()
     e.formula = "y[n] = sum(h[k] * x[n - k]) for k=0..taps-1";
     e.tags = {"dsp", "filter", "fir", "convolution", "taps", "window", "sinc", "lowpass", "bandpass"};
     e.color = QColor(0, 150, 136);
+    e.symbol = ElementSymbol::Filter;
     e.priority = 82;
+    e.expand = expandFirFilter;
     e.inputs = {{"In", DataType::Float, "Input discrete signal sample"}};
     e.outputs = {{"Out", DataType::Float, "Filtered output sample"}};
     e.settings << number("taps", 16, 2, 128, 0, "Number of filter taps / impulse response length (2..128)");

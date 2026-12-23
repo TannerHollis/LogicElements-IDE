@@ -23,9 +23,7 @@ public:
     bool hasEditableTitle() const override { return true; }
 
     void syncConfiguration() override;
-    void serializeToJson(QJsonObject& el, const BoardProfile& board,
-                         QMap<NodeBase*, QString>& nodeAddresses,
-                         int& autoDinIdx, int& autoDoutIdx) const override;
+    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
     void openCodeBlockEditor();
     void rebuildPins();
 
