@@ -44,6 +44,15 @@ void writeRegister(const CircuitElement& e, QJsonObject& el, CircuitWriting& wri
 
 } // namespace
 
+DataType constantType(const ElementData& e, DataType ofPin)
+{
+    const QVariant type = e.getProperty("dataType");
+    if (!type.isValid()) return ofPin;
+    if (type.typeId() != QMetaType::QString) return static_cast<DataType>(type.toInt());
+    const QString name = type.toString().trimmed().toLower();
+    return name == "float" ? DataType::Float : name == "integer" || name == "int" ? DataType::Integer : DataType::Boolean;
+}
+
 void writeElement(const CircuitElement& e, QJsonObject& el, CircuitWriting& writing)
 {
     const ElementSpec* spec = ElementSpecs::find(e.nodeType());
@@ -140,19 +149,7 @@ void writeConstant(const CircuitElement& e, QJsonObject& el, CircuitWriting& wri
 {
     Q_UNUSED(writing);
     el["type"] = "CONSTANT";
-    // Its data type: by name, or by number as older projects keep it, or else that of its pin
-    DataType type = DataType::Boolean;
-    const QVariant typeProperty = e.getProperty("dataType");
-    if (typeProperty.isValid()) {
-        if (typeProperty.typeId() == QMetaType::QString) {
-            const QString name = typeProperty.toString().trimmed().toLower();
-            type = name == "float" ? DataType::Float : name == "integer" || name == "int" ? DataType::Integer : DataType::Boolean;
-        } else {
-            type = static_cast<DataType>(typeProperty.toInt());
-        }
-    } else if (!e.outputs.isEmpty()) {
-        type = e.outputs.first().type;
-    }
+    const DataType type = constantType(e, e.outputs.isEmpty() ? DataType::Boolean : e.outputs.first().type);
 
     // A number goes as a number; other text goes as it is, which may name a variable
     const QVariant v = e.getProperty("value");

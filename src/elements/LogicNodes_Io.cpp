@@ -302,9 +302,7 @@ void AnalogInputNode::updateAppearance()
     QString m = mode();
     QString al = alias();
 
-    if (!outputPins().isEmpty()) {
-        outputPins().first()->setDataType(m == "float" ? DataType::Float : DataType::Integer);
-    }
+    matchPins();
 
     if (!al.trimmed().isEmpty()) {
         setTitle(al.trimmed());

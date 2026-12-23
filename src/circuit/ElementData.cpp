@@ -35,6 +35,31 @@ QVariant ElementData::getProperty(const QString& name, const QVariant& defaultVa
     return raw.isValid() ? raw : defaultValue;
 }
 
+void ElementData::storeProperty(const QString& name, const QVariant& value)
+{
+    const QString text = value.typeId() == QMetaType::QString ? value.toString().trimmed() : QString();
+    if ((text.startsWith('@') || text.startsWith('$')) && text.length() > 1) {
+        m_propertyVariables[name] = text.mid(1);
+    } else {
+        m_propertyVariables.remove(name);
+    }
+    m_properties[name] = value;
+}
+
+void ElementData::releaseProperty(const QString& name)
+{
+    m_propertyVariables.remove(name);
+    const QVariant current = m_properties.value(name);
+    const QString text = current.typeId() == QMetaType::QString ? current.toString().trimmed() : QString();
+    if (!text.startsWith('@') && !text.startsWith('$')) return;
+    const QVariant value = valueOfVariable(text.mid(1));
+    if (value.isValid()) {
+        m_properties[name] = value;
+    } else {
+        m_properties.remove(name);
+    }
+}
+
 bool ElementData::hasPropertyVariable(const QString& propertyName) const
 {
     if (m_propertyVariables.contains(propertyName)) return true;

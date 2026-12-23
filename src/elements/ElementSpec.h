@@ -123,10 +123,10 @@ struct ElementSpec
     /** The title of the node, made again when one of titleFrom changes. Empty: title stays */
     std::function<QString(const ElementData&)> titleOf;
     QStringList titleFrom;
-    /** The pins of a node whose pins depend on its settings, in place of inputs and outputs, which then only
-     *  describe them for the help page. Made again when one of pinsFrom changes; a pin that stays keeps its wires */
+    /** For an element whose pins depend on its settings: changes the pins that it has now, at first inputs and
+     *  outputs, into those that the settings ask for. It works for the canvas and for a plain circuit */
     std::function<void(const ElementData&, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)> pinsOf;
-    QStringList pinsFrom;
+    QStringList pinsFrom;         ///< The settings that change the pins of the node at once, not only when it syncs
     /** Makes the node of an element with a class of its own, which gives its pins and inspector rows. Its description
      *  then gives the palette entry, the help, with settings and pins for the help page only, and write */
     std::function<NodeBase*(QGraphicsItem*)> make;
@@ -160,6 +160,8 @@ QVariant valueOf(const SettingSpec& setting, const ElementData& node);
 QVariant valueOrDefault(const SettingSpec& setting, const ElementData& node);
 /** Writes the settings of a node into its JSON for the compiler */
 void writeSettings(const ElementSpec& spec, const ElementData& node, QJsonObject& el);
+/** Changes the pins of an element, given as they are now, into those that its settings ask for */
+void matchPins(const ElementData& element, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs);
 /** Whether a program with this element needs protection, or complex numbers, on the board */
 bool usesProtection(const QString& type);
 bool usesComplex(const QString& type);
@@ -187,12 +189,6 @@ class SpecNode : public NodeBase
 public:
     explicit SpecNode(const ElementSpec& spec, QGraphicsItem* parent = nullptr);
     void setProperty(const QString& name, const QVariant& value) override;
-    /** Also makes its pins again, if they depend on its settings */
-    void syncConfiguration() override;
     /** Its description now: a node can switch to another type of its family, such as ADD to SUBTRACT */
     const ElementSpec* spec() const { return ElementSpecs::find(nodeType()); }
-
-private:
-    /** Pins as pinsOf says: those that stay keep their wires, the others go with theirs */
-    void matchPins(const ElementSpec& spec);
 };

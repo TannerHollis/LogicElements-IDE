@@ -3,6 +3,7 @@
 #include "NodePin.h"
 #include "NodeConnection.h"
 #include "../canvas/NodeGraphicsScene.h"
+#include "../elements/ElementSpec.h"
 #include "../styles/ThemeManager.h"
 #include "../utils/HelpManager.h"
 #include <QtCore/QVariant>
@@ -13,18 +14,7 @@
 
 void NodeBase::setProperty(const QString& name, const QVariant& value)
 {
-    if (value.typeId() == QMetaType::QString) {
-        QString str = value.toString().trimmed();
-        if ((str.startsWith('@') || str.startsWith('$')) && str.length() > 1) {
-            m_propertyVariables[name] = str.mid(1);
-        } else {
-            m_propertyVariables.remove(name);
-        }
-    } else {
-        m_propertyVariables.remove(name);
-    }
-
-    m_properties[name] = value;
+    storeProperty(name, value);
     emit propertyChanged(name, value);
 }
 
@@ -45,19 +35,7 @@ void NodeBase::setPropertyVariable(const QString& propertyName, const QString& v
 
 void NodeBase::clearPropertyVariable(const QString& propertyName)
 {
-    m_propertyVariables.remove(propertyName);
-    QVariant cur = m_properties.value(propertyName);
-    if (cur.typeId() == QMetaType::QString) {
-        QString s = cur.toString().trimmed();
-        if (s.startsWith('@') || s.startsWith('$')) {
-            const QVariant resolved = valueOfVariable(s.mid(1));
-            if (resolved.isValid()) {
-                m_properties[propertyName] = resolved;
-            } else {
-                m_properties.remove(propertyName);
-            }
-        }
-    }
+    releaseProperty(propertyName);
     emit propertyChanged(propertyName, getProperty(propertyName));
 }
 
@@ -200,18 +178,58 @@ void NodeBase::setArithmeticDataType(DataType dt)
 
 void NodeBase::syncConfiguration()
 {
-    if (isArithmeticOp()) {
-        if (m_properties.contains("dataType")) {
-            setArithmeticDataType(static_cast<DataType>(m_properties["dataType"].toInt()));
-        }
-    } else if (isBooleanGate()) {
-        if (m_properties.contains("input_count")) {
-            int count = m_properties["input_count"].toInt();
-            if (count >= 2 && count <= 32 && count != m_inputPins.size()) {
-                setGateInputCount(count);
+    matchPins();
+}
+
+QList<NodePin*> NodeBase::matchPins()
+{
+    const auto described = [](const QList<NodePin*>& pins) {
+        QVector<PinSpec> list;
+        for (const NodePin* pin : pins) list.append({pin->name(), pin->dataType()});
+        return list;
+    };
+    const auto same = [](const QVector<PinSpec>& a, const QVector<PinSpec>& b) {
+        return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const PinSpec& x, const PinSpec& y) { return x.name == y.name && x.type == y.type; });
+    };
+    const QVector<PinSpec> inputsNow = described(m_inputPins), outputsNow = described(m_outputPins);
+    QVector<PinSpec> inputs = inputsNow, outputs = outputsNow;
+    ElementSpecs::matchPins(*this, inputs, outputs);
+    if (same(inputs, inputsNow) && same(outputs, outputsNow)) return {}; // leave the pins and their wires alone
+
+    QList<NodePin*> retyped;
+    auto match = [this, &retyped](QList<NodePin*>& pins, const QVector<PinSpec>& wanted, bool input) {
+        QList<NodePin*> old = pins;
+        pins.clear();
+        for (const PinSpec& p : wanted) {
+            const auto kept = std::find_if(old.begin(), old.end(), [&p](const NodePin* pin) { return pin->name() == p.name; });
+            if (kept != old.end()) {
+                if ((*kept)->dataType() != p.type) {
+                    (*kept)->setDataType(p.type);
+                    retyped.append(*kept);
+                }
+                pins.append(*kept);
+                old.erase(kept);
+            } else if (input) {
+                addInputPin(p.name, p.type);
+            } else {
+                addOutputPin(p.name, p.type);
             }
         }
-    }
+        for (NodePin* pin : old) {
+            if (auto* sheet = dynamic_cast<NodeGraphicsScene*>(scene())) {
+                const auto wires = pin->connections();
+                for (NodeConnection* wire : wires) sheet->removeConnection(wire);
+            }
+            if (scene()) scene()->removeItem(pin);
+            delete pin;
+        }
+    };
+    match(m_inputPins, inputs, true);
+    match(m_outputPins, outputs, false);
+    updateNodeSize();
+    layoutPins();
+    update();
+    return retyped;
 }
 
 int NodeBase::gateInputCount() const
@@ -224,34 +242,10 @@ int NodeBase::gateInputCount() const
 
 void NodeBase::setGateInputCount(int count)
 {
+    if (!isBooleanGate()) return;
     count = qBound(2, count, 32);
-    if (!isBooleanGate()) {
-        return;
-    }
-    int current = m_inputPins.size();
-    if (count > current) {
-        for (int k = current; k < count; ++k) {
-            QString name = (k < 26) ? QString(QChar('A' + k)) : QString("In%1").arg(k);
-            addInputPin(name, DataType::Boolean);
-        }
-    } else if (count < current) {
-        while (m_inputPins.size() > count) {
-            NodePin* pin = m_inputPins.takeLast();
-            if (pin) {
-                if (auto* ngs = dynamic_cast<NodeGraphicsScene*>(scene())) {
-                    const auto conns = pin->connections();
-                    for (NodeConnection* conn : conns) {
-                        if (conn) ngs->removeConnection(conn);
-                    }
-                }
-                if (scene()) scene()->removeItem(pin);
-                delete pin;
-            }
-        }
-        updateNodeSize();
-        layoutPins();
-    }
-    setProperty("input_count", count);
+    storeProperty("input_count", count);
+    matchPins();
     update();
     if (scene()) scene()->update();
     emit propertyChanged("input_count", count);

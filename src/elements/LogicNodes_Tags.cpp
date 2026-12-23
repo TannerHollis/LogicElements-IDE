@@ -82,26 +82,8 @@ void TagNode::updateAppearance()
 {
     QString name = tagName();
     if (name.isEmpty()) name = "UNNAMED";
-    QString dir = direction();
-    DataType dt = tagDataType();
-
-    if (dir == "send") {
-        if (inputPins().isEmpty() || !outputPins().isEmpty()) {
-            clearPins();
-            addInputPin("In", dt);
-        } else if (!inputPins().isEmpty()) {
-            inputPins().first()->setDataType(dt);
-        }
-        setTitle(QString("[%1 >>]").arg(name));
-    } else { // receive
-        if (outputPins().isEmpty() || !inputPins().isEmpty()) {
-            clearPins();
-            addOutputPin("Out", dt);
-        } else if (!outputPins().isEmpty()) {
-            outputPins().first()->setDataType(dt);
-        }
-        setTitle(QString("[>> %1]").arg(name));
-    }
+    matchPins();
+    setTitle(direction() == "send" ? QString("[%1 >>]").arg(name) : QString("[>> %1]").arg(name));
 }
 
 void TagNode::syncConfiguration()

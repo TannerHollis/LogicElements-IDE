@@ -17,6 +17,9 @@ struct CircuitWriting
     int nextDout = 0;
 };
 
+/** The data type of a constant: by name, or by number as older projects keep it, or else that of its pin */
+DataType constantType(const ElementData& e, DataType ofPin);
+
 /** Writes an element into the JSON for the compiler: its type and settings. Its name is already there */
 void writeElement(const CircuitElement& e, QJsonObject& el, CircuitWriting& writing);
 

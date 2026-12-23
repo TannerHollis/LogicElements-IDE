@@ -1,22 +1,14 @@
 #include "stdafx.h"
 #include "CircuitCompiler.h"
+#include "ModuleExpansion.h"
 #include "ElementExpansion.h"
 #include "CompilerNames.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
 #include "../circuit/CanvasCircuit.h"
 #include "../nodes/NodeBase.h"
-#include "../nodes/NodePin.h"
-#include "../nodes/NodeConnection.h"
-#include "../elements/LogicNodes.h"
 #include "../nodes/CustomNodeDefinition.h"
-#include "../elements/CustomNode.h"
 #include "../nodes/NodeFactory.h"
-#include "../modules/ModuleDefinition.h"
-#include "../modules/ModuleManager.h"
-#include "../modules/ModuleNode.h"
-#include "../elements/PortNodes.h"
-#include "../serialization/JsonSerializer.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 #include <QtCore/QJsonDocument>
@@ -110,8 +102,6 @@ CompileResult CircuitCompiler::compile(const NodeGraph* graph, const BoardProfil
     return compile(graph->nodes(), graph->connections(), board, optLevel, {}, {}, scanRateHz, safetyMarginPct);
 }
 
-// Note: validateScopeAliases and elaborateModules have been extracted to CircuitCompiler_Elaboration.cpp
-
 CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections, const BoardProfile& board, int optLevel, const QMap<QString, QString>& allAliases, const QMap<QString, QVariant>& variables, int scanRateHz, int safetyMarginPct, const EventRecorderConfig& eventRecCfg, const SerConfig& serCfg, const ProjectModel* project, const Options* customOptions)
 {
     // The project keeps names for pins that only its former board has
@@ -122,55 +112,20 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
         if (BoardProfile::parsePinAddress(address, &kind, &index) && !board.hasPin(address)) aliases.remove(address);
     }
 
-    QString scopeAliasErr;
-    if (!validateScopeAliases(nodes, "Project", aliases, scopeAliasErr)) {
+    // From here on the circuit is plain data
+    Circuit circuit = circuitOf(nodes, connections);
+    QString problem;
+    bool ready = validateScopeAliases(circuit, "Project", aliases, problem);
+    if (ready && !expandModules(circuit, moduleCircuitsOf(nodes, project), aliases, problem)) {
+        ready = false;
+        if (!problem.startsWith("Duplicate Alias Error")) problem.prepend("Module elaboration failed: ");
+    }
+    if (!ready) {
         CompileResult res;
         res.success = false;
-        res.errorMessage = scopeAliasErr;
+        res.errorMessage = problem;
         return res;
     }
-
-    QList<NodeBase*> effectiveNodes = nodes;
-    QList<NodeConnection*> effectiveConnections = connections;
-    QList<QGraphicsItem*> allocatedObjects;
-
-    bool hasModules = false;
-    for (NodeBase* n : nodes) {
-        if (n && (qobject_cast<ModuleNode*>(n) || n->nodeType().compare("Module", Qt::CaseInsensitive) == 0)) {
-            hasModules = true;
-            break;
-        }
-    }
-
-    auto cleanupAllocated = [&allocatedObjects]() {
-        QList<NodeConnection*> connsToDelete;
-        QList<QGraphicsItem*> otherToDelete;
-        for (auto* item : allocatedObjects) {
-            if (auto* conn = dynamic_cast<NodeConnection*>(item)) {
-                connsToDelete.append(conn);
-            } else if (item) {
-                otherToDelete.append(item);
-            }
-        }
-        for (auto* c : connsToDelete) delete c;
-        for (auto* n : otherToDelete) delete n;
-        allocatedObjects.clear();
-    };
-
-    if (hasModules) {
-        QString elabError;
-        if (!elaborateModules(nodes, connections, project, effectiveNodes, effectiveConnections, allocatedObjects, elabError, aliases)) {
-            CompileResult res;
-            res.success = false;
-            res.errorMessage = elabError.startsWith("Duplicate Alias Error") ? elabError : QString("Module elaboration failed: %1").arg(elabError);
-            cleanupAllocated();
-            return res;
-        }
-    }
-
-    // From here on the circuit is plain data, and the copies of the modules' elements aren't needed any more
-    const Circuit circuit = circuitOf(effectiveNodes, effectiveConnections);
-    cleanupAllocated();
 
     const QString unsupported = unsupportedElements(circuit);
     if (!unsupported.isEmpty()) {

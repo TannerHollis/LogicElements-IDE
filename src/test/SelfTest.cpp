@@ -6,6 +6,7 @@
 #include "../boards/BoardProfile.h"
 #include "../circuit/CanvasCircuit.h"
 #include "../compiler/ElementWriting.h"
+#include "../compiler/ModuleExpansion.h"
 #include "../compiler/CircuitCompiler.h"
 #include "../comms/BoardComms.h"
 #include "../models/NodeGraph.h"
@@ -7716,11 +7717,7 @@ static void testElementSpecs()
             continue;
         }
         QVector<PinSpec> inputs = spec.inputs, outputs = spec.outputs;
-        if (node && spec.pinsOf) { // pins that depend on the settings
-            inputs.clear();
-            outputs.clear();
-            spec.pinsOf(*node, inputs, outputs);
-        }
+        if (node && spec.pinsOf) spec.pinsOf(*node, inputs, outputs); // pins that depend on the settings
         if (!node || node->inputPins().size() != inputs.size() || node->outputPins().size() != outputs.size() || node->title() != spec.title) {
             wrong << spec.type + ": node";
             continue;
@@ -9229,32 +9226,22 @@ static void testReusableProjectModulesAndHierarchicalElaboration()
     mainGraph->addConnection(new NodeConnection(din1->outputPins().first(), inst2In));
     mainGraph->addConnection(new NodeConnection(inst2Out, dout1->inputPins().first()));
 
-    QList<NodeBase*> elabNodes;
-    QList<NodeConnection*> elabConnections;
-    QList<QGraphicsItem*> allocated;
     QString elabError;
+    Circuit flat = circuitOf(mainGraph->nodes(), mainGraph->connections());
+    TEST_ASSERT(expandModules(flat, moduleCircuitsOf(mainGraph->nodes(), &project), {}, elabError), QString("Module elaboration succeeded: %1").arg(elabError));
 
-    bool elabOk = CircuitCompiler::elaborateModules(mainGraph->nodes(), mainGraph->connections(), &project,
-                                                    elabNodes, elabConnections, allocated, elabError);
-    TEST_ASSERT(elabOk, QString("Module elaboration succeeded: %1").arg(elabError));
-
-    // Verify elaboration flattened ModuleNodes and boundary PortNodes out
+    // Verify elaboration flattened modules and boundary ports out
     bool hasModNode = false;
     bool hasPortNode = false;
     int notGateCount = 0;
-    for (NodeBase* n : elabNodes) {
-        if (dynamic_cast<ModuleNode*>(n)) hasModNode = true;
-        if (dynamic_cast<PortInputNode*>(n) || dynamic_cast<PortOutputNode*>(n)) hasPortNode = true;
-        if (n && n->nodeType().compare("NOT", Qt::CaseInsensitive) == 0) notGateCount++;
+    for (const CircuitElement& e : flat.elements) {
+        if (e.isModule()) hasModNode = true;
+        if (e.isPortInput() || e.isPortOutput()) hasPortNode = true;
+        if (e.nodeType().compare("NOT", Qt::CaseInsensitive) == 0) notGateCount++;
     }
-    TEST_ASSERT(!hasModNode, "Elaborated node list contains zero ModuleNodes");
-    TEST_ASSERT(!hasPortNode, "Elaborated node list contains zero Port pseudo-nodes");
+    TEST_ASSERT(!hasModNode, "Elaborated circuit contains zero modules");
+    TEST_ASSERT(!hasPortNode, "Elaborated circuit contains zero ports");
     TEST_ASSERT(notGateCount == 2, "Elaborated circuit expanded 2 internal NOT gates (one per instance)");
-
-    // Clean up allocated elaboration objects
-    for (QGraphicsItem* obj : allocated) {
-        delete obj;
-    }
 
     // 5. Circular dependency detection
     ModuleDefinition* circA = new ModuleDefinition("MOD_CIRC_A", "CircA");
@@ -9276,16 +9263,12 @@ static void testReusableProjectModulesAndHierarchicalElaboration()
     NodeGraph* rootCirc = new NodeGraph("RootCirc", &circProj);
     rootCirc->addNode(new ModuleNode(circA));
 
-    QList<NodeBase*> circElabNodes;
-    QList<NodeConnection*> circElabConns;
-    QList<QGraphicsItem*> circAlloc;
     QString circErr;
-    bool circResult = CircuitCompiler::elaborateModules(rootCirc->nodes(), rootCirc->connections(), &circProj,
-                                                        circElabNodes, circElabConns, circAlloc, circErr);
+    Circuit circle = circuitOf(rootCirc->nodes(), rootCirc->connections());
+    const bool circResult = expandModules(circle, moduleCircuitsOf(rootCirc->nodes(), &circProj), {}, circErr);
     TEST_ASSERT(!circResult, "Circular module recursion correctly caught and rejected");
     TEST_ASSERT(circErr.contains("Circular", Qt::CaseInsensitive) || circErr.contains("recursion", Qt::CaseInsensitive) || circErr.contains("depth", Qt::CaseInsensitive),
                 "Error message mentions circular module reference");
-    for (QGraphicsItem* obj : circAlloc) delete obj;
 
     // Many copies side by side are no nesting
     {
@@ -9297,14 +9280,10 @@ static void testReusableProjectModulesAndHierarchicalElaboration()
         many.addModule(one);
         NodeGraph* sheet = new NodeGraph("Sheet", &many);
         for (int i = 0; i < 100; ++i) sheet->addNode(new ModuleNode(one));
-        QList<NodeBase*> flat;
-        QList<NodeConnection*> wires;
-        QList<QGraphicsItem*> made;
         QString error;
-        TEST_ASSERT(CircuitCompiler::elaborateModules(sheet->nodes(), sheet->connections(), &many, flat, wires, made, error),
-                    QString("100 copies of a module: %1").arg(error));
-        TEST_ASSERT(flat.size() == 100, QString("each copy has its element: %1").arg(flat.size()));
-        for (QGraphicsItem* obj : made) delete obj;
+        Circuit copies = circuitOf(sheet->nodes(), sheet->connections());
+        TEST_ASSERT(expandModules(copies, moduleCircuitsOf(sheet->nodes(), &many), {}, error), QString("100 copies of a module: %1").arg(error));
+        TEST_ASSERT(copies.elements.size() == 100, QString("each copy has its element: %1").arg(copies.elements.size()));
     }
 
     // 6. End-to-end compilation with modules to executable bytecode
@@ -9569,16 +9548,11 @@ static void testModuleCreationFromSelectionAndTabLifecycle()
 
     TEST_ASSERT(rootGraph->connections().size() == 2, "rootGraph has 2 reconnected external wires");
 
-    QList<NodeBase*> elabNodes;
-    QList<NodeConnection*> elabConns;
-    QList<QGraphicsItem*> allocated;
     QString elabErr;
-    bool elabOk = CircuitCompiler::elaborateModules(rootGraph->nodes(), rootGraph->connections(), &project, elabNodes, elabConns, allocated, elabErr);
+    Circuit elaborated = circuitOf(rootGraph->nodes(), rootGraph->connections());
+    const bool elabOk = expandModules(elaborated, moduleCircuitsOf(rootGraph->nodes(), &project), {}, elabErr);
     TEST_ASSERT(elabOk, QString("Elaboration of circuit with module from selection succeeded: %1").arg(elabErr));
-    TEST_ASSERT(elabNodes.size() == 4, "Elaborated nodes count matches original 4 nodes (extIn, AND, OR, extOut)");
-    for (QGraphicsItem* itm : allocated) {
-        delete itm;
-    }
+    TEST_ASSERT(elaborated.elements.size() == 4, "Elaborated nodes count matches original 4 nodes (extIn, AND, OR, extOut)");
 
     {
         NodeGraphicsScene editorScene;
@@ -10420,23 +10394,20 @@ static void testScopedVariablesAndModuleParameters()
     inst3->setPropertyVariable("PARAM_GAIN", "SHEET_SCALE");
     mainGraph->addNode(inst3);
 
-    CircuitCompiler compiler;
-    QList<NodeBase*> effNodes;
-    QList<NodeConnection*> effConns;
-    QList<QGraphicsItem*> allocated;
     QString elabErr;
-    bool elabOk = compiler.elaborateModules(mainGraph->nodes(), mainGraph->connections(), &project, effNodes, effConns, allocated, elabErr);
+    Circuit effective = circuitOf(mainGraph->nodes(), mainGraph->connections());
+    const bool elabOk = expandModules(effective, moduleCircuitsOf(mainGraph->nodes(), &project), {}, elabErr);
 
     TEST_ASSERT(elabOk == true, "Hierarchical elaboration succeeded with module parameters");
 
     // Verify parameter substitution on cloned internal nodes
-    NodeBase* clonedCst1 = nullptr;
-    NodeBase* clonedCst2 = nullptr;
-    NodeBase* clonedCst3 = nullptr;
-    for (NodeBase* n : effNodes) {
-        if (n && n->nodeId().startsWith("inst1__gain_cst")) clonedCst1 = n;
-        if (n && n->nodeId().startsWith("inst2__gain_cst")) clonedCst2 = n;
-        if (n && n->nodeId().startsWith("inst3__gain_cst")) clonedCst3 = n;
+    const CircuitElement* clonedCst1 = nullptr;
+    const CircuitElement* clonedCst2 = nullptr;
+    const CircuitElement* clonedCst3 = nullptr;
+    for (const CircuitElement& n : effective.elements) {
+        if (n.nodeId().startsWith("inst1__gain_cst")) clonedCst1 = &n;
+        if (n.nodeId().startsWith("inst2__gain_cst")) clonedCst2 = &n;
+        if (n.nodeId().startsWith("inst3__gain_cst")) clonedCst3 = &n;
     }
     TEST_ASSERT(clonedCst1 != nullptr, "Cloned internal node for inst1 located");
     TEST_ASSERT(clonedCst2 != nullptr, "Cloned internal node for inst2 located");
@@ -10520,20 +10491,6 @@ static void testScopedVariablesAndModuleParameters()
         varPanel.refreshVariables();
         TEST_ASSERT(varPanel.tableWidget()->rowCount() == 0, "VariablePanel table is empty after clearVariables");
     }
-
-    // Clean up allocated objects (connections first so pins are not dangling)
-    QList<NodeConnection*> connsToDelete;
-    QList<QGraphicsItem*> otherToDelete;
-    for (auto* item : allocated) {
-        if (auto* conn = dynamic_cast<NodeConnection*>(item)) {
-            connsToDelete.append(conn);
-        } else if (item) {
-            otherToDelete.append(item);
-        }
-    }
-    for (auto* c : connsToDelete) delete c;
-    for (auto* n : otherToDelete) delete n;
-    allocated.clear();
 
     TEST_ASSERT(true, "Scoped variables and module custom parameters fully verified");
 }
