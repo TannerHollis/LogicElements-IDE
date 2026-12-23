@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ElementSpec.h"
+#include "../compiler/ElementExpansion.h"
 #include <QtCore/QJsonArray>
 #include <QtCore/QPointF>
 
@@ -20,6 +21,7 @@ ElementSpec ton_()
     e.formula = "Q goes TRUE after IN has been continuously TRUE for preset_ms milliseconds";
     e.tags = {"timer", "ton", "delay", "time", "clock"};
     e.color = QColor(239, 108, 0);
+    e.symbol = ElementSymbol::Clock;
     e.titleOf = [](const NodeBase& n) { return QString("TON [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
     e.titleFrom = {"preset_ms"};
     e.priority = 30;
@@ -58,6 +60,7 @@ ElementSpec tof_()
     e.helpSummary = "Extends output activation for preset time after input transitions to FALSE";
     e.tags = {"timer", "tof", "offdelay", "time", "clock"};
     e.color = QColor(239, 108, 0);
+    e.symbol = ElementSymbol::Clock;
     e.titleOf = [](const NodeBase& n) { return QString("TOF [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
     e.titleFrom = {"preset_ms"};
     e.priority = 31;
@@ -95,6 +98,7 @@ ElementSpec tp_()
     e.helpSummary = "Emits a fixed-duration pulse of preset_ms when triggered by rising edge";
     e.tags = {"timer", "tp", "pulse", "monostable"};
     e.color = QColor(239, 108, 0);
+    e.symbol = ElementSymbol::Clock;
     e.titleOf = [](const NodeBase& n) { return QString("TP [%1ms]").arg(n.getProperty("preset_ms").toUInt()); };
     e.titleFrom = {"preset_ms"};
     e.priority = 32;
@@ -132,9 +136,11 @@ ElementSpec ctu_()
     e.helpSummary = "Increments count value on rising edge of CU up to preset limit PV";
     e.tags = {"counter", "ctu", "up", "count"};
     e.color = QColor(239, 108, 0);
+    e.symbol = ElementSymbol::Counter;
     e.titleOf = [](const NodeBase& n) { return QString("CTU [PV: %1]").arg(n.getProperty("preset").toInt()); };
     e.titleFrom = {"preset"};
     e.priority = 33;
+    e.expand = expandCounter;
     e.inputs = {{"CU", DataType::Boolean, "Count-up rising edge trigger"},
                    {"Reset", DataType::Boolean, "Sets the count to 0 when it switches on"},
                    {"PV", DataType::Integer, "Optional preset. When wired, it wins over the one in the inspector"}};
@@ -167,9 +173,11 @@ ElementSpec ctd_()
     e.helpSummary = "Decrements count value on rising edge of CD down to zero";
     e.tags = {"counter", "ctd", "down", "count"};
     e.color = QColor(239, 108, 0);
+    e.symbol = ElementSymbol::Counter;
     e.titleOf = [](const NodeBase& n) { return QString("CTD [PV: %1]").arg(n.getProperty("preset").toInt()); };
     e.titleFrom = {"preset"};
     e.priority = 34;
+    e.expand = expandCounter;
     e.inputs = {{"CD", DataType::Boolean, "Count-down rising edge trigger"},
                    {"Load", DataType::Boolean, "Sets the count to the preset when it switches on"},
                    {"PV", DataType::Integer, "Optional preset. When wired, it wins over the one in the inspector"}};
@@ -203,9 +211,11 @@ ElementSpec ctud_()
     e.helpSummary = "Bi-directional up/down counter with independent count and reset inputs";
     e.tags = {"counter", "ctud", "updown", "count"};
     e.color = QColor(239, 108, 0);
+    e.symbol = ElementSymbol::Counter;
     e.titleOf = [](const NodeBase& n) { return QString("CTUD [PV: %1]").arg(n.getProperty("preset").toInt()); };
     e.titleFrom = {"preset"};
     e.priority = 35;
+    e.expand = expandCounter;
     e.inputs = {{"CU", DataType::Boolean, "Count-up trigger"},
                    {"CD", DataType::Boolean, "Count-down trigger"},
                    {"Reset", DataType::Boolean, "Sets the count to 0 when it switches on"},
@@ -501,6 +511,7 @@ ElementSpec derivative_()
     e.tags = {"dsp", "filter", "derivative", "rate", "slope", "dxdt", "velocity"};
     e.color = QColor(0, 150, 136);
     e.priority = 89;
+    e.expand = expandAlpha;
     e.inputs = {{"In", DataType::Float, "Input signal for slope / rate of change calculation"}};
     e.outputs = {{"Out", DataType::Float, "Filtered rate of change output (units per second)"}};
     {

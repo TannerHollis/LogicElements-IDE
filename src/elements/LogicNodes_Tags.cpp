@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "LogicNodes.h"
 #include "../nodes/NodePin.h"
+#include <QtCore/QJsonObject>
 #include "../canvas/NodeGraphicsScene.h"
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
@@ -368,4 +369,18 @@ FloatTagNode::FloatTagNode(QGraphicsItem* parent)
 ComplexTagNode::ComplexTagNode(QGraphicsItem* parent)
     : TagNode(DataType::Complex, "ComplexTag", parent)
 {
+}
+
+// =============================================================================
+// For the compiler
+// =============================================================================
+
+void TagNode::writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const
+{
+    Q_UNUSED(circuit);
+    el["type"] = "TAG"; // for each data type
+    el["direction"] = getProperty("direction").toString().toLower();
+    const QString tag = getProperty("tag_name").toString().trimmed();
+    el["tag_name"] = !tag.isEmpty() ? tag : !nodeId().isEmpty() ? nodeId() : title();
+    el["data_type"] = getProperty("data_type").toInt();
 }

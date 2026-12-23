@@ -392,14 +392,9 @@ void CodeBlockNode::contextMenuEvent(QGraphicsSceneContextMenuEvent* event)
     event->accept();
 }
 
-void CodeBlockNode::serializeToJson(QJsonObject& el, const BoardProfile& board,
-                                    QMap<NodeBase*, QString>& nodeAddresses,
-                                    int& autoDinIdx, int& autoDoutIdx) const
+void CodeBlockNode::writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const
 {
-    Q_UNUSED(board);
-    Q_UNUSED(nodeAddresses);
-    Q_UNUSED(autoDinIdx);
-    Q_UNUSED(autoDoutIdx);
+    Q_UNUSED(circuit);
 
     el["type"] = nodeType().isEmpty() ? "HDL_BLOCK" : nodeType();
     el["code"] = getProperty("code").toString();

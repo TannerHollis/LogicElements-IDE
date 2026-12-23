@@ -220,6 +220,7 @@ ElementSpec phasor_1p_()
     e.formula = "X = (2/N) * sum( x[k] * exp(-j * 2*pi*k / N) ) for k = 0..N-1\nDFT window N is dynamically scaled by Freq input (N = Fs / Freq)";
     e.tags = {"protection", "phasor", "dft", "rms", "angle"};
     e.color = QColor(198, 40, 40);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 62;
     e.inputs = {{"Sample", DataType::Float, "Instantaneous input sample from ADC or signal generator"},
                 {"Sync", DataType::Complex, "Optional reference phasor for phase alignment / sync"},
@@ -266,6 +267,7 @@ ElementSpec phasor_3p_()
     e.details = "Computes 3-phase complex phasors (Pa, Pb, Pc) simultaneously from 3 instantaneous phase samples with frequency tracking and shared reference alignment.";
     e.tags = {"protection", "phasor", "3-phase", "dft", "rms", "angle"};
     e.color = QColor(198, 40, 40);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 62;
     e.inputs = {{"Sa", DataType::Float, "Phase A instantaneous sample"},
                 {"Sb", DataType::Float, "Phase B instantaneous sample"},
@@ -316,6 +318,7 @@ ElementSpec freq_est_()
     e.details = "Measures power grid frequency by tracking waveform zero crossings with Schmitt-trigger hysteresis, sub-sample interpolation, and digital smoothing. Emits calculated system frequency in Hertz and a Lock validity flag.";
     e.tags = {"protection", "frequency", "estimator", "81", "zero-crossing"};
     e.color = QColor(198, 40, 40);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 66;
     e.aliases = {"LE_FREQ_EST", "FREQ_TRACKER", "ANSI_81"};
     e.inputs = {{"Sample", DataType::Float, "Input AC voltage or current waveform instantaneous sample"}};

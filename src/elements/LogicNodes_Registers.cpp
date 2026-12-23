@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "LogicNodes.h"
 #include "../nodes/NodePin.h"
+#include <QtCore/QJsonObject>
 #include <atomic>
 
 static std::atomic<int> s_nextBoolRegId{1};
@@ -63,7 +64,6 @@ IntRegisterNode::IntRegisterNode(QGraphicsItem* parent)
     QString defaultAlias = QString("I_REG%1").arg(regIdx);
     setProperty("address", QString::number(regIdx - 1));
     setProperty("alias", defaultAlias);
-    setProperty("initial_value", 0);
     setProperty("units", "");
     setTitle(defaultAlias);
     setBackgroundColor(QColor(106, 27, 154)); // Purple
@@ -93,12 +93,12 @@ QString IntRegisterNode::alias() const
 
 int IntRegisterNode::initialValue() const
 {
-    return getProperty("initial_value").toInt();
+    return getProperty("initialValue", 0).toInt();
 }
 
 void IntRegisterNode::setInitialValue(int val)
 {
-    setProperty("initial_value", val);
+    setProperty("initialValue", val);
 }
 
 QString IntRegisterNode::units() const
@@ -120,7 +120,6 @@ FloatRegisterNode::FloatRegisterNode(QGraphicsItem* parent)
     QString defaultAlias = QString("F_REG%1").arg(regIdx);
     setProperty("address", "%F0");
     setProperty("alias", defaultAlias);
-    setProperty("initial_value", 0.0);
     setProperty("units", "");
     setTitle(defaultAlias);
     setBackgroundColor(QColor(0, 131, 143)); // Cyan
@@ -150,12 +149,12 @@ QString FloatRegisterNode::alias() const
 
 double FloatRegisterNode::initialValue() const
 {
-    return getProperty("initial_value").toDouble();
+    return getProperty("initialValue", 0.0).toDouble();
 }
 
 void FloatRegisterNode::setInitialValue(double val)
 {
-    setProperty("initial_value", val);
+    setProperty("initialValue", val);
 }
 
 QString FloatRegisterNode::units() const
@@ -201,4 +200,45 @@ void ComplexRegisterNode::setAlias(const QString& alias)
 QString ComplexRegisterNode::alias() const
 {
     return getProperty("alias").toString();
+}
+
+// =============================================================================
+// For the compiler
+// =============================================================================
+
+/** Writes a register: its address, as %<letter><n> where only the number is given, and whether the board keeps it */
+static void writeRegister(const NodeBase& node, QJsonObject& el, CircuitWriting& circuit, const char* type, char letter)
+{
+    el["type"] = type;
+    QString address = node.getProperty("address").toString().trimmed();
+    if (!address.isEmpty()) {
+        bool number = false;
+        const int index = address.toInt(&number);
+        if (number) address = QString("%%1%2").arg(letter).arg(index);
+        circuit.addresses[&node] = address;
+    }
+    // The board restores it when it loads the program, if its firmware saved it
+    if (node.getProperty("retentive").toBool()) el["retentive"] = true;
+}
+
+void BoolRegisterNode::writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const
+{
+    writeRegister(*this, el, circuit, "BOOLREGISTER", 'B');
+}
+
+void IntRegisterNode::writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const
+{
+    writeRegister(*this, el, circuit, "INTREGISTER", 'N');
+    if (getProperty("initialValue").isValid()) el["value"] = getProperty("initialValue").toInt();
+}
+
+void FloatRegisterNode::writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const
+{
+    writeRegister(*this, el, circuit, "FLOATREGISTER", 'F');
+    if (getProperty("initialValue").isValid()) el["value"] = getProperty("initialValue").toDouble();
+}
+
+void ComplexRegisterNode::writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const
+{
+    writeRegister(*this, el, circuit, "COMPLEXREGISTER", 'C');
 }

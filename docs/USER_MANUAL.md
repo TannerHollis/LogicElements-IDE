@@ -175,7 +175,7 @@ The names that the project gives to pins stay, also for pins that the new board 
 Under **View → Grid Style** or in **File → Options → Canvas & Grid**, choose your preferred visual appearance:
 - **Grid Lines**: Continuous subtle orthogonal grid lines for traditional CAD drafting.
 - **Grid Points**: Clean intersection dots at grid corners for a modern, distraction-free visual environment.
-- **Element Watermarks**: When enabled in **File → Options → Canvas → Show Element Watermarks**, logic gates render a faint, elegant watermark of their symbolic function (e.g., standard ANSI/IEEE logic shape) inside the element body. This setting is disabled by default to maintain minimalist CAD rendering.
+- **Element Watermarks**: When enabled in **File → Options → Canvas → Show Element Watermarks**, elements draw a faint symbol of their function inside their body: the ANSI/IEEE shape of a gate, a clock for timers, steps for counters, a wave, a filter curve, a register box, an arrow for I/O, or a sign such as + or ≥ for math and comparators. This setting is disabled by default to maintain minimalist CAD rendering.
 
 - **Lines & Points**: Combined major grid lines with accented intersection dots.
 

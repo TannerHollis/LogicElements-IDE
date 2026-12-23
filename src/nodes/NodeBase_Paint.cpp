@@ -4,6 +4,7 @@
 #include "../canvas/NodeGraphicsScene.h"
 #include "../styles/ThemeManager.h"
 #include "../Common.h"
+#include "../elements/ElementSpec.h"
 #include <QtGui/QPainter>
 #include <QtGui/QPainterPath>
 #include <QtGui/QFont>
@@ -11,190 +12,126 @@
 #include <QtWidgets/QStyleOptionGraphicsItem>
 #include <QtWidgets/QWidget>
 
-static void drawElementWatermark(QPainter* painter, const QRectF& bodyRect, const QString& nodeType, const ThemeColors& theme)
+/** The faint drawing of an element's symbol in the body of its node */
+static void drawSymbol(QPainter* painter, const QRectF& bodyRect, const ElementSymbol& symbol, const ThemeColors& theme)
 {
+    if (symbol.shape == ElementSymbol::None) return;
     if (bodyRect.width() < 24 || bodyRect.height() * 0.45 < 8) return;
-    
+
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
-    
-    // Very faint watermark: ~7-9% opacity
-    QColor wmColor = theme.textPrimary;
-    wmColor.setAlpha(theme.isDark ? 22 : 18);
-    QPen pen(wmColor, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    painter->setPen(pen);
+
+    QColor ink = theme.textPrimary;
+    ink.setAlpha(theme.isDark ? 22 : 18);
+    painter->setPen(QPen(ink, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter->setBrush(Qt::NoBrush);
-    
-    qreal cx = bodyRect.center().x();
-    qreal cy = bodyRect.center().y();
-    qreal maxW = qMin(bodyRect.width() * 0.45, 38.0);
-    qreal maxH = qMin(bodyRect.height() * 0.45, 26.0);
-    qreal x0 = cx - maxW * 0.5;
-    qreal y0 = cy - maxH * 0.5;
-    qreal x1 = cx + maxW * 0.5;
-    qreal y1 = cy + maxH * 0.5;
-    
-    QString type = nodeType.trimmed().toUpper();
-    
-    if (type == "OR" || type == "NOR") {
-        qreal right = (type == "NOR") ? x1 - 5 : x1;
-        QPainterPath path;
+
+    const qreal cx = bodyRect.center().x();
+    const qreal cy = bodyRect.center().y();
+    const qreal w = qMin(bodyRect.width() * 0.45, 38.0);
+    const qreal h = qMin(bodyRect.height() * 0.45, 26.0);
+    const qreal x0 = cx - w * 0.5, y0 = cy - h * 0.5;
+    const qreal x1 = cx + w * 0.5, y1 = cy + h * 0.5;
+
+    // A gate with a circle at its output ends short of it
+    const bool inverted = symbol.shape == ElementSymbol::Nand || symbol.shape == ElementSymbol::Nor || symbol.shape == ElementSymbol::Not;
+    const qreal right = inverted ? x1 - 5 : x1;
+
+    QPainterPath path;
+    switch (symbol.shape) {
+    case ElementSymbol::Or:
+    case ElementSymbol::Nor:
         path.moveTo(x0, y0);
-        path.quadTo(x0 + maxW * 0.25, cy, x0, y1);
-        path.quadTo(x0 + maxW * 0.65, y1, right, cy);
-        path.quadTo(x0 + maxW * 0.65, y0, x0, y0);
-        painter->drawPath(path);
-        if (type == "NOR") {
-            painter->drawEllipse(QPointF(x1 - 2.5, cy), 2.5, 2.5);
-        }
-    } else if (type == "AND" || type == "NAND") {
-        qreal right = (type == "NAND") ? x1 - 5 : x1;
-        qreal straightW = (right - x0) * 0.5;
-        QPainterPath path;
+        path.quadTo(x0 + w * 0.25, cy, x0, y1);
+        path.quadTo(x0 + w * 0.65, y1, right, cy);
+        path.quadTo(x0 + w * 0.65, y0, x0, y0);
+        break;
+    case ElementSymbol::And:
+    case ElementSymbol::Nand:
         path.moveTo(x0, y0);
         path.lineTo(x0, y1);
-        path.lineTo(x0 + straightW, y1);
-        path.arcTo(QRectF(x0, y0, right - x0, maxH), -90, 180);
+        path.lineTo(x0 + (right - x0) * 0.5, y1);
+        path.arcTo(QRectF(x0, y0, right - x0, h), -90, 180);
         path.lineTo(x0, y0);
-        painter->drawPath(path);
-        if (type == "NAND") {
-            painter->drawEllipse(QPointF(x1 - 2.5, cy), 2.5, 2.5);
-        }
-    } else if (type == "XOR" || type == "XNOR") {
-        qreal right = (type == "XNOR") ? x1 - 5 : x1;
-        QPainterPath backArc;
-        backArc.moveTo(x0, y0);
-        backArc.quadTo(x0 + maxW * 0.22, cy, x0, y1);
-        painter->drawPath(backArc);
-        
-        qreal offX = maxW * 0.16;
-        QPainterPath body;
-        body.moveTo(x0 + offX, y0);
-        body.quadTo(x0 + offX + maxW * 0.22, cy, x0 + offX, y1);
-        body.quadTo(x0 + offX + maxW * 0.55, y1, right, cy);
-        body.quadTo(x0 + offX + maxW * 0.55, y0, x0 + offX, y0);
-        painter->drawPath(body);
-        if (type == "XNOR") {
-            painter->drawEllipse(QPointF(x1 - 2.5, cy), 2.5, 2.5);
-        }
-    } else if (type == "NOT" || type == "BUFFER") {
-        qreal right = (type == "NOT") ? x1 - 5 : x1;
-        QPainterPath path;
+        break;
+    case ElementSymbol::Xor: {
+        path.moveTo(x0, y0);
+        path.quadTo(x0 + w * 0.22, cy, x0, y1);
+        const qreal back = x0 + w * 0.16;
+        path.moveTo(back, y0);
+        path.quadTo(back + w * 0.22, cy, back, y1);
+        path.quadTo(back + w * 0.55, y1, right, cy);
+        path.quadTo(back + w * 0.55, y0, back, y0);
+        break;
+    }
+    case ElementSymbol::Not:
         path.moveTo(x0, y0);
         path.lineTo(x0, y1);
         path.lineTo(right, cy);
         path.closeSubpath();
-        painter->drawPath(path);
-        if (type == "NOT") {
-            painter->drawEllipse(QPointF(x1 - 2.5, cy), 2.5, 2.5);
-        }
-    } else if (type == "MUX") {
-        QPainterPath path;
+        break;
+    case ElementSymbol::Mux:
         path.moveTo(x0, y0);
         path.lineTo(x0, y1);
-        path.lineTo(x1, cy + maxH * 0.25);
-        path.lineTo(x1, cy - maxH * 0.25);
+        path.lineTo(x1, cy + h * 0.25);
+        path.lineTo(x1, cy - h * 0.25);
         path.closeSubpath();
-        painter->drawPath(path);
-    } else if (type == "DEMUX") {
-        QPainterPath path;
-        path.moveTo(x0, cy - maxH * 0.25);
-        path.lineTo(x0, cy + maxH * 0.25);
-        path.lineTo(x1, y1);
-        path.lineTo(x1, y0);
-        path.closeSubpath();
-        painter->drawPath(path);
-    } else if (type == "TON" || type == "TOF" || type == "TP" || type.contains("TIMER")) {
-        qreal r = qMin(maxW, maxH) * 0.45;
+        break;
+    case ElementSymbol::Clock: {
+        const qreal r = qMin(w, h) * 0.45;
         painter->drawEllipse(QPointF(cx, cy), r, r);
         painter->drawLine(QPointF(cx, cy), QPointF(cx, cy - r * 0.65));
         painter->drawLine(QPointF(cx, cy), QPointF(cx + r * 0.5, cy));
-    } else if (type == "CTU" || type == "CTD" || type == "CTUD" || type.contains("COUNTER")) {
-        QPainterPath path;
-        path.moveTo(x0, y1);
-        path.lineTo(x0 + maxW * 0.33, y1);
-        path.lineTo(x0 + maxW * 0.33, cy);
-        path.lineTo(x0 + maxW * 0.66, cy);
-        path.lineTo(x0 + maxW * 0.66, y0);
-        path.lineTo(x1, y0);
-        painter->drawPath(path);
-    } else if (type.contains("REGISTER") || type.contains("LATCH") || type.contains("FLIP_FLOP") || type == "DFF") {
-        qreal boxW = qMin(bodyRect.width() * 0.34, 26.0);
-        qreal boxH = qMin(bodyRect.height() * 0.48, 30.0);
-        qreal bx0 = cx - boxW * 0.5;
-        qreal by0 = cy - boxH * 0.5 + 3.0;
-        QRectF box(bx0, by0, boxW, boxH);
-        painter->drawRoundedRect(box, 3.0, 3.0);
-
-        // Dynamic clock input indicator: symmetrical wedge on the flat left edge
-        qreal clkY = by0 + boxH * 0.62;
-        qreal clkHalfH = qMin(boxH * 0.14, 4.0);
-        qreal clkDepth = qMin(boxW * 0.22, 5.0);
-
-        QPainterPath clk;
-        clk.moveTo(bx0, clkY - clkHalfH);
-        clk.lineTo(bx0 + clkDepth, clkY);
-        clk.lineTo(bx0, clkY + clkHalfH);
-        painter->drawPath(clk);
-    } else if (type == "SIN" || type == "COS" || type == "TAN" || type == "ASIN" || 
-               type == "ACOS" || type == "ATAN" || type == "ATAN2" || type.contains("PHASOR") || type == "FREQ_EST") {
-        QPainterPath wave;
-        wave.moveTo(x0, cy);
-        wave.cubicTo(x0 + maxW * 0.25, y0, x0 + maxW * 0.25, y0, cx, cy);
-        wave.cubicTo(x0 + maxW * 0.75, y1, x0 + maxW * 0.75, y1, x1, cy);
-        painter->drawPath(wave);
-    } else if (type == "LPF" || type == "BIQUAD" || type == "FIR_FILTER") {
-        QPainterPath filt;
-        filt.moveTo(x0, y0 + maxH * 0.2);
-        filt.lineTo(cx, y0 + maxH * 0.2);
-        filt.quadTo(x0 + maxW * 0.75, y0 + maxH * 0.2, x1, y1);
-        painter->drawPath(filt);
-    } else if (type.contains("INPUT") || type == "PORTINPUT") {
-        QPainterPath arr;
-        arr.moveTo(x0, cy);
-        arr.lineTo(x1, cy);
-        arr.moveTo(x1 - 5, cy - 4);
-        arr.lineTo(x1, cy);
-        arr.lineTo(x1 - 5, cy + 4);
-        painter->drawPath(arr);
-    } else if (type.contains("OUTPUT") || type == "PORTOUTPUT") {
-        QPainterPath arr;
-        arr.moveTo(x0, cy);
-        arr.lineTo(x1, cy);
-        arr.moveTo(x1 - 5, cy - 4);
-        arr.lineTo(x1, cy);
-        arr.lineTo(x1 - 5, cy + 4);
-        painter->drawPath(arr);
-    } else {
-        QString sym;
-        if (type == "ADD" || type == "CADD") sym = "+";
-        else if (type == "SUB" || type == "CSUB") sym = "−";
-        else if (type == "MUL" || type == "CMUL") sym = "×";
-        else if (type == "DIV" || type == "CDIV") sym = "÷";
-        else if (type == "MOD") sym = "%";
-        else if (type == "SQRT") sym = "√";
-        else if (type == "POW") sym = "xʸ";
-        else if (type == "EXP") sym = "eˣ";
-        else if (type == "LOG" || type == "LOG10") sym = "log";
-        else if (type == "ABS") sym = "|x|";
-        else if (type == "NEG") sym = "±";
-        else if (type == "CMP_EQ") sym = "==";
-        else if (type == "CMP_NE") sym = "!=";
-        else if (type == "CMP_GT") sym = ">";
-        else if (type == "CMP_LT") sym = "<";
-        else if (type == "CMP_GE") sym = "≥";
-        else if (type == "CMP_LE") sym = "≤";
-        else if (type == "CODEBLOCK" || type == "CODE_BLOCK" || type == "HDL_BLOCK" || type == "HDLBLOCK") sym = "{ ; }";
-        else if (type == "MODULE" || type == "CUSTOM") sym = "[ IC ]";
-        
-        if (!sym.isEmpty()) {
-            QFont symFont("Segoe UI", (sym.length() > 2) ? 10 : 15, QFont::Bold);
-            painter->setFont(symFont);
-            QRectF textRect(x0 - 8, y0 - 4, maxW + 16, maxH + 8);
-            painter->drawText(textRect, Qt::AlignCenter, sym);
-        }
+        break;
     }
-    
+    case ElementSymbol::Counter:
+        path.moveTo(x0, y1);
+        path.lineTo(x0 + w * 0.33, y1);
+        path.lineTo(x0 + w * 0.33, cy);
+        path.lineTo(x0 + w * 0.66, cy);
+        path.lineTo(x0 + w * 0.66, y0);
+        path.lineTo(x1, y0);
+        break;
+    case ElementSymbol::Register: {
+        // A box with the wedge of a clock input on its left edge
+        const qreal boxW = qMin(bodyRect.width() * 0.34, 26.0);
+        const qreal boxH = qMin(bodyRect.height() * 0.48, 30.0);
+        const QRectF box(cx - boxW * 0.5, cy - boxH * 0.5 + 3.0, boxW, boxH);
+        painter->drawRoundedRect(box, 3.0, 3.0);
+        const qreal clkY = box.top() + boxH * 0.62;
+        const qreal clkHalfH = qMin(boxH * 0.14, 4.0);
+        path.moveTo(box.left(), clkY - clkHalfH);
+        path.lineTo(box.left() + qMin(boxW * 0.22, 5.0), clkY);
+        path.lineTo(box.left(), clkY + clkHalfH);
+        break;
+    }
+    case ElementSymbol::Wave:
+        path.moveTo(x0, cy);
+        path.cubicTo(x0 + w * 0.25, y0, x0 + w * 0.25, y0, cx, cy);
+        path.cubicTo(x0 + w * 0.75, y1, x0 + w * 0.75, y1, x1, cy);
+        break;
+    case ElementSymbol::Filter:
+        path.moveTo(x0, y0 + h * 0.2);
+        path.lineTo(cx, y0 + h * 0.2);
+        path.quadTo(x0 + w * 0.75, y0 + h * 0.2, x1, y1);
+        break;
+    case ElementSymbol::Arrow:
+        path.moveTo(x0, cy);
+        path.lineTo(x1, cy);
+        path.moveTo(x1 - 5, cy - 4);
+        path.lineTo(x1, cy);
+        path.lineTo(x1 - 5, cy + 4);
+        break;
+    case ElementSymbol::Text:
+        painter->setFont(QFont("Segoe UI", symbol.text.length() > 2 ? 10 : 15, QFont::Bold));
+        painter->drawText(QRectF(x0 - 8, y0 - 4, w + 16, h + 8), Qt::AlignCenter, symbol.text);
+        break;
+    case ElementSymbol::None:
+        break;
+    }
+    painter->drawPath(path);
+    if (inverted) painter->drawEllipse(QPointF(x1 - 2.5, cy), 2.5, 2.5);
+
     painter->restore();
 }
 
@@ -220,10 +157,10 @@ void NodeBase::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
     painter->setPen(QPen(borderCol, BORDER_WIDTH));
     painter->drawRoundedRect(rect, 8, 8);
     
-    // Draw optional faint element watermark
+    // The faint symbol of the element, if the view shows them
     if (AppSettings::showElementWatermarks()) {
-        QRectF bodyRect(0, m_titleHeight, rect.width(), rect.height() - m_titleHeight);
-        drawElementWatermark(painter, bodyRect, m_nodeType, theme);
+        if (const ElementSpec* spec = ElementSpecs::find(m_nodeType))
+            drawSymbol(painter, QRectF(0, m_titleHeight, rect.width(), rect.height() - m_titleHeight), spec->symbol, theme);
     }
     
     // Draw title bar using theme surfaceVariantBg

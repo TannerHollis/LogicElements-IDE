@@ -20,6 +20,7 @@ ElementSpec cadd_()
     e.formula = "out = (a.re + b.re) + j*(a.im + b.im)";
     e.tags = {"math", "complex", "add", "phasor"};
     e.color = QColor(230, 81, 0);
+    e.symbol = "+";
     e.priority = 1;
     e.inputs = {{"A", DataType::Complex, "First complex phasor operand"},
                 {"B", DataType::Complex, "Second complex phasor operand"}};
@@ -41,6 +42,7 @@ ElementSpec csub_()
     e.formula = "out = (a.re - b.re) + j*(a.im - b.im)";
     e.tags = {"math", "complex", "sub", "phasor"};
     e.color = QColor(230, 81, 0);
+    e.symbol = "−";
     e.priority = 2;
     e.inputs = {{"A", DataType::Complex, "Minuend complex phasor"},
                 {"B", DataType::Complex, "Subtrahend complex phasor"}};
@@ -62,6 +64,7 @@ ElementSpec cmul_()
     e.formula = "out.re = a.re*b.re - a.im*b.im\nout.im = a.re*b.im + a.im*b.re\nEquivalent to: |a|*|b| angle(a+b)";
     e.tags = {"math", "complex", "mul", "phasor"};
     e.color = QColor(230, 81, 0);
+    e.symbol = "×";
     e.priority = 3;
     e.inputs = {{"A", DataType::Complex, "First complex phasor factor"},
                 {"B", DataType::Complex, "Second complex phasor factor"}};
@@ -83,6 +86,7 @@ ElementSpec cdiv_()
     e.formula = "out = a / b  ==>  |a|/|b| angle(a-b)\nGuarded: returns 0+j0 when |b| == 0";
     e.tags = {"math", "complex", "div", "phasor"};
     e.color = QColor(230, 81, 0);
+    e.symbol = "÷";
     e.priority = 4;
     e.inputs = {{"A", DataType::Complex, "Dividend complex phasor"},
                 {"B", DataType::Complex, "Divisor complex phasor (must be non-zero)"}};
@@ -236,6 +240,7 @@ ElementSpec phasor_shift_()
     e.formula = "Real' = Real * cos(Delta) - Imag * sin(Delta)\nImag' = Real * sin(Delta) + Imag * cos(Delta)";
     e.tags = {"phasor", "shift", "rotation", "angle"};
     e.color = QColor(230, 81, 0);
+    e.symbol = ElementSymbol::Wave;
     e.priority = 11;
     e.inputs = {{"Real", DataType::Float, "Real part of the phasor"},
                 {"Imag", DataType::Float, "Imaginary part of the phasor"},

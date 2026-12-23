@@ -17,9 +17,7 @@ public:
     void setDefinition(const CustomNodeDefinition& def);
 
     void syncConfiguration() override;
-    void serializeToJson(QJsonObject& el, const BoardProfile& board,
-                         QMap<NodeBase*, QString>& nodeAddresses,
-                         int& autoDinIdx, int& autoDoutIdx) const override;
+    void writeForCompiler(QJsonObject& el, CircuitWriting& circuit) const override;
 
     // Direct property helpers for custom properties
     QVariant customProperty(const QString& key) const;
