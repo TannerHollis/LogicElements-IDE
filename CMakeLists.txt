@@ -27,27 +27,43 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-# LogicElementsIDE.vcxproj lists the same files. After adding or deleting one, run packaging/project_files.py.
-file(GLOB_RECURSE IDE_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
+# The .vcxproj files list the same files. After adding or deleting one, run packaging/project_files.py.
+file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
+file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS src/test/*.cpp src/test/*.h)
+list(REMOVE_ITEM CORE_SOURCES ${TEST_SOURCES})
 file(GLOB IDE_MAIN_SOURCES CONFIGURE_DEPENDS main.cpp LogicElementsIDE*.cpp LogicElementsIDE*.h LogicElementsIDE.ui LogicElementsIDE.qrc)
 
-add_executable(LogicElements-IDE ${IDE_MAIN_SOURCES} ${IDE_SOURCES})
-if(WIN32)
-    target_sources(LogicElements-IDE PRIVATE LogicElementsIDE.rc)
-    set_target_properties(LogicElements-IDE PROPERTIES WIN32_EXECUTABLE ON) # no console window
-endif()
-if(MSVC)
-    target_compile_options(LogicElements-IDE PRIVATE /bigobj /MP)
-endif()
-target_precompile_headers(LogicElements-IDE PRIVATE stdafx.h)
-target_include_directories(LogicElements-IDE PRIVATE
+# Everything that both programs can use. It is compiled once, and each takes what it needs.
+add_library(LogicElementsCore STATIC ${CORE_SOURCES})
+target_include_directories(LogicElementsCore PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${LOGICELEMENTS_DIR}/src/compiler/include"
     "${LOGICELEMENTS_DIR}/src/runtime/include"
     "${LOGICELEMENTS_DIR}/src/cli/comms/include")
-target_link_libraries(LogicElements-IDE PRIVATE
+target_link_libraries(LogicElementsCore PUBLIC
     le_compiler_static le_host_comms LogicElements
     Qt6::Core Qt6::Gui Qt6::OpenGLWidgets Qt6::SerialPort Qt6::Svg Qt6::Widgets)
+
+# The program with the window. The tests are in it, and not in the library, because nothing calls them by name.
+add_executable(LogicElements-IDE ${IDE_MAIN_SOURCES} ${TEST_SOURCES})
+# The commands for scripts, and for AI agents
+add_executable(LogicElements-CLI LogicElementsCLI.cpp)
+
+foreach(program LogicElements-IDE LogicElements-CLI)
+    target_link_libraries(${program} PRIVATE LogicElementsCore)
+endforeach()
+foreach(target LogicElementsCore LogicElements-IDE LogicElements-CLI)
+    target_precompile_headers(${target} PRIVATE stdafx.h)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /bigobj /MP)
+    endif()
+endforeach()
+if(WIN32)
+    target_sources(LogicElements-IDE PRIVATE LogicElementsIDE.rc)
+    target_sources(LogicElements-CLI PRIVATE LogicElementsCLI.rc)
+    set_target_properties(LogicElements-IDE PROPERTIES WIN32_EXECUTABLE ON) # no console window
+endif()
+add_dependencies(LogicElements-IDE LogicElements-CLI) # the self-tests start it
 
 # The IDE starts the command line tool to simulate and upload, and looks for it next to itself first
 add_custom_command(TARGET LogicElements-IDE POST_BUILD

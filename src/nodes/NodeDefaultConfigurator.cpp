@@ -5,7 +5,7 @@
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
 #include "../elements/ElementSpec.h"
-#include "../elements/LogicNodes.h"
+#include "../elements/BoardPinNodes.h"
 #include <QtCore/QSet>
 #include <functional>
 
@@ -24,6 +24,18 @@ QString NodeDefaultConfigurator::getEffectiveAlias(const QString& addr,
     }
     PinInfo p = profile.getPinInfo(addr);
     return p.alias;
+}
+
+void NodeDefaultConfigurator::nameBoardPins(const ProjectModel* project, const BoardProfile& board)
+{
+    for (const NodeGraph* graph : project->allGraphs()) {
+        for (NodeBase* node : graph->nodes()) {
+            withPin(node, [&](auto* pin) {
+                pin->setAlias(getEffectiveAlias(pin->address(), board, project));
+                pin->update();
+            });
+        }
+    }
 }
 
 namespace {

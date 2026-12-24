@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The end of each project for Visual Studio. ProjectSources says which files it has to list, without SourcesElsewhere -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
+    <Import Project="$(QtMsBuild)\qt.targets" />
+  </ImportGroup>
+  <!-- A file that isn't listed above would silently not be built, and its tests wouldn't run -->
+  <Target Name="CheckSourceList" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <ListedFile Include="@(ClCompile);@(ClInclude);@(QtMoc);@(QtUic);@(QtRcc);@(ResourceCompile)" />
+      <UnlistedFile Include="$(ProjectSources)" Exclude="@(ListedFile);$(SourcesElsewhere)" />
+      <DeletedFile Include="@(ListedFile)" Condition="!Exists('%(FullPath)')" />
+      <HeaderWithoutMoc Include="@(ClInclude)" Condition="Exists('%(FullPath)') And $([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(FullPath)')), '(?m)^\s*Q_(OBJECT|GADGET|NAMESPACE)'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <SourceListHelp>Run: python packaging/project_files.py</SourceListHelp>
+    </PropertyGroup>
+    <Error Condition="'@(UnlistedFile)' != ''" File="$(MSBuildProjectFile)" Text="Not in the project, so not built: @(UnlistedFile, ', '). $(SourceListHelp)" ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'@(DeletedFile)' != ''" File="$(MSBuildProjectFile)" Text="In the project, but deleted: @(DeletedFile, ', '). $(SourceListHelp)" ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'@(HeaderWithoutMoc)' != ''" File="$(MSBuildProjectFile)" Text="Has Q_OBJECT, but is listed as ClInclude and not as QtMoc: @(HeaderWithoutMoc, ', '). $(SourceListHelp)" ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'@(UnlistedFile)@(DeletedFile)@(HeaderWithoutMoc)' != ''" File="$(MSBuildProjectFile)" Text="The list of source files is out of date." />
+  </Target>
+</Project>

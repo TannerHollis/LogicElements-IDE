@@ -20,4 +20,7 @@ public:
     static void configureNode(NodeBase* node,
                               const BoardProfile& profile,
                               const ProjectModel* projectModel);
+
+    /** Gives the pins of the board in a project the names that the project or the board has for them */
+    static void nameBoardPins(const ProjectModel* project, const BoardProfile& board);
 };
