@@ -6,6 +6,8 @@
 #include "../elements/ElementSpec.h"
 #include "../elements/LogicNodes.h"
 #include "../elements/PortNodes.h"
+#include "../models/NodeGraph.h"
+#include "../models/ProjectModel.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleNode.h"
 #include "../nodes/CustomNodeDefinition.h"
@@ -13,8 +15,11 @@
 #include "../nodes/NodePin.h"
 #include "../panels/BoundPropertyEditor.h"
 #include "../panels/PropertiesPanel.h"
+#include "../variables/VariableDefinition.h"
+#include "../variables/VariableManager.h"
 #include "../variables/VariableNode.h"
 #include "TestSupport.h"
+#include <QtWidgets/QAbstractSpinBox>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QDoubleSpinBox>
@@ -1143,7 +1148,7 @@ SPI
   CS GPIO Pin: @ 0 to 64
   Clock Speed: 1 MHz | 4 MHz | 8 MHz | 16 MHz | 25 MHz
   SPI Mode: Mode 0 (CPOL=0, CPHA=0) | Mode 1 (CPOL=0, CPHA=1) | Mode 2 (CPOL=1, CPHA=0) | Mode 3 (CPOL=1, CPHA=1)
-  Poll Rate: @ 1 to 10000 ms
+  Poll Rate: @ 0 to 10000 ms
   Input Pins: Trigger [Bool]
   Output Pins: Status [Bool], Data [Float]
 
@@ -1344,6 +1349,50 @@ Variable
         if (shown != labels) wrong << spec.type + " shows " + shown.join(", ");
     }
     TEST_ASSERT(wrong.isEmpty(), "Every setting with a label has its row: " + wrong.join("; "));
+}
+
+/** A variable chosen in the inspector gives the value that the compiler gets */
+TEST(InspectorVariables)
+{
+    auto* variable = new VariableDefinition("id_low", "LOW", VariableManager::instance());
+    variable->setDefaultValue(0.5);
+    variable->setCurrentValue(0.5);
+    VariableManager::instance()->registerVariable(variable);
+
+    AnalogInputNode input;
+    input.setMode("float");
+    PropertiesPanel panel;
+    panel.setNode(&input);
+    QStringList keys;
+    for (BoundPropertyEditor* editor : panel.propertiesTable()->findChildren<BoundPropertyEditor*>()) {
+        keys << editor->propertyKey();
+        if (editor->propertyKey() == "raw_min") editor->bind("LOW");
+    }
+    TEST_ASSERT(keys == QStringList({"raw_min", "raw_max", "scale_min", "scale_max", "clamp"}), "The scaling can come from variables: " + keys.join(", "));
+    TEST_ASSERT(input.getPropertyVariable("raw_min") == "LOW" && input.rawMin() == 0.5, QString("Raw Min has the value of the variable, %1 now").arg(input.rawMin()));
+    for (BoundPropertyEditor* editor : panel.propertiesTable()->findChildren<BoundPropertyEditor*>())
+        if (editor->propertyKey() == "raw_min") editor->unbind();
+    TEST_ASSERT(!input.hasPropertyVariable("raw_min") && input.rawMin() == 0.5, "Without the variable it keeps the value");
+
+    // The rows show and set what the element has
+    I2CNode i2c;
+    SpiNode spi;
+    for (NodeBase* node : {static_cast<NodeBase*>(&i2c), static_cast<NodeBase*>(&spi)}) {
+        const QStringList before = node->properties().keys();
+        panel.setNode(node);
+        for (QWidget* w : panel.propertiesTable()->findChildren<QWidget*>()) {
+            if (qobject_cast<QAbstractSpinBox*>(w->parentWidget())) continue;
+            if (auto* edit = qobject_cast<QLineEdit*>(w)) {
+                TEST_ASSERT(edit->text() == i2c.devAddr(), "The address of the device is the one of the element: " + edit->text());
+                edit->setText("0x22");
+            } else if (auto* spin = qobject_cast<QSpinBox*>(w)) {
+                spin->setValue(spin->value() + 1);
+            }
+        }
+        TEST_ASSERT(node->properties().keys() == before, "Its rows add no other settings: " + node->properties().keys().join(", "));
+    }
+    TEST_ASSERT(i2c.devAddr() == "0x22" && i2c.reg() == 1 && i2c.pollRateMs() == 101 && spi.csPin() == 11 && spi.pollRateMs() == 1, "Each row sets the setting of the element");
+    panel.clearNode();
 }
 
 } // namespace LogicElements

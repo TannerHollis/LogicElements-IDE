@@ -124,9 +124,9 @@ void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
         rawMinSpin->setValue(node->rawMin());
         rawMinSpin->setToolTip(tr("In the unit that the board supplies: volts for most boards, such as 0 to 3.3"));
         connect(rawMinSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-            if (!m_updating) { node->setRawMin(v); notifyNodeChanged("rawMin", v); }
+            if (!m_updating) { node->setRawMin(v); notifyNodeChanged("raw_min", v); }
         });
-        addBoundTableRow("Raw Min", "rawMin", rawMinSpin, [node](const QVariant& v) {
+        addBoundTableRow("Raw Min", "raw_min", rawMinSpin, [node](const QVariant& v) {
             node->setRawMin(v.toDouble());
         });
 
@@ -135,9 +135,9 @@ void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
         rawMaxSpin->setValue(node->rawMax());
         rawMaxSpin->setToolTip(tr("In the unit that the board supplies: volts for most boards, such as 0 to 3.3"));
         connect(rawMaxSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-            if (!m_updating) { node->setRawMax(v); notifyNodeChanged("rawMax", v); }
+            if (!m_updating) { node->setRawMax(v); notifyNodeChanged("raw_max", v); }
         });
-        addBoundTableRow("Raw Max", "rawMax", rawMaxSpin, [node](const QVariant& v) {
+        addBoundTableRow("Raw Max", "raw_max", rawMaxSpin, [node](const QVariant& v) {
             node->setRawMax(v.toDouble());
         });
 
@@ -145,9 +145,9 @@ void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
         sMinSpin->setRange(-1000000.0, 1000000.0);
         sMinSpin->setValue(node->scaleMin());
         connect(sMinSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-            if (!m_updating) { node->setScaleMin(v); notifyNodeChanged("scaleMin", v); }
+            if (!m_updating) { node->setScaleMin(v); notifyNodeChanged("scale_min", v); }
         });
-        addBoundTableRow("Scale Min", "scaleMin", sMinSpin, [node](const QVariant& v) {
+        addBoundTableRow("Scale Min", "scale_min", sMinSpin, [node](const QVariant& v) {
             node->setScaleMin(v.toDouble());
         });
 
@@ -155,9 +155,9 @@ void PropertiesPanel::populateAnalogInputProperties(AnalogInputNode* node)
         sMaxSpin->setRange(-1000000.0, 1000000.0);
         sMaxSpin->setValue(node->scaleMax());
         connect(sMaxSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-            if (!m_updating) { node->setScaleMax(v); notifyNodeChanged("scaleMax", v); }
+            if (!m_updating) { node->setScaleMax(v); notifyNodeChanged("scale_max", v); }
         });
-        addBoundTableRow("Scale Max", "scaleMax", sMaxSpin, [node](const QVariant& v) {
+        addBoundTableRow("Scale Max", "scale_max", sMaxSpin, [node](const QVariant& v) {
             node->setScaleMax(v.toDouble());
         });
 
