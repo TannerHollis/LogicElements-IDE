@@ -1,10 +1,6 @@
 ﻿#include "stdafx.h"
 #include "EventRecorderPage.h"
-#include "../../models/ProjectModel.h"
-#include "../../models/NodeGraph.h"
-#include "../../elements/LogicNodes.h"
-#include "../../nodes/NodeConnection.h"
-#include "../../nodes/NodePin.h"
+#include "../../widgets/Tables.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QHeaderView>
@@ -31,6 +27,35 @@ EventRecorderPage::EventRecorderPage(QWidget* parent)
     setupUI();
 }
 
+namespace {
+
+QSpinBox* makeSpin(int lowest, int highest, int value, const QString& suffix, QWidget* parent)
+{
+    auto* spin = new QSpinBox(parent);
+    spin->setRange(lowest, highest);
+    spin->setValue(value);
+    spin->setSuffix(suffix);
+    return spin;
+}
+
+QLabel* makeLabel(const QString& text, const char* role, QWidget* parent)
+{
+    auto* label = new QLabel(text, parent);
+    label->setProperty("role", role);
+    return label;
+}
+
+/** A page of the tabs, with its layout */
+QVBoxLayout* makePage(int margin, int spacing)
+{
+    auto* layout = new QVBoxLayout(new QWidget());
+    layout->setSpacing(spacing);
+    layout->setContentsMargins(margin, margin, margin, margin);
+    return layout;
+}
+
+} // namespace
+
 void EventRecorderPage::setupUI()
 {
     QVBoxLayout* tabLayout = new QVBoxLayout(this);
@@ -38,169 +63,120 @@ void EventRecorderPage::setupUI()
     tabLayout->setContentsMargins(0, 0, 0, 0);
 
     QTabWidget* recSubTabs = new QTabWidget(this);
-
-    // 1. Oscillography Sub-Tab (Disturbance Waveforms)
-    QWidget* oscSubTab = new QWidget(recSubTabs);
-    QVBoxLayout* oscLayout = new QVBoxLayout(oscSubTab);
-    oscLayout->setSpacing(8);
-    oscLayout->setContentsMargins(8, 8, 8, 8);
-
-    // Trigger Overview Group
-    QGroupBox* triggerGroup = new QGroupBox("Disturbance Waveform Recording && Triggers", oscSubTab);
-    QVBoxLayout* trigVBox = new QVBoxLayout(triggerGroup);
-    trigVBox->setSpacing(6);
-
-    m_eventRecEnableCheck = new QCheckBox("Enable Event Recorder (Disturbance Waveform Recording)", triggerGroup);
-    m_eventRecEnableCheck->setProperty("role", "heading");
-    trigVBox->addWidget(m_eventRecEnableCheck);
-
-    m_eventRecTriggerStatusLabel = new QLabel("Trigger blocks configured in circuit ('EVENT_REC_TRIG'):", triggerGroup);
-    m_eventRecTriggerStatusLabel->setProperty("role", "muted");
-    trigVBox->addWidget(m_eventRecTriggerStatusLabel);
-
-    m_eventRecTriggerTable = new QTableWidget(triggerGroup);
-    m_eventRecTriggerTable->setColumnCount(5);
-    m_eventRecTriggerTable->setHorizontalHeaderLabels(QStringList() << "Block Title" << "Target Level" << "Trigger Edge" << "Input Signal Source" << "Sheet");
-    m_eventRecTriggerTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    m_eventRecTriggerTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_eventRecTriggerTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_eventRecTriggerTable->setAlternatingRowColors(true);
-    m_eventRecTriggerTable->setMaximumHeight(100);
-    trigVBox->addWidget(m_eventRecTriggerTable);
-    oscLayout->addWidget(triggerGroup);
-
-    // Recording Levels (Up to 3 levels)
-    QTabWidget* levelsTab = new QTabWidget(oscSubTab);
-    for (int l = 0; l < 3; ++l) {
-        QWidget* lvlWidget = new QWidget(levelsTab);
-        QVBoxLayout* lvlVBox = new QVBoxLayout(lvlWidget);
-        lvlVBox->setSpacing(6);
-        lvlVBox->setContentsMargins(6, 6, 6, 6);
-
-        QHBoxLayout* cfgRow = new QHBoxLayout();
-        m_levelEnableCheck[l] = new QCheckBox(QString("Enable Level %1 Recording").arg(l + 1), lvlWidget);
-        m_levelEnableCheck[l]->setProperty("role", "muted");
-        cfgRow->addWidget(m_levelEnableCheck[l]);
-
-        cfgRow->addWidget(new QLabel("Decimation:", lvlWidget));
-        m_levelRateDivSpin[l] = new QSpinBox(lvlWidget);
-        m_levelRateDivSpin[l]->setRange(1, 1024);
-        m_levelRateDivSpin[l]->setValue(l == 0 ? 1 : (l == 1 ? 4 : 8));
-        m_levelRateDivSpin[l]->setSuffix(" scans");
-        cfgRow->addWidget(m_levelRateDivSpin[l]);
-
-        cfgRow->addWidget(new QLabel("Capacity:", lvlWidget));
-        m_levelLengthSpin[l] = new QSpinBox(lvlWidget);
-        m_levelLengthSpin[l]->setRange(8, 2048);
-        m_levelLengthSpin[l]->setValue(32);
-        m_levelLengthSpin[l]->setSuffix(" samples");
-        cfgRow->addWidget(m_levelLengthSpin[l]);
-
-        cfgRow->addWidget(new QLabel("Pre-Trigger:", lvlWidget));
-        m_levelPreTriggerSpin[l] = new QSpinBox(lvlWidget);
-        m_levelPreTriggerSpin[l]->setRange(0, 1024);
-        m_levelPreTriggerSpin[l]->setValue(8);
-        m_levelPreTriggerSpin[l]->setSuffix(" samples");
-        cfgRow->addWidget(m_levelPreTriggerSpin[l]);
-        cfgRow->addStretch();
-        lvlVBox->addLayout(cfgRow);
-
-        QLabel* tableTitle = new QLabel(QString("Monitored Registers Assigned to Level %1 (Registers Only):").arg(l + 1), lvlWidget);
-        tableTitle->setProperty("role", "muted");
-        lvlVBox->addWidget(tableTitle);
-
-        m_levelRegistersTable[l] = new QTableWidget(lvlWidget);
-        m_levelRegistersTable[l]->setColumnCount(4);
-        m_levelRegistersTable[l]->setHorizontalHeaderLabels(QStringList() << "Register Type" << "Address" << "Alias / Name" << "Sheet");
-        m_levelRegistersTable[l]->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-        m_levelRegistersTable[l]->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        m_levelRegistersTable[l]->setSelectionBehavior(QAbstractItemView::SelectRows);
-        m_levelRegistersTable[l]->setAlternatingRowColors(true);
-        lvlVBox->addWidget(m_levelRegistersTable[l], 1);
-
-        QLabel* hintLabel = new QLabel("Tip: Click registers in canvas Event Recorder Overlay mode to toggle assignment to this level.", lvlWidget);
-        hintLabel->setProperty("role", "muted");
-        lvlVBox->addWidget(hintLabel);
-
-        // At least one sample has to come after the trigger
-        auto limitPreTrigger = [this, l]() { m_levelPreTriggerSpin[l]->setMaximum(m_levelLengthSpin[l]->value() - 1); };
-        connect(m_levelLengthSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, limitPreTrigger);
-        limitPreTrigger();
-
-        connect(m_levelRateDivSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
-        connect(m_levelLengthSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
-        connect(m_levelPreTriggerSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
-        connect(m_levelEnableCheck[l], &QCheckBox::toggled, this, &EventRecorderPage::budgetChanged);
-
-        levelsTab->addTab(lvlWidget, QString("Level %1").arg(l + 1));
-    }
-    oscLayout->addWidget(levelsTab, 1);
-    recSubTabs->addTab(oscSubTab, "Oscillography (Waveforms)");
-
-    // 2. Sequence of Events Recorder (SER) Sub-Tab
-    QWidget* serSubTab = new QWidget(recSubTabs);
-    QVBoxLayout* serLayout = new QVBoxLayout(serSubTab);
-    serLayout->setSpacing(8);
-    serLayout->setContentsMargins(8, 8, 8, 8);
-
-    QGroupBox* serGroup = new QGroupBox("Sequence of Events Recorder (SER)", serSubTab);
-    QVBoxLayout* serVBox = new QVBoxLayout(serGroup);
-    serVBox->setSpacing(8);
-
-    QHBoxLayout* serRow = new QHBoxLayout();
-    m_serEnableCheck = new QCheckBox("List changes on the board", serGroup);
-    m_serEnableCheck->setChecked(true);
-    m_serEnableCheck->setProperty("role", "heading");
-    serRow->addWidget(m_serEnableCheck);
-
-    serRow->addWidget(new QLabel("Changes to keep:", serGroup));
-    m_serCapacitySpin = new QSpinBox(serGroup);
-    m_serCapacitySpin->setRange(16, 512);
-    m_serCapacitySpin->setValue(64);
-    m_serCapacitySpin->setSuffix(" changes");
-    serRow->addWidget(m_serCapacitySpin);
-    serRow->addStretch();
-    serVBox->addLayout(serRow);
-
-    QLabel* serTableTitle = new QLabel("Marked signals:", serGroup);
-    serTableTitle->setProperty("role", "heading");
-    serVBox->addWidget(serTableTitle);
-
-    m_serRegistersTable = new QTableWidget(serGroup);
-    m_serRegistersTable->setColumnCount(4);
-    m_serRegistersTable->setHorizontalHeaderLabels(QStringList() << "Address" << "Alias / Name" << "Transition Edge" << "Sheet");
-    m_serRegistersTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    m_serRegistersTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_serRegistersTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_serRegistersTable->setAlternatingRowColors(true);
-    serVBox->addWidget(m_serRegistersTable, 1);
-
-    QLabel* serHintLabel = new QLabel("Tip: In the SER Overlay, a click on a digital input, output, or Boolean register goes from rising to falling, both, and off.", serGroup);
-    serHintLabel->setProperty("role", "muted");
-    serVBox->addWidget(serHintLabel);
-
-    connect(m_serEnableCheck, &QCheckBox::toggled, this, &EventRecorderPage::budgetChanged);
-    connect(m_serCapacitySpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
-    serLayout->addWidget(serGroup, 1);
-    recSubTabs->addTab(serSubTab, "Sequence of Events (SER)");
-
-    // 3. Memory Budget Sub-Tab
-    QWidget* budgetSubTab = new QWidget(recSubTabs);
-    QVBoxLayout* budgetLayout = new QVBoxLayout(budgetSubTab);
-    budgetLayout->setSpacing(8);
-    budgetLayout->setContentsMargins(8, 8, 8, 8);
-
-    QGroupBox* budgetGroup = new QGroupBox("Memory for records and lists", budgetSubTab);
-    QVBoxLayout* bLayout = new QVBoxLayout(budgetGroup);
-    m_memoryBudgetLabel = new QLabel(budgetGroup);
-    m_memoryBudgetLabel->setWordWrap(true);
-    m_memoryBudgetLabel->setStyleSheet("padding: 8px; font-family: monospace; font-size: 11px;");
-    bLayout->addWidget(m_memoryBudgetLabel);
-    budgetLayout->addWidget(budgetGroup);
-    budgetLayout->addStretch();
-    recSubTabs->addTab(budgetSubTab, "Memory Budget");
-
+    recSubTabs->addTab(makeWaveformTab(), "Oscillography (Waveforms)");
+    recSubTabs->addTab(makeSerTab(), "Sequence of Events (SER)");
+    recSubTabs->addTab(makeBudgetTab(), "Memory Budget");
     tabLayout->addWidget(recSubTabs);
-    connect(m_eventRecEnableCheck, &QCheckBox::toggled, this, &EventRecorderPage::budgetChanged);
 }
 
+QWidget* EventRecorderPage::makeWaveformTab()
+{
+    QVBoxLayout* layout = makePage(8, 8);
+    layout->addWidget(makeTriggerGroup());
+
+    QTabWidget* levelsTab = new QTabWidget();
+    for (int l = 0; l < 3; ++l) levelsTab->addTab(makeLevelTab(l), QString("Level %1").arg(l + 1));
+    layout->addWidget(levelsTab, 1);
+    return layout->parentWidget();
+}
+
+QGroupBox* EventRecorderPage::makeTriggerGroup()
+{
+    QGroupBox* group = new QGroupBox("Disturbance Waveform Recording && Triggers");
+    QVBoxLayout* layout = new QVBoxLayout(group);
+    layout->setSpacing(6);
+
+    m_eventRecEnableCheck = new QCheckBox("Enable Event Recorder (Disturbance Waveform Recording)", group);
+    m_eventRecEnableCheck->setProperty("role", "heading");
+    connect(m_eventRecEnableCheck, &QCheckBox::toggled, this, &EventRecorderPage::budgetChanged);
+    layout->addWidget(m_eventRecEnableCheck);
+
+    m_eventRecTriggerStatusLabel = makeLabel("Trigger blocks configured in circuit ('EVENT_REC_TRIG'):", "muted", group);
+    layout->addWidget(m_eventRecTriggerStatusLabel);
+
+    m_eventRecTriggerTable = makeReadOnlyTable({"Block Title", "Target Level", "Trigger Edge", "Input Signal Source", "Sheet"}, group);
+    m_eventRecTriggerTable->setMaximumHeight(100);
+    layout->addWidget(m_eventRecTriggerTable);
+    return group;
+}
+
+QWidget* EventRecorderPage::makeLevelTab(int l)
+{
+    QVBoxLayout* layout = makePage(6, 6);
+    QWidget* page = layout->parentWidget();
+
+    QHBoxLayout* settings = new QHBoxLayout();
+    m_levelEnableCheck[l] = new QCheckBox(QString("Enable Level %1 Recording").arg(l + 1), page);
+    m_levelEnableCheck[l]->setProperty("role", "muted");
+    connect(m_levelEnableCheck[l], &QCheckBox::toggled, this, &EventRecorderPage::budgetChanged);
+    settings->addWidget(m_levelEnableCheck[l]);
+
+    const auto addSpin = [settings, page](const QString& label, QSpinBox* spin) {
+        settings->addWidget(new QLabel(label, page));
+        settings->addWidget(spin);
+        return spin;
+    };
+    m_levelRateDivSpin[l] = addSpin("Decimation:", makeSpin(1, 1024, kUsualRateDiv[l], " scans", page));
+    m_levelLengthSpin[l] = addSpin("Capacity:", makeSpin(8, 2048, 32, " samples", page));
+    m_levelPreTriggerSpin[l] = addSpin("Pre-Trigger:", makeSpin(0, 1024, 8, " samples", page));
+    settings->addStretch();
+    layout->addLayout(settings);
+
+    // At least one sample has to come after the trigger
+    auto limitPreTrigger = [this, l]() { m_levelPreTriggerSpin[l]->setMaximum(m_levelLengthSpin[l]->value() - 1); };
+    connect(m_levelLengthSpin[l], QOverload<int>::of(&QSpinBox::valueChanged), this, limitPreTrigger);
+    limitPreTrigger();
+    for (QSpinBox* spin : {m_levelRateDivSpin[l], m_levelLengthSpin[l], m_levelPreTriggerSpin[l]}) {
+        connect(spin, QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
+    }
+
+    layout->addWidget(makeLabel(QString("Monitored Registers Assigned to Level %1 (Registers Only):").arg(l + 1), "muted", page));
+    m_levelRegistersTable[l] = makeReadOnlyTable({"Register Type", "Address", "Alias / Name", "Sheet"}, page);
+    layout->addWidget(m_levelRegistersTable[l], 1);
+    layout->addWidget(makeLabel("Tip: Click registers in canvas Event Recorder Overlay mode to toggle assignment to this level.", "muted", page));
+    return page;
+}
+
+QWidget* EventRecorderPage::makeSerTab()
+{
+    QVBoxLayout* pageLayout = makePage(8, 8);
+    QGroupBox* group = new QGroupBox("Sequence of Events Recorder (SER)");
+    QVBoxLayout* layout = new QVBoxLayout(group);
+    layout->setSpacing(8);
+
+    QHBoxLayout* settings = new QHBoxLayout();
+    m_serEnableCheck = new QCheckBox("List changes on the board", group);
+    m_serEnableCheck->setChecked(true);
+    m_serEnableCheck->setProperty("role", "heading");
+    connect(m_serEnableCheck, &QCheckBox::toggled, this, &EventRecorderPage::budgetChanged);
+    settings->addWidget(m_serEnableCheck);
+
+    settings->addWidget(new QLabel("Changes to keep:", group));
+    m_serCapacitySpin = makeSpin(16, 512, 64, " changes", group);
+    connect(m_serCapacitySpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &EventRecorderPage::budgetChanged);
+    settings->addWidget(m_serCapacitySpin);
+    settings->addStretch();
+    layout->addLayout(settings);
+
+    layout->addWidget(makeLabel("Marked signals:", "heading", group));
+    m_serRegistersTable = makeReadOnlyTable({"Address", "Alias / Name", "Transition Edge", "Sheet"}, group);
+    layout->addWidget(m_serRegistersTable, 1);
+    layout->addWidget(makeLabel("Tip: In the SER Overlay, a click on a digital input, output, or Boolean register goes from rising to falling, both, and off.", "muted", group));
+
+    pageLayout->addWidget(group, 1);
+    return pageLayout->parentWidget();
+}
+
+QWidget* EventRecorderPage::makeBudgetTab()
+{
+    QVBoxLayout* pageLayout = makePage(8, 8);
+    QGroupBox* group = new QGroupBox("Memory for records and lists");
+    QVBoxLayout* layout = new QVBoxLayout(group);
+    m_memoryBudgetLabel = new QLabel(group);
+    m_memoryBudgetLabel->setWordWrap(true);
+    m_memoryBudgetLabel->setStyleSheet("padding: 8px; font-family: monospace; font-size: 11px;");
+    layout->addWidget(m_memoryBudgetLabel);
+    pageLayout->addWidget(group);
+    pageLayout->addStretch();
+    return pageLayout->parentWidget();
+}
