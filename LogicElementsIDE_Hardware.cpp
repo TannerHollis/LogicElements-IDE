@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/ToolBarManager.h"
+#include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/CompilationController.h"
 #include "src/controllers/HardwareController.h"
 #include "src/comms/BoardComms.h"
@@ -34,7 +36,7 @@ void LogicElementsIDE::openBoardWindow()
 void LogicElementsIDE::startSlot(int slot)
 {
     if (!m_comms || !m_comms->isConnected()) {
-        if (m_consolePanel) m_consolePanel->logWarning(tr("Can't start a slot: no board is connected."));
+        if (panels().console) panels().console->logWarning(tr("Can't start a slot: no board is connected."));
         return;
     }
     const int running = m_comms->lastProfile().activeSlot();
@@ -52,15 +54,15 @@ void LogicElementsIDE::startSlot(int slot)
     box.setEscapeButton(cancel);
     box.exec();
     if (box.clickedButton() != start) return;
-    if (m_consolePanel) m_consolePanel->logInfo(tr("Asking the board to start the program in slot %1...").arg(slot));
+    if (panels().console) panels().console->logInfo(tr("Asking the board to start the program in slot %1...").arg(slot));
     m_comms->activateSlot(static_cast<quint8>(slot));
 }
 
 void LogicElementsIDE::updateBoardWindow()
 {
-    if (!m_boardWindow && !m_boardButton) return;
+    if (!m_boardWindow) return;
     BoardWindow::State state;
-    const BoardProfile project = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile();
+    const BoardProfile project = panels().board ? panels().board->currentProfile() : BoardProfile();
     state.projectBoard = project.name();
     if (m_comms) {
         state.port = m_comms->currentPortName();
@@ -73,7 +75,7 @@ void LogicElementsIDE::updateBoardWindow()
     const CompileStats stats = m_projectModel ? m_projectModel->compileStats() : CompileStats();
     state.compiled = stats.valid;
     state.compileFailed = stats.valid && !stats.succeeded;
-    state.outdated = m_boardPanel && m_boardPanel->statisticsOutdated();
+    state.outdated = panels().board && panels().board->statisticsOutdated();
     if (stats.valid && stats.succeeded) {
         state.program = tr("Compiled %1 for %2: %3 instructions, %4, CRC 0x%5.")
                             .arg(QLocale().toString(stats.compiledAt, QLocale::ShortFormat), stats.boardName)
@@ -113,7 +115,7 @@ void LogicElementsIDE::updateBoardWindow()
     }
     if (m_boardWindow) m_boardWindow->showState(state);
 
-    if (m_boardButton) {
+    if (m_toolBarManager->boardButton()) {
         QString text;
         switch (state.link) {
         case BoardLink::Closed: text = tr("Connect && Upload"); break;
@@ -123,7 +125,7 @@ void LogicElementsIDE::updateBoardWindow()
             if (!state.problems.isEmpty() || !state.differences.isEmpty()) text = "\u26a0 " + text;
             break;
         }
-        m_boardButton->setText(text);
+        m_toolBarManager->boardButton()->setText(text);
     }
 }
 
@@ -141,59 +143,10 @@ void LogicElementsIDE::onRefreshPortsClicked()
     }
 }
 
-void LogicElementsIDE::onConnectClicked()
-{
-    if (m_hardwareController) {
-        m_hardwareController->connectOrDisconnect();
-    }
-}
-
 void LogicElementsIDE::onQueryBoardClicked()
 {
     if (m_hardwareController) {
         m_hardwareController->queryBoard();
-    }
-}
-
-void LogicElementsIDE::onRunClicked()
-{
-    if (m_hardwareController) {
-        m_hardwareController->runPLC();
-    }
-}
-
-void LogicElementsIDE::onStopClicked()
-{
-    if (m_hardwareController) {
-        m_hardwareController->stopPLC();
-    }
-}
-
-void LogicElementsIDE::onResetClicked()
-{
-    if (m_hardwareController) {
-        m_hardwareController->resetPLC();
-    }
-}
-
-void LogicElementsIDE::onToggleLiveMonitoring(bool checked)
-{
-    if (m_hardwareController) {
-        m_hardwareController->toggleLiveMonitoring(checked);
-    }
-}
-
-void LogicElementsIDE::onSendTerminalCommand()
-{
-    if (m_hardwareController) {
-        m_hardwareController->sendTerminalCommand();
-    }
-}
-
-void LogicElementsIDE::runSilSimulation()
-{
-    if (m_hardwareController) {
-        m_hardwareController->runSilSimulation();
     }
 }
 

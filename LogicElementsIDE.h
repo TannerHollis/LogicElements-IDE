@@ -52,6 +52,8 @@
 #include "src/comms/BoardComms.h"
 #include "src/panels/VariablePanel.h"
 #include "src/panels/InspectorDockWidget.h"
+#include "src/controllers/DockLayoutManager.h"
+#include "src/controllers/MenuActionManager.h"
 
 class NodeBase;
 class NodeGraph;
@@ -72,8 +74,6 @@ class CanvasActionController;
 class ProjectUndoController;
 class OverlayModeController;
 class ModuleWorkspaceController;
-class DockLayoutManager;
-class MenuActionManager;
 class ToolBarManager;
 class SceneGraphBinder;
 
@@ -98,9 +98,6 @@ class LogicElementsIDE : public IdeWindow
     friend class ProjectUndoController;
     friend class OverlayModeController;
     friend class ModuleWorkspaceController;
-    friend class DockLayoutManager;
-    friend class MenuActionManager;
-    friend class ToolBarManager;
     friend class ProjectManager;
     friend class SheetController;
 
@@ -108,9 +105,11 @@ public:
     LogicElementsIDE(QWidget *parent = nullptr);
     ~LogicElementsIDE();
 
-    VariablePanel* variablePanel() const { return m_variablePanel; }
-    ConsolePanel* consolePanel() const { return m_consolePanel; }
-    BoardPanel* boardPanel() const { return m_boardPanel; }
+    const IdeActions& actions() const { return m_menuActionManager->actions(); }
+    const IdePanels& panels() const { return m_dockLayoutManager->panels(); }
+    VariablePanel* variablePanel() const { return panels().variables; }
+    ConsolePanel* consolePanel() const { return panels().console; }
+    BoardPanel* boardPanel() const { return panels().board; }
     BoardComms* comms() const { return m_comms; }
     /**
      * Project Settings, with the board review. The only way to change the board of a project.
@@ -126,13 +125,9 @@ public:
     ProjectSettingsDialog* changeBoardDialog() const { return m_changeBoardDialog; }
     QTabWidget* tabWidget() const { return m_tabWidget; }
     ProjectModel* projectModel() const { return m_projectModel; }
-    QTabWidget* rightTabWidget() const { return m_rightTabWidget; }
     NodeGraphicsScene* currentScene() const { return m_currentScene; }
-    QDockWidget* consoleDock() const { return m_consoleDock; }
-    QComboBox* slotCombo() const { return m_slotCombo; }
     PerformanceBannerWidget* performanceBanner() const { return m_performanceBanner; }
     OverlayMode currentOverlayMode() const { return m_currentOverlayMode; }
-    QMenu* recentProjectsMenu() const { return m_recentProjectsMenu; }
     QStringList recentProjects() const;
     void addRecentProject(const QString& filePath);
     void clearRecentProjects();
@@ -140,14 +135,9 @@ public:
     void saveWindowStateAndGeometry();
     void restoreWindowStateAndGeometry();
     void updateRecentProjectsMenu();
-    QDockWidget* propertiesDock() const { return m_propertiesDock; }
-    QDockWidget* nodePaletteDock() const { return m_nodePaletteDock; }
-    QDockWidget* disasmDock() const { return m_disasmDock; }
-    QDockWidget* terminalDock() const { return m_terminalDock; }
     ProjectManager* projectManager() const { return m_projectManager; }
     /** Connect & Upload, for the board on the cable */
     BoardWindow* boardWindow() const { return m_boardWindow; }
-    QPushButton* boardButton() const { return m_boardButton; }
     void openBoardWindow();
     /** Asks, then lets the board start the program in another slot */
     void startSlot(int slot);
@@ -168,30 +158,11 @@ public:
     DockLayoutManager* dockLayoutManager() const { return m_dockLayoutManager; }
     MenuActionManager* menuActionManager() const { return m_menuActionManager; }
     ToolBarManager* toolBarManager() const { return m_toolBarManager; }
-    PropertiesPanel* propertiesPanel() const { return m_propertiesPanel; }
-    QMenu* viewMenu() const { return m_viewMenu; }
-    QMenu* panelsMenu() const { return m_panelsMenu; }
-    QAction* propertiesDockAction() const { return m_propertiesDockAction; }
-    QAction* nodePaletteDockAction() const { return m_nodePaletteDockAction; }
-    QAction* consoleDockAction() const { return m_consoleDockAction; }
-    QAction* disasmDockAction() const { return m_disasmDockAction; }
-    QAction* terminalDockAction() const { return m_terminalDockAction; }
-    QAction* boardPanelAction() const { return m_boardPanelAction; }
-    QAction* variablePanelAction() const { return m_variablePanelAction; }
-    QAction* resetLayoutAction() const { return m_resetLayoutAction; }
+    PropertiesPanel* propertiesPanel() const { return panels().properties; }
 
-    void showPropertiesPanel();
-    void showBoardPanel();
-    void showVariablePanel();
-    void showNodePalette();
-    void showConsolePanel();
-    void showDisasmPanel();
     void openModuleEditor(ModuleDefinition* module, ModuleNode* originInstance = nullptr);
     void navigateToNode(NodeBase* targetNode);
     void createNewGraph();
-    void showTerminalPanel();
-    void resetDockLayout();
-    void updateDockActionStates();
 
     void openSerViewer();
     void openEventViewer();
@@ -214,43 +185,12 @@ public:
     void setupAutosaveTimer();
     void performAutosave();
     QTimer* autosaveTimer() const { return m_autosaveTimer; }
-    QAction* optionsAction() const { return m_optionsAction; }
-    QAction* newAction() const { return m_newAction; }
-    QAction* saveAction() const { return m_saveAction; }
-    QAction* undoAction() const { return m_undoAction; }
-    QAction* redoAction() const { return m_redoAction; }
     QUndoStack* undoStack() const { return m_undoStack; }
     void recordUndoPreState();
     void commitUndoPostState(const QString& actionName);
     QJsonObject captureProjectSnapshot();
     void restoreProjectSnapshot(const QJsonObject& snapshot);
-    QAction* zoomInAction() const { return m_zoomInAction; }
-    QAction* toggleGridAction() const { return m_toggleGridAction; }
-    QAction* toggleSnapAction() const { return m_toggleSnapAction; }
-    QAction* alignLeftAction() const { return m_alignLeftAction; }
-    QAction* alignRightAction() const { return m_alignRightAction; }
-    QAction* alignTopAction() const { return m_alignTopAction; }
-    QAction* alignBottomAction() const { return m_alignBottomAction; }
-    QAction* alignCenterHAction() const { return m_alignCenterHAction; }
-    QAction* alignCenterVAction() const { return m_alignCenterVAction; }
-    QAction* distributeHAction() const { return m_distributeHAction; }
-    QAction* distributeVAction() const { return m_distributeVAction; }
-    QAction* snapSelectedAction() const { return m_snapSelectedAction; }
-    QAction* gridLinesAction() const { return m_gridLinesAction; }
-    QAction* gridPointsAction() const { return m_gridPointsAction; }
-    QAction* gridBothAction() const { return m_gridBothAction; }
 
-    QPushButton* queryBoardButton() const { return m_queryBoardBtn; }
-    QPushButton* uploadButton() const { return m_uploadBtn; }
-    QPushButton* runButton() const { return m_runBtn; }
-    QPushButton* stopButton() const { return m_stopBtn; }
-    QPushButton* resetButton() const { return m_resetBtn; }
-    QPushButton* connectButton() const { return m_connectBtn; }
-    QPushButton* compileButton() const { return m_compileBtn; }
-    QPushButton* serToolButton() const { return m_serToolBtn; }
-    QPushButton* eventsToolButton() const { return m_eventsToolBtn; }
-    QAction* monitorAction() const { return m_monitorAction; }
-    void updateHardwareToolbarState(bool connected);
     class RegionNode* createRegionFromSelection(const QPointF& fallbackPos = QPointF(), const QString& subtitleOverride = QString());
 
 public slots:
@@ -258,7 +198,6 @@ public slots:
     void setOverlayMode(OverlayMode mode);
     void onOverlayModeComboChanged(int index);
     void setEventRecorderLevel(int level);
-    void onEventRecLevelComboChanged(int index);
     void onLowFpsDetected(double fps);
     void applyHardwareAccelerationToAllViews();
     void setGridStyle(AppSettings::GridStyle style);
@@ -288,15 +227,8 @@ private slots:
 
     // Hardware & Compilation slots
     void uploadCircuit();
-    void onConnectClicked();
     void onRefreshPortsClicked();
     void onQueryBoardClicked();
-    void onRunClicked();
-    void onStopClicked();
-    void onResetClicked();
-    void onToggleLiveMonitoring(bool checked);
-    void onSendTerminalCommand();
-    void runSilSimulation();
 
     // Comms event handlers
     void onCommsConnected(const QString& port);
@@ -311,16 +243,7 @@ private slots:
 
     // Help & Documentation slots
 public slots:
-    void openUserManual();
     void openDocumentation();
-    void openModulesGuide();
-    void openDspProtectionGuide();
-    void openCompilerGuide();
-    void openPlatformGuide();
-    void openCustomNodesGuide();
-    void openBoardProfilesGuide();
-    void openDocsFolder();
-    void openAboutDialog();
 
 private slots:
     // Alignment and Organization
@@ -343,18 +266,10 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-    void setupToolBar();
-    void setupHardwareToolBar();
-    void setupDockWidgets();
-    void setupPanelsMenu();
-    void setupStatusBar();
+    void setupCentralWidget();
     void setupConnections();
-    void createActions();
-    void setupFileMenuActions();
-    void setupEditMenuActions();
-    void setupViewMenuActions();
-    void setupMicrocontrollerMenuActions();
-    void setupHelpMenuActions();
+    void connectActions();
+    void connectToolBars();
     
     // Helper methods
     bool maybeSave();
@@ -393,114 +308,21 @@ private:
     NodeGraphicsView* m_currentView = nullptr;
     NodeGraphicsScene* m_currentScene = nullptr;
     
-    // Dock widgets
-    QDockWidget* m_projectTreeDock = nullptr;
-    QDockWidget* m_nodePaletteDock = nullptr;
-    QDockWidget* m_propertiesDock = nullptr;
-    QDockWidget* m_consoleDock = nullptr;
-    QDockWidget* m_moduleDock = nullptr;
-    QDockWidget* m_boardDock = nullptr;
-    QDockWidget* m_disasmDock = nullptr;
-    QDockWidget* m_terminalDock = nullptr;
     
-    // Panels
-    ProjectTreePanel* m_projectTreePanel = nullptr;
-    NodePalettePanel* m_nodePalettePanel = nullptr;
-    PropertiesPanel* m_propertiesPanel = nullptr;
-    ConsolePanel* m_consolePanel = nullptr;
-    ModulePanel* m_modulePanel = nullptr;
-    BoardPanel* m_boardPanel = nullptr;
-    VariablePanel* m_variablePanel = nullptr;
-    QTabWidget* m_rightTabWidget = nullptr;
     QToolButton* m_addTabButton = nullptr;
-    InteractiveDisassemblyViewer* m_disasmText = nullptr;
-    QTextEdit* m_terminalOutput = nullptr;
-    QLineEdit* m_terminalInput = nullptr;
     
-    // Hardware & Comms Toolbar
-    QToolBar* m_hardwareToolBar = nullptr;
-    QComboBox* m_portCombo = nullptr;
-    QPushButton* m_refreshPortsBtn = nullptr;
-    QPushButton* m_connectBtn = nullptr;
-    QPushButton* m_queryBoardBtn = nullptr;
-    QPushButton* m_compileBtn = nullptr;
-    QComboBox* m_slotCombo = nullptr;
-    QPushButton* m_uploadBtn = nullptr;
-    QPushButton* m_runBtn = nullptr;
-    QPushButton* m_stopBtn = nullptr;
-    QPushButton* m_resetBtn = nullptr;
-    QAction* m_monitorAction = nullptr;
-    QProgressBar* m_uploadProgressBar = nullptr;
 
-    // Actions
-    QAction* m_newAction = nullptr;
-    QAction* m_openAction = nullptr;
-    QAction* m_saveAction = nullptr;
-    QAction* m_saveAsAction = nullptr;
-    QAction* m_loadBoardConfigAction = nullptr;
-    QAction* m_projectSettingsAction = nullptr;
-    QAction* m_importCustomNodesAction = nullptr;
-    QAction* m_exportCustomNodesAction = nullptr;
-    QAction* m_exportAction = nullptr;
-    QAction* m_exportHeaderAction = nullptr;
-    QAction* m_exportDisasmAction = nullptr;
-    QAction* m_importBinaryAction = nullptr;
-    QAction* m_optionsAction = nullptr;
     QTimer* m_autosaveTimer = nullptr;
     QTimer* m_circuitTimer = nullptr; ///< Runs after a change of the circuit, see watchCircuit()
     QUndoStack* m_undoStack = nullptr;
     QJsonObject m_pendingUndoPreState;
     bool m_isRestoringUndo = false;
-    QAction* m_undoAction = nullptr;
-    QAction* m_redoAction = nullptr;
-    QAction* m_zoomInAction = nullptr;
-    QAction* m_zoomOutAction = nullptr;
-    QAction* m_zoomFitAction = nullptr;
-    QAction* m_toggleGridAction = nullptr;
-    QAction* m_toggleSnapAction = nullptr;
-    QAction* m_exitModuleEditAction = nullptr;
-    QAction* m_alignLeftAction = nullptr;
-    QAction* m_alignRightAction = nullptr;
-    QAction* m_alignTopAction = nullptr;
-    QAction* m_alignBottomAction = nullptr;
-    QAction* m_alignCenterHAction = nullptr;
-    QAction* m_alignCenterVAction = nullptr;
-    QAction* m_distributeHAction = nullptr;
-    QAction* m_distributeVAction = nullptr;
-    QAction* m_snapSelectedAction = nullptr;
-    QAction* m_gridLinesAction = nullptr;
-    QAction* m_gridPointsAction = nullptr;
-    QAction* m_gridBothAction = nullptr;
-    QActionGroup* m_gridStyleActionGroup = nullptr;
 
-    // View menu & dock panels actions
-    QMenu* m_viewMenu = nullptr;
-    QMenu* m_panelsMenu = nullptr;
-    QAction* m_propertiesDockAction = nullptr;
-    QAction* m_nodePaletteDockAction = nullptr;
-    QAction* m_consoleDockAction = nullptr;
-    QAction* m_disasmDockAction = nullptr;
-    QAction* m_terminalDockAction = nullptr;
-    QAction* m_boardPanelAction = nullptr;
-    QAction* m_variablePanelAction = nullptr;
-    QAction* m_resetLayoutAction = nullptr;
 
     // Layer Overlay Controls
     OverlayMode m_currentOverlayMode;
     int m_currentEventRecLevel = 1;
-    QComboBox* m_layerModeCombo = nullptr;
-    QComboBox* m_eventRecLevelCombo = nullptr;
-    QActionGroup* m_layerActionGroup = nullptr;
-    QAction* m_layerNormalAction = nullptr;
-    QAction* m_layerSerAction = nullptr;
-    QAction* m_layerEventRec1Action = nullptr;
-    QAction* m_layerEventRec2Action = nullptr;
-    QAction* m_layerEventRec3Action = nullptr;
     
-    // Status bar labels
-    QLabel* m_statusLabel = nullptr;
-    QLabel* m_coordinateLabel = nullptr;
-    QLabel* m_boardStatusLabel = nullptr;
     
     // Subsystem instances
     ProjectModel* m_projectModel = nullptr;
@@ -529,17 +351,11 @@ private:
     QString m_latestCHeader;
 
     // Recent projects
-    QMenu* m_recentProjectsMenu = nullptr;
     static bool s_autoLoadLastProject;
     static constexpr int MAX_RECENT_PROJECTS = 10;
 
     // Viewers
     LogicElements::SerViewerDialog* m_serViewer = nullptr;
     LogicElements::EventViewerDialog* m_eventViewer = nullptr;
-    QAction* m_openSerAction = nullptr;
-    QAction* m_openEventViewerAction = nullptr;
-    QPushButton* m_serToolBtn = nullptr;
-    QPushButton* m_eventsToolBtn = nullptr;
     BoardWindow* m_boardWindow = nullptr;
-    QPushButton* m_boardButton = nullptr;
 };

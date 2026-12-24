@@ -15,6 +15,7 @@
 #include "../styles/ThemeManager.h"
 #include "../widgets/TitleBar.h"
 #include "../settings/AppSettings.h"
+#include "../controllers/DockLayoutManager.h"
 #include <functional>
 #include <iostream>
 
@@ -105,9 +106,9 @@ int captureDocScreenshots(const QString& folder)
         window.setMaximized(false);
         window.resize(1440, 860);
         settle();
-        window.consoleDock()->hide(); // and with it the tabs behind it
-        window.disasmDock()->hide();
-        window.terminalDock()->hide();
+        window.dockLayoutManager()->consoleDock()->hide(); // and with it the tabs behind it
+        window.dockLayoutManager()->disasmDock()->hide();
+        window.dockLayoutManager()->terminalDock()->hide();
         settle();
         if (auto* scene = window.currentScene(); scene && !scene->views().isEmpty()) {
             scene->clearSelection();

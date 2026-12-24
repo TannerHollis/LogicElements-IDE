@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "src/elements/ElementSpec.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/ToolBarManager.h"
+#include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/CompilationController.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
@@ -33,12 +35,12 @@ void LogicElementsIDE::watchCircuit(NodeGraph* graph)
 
 void LogicElementsIDE::syncCircuitUsage()
 {
-    if (!m_boardPanel) return;
+    if (!panels().board) return;
 
     // After a compile the meters show what it found, with a * once the circuit is another
     const CompileStats& stats = m_projectModel ? m_projectModel->compileStats() : CompileStats();
     if (stats.valid && m_compilationController) {
-        m_boardPanel->showStatistics(stats, m_compilationController->fingerprint() != stats.fingerprint);
+        panels().board->showStatistics(stats, m_compilationController->fingerprint() != stats.fingerprint);
         updateAllModuleEditorOverlays();
         updateBoardWindow();
         return;
@@ -94,11 +96,11 @@ void LogicElementsIDE::syncCircuitUsage()
 
     int estBytes = static_cast<int>(sizeof(header)) + (dinCount + doutCount + boolRegs + floats + intRegs + complexRegs + timers + counters + dspCount) * static_cast<int>(sizeof(le_instruction_t));
 
-    m_boardPanel->updateUsage(dinCount, doutCount, boolRegs, floats, timers, counters, estBytes,
+    panels().board->updateUsage(dinCount, doutCount, boolRegs, floats, timers, counters, estBytes,
                               usesProt, usesBus, ainCount,
                               intRegs, complexRegs, estWorkspace,
                               usesDsp, dspCount, usesComplex, aoutCount);
-    m_boardPanel->showEstimate();
+    panels().board->showEstimate();
     updateAllModuleEditorOverlays();
     updateBoardWindow();
 }
@@ -111,7 +113,7 @@ void LogicElementsIDE::setupViewSignals(NodeGraphicsView* view)
     if (auto* sc = qobject_cast<NodeGraphicsScene*>(view->scene())) {
         sc->setGridStyle(AppSettings::gridStyle());
         sc->setGridSize(AppSettings::gridStepSize());
-        sc->setGridVisible(m_toggleGridAction ? m_toggleGridAction->isChecked() : AppSettings::showGrid());
+        sc->setGridVisible(actions().showGrid ? actions().showGrid->isChecked() : AppSettings::showGrid());
         disconnect(sc, &NodeGraphicsScene::createRegionRequested, this, nullptr);
         connect(sc, &NodeGraphicsScene::createRegionRequested, this, [this](const QPointF& fallbackPos) {
             createRegionFromSelection(fallbackPos);
@@ -166,16 +168,16 @@ void LogicElementsIDE::setGridStyle(AppSettings::GridStyle style)
 {
     AppSettings::setGridStyle(style);
     applyGridSettingsToAllViews();
-    if (m_gridLinesAction) m_gridLinesAction->setChecked(style == AppSettings::GridStyle::Lines);
-    if (m_gridPointsAction) m_gridPointsAction->setChecked(style == AppSettings::GridStyle::Points);
-    if (m_gridBothAction) m_gridBothAction->setChecked(style == AppSettings::GridStyle::LinesAndPoints);
+    if (actions().gridLines) actions().gridLines->setChecked(style == AppSettings::GridStyle::Lines);
+    if (actions().gridPoints) actions().gridPoints->setChecked(style == AppSettings::GridStyle::Points);
+    if (actions().gridBoth) actions().gridBoth->setChecked(style == AppSettings::GridStyle::LinesAndPoints);
 }
 
 void LogicElementsIDE::applyGridSettingsToAllViews()
 {
     AppSettings::GridStyle style = AppSettings::gridStyle();
     int step = AppSettings::gridStepSize();
-    bool show = m_toggleGridAction ? m_toggleGridAction->isChecked() : AppSettings::showGrid();
+    bool show = actions().showGrid ? actions().showGrid->isChecked() : AppSettings::showGrid();
 
     auto updateScene = [style, step, show](NodeGraphicsScene* sc) {
         if (!sc) return;
@@ -200,15 +202,15 @@ void LogicElementsIDE::zoomFit() { if (m_canvasActionController) m_canvasActionC
 
 void LogicElementsIDE::toggleGrid()
 {
-    if (m_canvasActionController && m_toggleGridAction) {
-        m_canvasActionController->setGridVisible(allGraphicsViews(), m_toggleGridAction->isChecked());
+    if (m_canvasActionController && actions().showGrid) {
+        m_canvasActionController->setGridVisible(allGraphicsViews(), actions().showGrid->isChecked());
     }
 }
 
 void LogicElementsIDE::toggleSnapToGrid()
 {
-    if (m_canvasActionController && m_toggleSnapAction) {
-        m_canvasActionController->setSnapToGrid(allGraphicsViews(), m_toggleSnapAction->isChecked());
+    if (m_canvasActionController && actions().snapToGrid) {
+        m_canvasActionController->setSnapToGrid(allGraphicsViews(), actions().snapToGrid->isChecked());
     }
 }
 
@@ -271,9 +273,9 @@ void LogicElementsIDE::navigateToNode(NodeBase* targetNode)
             targetNode->scene()->clearSelection();
             targetNode->setSelected(true);
             view->centerOn(targetNode);
-            m_propertiesPanel->setNode(targetNode);
-            if (m_statusLabel) {
-                m_statusLabel->setText(QString("Navigated to tag '%1' in tab '%2'").arg(targetNode->title(), m_tabWidget->tabText(i)));
+            panels().properties->setNode(targetNode);
+            if (m_toolBarManager->statusLabel()) {
+                m_toolBarManager->statusLabel()->setText(QString("Navigated to tag '%1' in tab '%2'").arg(targetNode->title(), m_tabWidget->tabText(i)));
             }
             return;
         }
@@ -291,10 +293,10 @@ void LogicElementsIDE::navigateToNode(NodeBase* targetNode)
                     targetNode->scene()->clearSelection();
                     targetNode->setSelected(true);
                     view->centerOn(targetNode);
-                    m_propertiesPanel->setNode(targetNode);
+                    panels().properties->setNode(targetNode);
                 }
-                if (m_statusLabel) {
-                    m_statusLabel->setText(QString("Opened module '%1' and navigated to tag '%2'").arg(modDef->moduleName(), targetNode->title()));
+                if (m_toolBarManager->statusLabel()) {
+                    m_toolBarManager->statusLabel()->setText(QString("Opened module '%1' and navigated to tag '%2'").arg(modDef->moduleName(), targetNode->title()));
                 }
                 return;
             }
@@ -313,13 +315,6 @@ void LogicElementsIDE::setEventRecorderLevel(int level)
 {
     if (m_overlayModeController) {
         m_overlayModeController->setEventRecorderLevel(level);
-    }
-}
-
-void LogicElementsIDE::onEventRecLevelComboChanged(int index)
-{
-    if (m_overlayModeController) {
-        m_overlayModeController->onEventRecLevelComboChanged(index);
     }
 }
 

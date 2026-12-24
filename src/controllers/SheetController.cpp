@@ -12,6 +12,8 @@
 #include "../panels/NodePalettePanel.h"
 #include "../serialization/JsonSerializer.h"
 #include "../../LogicElementsIDE.h"
+#include "DockLayoutManager.h"
+#include "ToolBarManager.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../variables/VariableManager.h"
@@ -402,8 +404,8 @@ void SheetController::duplicateTab(int index, LogicElementsIDE* ui)
 
         ui->m_currentView = view;
         ui->m_currentScene = view ? qobject_cast<NodeGraphicsScene*>(view->scene()) : nullptr;
-        if (ui->m_nodePalettePanel && ui->m_currentScene) {
-            ui->m_nodePalettePanel->setScene(ui->m_currentScene);
+        if (ui->panels().palette && ui->m_currentScene) {
+            ui->panels().palette->setScene(ui->m_currentScene);
         }
 
         if (m_consolePanel) {

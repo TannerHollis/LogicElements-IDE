@@ -2,6 +2,10 @@
 #include "LogicElementsIDE.h"
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/HardwareController.h"
+#include "src/controllers/CompareController.h"
+#include "src/controllers/HelpController.h"
+#include "src/dialogs/BoardWindow.h"
+#include <utility>
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
 #include "src/controllers/ToolBarManager.h"
@@ -72,11 +76,11 @@ void LogicElementsIDE::setupConnections()
             }
             if (m_currentView) {
                 m_currentScene = qobject_cast<NodeGraphicsScene*>(m_currentView->scene());
-                m_nodePalettePanel->setScene(m_currentScene);
+                panels().palette->setScene(m_currentScene);
                 if (m_currentScene) {
                     m_currentScene->setProjectModel(m_projectModel);
-                    m_currentScene->setGridVisible(m_toggleGridAction ? m_toggleGridAction->isChecked() : true);
-                    m_currentScene->setSnapToGrid(m_toggleSnapAction ? m_toggleSnapAction->isChecked() : true);
+                    m_currentScene->setGridVisible(actions().showGrid ? actions().showGrid->isChecked() : true);
+                    m_currentScene->setSnapToGrid(actions().snapToGrid ? actions().snapToGrid->isChecked() : true);
                     m_currentScene->setOverlayMode(m_currentOverlayMode);
                 }
                 if (widget && widget->property("isModuleTab").toBool()) {
@@ -92,14 +96,14 @@ void LogicElementsIDE::setupConnections()
                 m_projectModel->setCurrentGraph(m_projectModel->graphs()[index]);
             }
 
-            if (m_variablePanel) {
+            if (panels().variables) {
                 if (widget && widget->property("isModuleTab").toBool()) {
                     QString modId = widget->property("moduleId").toString();
                     QString modName = widget->property("moduleName").toString();
-                    m_variablePanel->setActiveContext(QString(), modId, modName);
+                    panels().variables->setActiveContext(QString(), modId, modName);
                 } else {
                     QString sheetName = m_tabWidget->tabText(index);
-                    m_variablePanel->setActiveContext(sheetName, QString(), QString());
+                    panels().variables->setActiveContext(sheetName, QString(), QString());
                 }
             }
         }
@@ -128,35 +132,35 @@ void LogicElementsIDE::setupConnections()
                 m_projectModel->removeGraph(m_projectModel->graphs()[index]);
             }
             if (widget) widget->deleteLater();
-            m_consolePanel->logInfo(QString("Closed circuit sheet '%1'").arg(sheetName));
+            panels().console->logInfo(QString("Closed circuit sheet '%1'").arg(sheetName));
         } else {
-            m_consolePanel->logWarning("Cannot close the only circuit sheet in project.");
+            panels().console->logWarning("Cannot close the only circuit sheet in project.");
         }
     });
 
     // Palette node creation and module actions
-    connect(m_nodePalettePanel, &NodePalettePanel::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
+    connect(panels().palette, &NodePalettePanel::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
         createNodeAtPosition(nodeType, position);
     });
-    connect(m_nodePalettePanel, &NodePalettePanel::editModuleRequested, this, [this](ModuleDefinition* module) {
+    connect(panels().palette, &NodePalettePanel::editModuleRequested, this, [this](ModuleDefinition* module) {
         openModuleEditor(module);
     });
-    connect(m_nodePalettePanel, &NodePalettePanel::deleteModuleRequested, this, &LogicElementsIDE::deleteProjectModule);
-    connect(m_nodePalettePanel, &NodePalettePanel::saveModuleToComputerRequested, this, &LogicElementsIDE::saveModuleToMyModules);
-    connect(m_nodePalettePanel, &NodePalettePanel::deleteMyModuleRequested, this, &LogicElementsIDE::deleteMyModule);
+    connect(panels().palette, &NodePalettePanel::deleteModuleRequested, this, &LogicElementsIDE::deleteProjectModule);
+    connect(panels().palette, &NodePalettePanel::saveModuleToComputerRequested, this, &LogicElementsIDE::saveModuleToMyModules);
+    connect(panels().palette, &NodePalettePanel::deleteMyModuleRequested, this, &LogicElementsIDE::deleteMyModule);
 
     // Board Panel
-    connect(m_boardPanel, &BoardPanel::openProjectSettingsRequested, this, &LogicElementsIDE::openProjectSettings);
-    connect(m_boardPanel, &BoardPanel::changeBoardRequested, this, [this](const BoardProfile& board) {
+    connect(panels().board, &BoardPanel::openProjectSettingsRequested, this, &LogicElementsIDE::openProjectSettings);
+    connect(panels().board, &BoardPanel::changeBoardRequested, this, [this](const BoardProfile& board) {
         changeBoard(&board, "live");
     });
-    connect(m_boardPanel, &BoardPanel::userConfigSaved, this, [this](const QString& name, const QString& path) {
-        if (m_consolePanel) {
-            m_consolePanel->logInfo(QString("Saved board profile '%1' to configs library: %2").arg(name, path));
+    connect(panels().board, &BoardPanel::userConfigSaved, this, [this](const QString& name, const QString& path) {
+        if (panels().console) {
+            panels().console->logInfo(QString("Saved board profile '%1' to configs library: %2").arg(name, path));
         }
     });
 
-    connect(m_propertiesPanel, &PropertiesPanel::pulseRequested, m_hardwareController, &HardwareController::pulseOutput);
+    connect(panels().properties, &PropertiesPanel::pulseRequested, m_hardwareController, &HardwareController::pulseOutput);
 
     // Comms events
     connect(m_comms, &BoardComms::connecting, m_hardwareController, &HardwareController::onCommsConnecting);
@@ -179,12 +183,12 @@ void LogicElementsIDE::setupConnections()
     connect(m_comms, &BoardComms::cliOutputReceived, this, &LogicElementsIDE::onCliOutputReceived);
     connect(m_comms, &BoardComms::slotActivated, this, [this](bool success, quint8 slot, const QString& msg) {
         if (success) {
-            m_consolePanel->logInfo(QString("[SLOT] %1").arg(msg));
+            panels().console->logInfo(QString("[SLOT] %1").arg(msg));
             if (m_comms && m_comms->isConnected()) {
                 m_comms->queryCapabilities();
             }
         } else {
-            m_consolePanel->logError(QString("[SLOT ERROR] %1").arg(msg));
+            panels().console->logError(QString("[SLOT ERROR] %1").arg(msg));
             if (isVisible()) {
                 QMessageBox::critical(this, "Slot Activation Error", msg);
             }
@@ -192,27 +196,27 @@ void LogicElementsIDE::setupConnections()
     });
 
     // BoardPanel & Timing interactions
-    if (m_boardPanel) {
-        connect(m_boardPanel, &BoardPanel::switchSlotRequested, this, [this](int slot) {
+    if (panels().board) {
+        connect(panels().board, &BoardPanel::switchSlotRequested, this, [this](int slot) {
             if (!m_comms || !m_comms->isConnected()) {
-                m_consolePanel->logWarning("Cannot switch slot: Target microcontroller not connected.");
+                panels().console->logWarning("Cannot switch slot: Target microcontroller not connected.");
                 return;
             }
             startSlot(slot);
         });
-        connect(m_boardPanel, &BoardPanel::queryTimingRequested, this, [this]() {
+        connect(panels().board, &BoardPanel::queryTimingRequested, this, [this]() {
             if (!m_comms->isConnected()) {
-                m_consolePanel->logWarning("Cannot query timing: Target board not connected.");
+                panels().console->logWarning("Cannot query timing: Target board not connected.");
                 return;
             }
-            m_consolePanel->logInfo("Measuring live execution timing on microcontroller...");
+            panels().console->logInfo("Measuring live execution timing on microcontroller...");
             m_comms->queryTiming();
         });
     }
     connect(m_comms, &BoardComms::timingReportReceived, this, [this](const LiveTimingReport& rep) {
         // A measurement of the compiled circuit is kept with its numbers; of another circuit, it is only shown
         CompileStats stats = m_projectModel ? m_projectModel->compileStats() : CompileStats();
-        if (stats.valid && m_boardPanel && !m_boardPanel->statisticsOutdated()) {
+        if (stats.valid && panels().board && !panels().board->statisticsOutdated()) {
             stats.hasTiming = true;
             stats.measured = true;
             stats.measuredAt = QDateTime::currentDateTime();
@@ -221,15 +225,15 @@ void LogicElementsIDE::setupConnections()
             stats.safetyMarginPct = rep.safetyMarginPct; stats.feasible = rep.feasible;
             m_projectModel->setCompileStats(stats);
             m_projectModel->setModified(true);
-            m_boardPanel->showStatistics(stats, false);
-        } else if (m_boardPanel) {
-            m_boardPanel->updateTimingReport(rep.scanPeriodUs, rep.worstCaseUs, rep.marginUs,
+            panels().board->showStatistics(stats, false);
+        } else if (panels().board) {
+            panels().board->updateTimingReport(rep.scanPeriodUs, rep.worstCaseUs, rep.marginUs,
                                              rep.abstractCycles, rep.marginPct, rep.safetyMarginPct, rep.feasible);
         }
         QString feasStr = rep.scanPeriodUs == 0 ? "Continuous" : (rep.feasible ? "Timing OK" : "Timing Overrun");
-        if (m_consolePanel) {
+        if (panels().console) {
             QString periodStr = (rep.scanPeriodUs > 0) ? QString("%1 µs").arg(rep.scanPeriodUs) : "Continuous";
-            m_consolePanel->logInfo(QString("Live Timing: Loop Window: %1, Execution: %2 µs, Headroom: %3% (%4 µs), Steps: %5, Status: %6")
+            panels().console->logInfo(QString("Live Timing: Loop Window: %1, Execution: %2 µs, Headroom: %3% (%4 µs), Steps: %5, Status: %6")
                                     .arg(periodStr)
                                     .arg(rep.worstCaseUs)
                                     .arg(rep.marginPct)
@@ -240,15 +244,15 @@ void LogicElementsIDE::setupConnections()
     });
 
     // Variable Panel interactions - variables are parameters, not canvas blocks
-    if (m_variablePanel) {
-        connect(m_variablePanel, &VariablePanel::variableEditRequested, this, [this](VariableDefinition* varDef) {
-            if (varDef && m_consolePanel) {
-                m_consolePanel->logInfo(QString("Selected variable: @%1 (Current: %2)").arg(varDef->name(), varDef->currentValue().toString()));
+    if (panels().variables) {
+        connect(panels().variables, &VariablePanel::variableEditRequested, this, [this](VariableDefinition* varDef) {
+            if (varDef && panels().console) {
+                panels().console->logInfo(QString("Selected variable: @%1 (Current: %2)").arg(varDef->name(), varDef->currentValue().toString()));
             }
         });
-        connect(m_variablePanel, &VariablePanel::logMessageRequested, this, [this](const QString& msg, LogLevel lvl) {
-            if (m_consolePanel) {
-                m_consolePanel->log(msg, lvl);
+        connect(panels().variables, &VariablePanel::logMessageRequested, this, [this](const QString& msg, LogLevel lvl) {
+            if (panels().console) {
+                panels().console->log(msg, lvl);
             }
         });
     }
@@ -258,26 +262,127 @@ void LogicElementsIDE::setupConnections()
         connect(sender, signal, m_circuitTimer, qOverload<>(&QTimer::start));
         connect(sender, signal, m_projectModel, &ProjectModel::markModified);
     };
-    if (m_variablePanel) watch(m_variablePanel, &VariablePanel::variableEditRequested);
+    if (panels().variables) watch(panels().variables, &VariablePanel::variableEditRequested);
     watch(VariableManager::instance(), &VariableManager::variableRegistered);
     watch(VariableManager::instance(), &VariableManager::variableChanged);
     watch(VariableManager::instance(), &VariableManager::variableUnregistered);
     connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
-        if (m_propertiesPanel) m_propertiesPanel->updateProperties();
+        if (panels().properties) panels().properties->updateProperties();
         if (m_currentScene) m_currentScene->update();
     });
     connect(VariableManager::instance(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
-        if (m_propertiesPanel) m_propertiesPanel->updateProperties();
+        if (panels().properties) panels().properties->updateProperties();
         if (m_currentScene) m_currentScene->update();
     });
 
     // When modules are reloaded from My Modules directory, refresh UI panels
     connect(ModuleManager::instance(), &ModuleManager::modulesReloaded, this, [this]() {
-        if (m_nodePalettePanel) m_nodePalettePanel->populateNodeTree();
-        if (m_modulePanel) m_modulePanel->refreshModules();
+        if (panels().palette) panels().palette->populateNodeTree();
         int count = ModuleManager::instance()->getAllModules().size();
         QString msg = QString("Reloaded %1 module(s) from My Modules.").arg(count);
-        if (m_consolePanel) m_consolePanel->logInfo(msg);
+        if (panels().console) panels().console->logInfo(msg);
         statusBar()->showMessage(msg, 3000);
     });
+}
+
+void LogicElementsIDE::connectActions()
+{
+    const IdeActions& a = actions();
+    const auto on = [this](QAction* action, auto slot) { connect(action, &QAction::triggered, this, slot); };
+
+    on(a.newProject, [this] { newProject(); });
+    on(a.openProject, [this] { openProject(); });
+    on(a.save, [this] { saveProject(); });
+    on(a.saveAs, [this] { saveProjectAs(); });
+    on(a.changeBoard, [this] { changeBoard(nullptr, "page"); });
+    on(a.projectSettings, [this] { openProjectSettings(); });
+    on(a.compare, [this] { m_compareController->chooseFile(); });
+    on(a.importCustomNodes, [this] { importCustomNodes(); });
+    on(a.exportCustomNodes, [this] { exportCustomNodes(); });
+    on(a.exportCircuit, [this] { exportConfiguration(); });
+    on(a.exportHeader, [this] { exportCHeader(); });
+    on(a.exportDisassembly, [this] { exportDisassembly(); });
+    on(a.importBinary, [this] { importBinaryProgram(); });
+    on(a.options, [this] { openApplicationOptions(); });
+
+    on(a.undo, [this] { undo(); });
+    on(a.redo, [this] { redo(); });
+    on(a.createModule, [this] { createModuleFromSelection(); });
+    on(a.exitModuleEdit, [this] { exitModuleEditMode(); });
+    on(a.alignLeft, [this] { alignLeft(); });
+    on(a.alignRight, [this] { alignRight(); });
+    on(a.alignTop, [this] { alignTop(); });
+    on(a.alignBottom, [this] { alignBottom(); });
+    on(a.alignCenterH, [this] { alignCenterH(); });
+    on(a.alignCenterV, [this] { alignCenterV(); });
+    on(a.distributeH, [this] { distributeH(); });
+    on(a.distributeV, [this] { distributeV(); });
+    on(a.snapSelected, [this] { snapSelectedToGrid(); });
+
+    on(a.zoomIn, [this] { zoomIn(); });
+    on(a.zoomOut, [this] { zoomOut(); });
+    on(a.zoomFit, [this] { zoomFit(); });
+    on(a.showGrid, [this] { toggleGrid(); });
+    on(a.snapToGrid, [this] { toggleSnapToGrid(); });
+    on(a.gridLines, [this] { setGridStyle(AppSettings::GridStyle::Lines); });
+    on(a.gridPoints, [this] { setGridStyle(AppSettings::GridStyle::Points); });
+    on(a.gridBoth, [this] { setGridStyle(AppSettings::GridStyle::LinesAndPoints); });
+    on(a.layerNormal, [this] { setOverlayMode(OverlayMode::Normal); });
+    on(a.layerSer, [this] { setOverlayMode(OverlayMode::SER); });
+    on(a.layerEvents1, [this] { setOverlayMode(OverlayMode::EventRecorderLevel1); });
+    on(a.layerEvents2, [this] { setOverlayMode(OverlayMode::EventRecorderLevel2); });
+    on(a.layerEvents3, [this] { setOverlayMode(OverlayMode::EventRecorderLevel3); });
+    on(a.openSer, [this] { openSerViewer(); });
+    on(a.openEvents, [this] { openEventViewer(); });
+
+    on(a.connectAndUpload, [this] { openBoardWindow(); });
+    on(a.compile, [this] { compileCircuit(); });
+    on(a.upload, [this] { uploadCircuit(); });
+    on(a.simulate, [this] { m_hardwareController->runSilSimulation(); });
+    on(a.startPlc, [this] { m_hardwareController->runPLC(); });
+    on(a.stopPlc, [this] { m_hardwareController->stopPLC(); });
+    on(a.resetPlc, [this] { m_hardwareController->resetPLC(); });
+
+    const std::pair<QAction*, const char*> guides[] = {
+        {a.userManual, "USER_MANUAL.md"},
+        {a.dspGuide, "DSP_AND_PROTECTION_GUIDE.md"},
+        {a.modulesGuide, "MODULES_AND_VARIABLES_GUIDE.md"},
+        {a.compilerGuide, "COMPILER_GUIDE.md"},
+        {a.platformGuide, "PLATFORM_GUIDE.md"},
+        {a.customNodesGuide, "CUSTOM_NODES_GUIDE.md"},
+        {a.boardProfilesGuide, "COMMUNICATIONS_BOARD_PROFILES.md"},
+    };
+    for (const auto& [action, guide] : guides) {
+        connect(action, &QAction::triggered, m_helpController, [this, file = QString(guide)] { m_helpController->openGuide(file); });
+    }
+    on(a.elementReference, [this] { openDocumentation(); });
+    connect(a.docsFolder, &QAction::triggered, m_helpController, &HelpController::openDocsFolder);
+    connect(a.about, &QAction::triggered, m_helpController, &HelpController::showAboutDialog);
+}
+
+void LogicElementsIDE::connectToolBars()
+{
+    connect(m_toolBarManager->layerCombo(), &QComboBox::currentIndexChanged, this, &LogicElementsIDE::onOverlayModeComboChanged);
+    connect(m_toolBarManager->docsAction(), &QAction::triggered, this, &LogicElementsIDE::openDocumentation);
+    connect(m_toolBarManager->boardButton(), &QPushButton::clicked, this, &LogicElementsIDE::openBoardWindow);
+    connect(m_toolBarManager->compileButton(), &QPushButton::clicked, this, &LogicElementsIDE::compileCircuit);
+    connect(m_toolBarManager->monitorAction(), &QAction::toggled, m_hardwareController, &HardwareController::toggleLiveMonitoring);
+    connect(m_toolBarManager->serButton(), &QPushButton::clicked, this, &LogicElementsIDE::openSerViewer);
+    connect(m_toolBarManager->eventsButton(), &QPushButton::clicked, this, &LogicElementsIDE::openEventViewer);
+    connect(m_dockLayoutManager, &DockLayoutManager::terminalCommandEntered, m_hardwareController, &HardwareController::sendTerminalCommand);
+
+    connect(m_boardWindow->refreshButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::refreshPorts);
+    connect(m_boardWindow->connectButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::connectOrDisconnect);
+    connect(m_boardWindow->readBoardButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::queryBoard);
+    connect(m_boardWindow->uploadButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::uploadCircuit);
+    connect(m_boardWindow->runButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::runPLC);
+    connect(m_boardWindow->stopButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::stopPLC);
+    connect(m_boardWindow->resetButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::resetPLC);
+    connect(m_boardWindow, &BoardWindow::compileRequested, this, &LogicElementsIDE::compileCircuit);
+    connect(m_boardWindow, &BoardWindow::startSlotRequested, this, &LogicElementsIDE::startSlot);
+}
+
+void LogicElementsIDE::openDocumentation()
+{
+    m_helpController->openContextualDoc(panels().properties->currentNode(), m_currentScene ? m_currentScene->selectedItems() : QList<QGraphicsItem*>());
 }

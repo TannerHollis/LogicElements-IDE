@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "ProjectUndoController.h"
 #include "../../LogicElementsIDE.h"
+#include "DockLayoutManager.h"
+#include "ToolBarManager.h"
 #include "../canvas/NodeGraphicsView.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/SceneGraphBinder.h"
@@ -10,7 +12,6 @@
 #include "../panels/PropertiesPanel.h"
 #include "../panels/NodePalettePanel.h"
 #include "../panels/VariablePanel.h"
-#include "../panels/ProjectTreePanel.h"
 #include "../settings/AppSettings.h"
 #include <QtGui/QUndoStack>
 #include <QtGui/QUndoCommand>
@@ -102,8 +103,8 @@ void ProjectUndoController::restoreProjectSnapshot(const QJsonObject& snapshot)
     m_isRestoringUndo = true;
     m_pendingUndoPreState = QJsonObject();
 
-    if (m_ui->m_propertiesPanel) {
-        m_ui->m_propertiesPanel->clearNode();
+    if (m_ui->panels().properties) {
+        m_ui->panels().properties->clearNode();
     }
 
     while (m_ui->m_tabWidget->count() > 0) {
@@ -142,8 +143,8 @@ void ProjectUndoController::restoreProjectSnapshot(const QJsonObject& snapshot)
         m_ui->m_tabWidget->setCurrentIndex(restoredIdx);
         m_ui->m_currentView = qobject_cast<NodeGraphicsView*>(m_ui->m_tabWidget->currentWidget());
         m_ui->m_currentScene = m_ui->m_currentView ? qobject_cast<NodeGraphicsScene*>(m_ui->m_currentView->scene()) : nullptr;
-        if (m_ui->m_nodePalettePanel) {
-            m_ui->m_nodePalettePanel->setScene(m_ui->m_currentScene);
+        if (m_ui->panels().palette) {
+            m_ui->panels().palette->setScene(m_ui->m_currentScene);
         }
         if (m_ui->m_projectModel->graphs().size() > restoredIdx) {
             m_ui->m_projectModel->setCurrentGraph(m_ui->m_projectModel->graphs().at(restoredIdx));
@@ -153,11 +154,8 @@ void ProjectUndoController::restoreProjectSnapshot(const QJsonObject& snapshot)
     }
     m_ui->updateAddTabButtonPosition();
 
-    if (m_ui->m_variablePanel) {
-        m_ui->m_variablePanel->refreshVariables();
-    }
-    if (m_ui->m_projectTreePanel) {
-        m_ui->m_projectTreePanel->refreshTree();
+    if (m_ui->panels().variables) {
+        m_ui->panels().variables->refreshVariables();
     }
     m_ui->syncCircuitUsage();
     m_ui->m_projectModel->setModified(true);

@@ -1,191 +1,116 @@
 #include "stdafx.h"
-#include "../styles/ThemeManager.h"
 #include "ToolBarManager.h"
-#include "../../LogicElementsIDE.h"
-#include "../comms/BoardComms.h"
-#include "../dialogs/BoardWindow.h"
+#include "IdeActions.h"
 #include "../canvas/OverlayMode.h"
+#include "../styles/ThemeManager.h"
+#include "../widgets/TitleBar.h"
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QLabel>
-#include <QtWidgets/QProgressBar>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QPushButton>
 #include <QtGui/QAction>
 
-ToolBarManager::ToolBarManager(LogicElementsIDE* ui, QObject* parent)
-    : QObject(parent ? parent : ui)
-    , m_ui(ui)
+ToolBarManager::ToolBarManager(IdeWindow* window, const IdeActions& actions, QObject* parent)
+    : QObject(parent)
+    , m_window(window)
 {
+    setupMainToolBar(actions);
+    setupAlignToolBar(actions);
+    setupHardwareToolBar();
+    setupStatusBar();
 }
 
-void ToolBarManager::setupToolBar()
+void ToolBarManager::setupMainToolBar(const IdeActions& actions)
 {
-    if (!m_ui) return;
+    QToolBar* toolBar = m_window->addToolBar("Main");
+    toolBar->setObjectName("MainToolBar");
+    toolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    toolBar->setIconSize(QSize(18, 18));
+    toolBar->addActions({actions.newProject, actions.openProject, actions.save, actions.projectSettings});
+    toolBar->addSeparator();
+    toolBar->addActions({actions.undo, actions.redo});
+    toolBar->addSeparator();
+    toolBar->addActions({actions.zoomIn, actions.zoomOut, actions.zoomFit});
+    toolBar->addSeparator();
+    toolBar->addActions({actions.showGrid, actions.snapToGrid, actions.exitModuleEdit});
+    toolBar->addSeparator();
+    addLayerCombo(toolBar);
+    toolBar->addSeparator();
+    m_docsAction = toolBar->addAction(themedIcon("docs"), "Docs (F1)");
+    m_docsAction->setToolTip("Open Documentation and Element Reference Guide (F1)");
+}
 
-    QToolBar* mainToolBar = m_ui->addToolBar("Main");
-    mainToolBar->setObjectName("MainToolBar");
-    mainToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    mainToolBar->setIconSize(QSize(18, 18));
-    mainToolBar->addAction(m_ui->m_newAction);
-    mainToolBar->addAction(m_ui->m_openAction);
-    mainToolBar->addAction(m_ui->m_saveAction);
-    mainToolBar->addAction(m_ui->m_projectSettingsAction);
-    mainToolBar->addSeparator();
-    mainToolBar->addAction(m_ui->m_undoAction);
-    mainToolBar->addAction(m_ui->m_redoAction);
-    mainToolBar->addSeparator();
-    mainToolBar->addAction(m_ui->m_zoomInAction);
-    mainToolBar->addAction(m_ui->m_zoomOutAction);
-    mainToolBar->addAction(m_ui->m_zoomFitAction);
-    mainToolBar->addSeparator();
-    mainToolBar->addAction(m_ui->m_toggleGridAction);
-    mainToolBar->addAction(m_ui->m_toggleSnapAction);
-    mainToolBar->addAction(m_ui->m_exitModuleEditAction);
-    mainToolBar->addSeparator();
+void ToolBarManager::addLayerCombo(QToolBar* toolBar)
+{
+    auto* label = new QLabel(" Layer: ", m_window);
+    label->setProperty("role", "muted");
+    toolBar->addWidget(label);
 
-    QLabel* layerLbl = new QLabel(" Layer: ", m_ui);
-    layerLbl->setProperty("role", "muted");
-    mainToolBar->addWidget(layerLbl);
+    m_layerCombo = new QComboBox(m_window);
+    m_layerCombo->addItem("Normal View", static_cast<int>(OverlayMode::Normal));
+    m_layerCombo->addItem("SER Overlay", static_cast<int>(OverlayMode::SER));
+    m_layerCombo->addItem("Event Recorder Level 1", static_cast<int>(OverlayMode::EventRecorderLevel1));
+    m_layerCombo->addItem("Event Recorder Level 2", static_cast<int>(OverlayMode::EventRecorderLevel2));
+    m_layerCombo->addItem("Event Recorder Level 3", static_cast<int>(OverlayMode::EventRecorderLevel3));
+    m_layerCombo->setToolTip("Switch active layer overlay mode (Normal, SER, or Event Recorder Levels 1-3)");
+    toolBar->addWidget(m_layerCombo);
+}
 
-    m_ui->m_layerModeCombo = new QComboBox(m_ui);
-    m_ui->m_layerModeCombo->addItem("Normal View", static_cast<int>(OverlayMode::Normal));
-    m_ui->m_layerModeCombo->addItem("SER Overlay", static_cast<int>(OverlayMode::SER));
-    m_ui->m_layerModeCombo->addItem("Event Recorder Level 1", static_cast<int>(OverlayMode::EventRecorderLevel1));
-    m_ui->m_layerModeCombo->addItem("Event Recorder Level 2", static_cast<int>(OverlayMode::EventRecorderLevel2));
-    m_ui->m_layerModeCombo->addItem("Event Recorder Level 3", static_cast<int>(OverlayMode::EventRecorderLevel3));
-    m_ui->m_layerModeCombo->setToolTip("Switch active layer overlay mode (Normal, SER, or Event Recorder Levels 1-3)");
-    QObject::connect(m_ui->m_layerModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), m_ui, &LogicElementsIDE::onOverlayModeComboChanged);
-    mainToolBar->addWidget(m_ui->m_layerModeCombo);
-
-    mainToolBar->addSeparator();
-    QAction* helpAction = mainToolBar->addAction(themedIcon("docs"), "Docs (F1)");
-    helpAction->setToolTip("Open Documentation and Element Reference Guide (F1)");
-    QObject::connect(helpAction, &QAction::triggered, m_ui, &LogicElementsIDE::openDocumentation);
-
-    // Alignment and Organization Toolbar
-    QToolBar* alignToolBar = m_ui->addToolBar("Align & Organize");
-    alignToolBar->setObjectName("AlignToolBar");
-    alignToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    alignToolBar->setIconSize(QSize(18, 18));
-    alignToolBar->addAction(m_ui->m_alignLeftAction);
-    alignToolBar->addAction(m_ui->m_alignCenterHAction);
-    alignToolBar->addAction(m_ui->m_alignRightAction);
-    alignToolBar->addSeparator();
-    alignToolBar->addAction(m_ui->m_alignTopAction);
-    alignToolBar->addAction(m_ui->m_alignCenterVAction);
-    alignToolBar->addAction(m_ui->m_alignBottomAction);
-    alignToolBar->addSeparator();
-    alignToolBar->addAction(m_ui->m_distributeHAction);
-    alignToolBar->addAction(m_ui->m_distributeVAction);
-    alignToolBar->addSeparator();
-    alignToolBar->addAction(m_ui->m_snapSelectedAction);
+void ToolBarManager::setupAlignToolBar(const IdeActions& actions)
+{
+    QToolBar* toolBar = m_window->addToolBar("Align & Organize");
+    toolBar->setObjectName("AlignToolBar");
+    toolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    toolBar->setIconSize(QSize(18, 18));
+    toolBar->addActions({actions.alignLeft, actions.alignCenterH, actions.alignRight});
+    toolBar->addSeparator();
+    toolBar->addActions({actions.alignTop, actions.alignCenterV, actions.alignBottom});
+    toolBar->addSeparator();
+    toolBar->addActions({actions.distributeH, actions.distributeV});
+    toolBar->addSeparator();
+    toolBar->addAction(actions.snapSelected);
 }
 
 void ToolBarManager::setupHardwareToolBar()
 {
-    if (!m_ui) return;
+    QToolBar* toolBar = m_window->addToolBar("Hardware Control");
+    toolBar->setObjectName("HardwareToolBar");
+    toolBar->setIconSize(QSize(18, 18));
 
-    m_ui->m_hardwareToolBar = m_ui->addToolBar("Hardware Control");
-    m_ui->m_hardwareToolBar->setObjectName("HardwareToolBar");
-    m_ui->m_hardwareToolBar->setIconSize(QSize(18, 18));
+    m_boardButton = new QPushButton(m_window);
+    m_boardButton->setObjectName("boardButton");
+    m_boardButton->setIcon(themedIcon("upload"));
+    m_boardButton->setToolTip("Connect && Upload (Ctrl+B): connect to the board, check it, and upload");
+    toolBar->addWidget(m_boardButton);
+    toolBar->addSeparator();
 
-    // The board on the cable has a window of its own: Connect & Upload. The toolbar says how it is, and opens it.
-    BoardWindow* boardWindow = new BoardWindow(m_ui);
-    m_ui->m_boardWindow = boardWindow;
-    m_ui->m_portCombo = boardWindow->portCombo();
-    m_ui->m_refreshPortsBtn = boardWindow->refreshButton();
-    m_ui->m_connectBtn = boardWindow->connectButton();
-    m_ui->m_queryBoardBtn = boardWindow->readBoardButton();
-    m_ui->m_slotCombo = boardWindow->slotCombo();
-    m_ui->m_uploadBtn = boardWindow->uploadButton();
-    m_ui->m_uploadProgressBar = boardWindow->progressBar();
-    m_ui->m_runBtn = boardWindow->runButton();
-    m_ui->m_stopBtn = boardWindow->stopButton();
-    m_ui->m_resetBtn = boardWindow->resetButton();
-    QObject::connect(m_ui->m_refreshPortsBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onRefreshPortsClicked);
-    QObject::connect(m_ui->m_connectBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onConnectClicked);
-    QObject::connect(m_ui->m_queryBoardBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onQueryBoardClicked);
-    QObject::connect(m_ui->m_uploadBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::uploadCircuit);
-    QObject::connect(m_ui->m_runBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onRunClicked);
-    QObject::connect(m_ui->m_stopBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onStopClicked);
-    QObject::connect(m_ui->m_resetBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onResetClicked);
-    QObject::connect(boardWindow, &BoardWindow::compileRequested, m_ui, &LogicElementsIDE::compileCircuit);
-    QObject::connect(boardWindow, &BoardWindow::startSlotRequested, m_ui, &LogicElementsIDE::startSlot);
+    m_compileButton = new QPushButton("Compile", m_window);
+    m_compileButton->setIcon(themedIcon("compile"));
+    m_compileButton->setToolTip("Compile Circuit to VM Bytecode (F7)");
+    toolBar->addWidget(m_compileButton);
+    toolBar->addSeparator();
 
-    m_ui->m_boardButton = new QPushButton(m_ui);
-    m_ui->m_boardButton->setObjectName("boardButton");
-    m_ui->m_boardButton->setIcon(themedIcon("upload"));
-    m_ui->m_boardButton->setToolTip("Connect && Upload (Ctrl+B): connect to the board, check it, and upload");
-    QObject::connect(m_ui->m_boardButton, &QPushButton::clicked, m_ui, &LogicElementsIDE::openBoardWindow);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_boardButton);
+    m_monitorAction = new QAction("Live Telemetry", m_window);
+    m_monitorAction->setCheckable(true);
+    m_monitorAction->setToolTip("Toggle real-time live telemetry stream");
+    toolBar->addAction(m_monitorAction);
+    toolBar->addSeparator();
 
-    m_ui->m_hardwareToolBar->addSeparator();
+    m_serButton = new QPushButton("SER", m_window);
+    m_serButton->setToolTip("Open Sequence of Events Recorder (Ctrl+Shift+S)");
+    toolBar->addWidget(m_serButton);
 
-    m_ui->m_compileBtn = new QPushButton("Compile", m_ui);
-    m_ui->m_compileBtn->setIcon(themedIcon("compile"));
-    m_ui->m_compileBtn->setToolTip("Compile Circuit to VM Bytecode (F7)");
-    QObject::connect(m_ui->m_compileBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::compileCircuit);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_compileBtn);
-
-    m_ui->m_hardwareToolBar->addSeparator();
-
-    m_ui->m_monitorAction = new QAction("Live Telemetry", m_ui);
-    m_ui->m_monitorAction->setCheckable(true);
-    m_ui->m_monitorAction->setToolTip("Toggle real-time live telemetry stream");
-    QObject::connect(m_ui->m_monitorAction, &QAction::toggled, m_ui, &LogicElementsIDE::onToggleLiveMonitoring);
-    m_ui->m_hardwareToolBar->addAction(m_ui->m_monitorAction);
-
-    m_ui->m_hardwareToolBar->addSeparator();
-
-    m_ui->m_serToolBtn = new QPushButton("SER", m_ui);
-    m_ui->m_serToolBtn->setToolTip("Open Sequence of Events Recorder (Ctrl+Shift+S)");
-    QObject::connect(m_ui->m_serToolBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::openSerViewer);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_serToolBtn);
-
-    m_ui->m_eventsToolBtn = new QPushButton("Events", m_ui);
-    m_ui->m_eventsToolBtn->setToolTip("Open Event Recorder Oscillography (Ctrl+Shift+E)");
-    QObject::connect(m_ui->m_eventsToolBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::openEventViewer);
-    m_ui->m_hardwareToolBar->addWidget(m_ui->m_eventsToolBtn);
-
-    updateHardwareToolbarState(m_ui->m_comms && m_ui->m_comms->isConnected());
-}
-
-void ToolBarManager::updateHardwareToolbarState(bool connected)
-{
-    if (!m_ui) return;
-
-    if (m_ui->m_queryBoardBtn) m_ui->m_queryBoardBtn->setEnabled(connected);
-    if (m_ui->m_slotCombo) m_ui->m_slotCombo->setEnabled(connected);
-    if (m_ui->m_uploadBtn) m_ui->m_uploadBtn->setEnabled(connected);
-    if (m_ui->m_runBtn) m_ui->m_runBtn->setEnabled(connected);
-    if (m_ui->m_stopBtn) m_ui->m_stopBtn->setEnabled(connected);
-    if (m_ui->m_resetBtn) m_ui->m_resetBtn->setEnabled(connected);
-    if (m_ui->m_monitorAction) {
-        if (!connected && m_ui->m_monitorAction->isChecked()) {
-            m_ui->m_monitorAction->setChecked(false);
-        }
-        m_ui->m_monitorAction->setEnabled(connected);
-    }
-    // Keep port selector, refresh, connect, offline compile, SER viewer, and Event Recorder viewer enabled
-    if (m_ui->m_portCombo) m_ui->m_portCombo->setEnabled(true);
-    if (m_ui->m_refreshPortsBtn) m_ui->m_refreshPortsBtn->setEnabled(true);
-    if (m_ui->m_connectBtn) m_ui->m_connectBtn->setEnabled(true);
-    if (m_ui->m_compileBtn) m_ui->m_compileBtn->setEnabled(true);
-    if (m_ui->m_serToolBtn) m_ui->m_serToolBtn->setEnabled(true);
-    if (m_ui->m_eventsToolBtn) m_ui->m_eventsToolBtn->setEnabled(true);
+    m_eventsButton = new QPushButton("Events", m_window);
+    m_eventsButton->setToolTip("Open Event Recorder Oscillography (Ctrl+Shift+E)");
+    toolBar->addWidget(m_eventsButton);
 }
 
 void ToolBarManager::setupStatusBar()
 {
-    if (!m_ui || !m_ui->statusBar()) return;
-
-    m_ui->m_statusLabel = new QLabel("Ready");
-    m_ui->statusBar()->addWidget(m_ui->m_statusLabel);
-
-    m_ui->m_boardStatusLabel = new QLabel("Board: STM32F401RE | Disconnected");
-    m_ui->statusBar()->addPermanentWidget(m_ui->m_boardStatusLabel);
-
-    m_ui->m_coordinateLabel = new QLabel("(0, 0)");
-    m_ui->statusBar()->addPermanentWidget(m_ui->m_coordinateLabel);
+    m_statusLabel = new QLabel("Ready");
+    m_window->statusBar()->addWidget(m_statusLabel);
+    m_boardStatusLabel = new QLabel("Board: STM32F401RE | Disconnected");
+    m_window->statusBar()->addPermanentWidget(m_boardStatusLabel);
+    m_window->statusBar()->addPermanentWidget(new QLabel("(0, 0)"));
 }

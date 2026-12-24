@@ -30,6 +30,8 @@
 #include "../settings/AppSettings.h"
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
+#include "../controllers/MenuActionManager.h"
+#include "../controllers/IdeActions.h"
 #include "TestSupport.h"
 
 namespace LogicElements {
@@ -700,8 +702,8 @@ TEST(AutosaveAndApplicationOptions)
     // 4. LogicElementsIDE Integration, Action, and Autosave Execution
     {
         LogicElementsIDE mainWin;
-        TEST_ASSERT(mainWin.optionsAction() != nullptr, "mainWin has optionsAction");
-        TEST_ASSERT(mainWin.optionsAction()->text().contains("Options"), "optionsAction text contains Options");
+        TEST_ASSERT(mainWin.actions().options != nullptr, "mainWin has optionsAction");
+        TEST_ASSERT(mainWin.actions().options->text().contains("Options"), "optionsAction text contains Options");
         TEST_ASSERT(mainWin.autosaveTimer() != nullptr, "mainWin initialized autosaveTimer");
         TEST_ASSERT(mainWin.autosaveTimer()->isActive(), "autosaveTimer is active by default");
 
@@ -822,8 +824,8 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
         TEST_ASSERT(ui.undoStack()->undoLimit() == 100, "QUndoStack limit matches AppSettings default (100)");
         TEST_ASSERT(!ui.undoStack()->canUndo(), "Initial project state cannot undo");
         TEST_ASSERT(!ui.undoStack()->canRedo(), "Initial project state cannot redo");
-        TEST_ASSERT(ui.undoAction() != nullptr && !ui.undoAction()->isEnabled(), "m_undoAction is initially disabled");
-        TEST_ASSERT(ui.redoAction() != nullptr && !ui.redoAction()->isEnabled(), "m_redoAction is initially disabled");
+        TEST_ASSERT(ui.actions().undo != nullptr && !ui.actions().undo->isEnabled(), "m_undoAction is initially disabled");
+        TEST_ASSERT(ui.actions().redo != nullptr && !ui.actions().redo->isEnabled(), "m_redoAction is initially disabled");
 
         // Action 1: Add AND gate node
         NodeGraphicsScene* scene = ui.currentScene();
@@ -832,7 +834,7 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
 
         TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo after adding node");
         TEST_ASSERT(!ui.undoStack()->canRedo(), "QUndoStack cannot redo right after new action");
-        TEST_ASSERT(ui.undoAction()->isEnabled(), "m_undoAction is enabled after adding node");
+        TEST_ASSERT(ui.actions().undo->isEnabled(), "m_undoAction is enabled after adding node");
         TEST_ASSERT(ui.undoStack()->undoText().contains("AND"), "Undo text contains action description");
 
         // Check node exists in scene
@@ -844,11 +846,11 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
         int nodeCountBeforeUndo = nodesAfterAdd.size();
 
         // Perform Undo
-        ui.undoAction()->trigger();
+        ui.actions().undo->trigger();
         TEST_ASSERT(!ui.undoStack()->canUndo(), "QUndoStack canUndo is false after undoing sole action");
         TEST_ASSERT(ui.undoStack()->canRedo(), "QUndoStack canRedo is true after undo");
-        TEST_ASSERT(!ui.undoAction()->isEnabled(), "m_undoAction is disabled after undoing sole action");
-        TEST_ASSERT(ui.redoAction()->isEnabled(), "m_redoAction is enabled after undo");
+        TEST_ASSERT(!ui.actions().undo->isEnabled(), "m_undoAction is disabled after undoing sole action");
+        TEST_ASSERT(ui.actions().redo->isEnabled(), "m_redoAction is enabled after undo");
 
         QList<NodeBase*> nodesAfterUndo;
         for (QGraphicsItem* it : ui.currentScene()->items()) {
@@ -857,10 +859,10 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
         TEST_ASSERT(nodesAfterUndo.size() == nodeCountBeforeUndo - 1, "Node was removed by undo");
 
         // Perform Redo
-        ui.redoAction()->trigger();
+        ui.actions().redo->trigger();
         TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo is true after redo");
         TEST_ASSERT(!ui.undoStack()->canRedo(), "QUndoStack canRedo is false after redoing latest action");
-        TEST_ASSERT(ui.undoAction()->isEnabled(), "m_undoAction is enabled after redo");
+        TEST_ASSERT(ui.actions().undo->isEnabled(), "m_undoAction is enabled after redo");
 
         QList<NodeBase*> nodesAfterRedo;
         for (QGraphicsItem* it : ui.currentScene()->items()) {
@@ -878,12 +880,12 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
                 n->setSelected(true);
             }
         }
-        ui.alignLeftAction()->trigger();
+        ui.actions().alignLeft->trigger();
         TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo after align left");
         TEST_ASSERT(ui.undoStack()->undoText().contains("Align"), "Undo text reflects alignment");
 
         // Undo alignment
-        ui.undoAction()->trigger();
+        ui.actions().undo->trigger();
         TEST_ASSERT(ui.undoStack()->canRedo(), "Can redo alignment");
 
         // Test configuring undo limit up to 1000 on active UI
@@ -997,8 +999,8 @@ TEST(LogicElementsIDEConfig)
     TEST_ASSERT(ui.recentProjects().first().contains("Project2.leproj"), "Most recent project is at index 0");
 
     ui.updateRecentProjectsMenu();
-    TEST_ASSERT(ui.recentProjectsMenu() != nullptr, "recentProjectsMenu is non-null");
-    TEST_ASSERT(!ui.recentProjectsMenu()->actions().isEmpty(), "updateRecentProjectsMenu populated menu actions");
+    TEST_ASSERT(ui.menuActionManager()->recentProjectsMenu() != nullptr, "recentProjectsMenu is non-null");
+    TEST_ASSERT(!ui.menuActionManager()->recentProjectsMenu()->actions().isEmpty(), "updateRecentProjectsMenu populated menu actions");
 
     ui.clearRecentProjects();
     TEST_ASSERT(ui.recentProjects().isEmpty(), "clearRecentProjects cleared recent list again");

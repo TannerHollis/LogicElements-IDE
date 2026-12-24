@@ -1,6 +1,8 @@
 ﻿#include "stdafx.h"
 #include "ProjectManager.h"
 #include "LogicElementsIDE.h"
+#include "DockLayoutManager.h"
+#include "ToolBarManager.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/canvas/SceneGraphBinder.h"
@@ -85,26 +87,26 @@ void ProjectManager::newProject()
         return;
     }
 
-    m_ui->m_propertiesPanel->clearNode();
+    m_ui->panels().properties->clearNode();
     while (m_ui->m_tabWidget->count() > 0) {
         QWidget* w = m_ui->m_tabWidget->widget(0);
         m_ui->m_tabWidget->removeTab(0);
         delete w;
     }
     VariableManager::instance()->clearVariables();
-    if (m_ui->m_variablePanel) {
-        m_ui->m_variablePanel->refreshVariables();
+    if (m_ui->panels().variables) {
+        m_ui->panels().variables->refreshVariables();
     }
-    if (m_ui->m_disasmText) {
-        m_ui->m_disasmText->clear();
+    if (m_ui->panels().disassembly) {
+        m_ui->panels().disassembly->clear();
     }
-    if (m_ui->m_consolePanel) {
-        m_ui->m_consolePanel->clear();
+    if (m_ui->panels().console) {
+        m_ui->panels().console->clear();
     }
     m_ui->m_projectModel->newProject();
     clearResults();
-    if (m_ui->m_boardPanel) {
-        m_ui->useBoard(m_ui->m_boardPanel->currentProfile().withoutOverrides()); // the old project may have named its pins
+    if (m_ui->panels().board) {
+        m_ui->useBoard(m_ui->panels().board->currentProfile().withoutOverrides()); // the old project may have named its pins
     }
     m_ui->createNewGraph();
     m_ui->m_projectModel->setModified(false);
@@ -113,10 +115,10 @@ void ProjectManager::newProject()
     }
     m_ui->updateWindowTitle();
     m_ui->syncCircuitUsage();
-    if (m_ui->m_nodePalettePanel) {
-        m_ui->m_nodePalettePanel->populateNodeTree();
+    if (m_ui->panels().palette) {
+        m_ui->panels().palette->populateNodeTree();
     }
-    m_ui->m_consolePanel->logInfo("New project created.");
+    m_ui->panels().console->logInfo("New project created.");
 }
 
 void ProjectManager::clearResults()
@@ -129,7 +131,7 @@ void ProjectManager::clearResults()
         m_ui->m_compilationController->clearLatestCHeader();
     }
     if (m_ui->m_projectModel) m_ui->m_projectModel->setCompileStats({});
-    if (m_ui->m_boardPanel) m_ui->m_boardPanel->clearResults();
+    if (m_ui->panels().board) m_ui->panels().board->clearResults();
 }
 
 bool ProjectManager::createProject(const NewProjectSpec& spec)
@@ -211,7 +213,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
     }
     setLastOpenLocation(fileName);
 
-    m_ui->m_propertiesPanel->clearNode();
+    m_ui->panels().properties->clearNode();
 
     // Delete existing tab widgets and scenes cleanly
     while (m_ui->m_tabWidget->count() > 0) {
@@ -223,8 +225,8 @@ bool ProjectManager::openProjectFile(const QString& fileName)
     // Clear existing graphs and variables so old ones don't remain
     m_projectModel->clearProject();
     VariableManager::instance()->clearVariables();
-    if (m_ui->m_disasmText) {
-        m_ui->m_disasmText->clear();
+    if (m_ui->panels().disassembly) {
+        m_ui->panels().disassembly->clear();
     }
 
     if (m_serializer && m_serializer->loadProjectFromFile(m_projectModel, fileName)) {
@@ -243,8 +245,8 @@ bool ProjectManager::openProjectFile(const QString& fileName)
             m_ui->m_tabWidget->setCurrentIndex(0);
             m_ui->m_currentView = qobject_cast<NodeGraphicsView*>(m_ui->m_tabWidget->currentWidget());
             m_ui->m_currentScene = m_ui->m_currentView ? qobject_cast<NodeGraphicsScene*>(m_ui->m_currentView->scene()) : nullptr;
-            if (m_ui->m_nodePalettePanel) {
-                m_ui->m_nodePalettePanel->setScene(m_ui->m_currentScene);
+            if (m_ui->panels().palette) {
+                m_ui->panels().palette->setScene(m_ui->m_currentScene);
             }
             m_projectModel->setCurrentGraph(m_projectModel->graphs().first());
         } else {
@@ -259,7 +261,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         // Loading has found the board, with the names that the project gives its pins
         BoardProfile prof = m_projectModel->boardProfile();
         if (prof.name().trimmed().isEmpty()) {
-            prof = (m_ui->m_boardPanel ? m_ui->m_boardPanel->currentProfile() : BoardProfile::createDefaultSTM32()).withoutOverrides();
+            prof = (m_ui->panels().board ? m_ui->panels().board->currentProfile() : BoardProfile::createDefaultSTM32()).withoutOverrides();
         }
 
         m_ui->useBoard(prof);
@@ -269,7 +271,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         addRecentProject(fileName);
         if (m_ui->m_serViewer) m_ui->m_serViewer->setProjectModel(m_projectModel);
         if (m_ui->m_eventViewer) m_ui->m_eventViewer->setProjectModel(m_projectModel);
-        if (m_ui->m_variablePanel) m_ui->m_variablePanel->refreshVariables();
+        if (m_ui->panels().variables) m_ui->panels().variables->refreshVariables();
         m_projectModel->setModified(false); // last, because making the sheets and setting the board count as changes
         return true;
     } else {
@@ -277,7 +279,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
             m_consolePanel->logError(QString("Failed to open project: %1").arg(fileName));
         }
         m_ui->createNewGraph();
-        if (m_ui->m_variablePanel) m_ui->m_variablePanel->refreshVariables();
+        if (m_ui->panels().variables) m_ui->panels().variables->refreshVariables();
         return false;
     }
 }
@@ -287,9 +289,9 @@ bool ProjectManager::saveProject()
     if (!m_ui) return false;
     m_ui->syncProjectModelFromScenes();
     VariableManager::instance()->saveVariables();
-    if (m_ui->m_boardPanel) {
-        m_projectModel->setBoardProfile(m_ui->m_boardPanel->currentProfile());
-        m_projectModel->setTargetDevice(m_ui->m_boardPanel->currentProfile().name());
+    if (m_ui->panels().board) {
+        m_projectModel->setBoardProfile(m_ui->panels().board->currentProfile());
+        m_projectModel->setTargetDevice(m_ui->panels().board->currentProfile().name());
     }
     if (m_projectModel->isNewProject()) {
         return saveProjectAs();
@@ -311,9 +313,9 @@ bool ProjectManager::saveProjectAs()
     if (!m_ui) return false;
     m_ui->syncProjectModelFromScenes();
     VariableManager::instance()->saveVariables();
-    if (m_ui->m_boardPanel) {
-        m_projectModel->setBoardProfile(m_ui->m_boardPanel->currentProfile());
-        m_projectModel->setTargetDevice(m_ui->m_boardPanel->currentProfile().name());
+    if (m_ui->panels().board) {
+        m_projectModel->setBoardProfile(m_ui->panels().board->currentProfile());
+        m_projectModel->setTargetDevice(m_ui->panels().board->currentProfile().name());
     }
 
     QString defaultFileName = "project.lep";

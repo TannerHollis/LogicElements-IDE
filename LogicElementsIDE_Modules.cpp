@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/ToolBarManager.h"
+#include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/ModuleWorkspaceController.h"
 #include "src/controllers/SheetController.h"
 #include "src/modules/ModuleDefinition.h"
@@ -176,12 +178,12 @@ RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackP
 
     m_currentScene->clearSelection();
     region->setSelected(true);
-    if (m_propertiesPanel) {
-        m_propertiesPanel->setNode(region);
+    if (panels().properties) {
+        panels().properties->setNode(region);
     }
 
-    if (m_consolePanel) {
-        m_consolePanel->logInfo(QString("Created circuit region '%1'").arg(subtitle));
+    if (panels().console) {
+        panels().console->logInfo(QString("Created circuit region '%1'").arg(subtitle));
     }
     commitUndoPostState("Create Region");
     return region;

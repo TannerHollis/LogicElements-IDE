@@ -71,9 +71,6 @@
     <ClCompile Include="LogicElementsIDE.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsIDE_Setup.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="LogicElementsIDE_Connections.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -90,9 +87,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="LogicElementsIDE_Config.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="LogicElementsIDE_Help.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClInclude Include="src\elements\ElementSpec.h">
@@ -744,6 +738,9 @@
     <ClCompile Include="src\controllers\CompareController.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
+    <ClCompile Include="src\widgets\NewTabButton.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -785,6 +782,15 @@
     </ClInclude>
     <ClInclude Include="src\compare\ComparisonReport.h">
       <Filter>Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="src\controllers\IdeActions.h">
+      <Filter>Controllers</Filter>
+    </ClInclude>
+    <ClInclude Include="src\utils\TestRun.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\widgets\NewTabButton.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\boards\BoardChange.h">
       <Filter>Boards</Filter>

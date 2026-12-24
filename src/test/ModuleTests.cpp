@@ -27,6 +27,7 @@
 #include "../settings/AppSettings.h"
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
+#include "../controllers/IdeActions.h"
 #include "TestSupport.h"
 #include <algorithm>
 
@@ -1222,15 +1223,15 @@ TEST(ModuleExportWithVariablesGridVisibilityAndToolbar)
         TEST_ASSERT(alignToolBar->toolButtonStyle() == Qt::ToolButtonIconOnly, "AlignToolBar set to ToolButtonIconOnly");
 
         // Verify actions have valid, non-null SVG icons
-        QAction* newAct = mainWin.newAction();
+        QAction* newAct = mainWin.actions().newProject;
         TEST_ASSERT(newAct && !newAct->icon().isNull(), "New Project action has icon");
-        TEST_ASSERT(mainWin.saveAction() && !mainWin.saveAction()->icon().isNull(), "Save action has icon");
-        TEST_ASSERT(mainWin.undoAction() && !mainWin.undoAction()->icon().isNull(), "Undo action has icon");
-        TEST_ASSERT(mainWin.redoAction() && !mainWin.redoAction()->icon().isNull(), "Redo action has icon");
-        TEST_ASSERT(mainWin.zoomInAction() && !mainWin.zoomInAction()->icon().isNull(), "Zoom In action has icon");
-        TEST_ASSERT(mainWin.toggleGridAction() && !mainWin.toggleGridAction()->icon().isNull(), "Show Grid action has icon");
-        TEST_ASSERT(mainWin.toggleSnapAction() && !mainWin.toggleSnapAction()->icon().isNull(), "Snap to Grid action has icon");
-        TEST_ASSERT(mainWin.alignLeftAction() && !mainWin.alignLeftAction()->icon().isNull(), "Align Left action has icon");
+        TEST_ASSERT(mainWin.actions().save && !mainWin.actions().save->icon().isNull(), "Save action has icon");
+        TEST_ASSERT(mainWin.actions().undo && !mainWin.actions().undo->icon().isNull(), "Undo action has icon");
+        TEST_ASSERT(mainWin.actions().redo && !mainWin.actions().redo->icon().isNull(), "Redo action has icon");
+        TEST_ASSERT(mainWin.actions().zoomIn && !mainWin.actions().zoomIn->icon().isNull(), "Zoom In action has icon");
+        TEST_ASSERT(mainWin.actions().showGrid && !mainWin.actions().showGrid->icon().isNull(), "Show Grid action has icon");
+        TEST_ASSERT(mainWin.actions().snapToGrid && !mainWin.actions().snapToGrid->icon().isNull(), "Snap to Grid action has icon");
+        TEST_ASSERT(mainWin.actions().alignLeft && !mainWin.actions().alignLeft->icon().isNull(), "Align Left action has icon");
     }
 
     TEST_ASSERT(true, "All module export variables, grid visibility, palette reset, and modern toolbar tests passed");

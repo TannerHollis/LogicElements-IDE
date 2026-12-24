@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "ModuleWorkspaceController.h"
 #include "../../LogicElementsIDE.h"
+#include "DockLayoutManager.h"
+#include "ToolBarManager.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
 #include "../panels/ConsolePanel.h"
@@ -175,11 +177,10 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* modDef)
     }
 
     ModuleManager::instance()->registerModule(globalClone);
-    if (m_ui->m_nodePalettePanel) m_ui->m_nodePalettePanel->populateNodeTree();
-    if (m_ui->m_modulePanel) m_ui->m_modulePanel->refreshModules();
+    if (m_ui->panels().palette) m_ui->panels().palette->populateNodeTree();
 
     QString msg = QString("Saved module '%1' to My Modules (%2)").arg(modDef->moduleName(), targetFile);
-    if (m_ui->m_consolePanel) m_ui->m_consolePanel->logInfo(msg);
+    if (m_ui->panels().console) m_ui->panels().console->logInfo(msg);
     if (m_ui->statusBar()) m_ui->statusBar()->showMessage(msg, 4000);
     QMessageBox::information(m_ui, "Module Saved", QString("Module '%1' was successfully saved to My Modules.").arg(modDef->moduleName()));
 }
@@ -226,10 +227,9 @@ void ModuleWorkspaceController::deleteMyModule(ModuleDefinition* modDef)
     }
 
     ModuleManager::instance()->unregisterModule(modId);
-    if (m_ui->m_nodePalettePanel) m_ui->m_nodePalettePanel->populateNodeTree();
-    if (m_ui->m_modulePanel) m_ui->m_modulePanel->refreshModules();
+    if (m_ui->panels().palette) m_ui->panels().palette->populateNodeTree();
 
     QString msg = QString("Deleted module '%1' from My Modules.").arg(modName);
-    if (m_ui->m_consolePanel) m_ui->m_consolePanel->logInfo(msg);
+    if (m_ui->panels().console) m_ui->panels().console->logInfo(msg);
     if (m_ui->statusBar()) m_ui->statusBar()->showMessage(msg, 4000);
 }

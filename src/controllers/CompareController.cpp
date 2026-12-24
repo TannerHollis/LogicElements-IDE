@@ -2,6 +2,8 @@
 #include "CompareController.h"
 #include "ProjectUndoController.h"
 #include "../../LogicElementsIDE.h"
+#include "DockLayoutManager.h"
+#include "ToolBarManager.h"
 #include "../dialogs/CompareWindow.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"

@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/ToolBarManager.h"
+#include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/HardwareController.h"
 #include "src/nodes/NodeFactory.h"
 #include "src/nodes/NodeDefaultConfigurator.h"
@@ -62,8 +64,7 @@ void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPoin
             if (!projDef) {
                 projDef = globalDef->clone(globalDef->moduleName());
                 m_projectModel->addModule(projDef);
-                if (m_nodePalettePanel) m_nodePalettePanel->populateNodeTree();
-                if (m_projectTreePanel) m_projectTreePanel->refreshTree();
+                if (panels().palette) panels().palette->populateNodeTree();
             }
             createModuleInstance(projDef, position);
             commitUndoPostState(QString("Add %1").arg(nodeType));
@@ -71,7 +72,7 @@ void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPoin
         }
     }
 
-    BoardProfile currentProf = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile();
+    BoardProfile currentProf = panels().board ? panels().board->currentProfile() : BoardProfile();
     NodeBase* node = NodeFactory::instance()->createNodeWithDefaults(nodeType, currentProf, m_projectModel);
     if (node) {
         node->setPos(position);
@@ -100,7 +101,7 @@ void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPoin
             }
         }
 
-        m_consolePanel->logInfo(QString("Placed element: %1 (%2)").arg(nodeType, node->title()));
+        panels().console->logInfo(QString("Placed element: %1 (%2)").arg(nodeType, node->title()));
         syncCircuitUsage();
         commitUndoPostState(QString("Add %1").arg(nodeType));
     }
@@ -119,8 +120,8 @@ void LogicElementsIDE::syncCustomNodesFromProfile(const BoardProfile& profile)
         factory->registerCustomNode(def);
     }
 
-    if (m_nodePalettePanel) {
-        m_nodePalettePanel->populateNodeTree();
+    if (panels().palette) {
+        panels().palette->populateNodeTree();
     }
 }
 
@@ -131,10 +132,10 @@ void LogicElementsIDE::useBoard(BoardProfile board)
         m_projectModel->setBoardProfile(board);
         m_projectModel->setTargetDevice(board.name());
     }
-    if (m_boardPanel) m_boardPanel->setProfile(board);
+    if (panels().board) panels().board->setProfile(board);
     if (m_hardwareController) m_hardwareController->updateBoardStatus();
-    if (m_propertiesPanel) m_propertiesPanel->setBoardProfile(board);
-    if (m_nodePalettePanel) m_nodePalettePanel->setBoardProfile(board);
+    if (panels().properties) panels().properties->setBoardProfile(board);
+    if (panels().palette) panels().palette->setBoardProfile(board);
     syncCustomNodesFromProfile(board);
     synchronizeAllNodeAliases(board);
     syncCircuitUsage();
@@ -188,22 +189,22 @@ void LogicElementsIDE::importCustomNodes()
         return;
     }
 
-    BoardProfile prof = m_boardPanel->currentProfile();
+    BoardProfile prof = panels().board->currentProfile();
     int addedCount = 0;
     for (const auto& def : imported) {
         prof.addCustomNode(def);
         addedCount++;
     }
-    m_boardPanel->setProfile(prof);
+    panels().board->setProfile(prof);
     syncCustomNodesFromProfile(prof);
 
-    m_consolePanel->logInfo(QString("Imported %1 custom node(s) into current board profile '%2'.").arg(addedCount).arg(prof.name()));
+    panels().console->logInfo(QString("Imported %1 custom node(s) into current board profile '%2'.").arg(addedCount).arg(prof.name()));
     QMessageBox::information(this, "Import Successful", QString("Successfully imported %1 custom node(s).").arg(addedCount));
 }
 
 void LogicElementsIDE::exportCustomNodes()
 {
-    const BoardProfile& prof = m_boardPanel->currentProfile();
+    const BoardProfile& prof = panels().board->currentProfile();
     const QList<CustomNodeDefinition>& nodes = prof.customNodes();
     if (nodes.isEmpty()) {
         QMessageBox::information(this, "Export Custom Nodes", "The current board profile has no custom nodes to export.");
@@ -218,7 +219,7 @@ void LogicElementsIDE::exportCustomNodes()
 
     QString error;
     if (CustomNodeDefinition::savePackageToFile(fileName, nodes, &error)) {
-        m_consolePanel->logInfo(QString("Exported %1 custom node(s) to %2").arg(nodes.size()).arg(fileName));
+        panels().console->logInfo(QString("Exported %1 custom node(s) to %2").arg(nodes.size()).arg(fileName));
         QMessageBox::information(this, "Export Successful", QString("Successfully exported %1 custom node(s) to:\n%2").arg(nodes.size()).arg(fileName));
     } else {
         QMessageBox::critical(this, "Export Error", QString("Failed to export custom nodes:\n%1").arg(error));
@@ -230,8 +231,8 @@ void LogicElementsIDE::onCustomNodesReceived(const QList<CustomNodeDefinition>& 
     if (nodes.isEmpty()) return;
 
     // They belong to the board on the cable. The project keeps its own until the user takes over the board.
-    m_boardPanel->updateLiveBoard(m_comms->lastProfile());
+    panels().board->updateLiveBoard(m_comms->lastProfile());
     QStringList names;
     for (const auto& def : nodes) names << def.displayName;
-    m_consolePanel->logInfo(QString("Custom elements on the connected board: %1").arg(names.join(", ")));
+    panels().console->logInfo(QString("Custom elements on the connected board: %1").arg(names.join(", ")));
 }

@@ -24,7 +24,6 @@ public:
     void setEventRecorderLevel(int level);
 
     void onOverlayModeComboChanged(int index);
-    void onEventRecLevelComboChanged(int index);
 
 signals:
     void overlayModeChanged(OverlayMode mode);

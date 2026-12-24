@@ -10,6 +10,8 @@
 #include "../modules/ModuleNode.h"
 #include "../panels/PropertiesPanel.h"
 #include "../../LogicElementsIDE.h"
+#include "../controllers/DockLayoutManager.h"
+#include "../controllers/ToolBarManager.h"
 #include <QtGui/QAction>
 #include <QtWidgets/QTabWidget>
 
@@ -19,11 +21,11 @@ NodeGraphicsView* SceneGraphBinder::createViewForGraph(NodeGraph* graph, LogicEl
 
     NodeGraphicsScene* scene = new NodeGraphicsScene(ui);
     scene->setProjectModel(ui->m_projectModel);
-    if (ui->m_toggleGridAction) {
-        scene->setGridVisible(ui->m_toggleGridAction->isChecked());
+    if (ui->actions().showGrid) {
+        scene->setGridVisible(ui->actions().showGrid->isChecked());
     }
-    if (ui->m_toggleSnapAction) {
-        scene->setSnapToGrid(ui->m_toggleSnapAction->isChecked());
+    if (ui->actions().snapToGrid) {
+        scene->setSnapToGrid(ui->actions().snapToGrid->isChecked());
     }
     scene->setOverlayMode(ui->m_currentOverlayMode);
 
@@ -48,15 +50,15 @@ NodeGraphicsView* SceneGraphBinder::createViewForGraph(NodeGraph* graph, LogicEl
         ui->createNodeAtPosition(nodeType, position);
     });
     QObject::connect(scene, &NodeGraphicsScene::nodeSelected, ui, [ui](NodeBase* node) {
-        if (ui->m_propertiesPanel) {
-            ui->m_propertiesPanel->setNode(node);
+        if (ui->panels().properties) {
+            ui->panels().properties->setNode(node);
         }
-        if (ui->m_rightTabWidget && ui->m_propertiesPanel) {
-            ui->m_rightTabWidget->setCurrentWidget(ui->m_propertiesPanel);
+        if (ui->dockLayoutManager()->rightTabWidget() && ui->panels().properties) {
+            ui->dockLayoutManager()->rightTabWidget()->setCurrentWidget(ui->panels().properties);
         }
     });
-    if (ui->m_propertiesPanel) {
-        QObject::connect(scene, &NodeGraphicsScene::nodeDeselected, ui->m_propertiesPanel, &PropertiesPanel::clearNode);
+    if (ui->panels().properties) {
+        QObject::connect(scene, &NodeGraphicsScene::nodeDeselected, ui->panels().properties, &PropertiesPanel::clearNode);
     }
     QObject::connect(scene, &NodeGraphicsScene::nodeDoubleClicked, ui, [ui](NodeBase* node) {
         if (auto* mod = qobject_cast<ModuleNode*>(node)) {

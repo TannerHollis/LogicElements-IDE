@@ -54,6 +54,9 @@
 #include "src/controllers/ToolBarManager.h"
 #include "src/settings/AppSettings.h"
 #include "src/canvas/OverlayMode.h"
+#include "src/dialogs/BoardWindow.h"
+#include "src/utils/TestRun.h"
+#include "src/widgets/NewTabButton.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>
@@ -86,57 +89,6 @@ bool LogicElementsIDE::autoLoadLastProject()
 
 LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     : IdeWindow(parent)
-    , m_tabWidget(nullptr)
-    , m_currentView(nullptr)
-    , m_currentScene(nullptr)
-    , m_projectTreeDock(nullptr)
-    , m_nodePaletteDock(nullptr)
-    , m_propertiesDock(nullptr)
-    , m_consoleDock(nullptr)
-    , m_moduleDock(nullptr)
-    , m_boardDock(nullptr)
-    , m_disasmDock(nullptr)
-    , m_terminalDock(nullptr)
-    , m_projectTreePanel(nullptr)
-    , m_nodePalettePanel(nullptr)
-    , m_propertiesPanel(nullptr)
-    , m_consolePanel(nullptr)
-    , m_modulePanel(nullptr)
-    , m_boardPanel(nullptr)
-    , m_variablePanel(nullptr)
-    , m_rightTabWidget(nullptr)
-    , m_addTabButton(nullptr)
-    , m_disasmText(nullptr)
-    , m_terminalOutput(nullptr)
-    , m_terminalInput(nullptr)
-    , m_hardwareToolBar(nullptr)
-    , m_portCombo(nullptr)
-    , m_refreshPortsBtn(nullptr)
-    , m_connectBtn(nullptr)
-    , m_queryBoardBtn(nullptr)
-    , m_compileBtn(nullptr)
-    , m_slotCombo(nullptr)
-    , m_uploadBtn(nullptr)
-    , m_runBtn(nullptr)
-    , m_stopBtn(nullptr)
-    , m_resetBtn(nullptr)
-    , m_monitorAction(nullptr)
-    , m_uploadProgressBar(nullptr)
-    , m_currentOverlayMode(OverlayMode::Normal)
-    , m_layerModeCombo(nullptr)
-    , m_layerActionGroup(nullptr)
-    , m_layerNormalAction(nullptr)
-    , m_layerEventRec1Action(nullptr)
-    , m_layerEventRec2Action(nullptr)
-    , m_layerEventRec3Action(nullptr)
-    , m_statusLabel(nullptr)
-    , m_coordinateLabel(nullptr)
-    , m_boardStatusLabel(nullptr)
-    , m_projectModel(nullptr)
-    , m_serializer(nullptr)
-    , m_comms(nullptr)
-    , m_compiler(nullptr)
-    , m_recentProjectsMenu(nullptr)
 {
     ui.setupUi(this);
     
@@ -166,69 +118,69 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     m_undoStack = m_projectUndoController->undoStack();
     m_overlayModeController = new OverlayModeController(this, this);
     m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
-    m_dockLayoutManager = new DockLayoutManager(this, this);
-    m_menuActionManager = new MenuActionManager(this, this);
-    m_toolBarManager = new ToolBarManager(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
     VariableManager::instance()->loadVariables();
 
-    createActions();
-    setupToolBar();
-    setupHardwareToolBar();
-    setupDockWidgets();
-    setupPanelsMenu();
-    setupStatusBar();
+    m_menuActionManager = new MenuActionManager(this, this);
+    m_menuActionManager->followUndoStack(m_undoStack);
+    m_toolBarManager = new ToolBarManager(this, actions(), this);
+    m_dockLayoutManager = new DockLayoutManager(this, actions(), m_projectModel, this);
+    m_boardWindow = new BoardWindow(this);
+    setupCentralWidget();
     setupConnections();
+    connectActions();
+    connectToolBars();
 
     m_compilationController->setContext(
         m_tabWidget,
         m_projectModel,
-        m_boardPanel,
-        m_consolePanel,
-        m_disasmText,
-        m_disasmDock,
-        m_consoleDock,
-        m_statusLabel,
+        panels().board,
+        panels().console,
+        panels().disassembly,
+        m_dockLayoutManager->disasmDock(),
+        m_dockLayoutManager->consoleDock(),
+        m_toolBarManager->statusLabel(),
         m_compiler);
 
     m_hardwareController->setContext(
         m_comms,
-        m_boardPanel,
-        m_consolePanel,
+        panels().board,
+        panels().console,
         m_compilationController,
-        m_portCombo,
-        m_slotCombo,
-        m_connectBtn,
-        m_queryBoardBtn,
-        m_uploadBtn,
-        m_runBtn,
-        m_stopBtn,
-        m_resetBtn,
-        m_monitorAction,
-        m_uploadProgressBar,
-        m_boardStatusLabel,
-        m_statusLabel,
-        m_terminalOutput,
-        m_terminalInput);
+        m_boardWindow->portCombo(),
+        m_boardWindow->slotCombo(),
+        m_boardWindow->connectButton(),
+        m_boardWindow->readBoardButton(),
+        m_boardWindow->uploadButton(),
+        m_boardWindow->runButton(),
+        m_boardWindow->stopButton(),
+        m_boardWindow->resetButton(),
+        m_toolBarManager->monitorAction(),
+        m_boardWindow->progressBar(),
+        m_toolBarManager->boardStatusLabel(),
+        m_toolBarManager->statusLabel(),
+        panels().terminalOutput,
+        panels().terminalInput);
+    m_hardwareController->updateHardwareToolbarState(false);
 
     
-    m_projectManager->setContext(m_projectModel, m_serializer, m_consolePanel, m_recentProjectsMenu);
+    m_projectManager->setContext(m_projectModel, m_serializer, panels().console, m_menuActionManager->recentProjectsMenu());
 
     m_exportController->setContext(
         m_projectModel,
-        m_boardPanel,
-        m_consolePanel,
+        panels().board,
+        panels().console,
         m_serializer,
-        m_disasmText,
-        m_disasmDock,
-        m_statusLabel);
+        panels().disassembly,
+        m_dockLayoutManager->disasmDock(),
+        m_toolBarManager->statusLabel());
     connect(m_exportController, &ExportController::binaryImported, this, [this](const QByteArray& data) {
         m_latestBinary = data;
     });
 
-    m_sheetController->setContext(m_tabWidget, m_projectModel, m_consolePanel, m_variablePanel, [this]() {
+    m_sheetController->setContext(m_tabWidget, m_projectModel, panels().console, panels().variables, [this]() {
         updateAddTabButtonPosition();
     });
 
@@ -236,8 +188,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     updateRecentProjectsMenu();
 
     bool projectLoaded = false;
-    bool isTestRun = qApp && (qApp->arguments().contains("--test") || qApp->arguments().contains("-t") || qApp->arguments().contains("--self-test"));
-    if (s_autoLoadLastProject && !isTestRun) {
+    if (s_autoLoadLastProject && !isTestRun()) {
         QSettings settings("LogicElements", "LogicElementsIDE");
         QString lastProject = settings.value("lastProject").toString();
         if (!lastProject.isEmpty() && QFile::exists(lastProject)) {
@@ -256,7 +207,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     }
 
     applyDarkTheme();
-    syncCustomNodesFromProfile(m_boardPanel->currentProfile());
+    syncCustomNodesFromProfile(panels().board->currentProfile());
     onRefreshPortsClicked();
     updateAddTabButtonPosition();
 }
@@ -285,8 +236,6 @@ LogicElementsIDE::~LogicElementsIDE()
     if (m_projectUndoController) {
         m_projectUndoController->reset();
     }
-    m_undoAction = nullptr;
-    m_redoAction = nullptr;
     delete m_compiler;
     m_compiler = nullptr;
 }
@@ -322,16 +271,7 @@ void LogicElementsIDE::closeEvent(QCloseEvent* event)
 void LogicElementsIDE::resizeEvent(QResizeEvent* event)
 {
     IdeWindow::resizeEvent(event);
-    static bool inResize = false;
-    if (inResize) return;
-    inResize = true;
-    if (m_propertiesDock && !m_propertiesDock->isFloating() && m_propertiesDock->isVisible()) {
-        auto* inspDock = dynamic_cast<InspectorDockWidget*>(m_propertiesDock);
-        if (inspDock && inspDock->userWidth() >= 180) {
-            resizeDocks({m_propertiesDock}, {inspDock->userWidth()}, Qt::Horizontal);
-        }
-    }
-    inResize = false;
+    if (m_dockLayoutManager) m_dockLayoutManager->keepInspectorWidth();
 }
 
 void LogicElementsIDE::keyPressEvent(QKeyEvent* event)
@@ -415,11 +355,11 @@ void LogicElementsIDE::createNewGraph()
 
     m_currentView = view;
     m_currentScene = view ? qobject_cast<NodeGraphicsScene*>(view->scene()) : nullptr;
-    if (m_nodePalettePanel && m_currentScene) {
-        m_nodePalettePanel->setScene(m_currentScene);
+    if (panels().palette && m_currentScene) {
+        panels().palette->setScene(m_currentScene);
     }
 
-    m_consolePanel->logInfo(QString("Created circuit tab: %1").arg(graphName));
+    panels().console->logInfo(QString("Created circuit tab: %1").arg(graphName));
 }
 
 void LogicElementsIDE::openGraph(const QString& graphName)
@@ -514,3 +454,30 @@ void LogicElementsIDE::applyDarkTheme()
 // Note: Subcircuit extraction, module instances, overlays, and module tabs are implemented in LogicElementsIDE_Modules.cpp.
 
 // Note: Node canvas placement, pin alias sync, and custom node registration are implemented in LogicElementsIDE_Nodes.cpp.
+
+void LogicElementsIDE::setupCentralWidget()
+{
+    m_tabWidget = new QTabWidget(this);
+    m_tabWidget->setTabsClosable(true);
+    m_tabWidget->setMovable(true);
+    m_tabWidget->setDocumentMode(true);
+
+    m_addTabButton = new NewTabButton(m_tabWidget->tabBar());
+    connect(m_addTabButton, &QToolButton::clicked, this, &LogicElementsIDE::createNewGraph);
+    m_tabWidget->tabBar()->installEventFilter(this);
+    m_tabWidget->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_tabWidget->tabBar(), &QTabBar::customContextMenuRequested, this, &LogicElementsIDE::onTabBarContextMenu);
+    connect(m_tabWidget, &QTabWidget::currentChanged, this, &LogicElementsIDE::updateAddTabButtonPosition);
+
+    auto* center = new QWidget(this);
+    auto* layout = new QVBoxLayout(center);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    m_performanceBanner = new PerformanceBannerWidget(center);
+    m_performanceBanner->setVisible(false);
+    connect(m_performanceBanner, &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
+    layout->addWidget(m_performanceBanner);
+    layout->addWidget(m_tabWidget, 1);
+    setCentralWidget(center);
+    setupAutosaveTimer();
+}

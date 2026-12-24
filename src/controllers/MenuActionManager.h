@@ -1,28 +1,57 @@
 #pragma once
 
+#include "IdeActions.h"
 #include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtGui/QKeySequence>
 
-class LogicElementsIDE;
+class IdeWindow;
+class QActionGroup;
+class QMenu;
+class QUndoStack;
 
 /**
- * @brief Controller that manages menu creation, actions setup, shortcuts,
- * and menu bar population for the LogicElements CAD IDE.
+ * @brief Makes the actions of the main window and fills its menu bar with them.
+ * It doesn't know what they do: whoever does the work connects to them.
  */
 class MenuActionManager : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit MenuActionManager(LogicElementsIDE* ui, QObject* parent = nullptr);
+    explicit MenuActionManager(IdeWindow* window, QObject* parent = nullptr);
     ~MenuActionManager() override = default;
 
-    void createActions();
-    void setupFileMenuActions();
-    void setupEditMenuActions();
-    void setupViewMenuActions();
-    void setupMicrocontrollerMenuActions();
-    void setupHelpMenuActions();
+    const IdeActions& actions() const { return m_actions; }
+    QMenu* recentProjectsMenu() const { return m_recentProjectsMenu; }
+    QMenu* viewMenu() const { return m_viewMenu; }
+    QMenu* panelsMenu() const { return m_panelsMenu; }
+
+    /** Undo and Redo say what they would undo, and are off while there is nothing */
+    void followUndoStack(QUndoStack* stack);
 
 private:
-    LogicElementsIDE* m_ui = nullptr;
+    void setupFileMenu();
+    void setupEditMenu();
+    void setupViewMenu();
+    void setupMicrocontrollerMenu();
+    void setupHelpMenu();
+
+    void createAlignActions();
+    void createGridActions();
+    void createLayerActions();
+    void createViewerActions();
+    void createPanelActions();
+    void fillGridStyleMenu(QMenu* menu);
+    void fillPanelsMenu();
+    void fillLayerMenu(QMenu* menu);
+
+    QAction* add(const QString& text, const QString& toolTip = QString(), const QKeySequence& shortcut = QKeySequence(), const QString& icon = QString());
+    QAction* addCheckable(const QString& text, QActionGroup* group = nullptr);
+
+    IdeWindow* m_window;
+    IdeActions m_actions;
+    QMenu* m_recentProjectsMenu = nullptr;
+    QMenu* m_viewMenu = nullptr;
+    QMenu* m_panelsMenu = nullptr;
 };

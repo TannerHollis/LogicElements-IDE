@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/ToolBarManager.h"
+#include "src/controllers/DockLayoutManager.h"
 #include "src/models/ProjectModel.h"
 #include "src/boards/ProjectSettingsDialog.h"
 #include "src/boards/BoardPanel.h"
@@ -50,8 +52,8 @@ void LogicElementsIDE::exportDisassembly()
     if (m_latestBinary.isEmpty()) {
         compileCircuit();
     }
-    if (m_exportController && m_disasmText) {
-        m_exportController->exportDisassembly(m_disasmText->toPlainText());
+    if (m_exportController && panels().disassembly) {
+        m_exportController->exportDisassembly(panels().disassembly->toPlainText());
     }
 }
 
@@ -130,7 +132,7 @@ void LogicElementsIDE::openProjectSettings()
 BoardChange LogicElementsIDE::reviewBoardChange(const BoardProfile& to)
 {
     syncProjectModelFromScenes();
-    const BoardProfile from = m_boardPanel->currentProfile();
+    const BoardProfile from = panels().board->currentProfile();
     BoardChange change = BoardChange::compare(from, to);
 
     QList<NodeGraph*> graphs = m_projectModel->graphs();
@@ -202,7 +204,7 @@ void LogicElementsIDE::loadBoardConfig(const QString& filePath)
 void LogicElementsIDE::changeBoard(const BoardProfile* proposed, const QString& kind)
 {
     syncProjectModelFromScenes();
-    const BoardProfile before = m_boardPanel->currentProfile();
+    const BoardProfile before = panels().board->currentProfile();
     ProjectSettingsDialog dlg(m_projectModel, before, this);
     dlg.setReviewer([this](const BoardProfile& to) { return reviewBoardChange(to); });
     const bool connected = m_comms && m_comms->isConnected();
@@ -251,24 +253,24 @@ void LogicElementsIDE::changeBoard(const BoardProfile* proposed, const QString& 
         useBoard(chosen);
         if (changed) {
             m_projectManager->clearResults();
-            m_boardPanel->hideDiscoveredBanner();
-            m_consolePanel->logInfo(QString("The board of this project is now %1 (was %2).").arg(chosen.name(), before.name()));
-            for (const QString& problem : change.problems) m_consolePanel->logWarning("  " + problem);
+            panels().board->hideDiscoveredBanner();
+            panels().console->logInfo(QString("The board of this project is now %1 (was %2).").arg(chosen.name(), before.name()));
+            for (const QString& problem : change.problems) panels().console->logWarning("  " + problem);
             if (!change.problems.isEmpty()) {
-                m_consolePanel->logWarning(QString("  Change the circuit for %1 before you compile.").arg(chosen.name()));
+                panels().console->logWarning(QString("  Change the circuit for %1 before you compile.").arg(chosen.name()));
             }
         }
         if (m_projectModel) {
-            m_propertiesPanel->setScanRateHz(m_projectModel->scanRateHz());
+            panels().properties->setScanRateHz(m_projectModel->scanRateHz());
         }
         for (auto* view : allGraphicsViews()) {
             if (view->scene()) view->scene()->update();
             if (view->viewport()) view->viewport()->update();
         }
-        m_propertiesPanel->updateProperties();
+        panels().properties->updateProperties();
 
-        if (m_variablePanel) {
-            m_variablePanel->refreshVariables();
+        if (panels().variables) {
+            panels().variables->refreshVariables();
         }
 
     }
@@ -287,8 +289,8 @@ void LogicElementsIDE::openApplicationOptions(int initialTabIndex)
         if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::undoLimit()) {
             m_projectUndoController->setUndoLimit(AppSettings::undoLimit());
         }
-        if (m_consolePanel) {
-            m_consolePanel->logInfo("Application options updated.");
+        if (panels().console) {
+            panels().console->logInfo("Application options updated.");
         }
     });
     if (dlg.exec() == QDialog::Accepted) {

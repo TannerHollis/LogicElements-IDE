@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "ModuleWorkspaceController.h"
 #include "../../LogicElementsIDE.h"
+#include "DockLayoutManager.h"
+#include "ToolBarManager.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/SubcircuitExtractor.h"
 #include "../modules/ModuleNode.h"
@@ -16,8 +18,6 @@
 #include "../models/NodeGraph.h"
 #include "../panels/ConsolePanel.h"
 #include "../panels/NodePalettePanel.h"
-#include "../panels/ProjectTreePanel.h"
-#include "../panels/ModulePanel.h"
 #include "../panels/PropertiesPanel.h"
 #include "../panels/VariablePanel.h"
 #include "../variables/VariableManager.h"
@@ -60,8 +60,8 @@ void ModuleWorkspaceController::createModuleInstance(ModuleDefinition* module, c
         m_ui->m_projectModel->currentGraph()->addNode(node);
     }
 
-    if (m_ui->m_consolePanel) {
-        m_ui->m_consolePanel->logInfo(QString("Placed module instance: %1 (%2)").arg(module->moduleName(), module->moduleId()));
+    if (m_ui->panels().console) {
+        m_ui->panels().console->logInfo(QString("Placed module instance: %1 (%2)").arg(module->moduleName(), module->moduleId()));
     }
     m_ui->syncCircuitUsage();
 }
@@ -80,8 +80,8 @@ void ModuleWorkspaceController::openModuleDefinitionDialog(ModuleNode* node)
 {
     if (!node || !node->definition() || !m_ui) return;
     openModuleDefinitionDialogForDef(node->definition());
-    if (m_ui->m_propertiesPanel && m_ui->m_propertiesPanel->currentNode() == node) {
-        m_ui->m_propertiesPanel->setNode(node);
+    if (m_ui->panels().properties && m_ui->panels().properties->currentNode() == node) {
+        m_ui->panels().properties->setNode(node);
     }
 }
 
@@ -94,8 +94,8 @@ void ModuleWorkspaceController::openModuleDefinitionDialogForDef(ModuleDefinitio
     }
     if (dlg.exec() == QDialog::Accepted) {
         if (m_ui->m_projectModel) m_ui->m_projectModel->setModified(true);
-        if (m_ui->m_consolePanel) {
-            m_ui->m_consolePanel->logInfo(QString("Updated module definition: %1 (%2)").arg(def->moduleName(), def->moduleId()));
+        if (m_ui->panels().console) {
+            m_ui->panels().console->logInfo(QString("Updated module definition: %1 (%2)").arg(def->moduleName(), def->moduleId()));
         }
         if (m_ui->m_tabWidget) {
             for (int i = 0; i < m_ui->m_tabWidget->count(); ++i) {
@@ -110,7 +110,7 @@ void ModuleWorkspaceController::openModuleDefinitionDialogForDef(ModuleDefinitio
         }
         m_ui->syncCircuitUsage();
         if (m_ui->m_currentScene) m_ui->m_currentScene->update();
-        if (m_ui->m_variablePanel) m_ui->m_variablePanel->refreshVariables();
+        if (m_ui->panels().variables) m_ui->panels().variables->refreshVariables();
     }
 }
 
@@ -155,13 +155,12 @@ void ModuleWorkspaceController::onModuleMakeUnique(ModuleNode* node)
     m_ui->m_projectModel->addModule(forkedDef);
     node->setDefinition(forkedDef);
     node->setReferencedModuleId(forkedDef->moduleId());
-    if (m_ui->m_modulePanel) m_ui->m_modulePanel->refreshModules();
-    if (m_ui->m_consolePanel) {
-        m_ui->m_consolePanel->logInfo(QString("Made module instance unique: created '%1' (%2)").arg(forkedDef->moduleName(), forkedDef->moduleId()));
+    if (m_ui->panels().console) {
+        m_ui->panels().console->logInfo(QString("Made module instance unique: created '%1' (%2)").arg(forkedDef->moduleName(), forkedDef->moduleId()));
     }
     m_ui->syncCircuitUsage();
-    if (m_ui->m_propertiesPanel && m_ui->m_propertiesPanel->currentNode() == node) {
-        m_ui->m_propertiesPanel->setNode(node);
+    if (m_ui->panels().properties && m_ui->panels().properties->currentNode() == node) {
+        m_ui->panels().properties->setNode(node);
     }
     if (m_ui->m_currentScene) m_ui->m_currentScene->update();
     m_ui->commitUndoPostState("Make Module Unique");
@@ -257,13 +256,11 @@ void ModuleWorkspaceController::deleteProjectModule(ModuleDefinition* modDef)
     delete modDef;
 
     // 6. Refresh UI
-    if (m_ui->m_nodePalettePanel) m_ui->m_nodePalettePanel->populateNodeTree();
-    if (m_ui->m_projectTreePanel) m_ui->m_projectTreePanel->refreshTree();
-    if (m_ui->m_modulePanel) m_ui->m_modulePanel->refreshModules();
+    if (m_ui->panels().palette) m_ui->panels().palette->populateNodeTree();
     m_ui->syncCircuitUsage();
 
     QString msg = QString("Deleted module '%1' and destroyed %2 instance(s).").arg(modName).arg(instanceCount);
-    if (m_ui->m_consolePanel) m_ui->m_consolePanel->logInfo(msg);
+    if (m_ui->panels().console) m_ui->panels().console->logInfo(msg);
     if (m_ui->statusBar()) m_ui->statusBar()->showMessage(msg, 4000);
 }
 
@@ -310,8 +307,8 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     // Canvas view and scene (scene moduleEditMode draws distinct module workspace background)
     NodeGraphicsScene* scene = new NodeGraphicsScene(tabContainer);
     scene->setProjectModel(m_ui->m_projectModel);
-    if (m_ui->m_toggleGridAction) scene->setGridVisible(m_ui->m_toggleGridAction->isChecked());
-    if (m_ui->m_toggleSnapAction) scene->setSnapToGrid(m_ui->m_toggleSnapAction->isChecked());
+    if (m_ui->actions().showGrid) scene->setGridVisible(m_ui->actions().showGrid->isChecked());
+    if (m_ui->actions().snapToGrid) scene->setSnapToGrid(m_ui->actions().snapToGrid->isChecked());
     scene->setOverlayMode(m_ui->m_currentOverlayMode);
     scene->setModuleEditMode(true, module);
     connect(scene, &NodeGraphicsScene::navigateToNodeRequested, m_ui, &LogicElementsIDE::navigateToNode);
@@ -348,7 +345,7 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     connect(scene, &NodeGraphicsScene::nodeRequested, m_ui, [this, scene, modGraph](const QString& nodeType, const QPointF& position) {
         if (!m_ui) return;
         m_ui->recordUndoPreState();
-        NodeBase* newNode = NodeFactory::instance()->createNodeWithDefaults(nodeType, m_ui->m_boardPanel ? m_ui->m_boardPanel->currentProfile() : BoardProfile(), m_ui->m_projectModel);
+        NodeBase* newNode = NodeFactory::instance()->createNodeWithDefaults(nodeType, m_ui->panels().board ? m_ui->panels().board->currentProfile() : BoardProfile(), m_ui->m_projectModel);
         if (newNode) {
             newNode->setPos(position);
             scene->addNode(newNode);
@@ -371,13 +368,13 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     });
 
     connect(scene, &NodeGraphicsScene::nodeSelected, m_ui, [this](NodeBase* node) {
-        if (m_ui && m_ui->m_propertiesPanel) {
-            m_ui->m_propertiesPanel->setNode(node);
-            if (m_ui->m_rightTabWidget) m_ui->m_rightTabWidget->setCurrentWidget(m_ui->m_propertiesPanel);
+        if (m_ui && m_ui->panels().properties) {
+            m_ui->panels().properties->setNode(node);
+            if (m_ui->dockLayoutManager()->rightTabWidget()) m_ui->dockLayoutManager()->rightTabWidget()->setCurrentWidget(m_ui->panels().properties);
         }
     });
-    if (m_ui->m_propertiesPanel) {
-        connect(scene, &NodeGraphicsScene::nodeDeselected, m_ui->m_propertiesPanel, &PropertiesPanel::clearNode);
+    if (m_ui->panels().properties) {
+        connect(scene, &NodeGraphicsScene::nodeDeselected, m_ui->panels().properties, &PropertiesPanel::clearNode);
     }
     connect(scene, &NodeGraphicsScene::nodeDoubleClicked, m_ui, [this](NodeBase* node) {
         if (auto* mod = qobject_cast<ModuleNode*>(node)) {
@@ -428,8 +425,8 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     m_ui->updateModuleEditorOverlay(tabContainer, module);
     m_ui->updateAddTabButtonPosition();
 
-    if (m_ui->m_consolePanel) {
-        m_ui->m_consolePanel->logInfo(QString("Opened module editor for: %1 (%2)").arg(module->moduleName(), module->moduleId()));
+    if (m_ui->panels().console) {
+        m_ui->panels().console->logInfo(QString("Opened module editor for: %1 (%2)").arg(module->moduleName(), module->moduleId()));
     }
 }
 
@@ -469,15 +466,12 @@ void ModuleWorkspaceController::createModuleFromSelection()
         result.moduleNode->setSelected(true);
     }
 
-    if (m_ui->m_nodePalettePanel) {
-        m_ui->m_nodePalettePanel->populateNodeTree();
-    }
-    if (m_ui->m_modulePanel) {
-        m_ui->m_modulePanel->refreshModules();
+    if (m_ui->panels().palette) {
+        m_ui->panels().palette->populateNodeTree();
     }
 
-    if (m_ui->m_consolePanel) {
-        m_ui->m_consolePanel->logInfo(QString("Created module '%1' from selection (%2 nodes converted)").arg(name).arg(selected.size()));
+    if (m_ui->panels().console) {
+        m_ui->panels().console->logInfo(QString("Created module '%1' from selection (%2 nodes converted)").arg(name).arg(selected.size()));
     }
     m_ui->syncCircuitUsage();
 }

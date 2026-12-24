@@ -1,15 +1,16 @@
 #include "stdafx.h"
 #include "DockLayoutManager.h"
-#include "LogicElementsIDE.h"
+#include "IdeActions.h"
+#include "../boards/BoardPanel.h"
+#include "../models/ProjectModel.h"
+#include "../panels/ConsolePanel.h"
+#include "../panels/InspectorDockWidget.h"
+#include "../panels/NodePalettePanel.h"
+#include "../panels/PropertiesPanel.h"
+#include "../panels/VariablePanel.h"
 #include "../settings/AppSettings.h"
-#include "src/panels/InspectorDockWidget.h"
-#include "src/panels/NodePalettePanel.h"
-#include "src/panels/PropertiesPanel.h"
-#include "src/boards/BoardPanel.h"
-#include "src/panels/VariablePanel.h"
-#include "src/panels/ConsolePanel.h"
-#include "src/viewers/InteractiveDisassemblyViewer.h"
-#include "src/models/ProjectModel.h"
+#include "../viewers/InteractiveDisassemblyViewer.h"
+#include "../widgets/TitleBar.h"
 
 #include <QtCore/QSettings>
 #include <QtCore/QCoreApplication>
@@ -21,300 +22,212 @@
 #include <QtWidgets/QPushButton>
 #include <QtGui/QAction>
 
-DockLayoutManager::DockLayoutManager(LogicElementsIDE* ui, QObject* parent)
+DockLayoutManager::DockLayoutManager(IdeWindow* window, const IdeActions& actions, ProjectModel* project, QObject* parent)
     : QObject(parent)
-    , m_ui(ui)
+    , m_window(window)
+    , m_actions(actions)
 {
-}
-
-void DockLayoutManager::setupDockWidgets()
-{
-    if (!m_ui) return;
-
-    // 1. Left Docks: Logic Elements Catalog
-    m_ui->m_projectTreeDock = nullptr;
-    m_ui->m_projectTreePanel = nullptr;
-
-    m_ui->m_nodePaletteDock = new QDockWidget("Logic Elements Catalog", m_ui);
-    m_ui->m_nodePaletteDock->setObjectName("NodePaletteDock");
-    m_ui->m_nodePalettePanel = new NodePalettePanel(m_ui);
-    m_ui->m_nodePalettePanel->setProjectModel(m_ui->m_projectModel);
-    m_ui->m_nodePaletteDock->setWidget(m_ui->m_nodePalettePanel);
-    m_ui->addDockWidget(Qt::LeftDockWidgetArea, m_ui->m_nodePaletteDock);
-
-    // 2. Right Dock: Tabbed Panel combining Element Properties & Target Board
-    m_ui->m_propertiesDock = new InspectorDockWidget("Inspector", m_ui);
-    m_ui->m_propertiesDock->setObjectName("PropertiesDock");
-    m_ui->m_boardDock = nullptr;
-
-    m_ui->m_rightTabWidget = new InspectorTabWidget(m_ui->m_propertiesDock);
-    m_ui->m_rightTabWidget->setDocumentMode(true);
-
-    m_ui->m_propertiesPanel = new PropertiesPanel(m_ui->m_rightTabWidget);
-    m_ui->m_boardPanel = new BoardPanel(m_ui->m_rightTabWidget);
-    m_ui->m_variablePanel = new VariablePanel(m_ui->m_rightTabWidget);
-
-    m_ui->m_rightTabWidget->addTab(m_ui->m_propertiesPanel, "Properties");
-    m_ui->m_rightTabWidget->addTab(m_ui->m_boardPanel, "Target Board");
-    m_ui->m_rightTabWidget->addTab(m_ui->m_variablePanel, "Variables");
-
-    m_ui->m_propertiesDock->setWidget(m_ui->m_rightTabWidget);
-    m_ui->addDockWidget(Qt::RightDockWidgetArea, m_ui->m_propertiesDock);
-
-    m_ui->resizeDocks({m_ui->m_propertiesDock}, {340}, Qt::Horizontal);
-
-    m_ui->m_propertiesPanel->setBoardProfile(m_ui->m_boardPanel->currentProfile());
-    if (m_ui->m_projectModel) {
-        m_ui->m_propertiesPanel->setScanRateHz(m_ui->m_projectModel->scanRateHz());
-    }
-    m_ui->m_nodePalettePanel->setBoardProfile(m_ui->m_boardPanel->currentProfile());
-
-    // 3. Bottom Docks
-    m_ui->m_consoleDock = new QDockWidget("System Log", m_ui);
-    m_ui->m_consoleDock->setObjectName("ConsoleDock");
-    m_ui->m_consolePanel = new ConsolePanel(m_ui);
-    m_ui->m_consoleDock->setWidget(m_ui->m_consolePanel);
-    m_ui->addDockWidget(Qt::BottomDockWidgetArea, m_ui->m_consoleDock);
-
-    m_ui->m_disasmDock = new QDockWidget("Disassembly (.lebin)", m_ui);
-    m_ui->m_disasmDock->setObjectName("DisasmDock");
-    m_ui->m_disasmText = new InteractiveDisassemblyViewer(m_ui);
-    m_ui->m_disasmDock->setWidget(m_ui->m_disasmText);
-    m_ui->addDockWidget(Qt::BottomDockWidgetArea, m_ui->m_disasmDock);
-
-    m_ui->m_terminalDock = new QDockWidget("Interactive Microcontroller CLI", m_ui);
-    m_ui->m_terminalDock->setObjectName("TerminalDock");
-    QWidget* termWidget = new QWidget(m_ui);
-    QVBoxLayout* termLayout = new QVBoxLayout(termWidget);
-    termLayout->setContentsMargins(4, 4, 4, 4);
-    termLayout->setSpacing(4);
-    m_ui->m_terminalOutput = new QTextEdit(termWidget);
-    m_ui->m_terminalOutput->setReadOnly(true);
-    m_ui->m_terminalOutput->setFontFamily("Courier New");
-    m_ui->m_terminalOutput->setPlaceholderText("Live serial terminal output (type 'help', 'status', 'io', 'slots', etc.)");
-    termLayout->addWidget(m_ui->m_terminalOutput);
-
-    QHBoxLayout* inputLayout = new QHBoxLayout();
-    m_ui->m_terminalInput = new QLineEdit(termWidget);
-    m_ui->m_terminalInput->setPlaceholderText("Enter command...");
-    connect(m_ui->m_terminalInput, &QLineEdit::returnPressed, m_ui, &LogicElementsIDE::onSendTerminalCommand);
-    QPushButton* sendBtn = new QPushButton("Send", termWidget);
-    connect(sendBtn, &QPushButton::clicked, m_ui, &LogicElementsIDE::onSendTerminalCommand);
-    inputLayout->addWidget(m_ui->m_terminalInput);
-    inputLayout->addWidget(sendBtn);
-    termLayout->addLayout(inputLayout);
-    m_ui->m_terminalDock->setWidget(termWidget);
-    m_ui->addDockWidget(Qt::BottomDockWidgetArea, m_ui->m_terminalDock);
-
-    // Tabify bottom docks
-    m_ui->tabifyDockWidget(m_ui->m_consoleDock, m_ui->m_disasmDock);
-    m_ui->tabifyDockWidget(m_ui->m_disasmDock, m_ui->m_terminalDock);
-    m_ui->m_consoleDock->raise();
-}
-
-void DockLayoutManager::setupPanelsMenu()
-{
-    if (!m_ui) return;
-
-    if (m_ui->m_propertiesDock) {
-        connect(m_ui->m_propertiesDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
-    }
-    if (m_ui->m_nodePaletteDock) {
-        connect(m_ui->m_nodePaletteDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
-    }
-    if (m_ui->m_consoleDock) {
-        connect(m_ui->m_consoleDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
-    }
-    if (m_ui->m_disasmDock) {
-        connect(m_ui->m_disasmDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
-    }
-    if (m_ui->m_terminalDock) {
-        connect(m_ui->m_terminalDock, &QDockWidget::visibilityChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
-    }
-    if (m_ui->m_rightTabWidget) {
-        connect(m_ui->m_rightTabWidget, &QTabWidget::currentChanged, m_ui, &LogicElementsIDE::updateDockActionStates);
-    }
-
+    setupPalette(project);
+    setupInspector(project);
+    setupBottomDocks();
+    m_panels.palette->setBoardProfile(m_panels.board->currentProfile());
+    connectActions();
     updateDockActionStates();
 }
 
-void DockLayoutManager::showPropertiesPanel()
+QDockWidget* DockLayoutManager::propertiesDock() const
 {
-    if (!m_ui) return;
-    if (m_ui->m_propertiesDock) {
-        m_ui->m_propertiesDock->show();
-        m_ui->m_propertiesDock->raise();
-        if (m_ui->m_rightTabWidget && m_ui->m_propertiesPanel) {
-            m_ui->m_rightTabWidget->setCurrentWidget(m_ui->m_propertiesPanel);
-        }
+    return m_propertiesDock;
+}
+
+QDockWidget* DockLayoutManager::addDock(Qt::DockWidgetArea area, const QString& title, const QString& name, QWidget* content)
+{
+    auto* dock = new QDockWidget(title, m_window);
+    dock->setObjectName(name); // the saved layout knows the dock by this
+    dock->setWidget(content);
+    m_window->addDockWidget(area, dock);
+    return dock;
+}
+
+void DockLayoutManager::setupPalette(ProjectModel* project)
+{
+    m_panels.palette = new NodePalettePanel(m_window);
+    m_panels.palette->setProjectModel(project);
+    m_nodePaletteDock = addDock(Qt::LeftDockWidgetArea, "Logic Elements Catalog", "NodePaletteDock", m_panels.palette);
+}
+
+void DockLayoutManager::setupInspector(ProjectModel* project)
+{
+    m_propertiesDock = new InspectorDockWidget("Inspector", m_window);
+    m_propertiesDock->setObjectName("PropertiesDock");
+    m_rightTabWidget = new InspectorTabWidget(m_propertiesDock);
+    m_rightTabWidget->setDocumentMode(true);
+
+    m_panels.properties = new PropertiesPanel(m_rightTabWidget);
+    m_panels.board = new BoardPanel(m_rightTabWidget);
+    m_panels.variables = new VariablePanel(m_rightTabWidget);
+    m_rightTabWidget->addTab(m_panels.properties, "Properties");
+    m_rightTabWidget->addTab(m_panels.board, "Target Board");
+    m_rightTabWidget->addTab(m_panels.variables, "Variables");
+
+    m_propertiesDock->setWidget(m_rightTabWidget);
+    m_window->addDockWidget(Qt::RightDockWidgetArea, m_propertiesDock);
+    m_window->resizeDocks({m_propertiesDock}, {340}, Qt::Horizontal);
+
+    m_panels.properties->setBoardProfile(m_panels.board->currentProfile());
+    m_panels.properties->setScanRateHz(project->scanRateHz());
+}
+
+void DockLayoutManager::setupBottomDocks()
+{
+    m_panels.console = new ConsolePanel(m_window);
+    m_consoleDock = addDock(Qt::BottomDockWidgetArea, "System Log", "ConsoleDock", m_panels.console);
+    m_panels.disassembly = new InteractiveDisassemblyViewer(m_window);
+    m_disasmDock = addDock(Qt::BottomDockWidgetArea, "Disassembly (.lebin)", "DisasmDock", m_panels.disassembly);
+    m_terminalDock = addDock(Qt::BottomDockWidgetArea, "Interactive Microcontroller CLI", "TerminalDock", createTerminal());
+
+    m_window->tabifyDockWidget(m_consoleDock, m_disasmDock);
+    m_window->tabifyDockWidget(m_disasmDock, m_terminalDock);
+    m_consoleDock->raise();
+}
+
+QWidget* DockLayoutManager::createTerminal()
+{
+    auto* terminal = new QWidget(m_window);
+    auto* layout = new QVBoxLayout(terminal);
+    layout->setContentsMargins(4, 4, 4, 4);
+    layout->setSpacing(4);
+    m_panels.terminalOutput = new QTextEdit(terminal);
+    m_panels.terminalOutput->setReadOnly(true);
+    m_panels.terminalOutput->setFontFamily("Courier New");
+    m_panels.terminalOutput->setPlaceholderText("Live serial terminal output (type 'help', 'status', 'io', 'slots', etc.)");
+    layout->addWidget(m_panels.terminalOutput);
+
+    auto* commandLine = new QHBoxLayout();
+    m_panels.terminalInput = new QLineEdit(terminal);
+    m_panels.terminalInput->setPlaceholderText("Enter command...");
+    connect(m_panels.terminalInput, &QLineEdit::returnPressed, this, &DockLayoutManager::terminalCommandEntered);
+    auto* sendButton = new QPushButton("Send", terminal);
+    connect(sendButton, &QPushButton::clicked, this, &DockLayoutManager::terminalCommandEntered);
+    commandLine->addWidget(m_panels.terminalInput);
+    commandLine->addWidget(sendButton);
+    layout->addLayout(commandLine);
+    return terminal;
+}
+
+void DockLayoutManager::connectActions()
+{
+    connect(m_actions.propertiesPanel, &QAction::triggered, this, [this] { togglePanel(m_panels.properties); });
+    connect(m_actions.boardPanel, &QAction::triggered, this, [this] { togglePanel(m_panels.board); });
+    connect(m_actions.variablePanel, &QAction::triggered, this, [this] { togglePanel(m_panels.variables); });
+
+    const auto toggles = [this](QAction* action, QDockWidget* dock) {
+        connect(action, &QAction::triggered, this, [dock] {
+            dock->setVisible(!dock->isVisible());
+            if (dock->isVisible()) dock->raise();
+        });
+    };
+    toggles(m_actions.palettePanel, m_nodePaletteDock);
+    toggles(m_actions.consolePanel, m_consoleDock);
+    toggles(m_actions.disassemblyPanel, m_disasmDock);
+    toggles(m_actions.terminalPanel, m_terminalDock);
+    connect(m_actions.resetLayout, &QAction::triggered, this, &DockLayoutManager::resetDockLayout);
+
+    // A dock can also be closed or brought to the front without its action
+    for (QDockWidget* dock : {m_nodePaletteDock, propertiesDock(), m_consoleDock, m_disasmDock, m_terminalDock}) {
+        connect(dock, &QDockWidget::visibilityChanged, this, &DockLayoutManager::updateDockActionStates);
     }
+    connect(m_rightTabWidget, &QTabWidget::currentChanged, this, &DockLayoutManager::updateDockActionStates);
+}
+
+void DockLayoutManager::showPropertiesPanel() { showPanel(m_panels.properties); }
+void DockLayoutManager::showBoardPanel() { showPanel(m_panels.board); }
+void DockLayoutManager::showVariablePanel() { showPanel(m_panels.variables); }
+
+void DockLayoutManager::togglePanel(QWidget* panel)
+{
+    if (m_propertiesDock->isVisible() && m_rightTabWidget->currentWidget() == panel) m_propertiesDock->hide();
+    else showPanel(panel);
+}
+
+void DockLayoutManager::showPanel(QWidget* panel)
+{
+    m_propertiesDock->show();
+    m_propertiesDock->raise();
+    m_rightTabWidget->setCurrentWidget(panel);
     updateDockActionStates();
 }
 
-void DockLayoutManager::showBoardPanel()
+void DockLayoutManager::inspect(NodeBase* node)
 {
-    if (!m_ui) return;
-    if (m_ui->m_propertiesDock) {
-        m_ui->m_propertiesDock->show();
-        m_ui->m_propertiesDock->raise();
-        if (m_ui->m_rightTabWidget && m_ui->m_boardPanel) {
-            m_ui->m_rightTabWidget->setCurrentWidget(m_ui->m_boardPanel);
-        }
-    }
-    updateDockActionStates();
-}
-
-void DockLayoutManager::showVariablePanel()
-{
-    if (!m_ui) return;
-    if (m_ui->m_propertiesDock) {
-        m_ui->m_propertiesDock->show();
-        m_ui->m_propertiesDock->raise();
-        if (m_ui->m_rightTabWidget && m_ui->m_variablePanel) {
-            m_ui->m_rightTabWidget->setCurrentWidget(m_ui->m_variablePanel);
-        }
-    }
-    updateDockActionStates();
-}
-
-void DockLayoutManager::showNodePalette()
-{
-    if (!m_ui) return;
-    if (m_ui->m_nodePaletteDock) {
-        m_ui->m_nodePaletteDock->show();
-        m_ui->m_nodePaletteDock->raise();
-    }
-    updateDockActionStates();
-}
-
-void DockLayoutManager::showConsolePanel()
-{
-    if (!m_ui) return;
-    if (m_ui->m_consoleDock) {
-        m_ui->m_consoleDock->show();
-        m_ui->m_consoleDock->raise();
-    }
-    updateDockActionStates();
-}
-
-void DockLayoutManager::showDisasmPanel()
-{
-    if (!m_ui) return;
-    if (m_ui->m_disasmDock) {
-        m_ui->m_disasmDock->show();
-        m_ui->m_disasmDock->raise();
-    }
-    updateDockActionStates();
-}
-
-void DockLayoutManager::showTerminalPanel()
-{
-    if (!m_ui) return;
-    if (m_ui->m_terminalDock) {
-        m_ui->m_terminalDock->show();
-        m_ui->m_terminalDock->raise();
-    }
-    updateDockActionStates();
+    m_panels.properties->setNode(node);
+    m_rightTabWidget->setCurrentWidget(m_panels.properties);
 }
 
 void DockLayoutManager::resetDockLayout()
 {
-    if (!m_ui) return;
-
-    if (m_ui->m_nodePaletteDock) {
-        if (m_ui->m_nodePaletteDock->isFloating()) {
-            m_ui->m_nodePaletteDock->setFloating(false);
-        }
-        m_ui->m_nodePaletteDock->show();
-        m_ui->m_nodePaletteDock->raise();
+    for (QDockWidget* dock : {m_nodePaletteDock, propertiesDock(), m_consoleDock}) {
+        if (dock->isFloating()) dock->setFloating(false);
+        dock->show();
+        dock->raise();
     }
-    if (m_ui->m_propertiesDock) {
-        if (m_ui->m_propertiesDock->isFloating()) {
-            m_ui->m_propertiesDock->setFloating(false);
-        }
-        m_ui->m_propertiesDock->show();
-        m_ui->m_propertiesDock->raise();
-        if (m_ui->m_rightTabWidget && m_ui->m_propertiesPanel) {
-            m_ui->m_rightTabWidget->setCurrentWidget(m_ui->m_propertiesPanel);
-        }
-        m_ui->resizeDocks({m_ui->m_propertiesDock}, {340}, Qt::Horizontal);
-    }
-    if (m_ui->m_consoleDock) {
-        if (m_ui->m_consoleDock->isFloating()) {
-            m_ui->m_consoleDock->setFloating(false);
-        }
-        m_ui->m_consoleDock->show();
-        m_ui->m_consoleDock->raise();
-    }
+    m_rightTabWidget->setCurrentWidget(m_panels.properties);
+    m_window->resizeDocks({m_propertiesDock}, {340}, Qt::Horizontal);
     updateDockActionStates();
-    if (m_ui->m_consolePanel) {
-        m_ui->m_consolePanel->logInfo("Restored window and dock panel layout to default arrangement.");
-    }
+    m_panels.console->logInfo("Restored window and dock panel layout to default arrangement.");
 }
 
 void DockLayoutManager::updateDockActionStates()
 {
-    if (!m_ui) return;
+    const auto shows = [this](QWidget* panel) { return !m_propertiesDock->isHidden() && m_rightTabWidget->currentWidget() == panel; };
+    m_actions.propertiesPanel->setChecked(shows(m_panels.properties));
+    m_actions.boardPanel->setChecked(shows(m_panels.board));
+    m_actions.variablePanel->setChecked(shows(m_panels.variables));
+    m_actions.palettePanel->setChecked(!m_nodePaletteDock->isHidden());
+    m_actions.consolePanel->setChecked(!m_consoleDock->isHidden());
+    m_actions.disassemblyPanel->setChecked(!m_disasmDock->isHidden());
+    m_actions.terminalPanel->setChecked(!m_terminalDock->isHidden());
+}
 
-    if (m_ui->m_propertiesDockAction && m_ui->m_propertiesDock) {
-        m_ui->m_propertiesDockAction->setChecked(!m_ui->m_propertiesDock->isHidden() &&
-            (!m_ui->m_rightTabWidget || m_ui->m_rightTabWidget->currentWidget() == m_ui->m_propertiesPanel));
+void DockLayoutManager::keepInspectorWidth()
+{
+    if (m_resizingInspector) return;
+    m_resizingInspector = true;
+    if (!m_propertiesDock->isFloating() && m_propertiesDock->isVisible() && m_propertiesDock->userWidth() >= 180) {
+        m_window->resizeDocks({m_propertiesDock}, {m_propertiesDock->userWidth()}, Qt::Horizontal);
     }
-    if (m_ui->m_boardPanelAction && m_ui->m_propertiesDock) {
-        m_ui->m_boardPanelAction->setChecked(!m_ui->m_propertiesDock->isHidden() &&
-            m_ui->m_rightTabWidget && m_ui->m_rightTabWidget->currentWidget() == m_ui->m_boardPanel);
-    }
-    if (m_ui->m_variablePanelAction && m_ui->m_propertiesDock) {
-        m_ui->m_variablePanelAction->setChecked(!m_ui->m_propertiesDock->isHidden() &&
-            m_ui->m_rightTabWidget && m_ui->m_rightTabWidget->currentWidget() == m_ui->m_variablePanel);
-    }
-    if (m_ui->m_nodePaletteDockAction && m_ui->m_nodePaletteDock) {
-        m_ui->m_nodePaletteDockAction->setChecked(!m_ui->m_nodePaletteDock->isHidden());
-    }
-    if (m_ui->m_consoleDockAction && m_ui->m_consoleDock) {
-        m_ui->m_consoleDockAction->setChecked(!m_ui->m_consoleDock->isHidden());
-    }
-    if (m_ui->m_disasmDockAction && m_ui->m_disasmDock) {
-        m_ui->m_disasmDockAction->setChecked(!m_ui->m_disasmDock->isHidden());
-    }
-    if (m_ui->m_terminalDockAction && m_ui->m_terminalDock) {
-        m_ui->m_terminalDockAction->setChecked(!m_ui->m_terminalDock->isHidden());
-    }
+    m_resizingInspector = false;
 }
 
 void DockLayoutManager::saveWindowStateAndGeometry()
 {
-    if (!m_ui) return;
-
     QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
     QSettings regSettings("LogicElements", "LogicElementsIDE");
 
-    QByteArray geom = m_ui->savePlace();
-    QByteArray state = m_ui->saveState();
+    QByteArray geom = m_window->savePlace();
+    QByteArray state = m_window->saveState();
 
     iniSettings.setValue("geometry", geom);
     iniSettings.setValue("windowState", state);
     regSettings.setValue("geometry", geom);
     regSettings.setValue("windowState", state);
 
-    if (!m_ui->isMinimized()) {
-        iniSettings.setValue("windowPos", m_ui->pos());
-        iniSettings.setValue("windowSize", m_ui->size());
-        regSettings.setValue("windowPos", m_ui->pos());
-        regSettings.setValue("windowSize", m_ui->size());
+    if (!m_window->isMinimized()) {
+        iniSettings.setValue("windowPos", m_window->pos());
+        iniSettings.setValue("windowSize", m_window->size());
+        regSettings.setValue("windowPos", m_window->pos());
+        regSettings.setValue("windowSize", m_window->size());
     }
-    iniSettings.setValue("isMaximized", m_ui->isMaximized());
-    regSettings.setValue("isMaximized", m_ui->isMaximized());
+    iniSettings.setValue("isMaximized", m_window->isMaximized());
+    regSettings.setValue("isMaximized", m_window->isMaximized());
     iniSettings.sync();
 }
 
 void DockLayoutManager::restoreWindowStateAndGeometry()
 {
-    if (!m_ui) return;
-
     bool isTestRun = qApp && (qApp->arguments().contains("--test") || qApp->arguments().contains("-t") || qApp->arguments().contains("--self-test"));
     if (isTestRun) {
-        m_ui->resize(1400, 900);
+        m_window->resize(1400, 900);
         return;
     }
 
@@ -326,21 +239,21 @@ void DockLayoutManager::restoreWindowStateAndGeometry()
         geom = regSettings.value("geometry").toByteArray();
     }
     if (!geom.isEmpty()) {
-        m_ui->restorePlace(geom);
+        m_window->restorePlace(geom);
     } else {
         QVariant sizeVal = iniSettings.contains("windowSize") ? iniSettings.value("windowSize") : regSettings.value("windowSize");
         if (sizeVal.isValid()) {
-            m_ui->resize(sizeVal.toSize());
+            m_window->resize(sizeVal.toSize());
         } else {
-            m_ui->resize(1400, 900);
+            m_window->resize(1400, 900);
         }
         QVariant posVal = iniSettings.contains("windowPos") ? iniSettings.value("windowPos") : regSettings.value("windowPos");
         if (posVal.isValid()) {
-            m_ui->move(posVal.toPoint());
+            m_window->move(posVal.toPoint());
         }
         bool isMax = iniSettings.contains("isMaximized") ? iniSettings.value("isMaximized").toBool() : regSettings.value("isMaximized", false).toBool();
         if (isMax) {
-            m_ui->setMaximized(true);
+            m_window->setMaximized(true);
         }
     }
     QByteArray state = iniSettings.value("windowState").toByteArray();
@@ -348,6 +261,6 @@ void DockLayoutManager::restoreWindowStateAndGeometry()
         state = regSettings.value("windowState").toByteArray();
     }
     if (!state.isEmpty()) {
-        m_ui->restoreState(state);
+        m_window->restoreState(state);
     }
 }
