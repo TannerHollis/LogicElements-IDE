@@ -3,57 +3,9 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QList>
-#include <QtGui/QColor>
 #include <QtGui/QIcon>
 #include <QtWidgets/QWidget>
-
-struct ThemeColors
-{
-    QString id;
-    QString displayName;
-    QString description;
-    bool isDark = true;
-
-    // Window & Panels
-    QColor windowBg;
-    QColor surfaceBg;
-    QColor surfaceVariantBg;
-    QColor primaryAccent;
-    QColor accentHover;
-    QColor borderColor;
-    QColor textPrimary;
-    QColor textSecondary;
-
-    // Canvas & Grid
-    QColor canvasBg;
-    QColor gridMinor;
-    QColor gridMajor;
-    QColor gridDot;
-
-    // Status & Selection
-    QColor statusBarBg;
-    QColor statusBarText;
-    QColor selectionBg;
-
-    // Port & Connector Data Type Colors
-    QColor pinBool = QColor("#E06C75");
-    QColor pinInt = QColor("#61AFEF");
-    QColor pinFloat = QColor("#98C379");
-    QColor pinComplex = QColor("#C678DD");
-    QColor wireActive = QColor("#E5C07B");
-
-    /// Behind a control under the mouse.
-    QColor hover() const { return isDark ? surfaceVariantBg.lighter(125) : surfaceVariantBg.darker(106); }
-    /// Behind text that can be edited.
-    QColor field() const { return isDark ? windowBg.darker(112) : surfaceBg; }
-    /// Text on top of the accent color.
-    QColor onAccent() const { return primaryAccent.lightnessF() > 0.6 ? QColor("#1F2328") : QColor(Qt::white); }
-    /// Text on top of the selection color.
-    QColor onSelection() const { return selectionBg.lightnessF() > 0.6 ? QColor("#1F2328") : QColor(Qt::white); }
-    QColor error() const { return isDark ? QColor("#F14C4C") : QColor("#C72E2E"); }
-    QColor warning() const { return isDark ? QColor("#CCA700") : QColor("#946B00"); }
-    QColor success() const { return isDark ? QColor("#81C784") : QColor("#2E7D32"); }
-};
+#include "ThemeColors.h"
 
 class ThemeManager : public QObject
 {
@@ -98,5 +50,14 @@ QIcon themedIcon(const QString& name);
 class QPushButton;
 void setPrimary(QPushButton* button);
 
-/// Change the role of a widget that is shown already: "muted", "problem", "warning", or "success".
+/// Say what a widget is, in words with a space between them. The style sheet (StyleSheet.cpp) draws each word, in the colors
+/// of the current theme:
+/// - a label's color: "muted", "accent", "problem", "warning", "success"
+/// - its text: "title", "heading", "small", "tiny", "strong", "italic", "mono"
+/// - a label in a box: "boxed" for a path or a value; "chip" for a small tag, also with "on" or "off"; "badge" for a state,
+///   also with "info"; "notice" for a sentence that the user shouldn't miss. A chip and a badge take the color words too.
+/// - a button: "small", or "close" for a flat x
 void setRole(QWidget* widget, const char* role);
+
+/// The style of a page or a tree that is a panel of its own: a surface with a thin border around it.
+QString framedStyle(const ThemeColors& theme);
