@@ -7,7 +7,7 @@
 #include "../modules/ModuleManager.h"
 #include "../modules/ModuleDefinition.h"
 #include "../styles/ThemeManager.h"
-#include <QtWidgets/QMessageBox>
+#include "../widgets/Messages.h"
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QApplication>
 #include <QtGui/QClipboard>
@@ -32,7 +32,7 @@ void VariablePanel::onCellChanged(int row, int col)
                 m_isPopulating = true;
                 item->setText(vd->name());
                 m_isPopulating = false;
-                QMessageBox::warning(this, "Invalid Variable Name",
+                Messages::warn(this, "Invalid Variable Name",
                     QString("'%1' is not a valid variable identifier. Must start with a letter/underscore and contain only letters, numbers, or underscores.").arg(text));
                 return;
             }
@@ -40,7 +40,7 @@ void VariablePanel::onCellChanged(int row, int col)
                 m_isPopulating = true;
                 item->setText(vd->name());
                 m_isPopulating = false;
-                QMessageBox::warning(this, "Duplicate Variable Name",
+                Messages::warn(this, "Duplicate Variable Name",
                     QString("Variable name '%1' is already in use in this scope.").arg(text));
                 return;
             }
@@ -197,10 +197,7 @@ void VariablePanel::onDeleteVariable()
     VariableDefinition* vd = getVariableForRow(curRow);
     if (!vd) return;
 
-    int ret = QMessageBox::question(this, "Delete Variable",
-        QString("Delete variable '%1'?").arg(vd->name()),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (ret != QMessageBox::Yes) return;
+    if (!Messages::askYesNo(this, "Delete Variable", QString("Delete variable '%1'?").arg(vd->name()))) return;
 
     m_isPopulating = true;
     VariableManager::instance()->unregisterVariable(vd->variableId());

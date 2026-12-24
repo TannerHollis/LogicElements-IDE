@@ -8,12 +8,12 @@
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QDebug>
 
 ModuleEditorWindow::ModuleEditorWindow(ModuleDefinition* module, QWidget* parent)
@@ -296,13 +296,13 @@ void ModuleEditorWindow::onSaveModule()
 void ModuleEditorWindow::onCloseModule()
 {
     // Ask user if they want to save changes
-    int ret = QMessageBox::question(this, "Save Changes",
+    const Messages::SaveChoice choice = Messages::askToSave(this, "Save Changes",
         QString("Do you want to save changes to module '%1'?").arg(m_moduleDefinition->moduleName()),
-        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+        Messages::Icon::Question);
     
-    if (ret == QMessageBox::Save) {
+    if (choice == Messages::SaveChoice::Save) {
         onSaveModule();
-    } else if (ret == QMessageBox::Cancel) {
+    } else if (choice == Messages::SaveChoice::Cancel) {
         return;
     }
     

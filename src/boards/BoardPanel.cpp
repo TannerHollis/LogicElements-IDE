@@ -4,7 +4,6 @@
 #include "../utils/FormatBytes.h"
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QInputDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QScrollArea>
 #include <QtWidgets/QMenu>
 #include <QtGui/QDesktopServices>

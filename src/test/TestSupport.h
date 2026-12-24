@@ -1,6 +1,9 @@
 #pragma once
 
+#include "../widgets/Messages.h"
+#include <QtCore/QList>
 #include <QtCore/QString>
+#include <QtCore/QStringList>
 
 class NodeBase;
 
@@ -39,6 +42,34 @@ void logMessage(const QString& line);
 
 /** Ends the names of files that a test writes, because several parts can run at once: "_2" in the second one */
 QString partSuffix();
+
+/**
+ * Answers the message boxes while it lives, and keeps what they said:
+ *
+ *   TestAnswers user({"Cancel"});
+ *   window.close();
+ *   TEST_ASSERT(user.asked().contains("unsaved"), "It asks first");
+ *
+ * The answers are texts of buttons, in the order of the questions. A box with only OK needs none. A question without an
+ * answer, or without that button, fails the test and is closed. So does any box while no TestAnswers lives.
+ */
+class TestAnswers
+{
+public:
+    explicit TestAnswers(const QStringList& answers = {});
+    ~TestAnswers();
+    TestAnswers(const TestAnswers&) = delete;
+    TestAnswers& operator=(const TestAnswers&) = delete;
+
+    const QList<Messages::Message>& shown() const { return m_shown; }
+    /** The text and details of the last box, or empty if there was none */
+    QString asked() const { return m_shown.isEmpty() ? QString() : m_shown.last().text + "\n" + m_shown.last().details; }
+
+private:
+    QStringList m_answers;
+    QList<Messages::Message> m_shown;
+    Messages::Responder m_before;
+};
 
 /** A new node of an element that has a description */
 NodeBase* specNode(const char* type);

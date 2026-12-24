@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "NewProjectWizard.h"
 #include "../utils/FormatBytes.h"
+#include "../widgets/Messages.h"
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
@@ -16,7 +17,6 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QListWidget>
 #include <QtWidgets/QStyledItemDelegate>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPlainTextEdit>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QRadioButton>
@@ -190,7 +190,7 @@ QWidget* NewProjectWizard::makeBoardPage()
     connect(load, &QPushButton::clicked, this, [this] {
         const QString path = QFileDialog::getOpenFileName(this, tr("Load Board Config"), QString(), tr("Board configs (*.leconfig *.json)"));
         if (!path.isEmpty() && !addBoardFile(path)) {
-            QMessageBox::warning(this, tr("Load Board Config"), tr("%1 isn't a board config that the IDE can read.").arg(QDir::toNativeSeparators(path)));
+            Messages::warn(this, tr("Load Board Config"), tr("%1 isn't a board config that the IDE can read.").arg(QDir::toNativeSeparators(path)));
         }
     });
 

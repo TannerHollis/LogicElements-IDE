@@ -324,6 +324,7 @@
     <ClCompile Include="src\test\HdlTests.cpp" />
     <ClCompile Include="src\test\HelpTests.cpp" />
     <ClCompile Include="src\test\InspectorTests.cpp" />
+    <ClCompile Include="src\test\MessageTests.cpp" />
     <ClCompile Include="src\test\ModuleTests.cpp" />
     <ClCompile Include="src\test\ProjectTests.cpp" />
     <ClCompile Include="src\test\ProtectionTests.cpp" />
@@ -354,6 +355,7 @@
     <ClCompile Include="src\viewers\SerViewerDialog_Session.cpp" />
     <ClCompile Include="src\viewers\WaveformCanvas.cpp" />
     <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
+    <ClCompile Include="src\widgets\Messages.cpp" />
     <ClCompile Include="src\widgets\TitleBar.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
@@ -500,6 +502,7 @@
     <ClInclude Include="src\variables\VariableEvaluator.h" />
     <ClInclude Include="src\variables\VariableParser.h" />
     <ClInclude Include="src\Version.h" />
+    <ClInclude Include="src\widgets\Messages.h" />
     <ClInclude Include="stdafx.h" />
   </ItemGroup>
   <ItemGroup>

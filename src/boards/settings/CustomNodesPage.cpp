@@ -1,13 +1,13 @@
 #include "stdafx.h"
 #include "CustomNodesPage.h"
 #include "../CustomNodeEditorDialog.h"
+#include "../../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 
 CustomNodesPage::CustomNodesPage(QWidget* parent)
     : QWidget(parent)
@@ -115,7 +115,7 @@ void CustomNodesPage::editCustomNode(BoardProfile& profile)
     if (!m_customNodesTable) return;
     int row = m_customNodesTable->currentRow();
     if (row < 0 || row >= profile.customNodes().size()) {
-        QMessageBox::information(this, "Edit Custom Node", "Please select a custom node to edit.");
+        Messages::inform(this, "Edit Custom Node", "Please select a custom node to edit.");
         return;
     }
     CustomNodeDefinition def = profile.customNodes()[row];
@@ -149,9 +149,9 @@ void CustomNodesPage::importCustomNodes(BoardProfile& profile)
                 profile.addCustomNode(def);
             }
             populateCustomNodesTable(profile);
-            QMessageBox::information(this, "Import Successful", QString("Imported %1 custom node definition(s).").arg(list.size()));
+            Messages::inform(this, "Import Successful", QString("Imported %1 custom node definition(s).").arg(list.size()));
         } else {
-            QMessageBox::warning(this, "Import Failed", "Failed to parse valid custom node definitions from JSON file.");
+            Messages::warn(this, "Import Failed", "Failed to parse valid custom node definitions from JSON file.");
         }
     }
 }
@@ -159,13 +159,13 @@ void CustomNodesPage::importCustomNodes(BoardProfile& profile)
 void CustomNodesPage::exportCustomNodes(const BoardProfile& profile)
 {
     if (profile.customNodes().isEmpty()) {
-        QMessageBox::information(this, "Export Custom Nodes", "Current profile has no custom nodes to export.");
+        Messages::inform(this, "Export Custom Nodes", "Current profile has no custom nodes to export.");
         return;
     }
     QString file = QFileDialog::getSaveFileName(this, "Export Custom Nodes JSON", QString("%1_custom_nodes.json").arg(profile.name()), "Node JSON (*.json)");
     if (!file.isEmpty()) {
         if (CustomNodeDefinition::savePackageToFile(file, profile.customNodes())) {
-            QMessageBox::information(this, "Export Successful", QString("Exported %1 custom node definition(s) to:\n%2").arg(profile.customNodes().size()).arg(file));
+            Messages::inform(this, "Export Successful", QString("Exported %1 custom node definition(s) to:\n%2").arg(profile.customNodes().size()).arg(file));
         }
     }
 }

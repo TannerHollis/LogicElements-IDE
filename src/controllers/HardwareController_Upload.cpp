@@ -6,8 +6,8 @@
 #include "../compiler/ElementExpansion.h"
 #include "../panels/ConsolePanel.h"
 #include "../utils/FormatBytes.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QWidget>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QProgressBar>
@@ -19,7 +19,7 @@
 void HardwareController::uploadCircuit()
 {
     if (!m_comms || !m_comms->isConnected()) {
-        if (m_parentWindow) QMessageBox::warning(m_parentWindow, "Upload", "Target microcontroller is not connected. Please select a serial port and connect first.");
+        if (m_parentWindow) Messages::warn(m_parentWindow, "Upload", "Target microcontroller is not connected. Please select a serial port and connect first.");
         return;
     }
 
@@ -41,8 +41,8 @@ void HardwareController::uploadCircuit()
             for (const QString& problem : match.problems) m_consolePanel->logError(tr("Upload aborted: %1").arg(problem));
         }
         if (m_parentWindow && m_parentWindow->isVisible()) {
-            QMessageBox::critical(m_parentWindow, tr("Upload"),
-                                  tr("This program can't go on the connected board.\n\n%1").arg(match.problems.join("\n")));
+            Messages::error(m_parentWindow, tr("Upload"),
+                            tr("This program can't go on the connected board.\n\n%1").arg(match.problems.join("\n")));
         }
         return;
     }
@@ -96,11 +96,11 @@ HardwareController::UploadChoice HardwareController::askHowToUpload(const Compil
     const BoardProfile& board = m_comms->lastProfile();
     const bool onlySlot = board.limits().configSlots <= 1;
 
-    QMessageBox box(m_parentWindow);
-    box.setObjectName("uploadDialog");
-    box.setWindowTitle(tr("Upload"));
-    box.setIcon(differences.isEmpty() ? QMessageBox::Question : QMessageBox::Warning);
-    box.setText(tr("Upload %1 to %2?").arg(LogicElements::formatBytes(static_cast<int>(program.binaryData.size())), board.name()));
+    Messages::Message question;
+    question.name = "uploadDialog";
+    question.icon = differences.isEmpty() ? Messages::Icon::Question : Messages::Icon::Warning;
+    question.title = tr("Upload");
+    question.text = tr("Upload %1 to %2?").arg(LogicElements::formatBytes(static_cast<int>(program.binaryData.size())), board.name());
 
     QString info;
     if (!differences.isEmpty()) {
@@ -112,16 +112,14 @@ HardwareController::UploadChoice HardwareController::askHowToUpload(const Compil
         ? tr("This board has only one slot. The upload replaces the program in it. The board stops for a moment, and then runs the new one.")
         : tr("The program goes to slot %1. The one in slot %2 stays as it is, and the board keeps using it unless you choose Store and Run.").arg(slot).arg(board.activeSlot());
     info += "\n\n" + tr("When a program starts, the outputs can change at once.");
-    box.setInformativeText(info);
+    question.details = info;
 
-    QPushButton* store = onlySlot ? nullptr : box.addButton(tr("Store Only"), QMessageBox::AcceptRole);
-    QPushButton* run = box.addButton(onlySlot ? tr("Replace and Run") : tr("Store and Run"), QMessageBox::AcceptRole);
-    QPushButton* cancel = box.addButton(QMessageBox::Cancel);
-    box.setDefaultButton(store && differences.isEmpty() ? store : cancel);
-    box.setEscapeButton(cancel);
-    box.exec();
-    if (box.clickedButton() == run) return UploadChoice::StoreAndRun;
-    return store && box.clickedButton() == store ? UploadChoice::Store : UploadChoice::Cancel;
+    const QString store = tr("Store Only");
+    const QString run = onlySlot ? tr("Replace and Run") : tr("Store and Run");
+    question.buttons = onlySlot ? QStringList{run, "Cancel"} : QStringList{store, run, "Cancel"};
+    question.defaultButton = !onlySlot && differences.isEmpty() ? store : QString("Cancel");
+    const QString answer = Messages::ask(m_parentWindow, question);
+    return answer == run ? UploadChoice::StoreAndRun : answer == store ? UploadChoice::Store : UploadChoice::Cancel;
 }
 
 void HardwareController::runSilSimulation()

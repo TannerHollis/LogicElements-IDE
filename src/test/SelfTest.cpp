@@ -91,6 +91,20 @@ void checkTest(bool passed, const QString& message, const char* file, int line)
     s_logLines.append(failure);
 }
 
+TestAnswers::TestAnswers(const QStringList& answers) : m_answers(answers)
+{
+    m_before = Messages::setResponder([this](const Messages::Message& message) {
+        m_shown << message;
+        if (message.buttons.size() < 2) return message.buttons.value(0);
+        const QString answer = m_answers.isEmpty() ? QString() : m_answers.takeFirst();
+        if (!message.buttons.contains(answer))
+            checkTest(false, QString("'%1' was answered with '%2', and has: %3").arg(message.text, answer, message.buttons.join(", ")), __FILE__, __LINE__);
+        return answer;
+    });
+}
+
+TestAnswers::~TestAnswers() { Messages::setResponder(m_before); }
+
 NodeBase* specNode(const char* type)
 {
     return new SpecNode(*ElementSpecs::find(type));
@@ -112,6 +126,12 @@ int runSelfTests()
     logMessage("============================================================");
     logMessage(" LogicElementsIDE Self-Test & Automated Verification Suite");
     logMessage("============================================================");
+
+    // A box that no test expects would wait forever
+    Messages::setResponder([](const Messages::Message& message) {
+        checkTest(false, QString("No answer for the message box '%1': %2").arg(message.title, message.text), __FILE__, __LINE__);
+        return QString();
+    });
 
     // The same order on every computer
     std::vector<Test>& tests = allTests();

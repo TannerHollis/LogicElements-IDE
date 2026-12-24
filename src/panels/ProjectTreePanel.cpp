@@ -7,7 +7,6 @@
 #include <QtWidgets/QTreeWidget>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QMenu>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QInputDialog>
 #include <QtCore/QDebug>
 

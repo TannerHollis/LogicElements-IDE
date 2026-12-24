@@ -646,6 +646,9 @@
     <ClCompile Include="src\test\InspectorTests.cpp">
       <Filter>test</Filter>
     </ClCompile>
+    <ClCompile Include="src\test\MessageTests.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
     <ClCompile Include="src\test\ModuleTests.cpp">
       <Filter>test</Filter>
     </ClCompile>
@@ -735,6 +738,9 @@
     </ClCompile>
     <ClCompile Include="src\viewers\WaveformPlotWidget.cpp">
       <Filter>viewers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\widgets\Messages.cpp">
+      <Filter>widgets</Filter>
     </ClCompile>
     <ClCompile Include="src\widgets\TitleBar.cpp">
       <Filter>widgets</Filter>
@@ -1154,6 +1160,9 @@
       <Filter>variables</Filter>
     </ClInclude>
     <ClInclude Include="src\Version.h" />
+    <ClInclude Include="src\widgets\Messages.h">
+      <Filter>widgets</Filter>
+    </ClInclude>
     <ClInclude Include="stdafx.h" />
   </ItemGroup>
   <ItemGroup>

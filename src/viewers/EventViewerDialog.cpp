@@ -8,7 +8,6 @@
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonArray>
 #include <QtCore/QFile>

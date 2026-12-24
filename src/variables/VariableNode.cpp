@@ -4,9 +4,9 @@
 #include "VariableManager.h"
 #include "../nodes/NodePin.h"
 #include "../styles/ThemeManager.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QInputDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QDebug>
 
 VariableNode::VariableNode(QGraphicsItem* parent)
@@ -387,7 +387,7 @@ void VariableNode::renameVariable()
             setTitle(newName);
             update();
         } else {
-            QMessageBox::warning(nullptr, "Invalid Name", "A variable with this name already exists.");
+            Messages::warn(nullptr, "Invalid Name", "A variable with this name already exists.");
         }
     }
 }

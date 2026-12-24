@@ -335,6 +335,14 @@ src/controllers/
 
 ---
 
+### Message Boxes (`src/widgets/Messages`)
+
+Everything the program tells or asks in a message box goes through the functions of `Messages`: `inform`, `warn`, `error`, `about`, `askYesNo`, `askYesCancel`, `askToSave`, and `ask` for a question with buttons of its own. No other file uses `QMessageBox`. The answers are plain values, so a caller doesn't know about buttons or roles.
+
+A self-test never shows a box to a person. It answers with `TestAnswers` (`test/TestSupport.h`), which also keeps what was asked. A box that a test doesn't expect fails that test and counts as closed, so it can't stop the run. `Messages::setResponder` is what makes this possible.
+
+---
+
 ### Properties Inspector Architecture (`PropertiesPanel`)
 
 The `PropertiesPanel` dock widget provides real-time property inspection, parameter editing, and dynamic hardware binding across all node categories. To maintain low compilation latency and cohesive component design, its implementation is partitioned across six translation units:

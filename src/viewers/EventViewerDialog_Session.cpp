@@ -6,9 +6,9 @@
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
 #include "../nodes/NodeBase.h"
+#include "../widgets/Messages.h"
 
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
@@ -227,9 +227,9 @@ void EventViewerDialog::onExportClicked()
     if (fileName.isEmpty()) return;
 
     if (exportSession(fileName)) {
-        QMessageBox::information(this, "Session Exported", QString("Successfully exported event session to:\n%1").arg(fileName));
+        Messages::inform(this, "Session Exported", QString("Successfully exported event session to:\n%1").arg(fileName));
     } else {
-        QMessageBox::critical(this, "Export Failed", QString("Failed to export event session to %1").arg(fileName));
+        Messages::error(this, "Export Failed", QString("Failed to export event session to %1").arg(fileName));
     }
 }
 
@@ -241,9 +241,9 @@ void EventViewerDialog::onImportClicked()
     if (fileName.isEmpty()) return;
 
     if (importSession(fileName)) {
-        QMessageBox::information(this, "Session Imported", QString("Successfully imported offline event session from:\n%1").arg(fileName));
+        Messages::inform(this, "Session Imported", QString("Successfully imported offline event session from:\n%1").arg(fileName));
     } else {
-        QMessageBox::critical(this, "Import Failed", QString("Failed to load event session from %1").arg(fileName));
+        Messages::error(this, "Import Failed", QString("Failed to load event session from %1").arg(fileName));
     }
 }
 

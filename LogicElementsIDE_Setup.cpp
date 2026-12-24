@@ -32,7 +32,6 @@
 #include <QtWidgets/QTextEdit>
 #include <QtWidgets/QToolButton>
 #include <QtWidgets/QSplitter>
-#include <QtWidgets/QMessageBox>
 #include <QtGui/QPainter>
 #include <QtGui/QEnterEvent>
 #include <QtGui/QActionGroup>
