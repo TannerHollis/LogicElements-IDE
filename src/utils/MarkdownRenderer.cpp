@@ -3,20 +3,11 @@
 #include "HelpManager.h"
 #include "../styles/ThemeManager.h"
 #include <QtCore/QRegularExpression>
-#include <QtCore/QMap>
-#include <QtCore/QList>
 
 // Note: renderRichTooltip and renderElementHtml are implemented in MarkdownRenderer_Doc.cpp.
 
 QString MarkdownRenderer::processInline(QString text, const ThemeColors& theme)
 {
-    bool isDark = theme.isDark;
-    QString fgHeader = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#FFFFFF" : "#111827");
-    QString codeBg = theme.surfaceVariantBg.isValid() ? theme.surfaceVariantBg.name() : (isDark ? "#22222B" : "#F1F1F5");
-    QString codeFg = theme.wireActive.isValid() ? theme.wireActive.name() : (isDark ? "#F6C177" : "#B45309");
-    QString codeBorder = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "#363644" : "#E0E0E6");
-    QString linkCol = theme.primaryAccent.isValid() ? theme.primaryAccent.name() : (isDark ? "#38BDF8" : "#0284C7");
-
     // 1. Math symbols
     text.replace("$\\rightarrow$", "&rarr;");
     text.replace("$\\leftarrow$", "&larr;");
@@ -48,12 +39,12 @@ QString MarkdownRenderer::processInline(QString text, const ThemeColors& theme)
 
     // KaTeX inline math $...$
     static const QRegularExpression inlineMathRe(R"(\$([^\$]+)\$)");
-    text.replace(inlineMathRe, R"(<i style="font-family: Georgia, serif; color: #80CBC4;">\1</i>)");
+    text.replace(inlineMathRe, QString(R"(<i style="font-family: Georgia, serif; color: %1;">\1</i>)").arg(theme.info().name()));
 
     // Inline code `...`
     static const QRegularExpression inlineCodeRe(R"(`([^`]+)`)");
     QString codeHtml = QString(R"(<code style="background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 11.5px;">\1</code>)")
-        .arg(codeBg, codeFg, codeBorder);
+        .arg(theme.surfaceVariantBg.name(), theme.wireActive.name(), theme.borderColor.name());
     text.replace(inlineCodeRe, codeHtml);
 
     // Images: ![alt](url)
@@ -62,12 +53,12 @@ QString MarkdownRenderer::processInline(QString text, const ThemeColors& theme)
 
     // Markdown Links: [text](target)
     static const QRegularExpression linkRe(R"(\[([^\]]+)\]\(([^)]+)\))");
-    QString linkHtml = QString(R"(<a href="\2" style="color: %1; text-decoration: none; font-weight: 600;">\1</a>)").arg(linkCol);
+    QString linkHtml = QString(R"(<a href="\2" style="color: %1; text-decoration: none; font-weight: 600;">\1</a>)").arg(theme.primaryAccent.name());
     text.replace(linkRe, linkHtml);
 
     // Bold: **text**
     static const QRegularExpression boldRe(R"(\*\*([^*]+)\*\*)");
-    text.replace(boldRe, QString(R"(<strong style="color: %1; font-weight: bold;">\1</strong>)").arg(fgHeader));
+    text.replace(boldRe, QString(R"(<strong style="color: %1; font-weight: bold;">\1</strong>)").arg(theme.textPrimary.name()));
 
     // Italic: *text*
     static const QRegularExpression italicRe(R"(\*([^*]+)\*)");
@@ -107,29 +98,96 @@ QStringList MarkdownRenderer::makeSlugs(const QString& text)
     return list;
 }
 
-// Note: Mermaid flowchart & graph diagram parsing and HTML rendering
-// are implemented in MarkdownRenderer_Mermaid.cpp.
+namespace {
+
+struct Alert
+{
+    QString type; // as in the text, for example "NOTE"
+    QString title;
+    Tone tone;
+};
+
+const Alert& alertOf(const QString& type)
+{
+    static const Alert alerts[] = {
+        {"NOTE", "Note", Tone::Info},
+        {"TIP", "Tip", Tone::Success},
+        {"IMPORTANT", "Important", Tone::Special},
+        {"WARNING", "Warning", Tone::Warning},
+        {"CAUTION", "Caution", Tone::Error},
+    };
+    for (const Alert& alert : alerts) if (alert.type == type) return alert;
+    return alerts[0];
+}
+
+bool isRule(const QString& line) { return line == "---" || line == "***" || line == "___"; }
+
+} // namespace
+
+/// Turns Markdown into HTML line by line. A block of several lines, such as a table, is collected and written at its end.
+class MarkdownRenderer::HtmlWriter
+{
+public:
+    explicit HtmlWriter(const ThemeColors& theme) : m_theme(theme) {}
+
+    QString write(const QString& markdown);
+
+private:
+    QString inlined(const QString& text) const { return processInline(text, m_theme); }
+
+    void writeHead();
+    void writeLine(const QString& line, const QString& next, int number);
+    // Each writes the line and returns true if the line is one of its kind
+    bool writeCode(const QString& line, const QString& trimmed);
+    bool writeAlert(const QString& trimmed);
+    bool writeTable(const QString& trimmed, const QString& next);
+    bool writeHeading(const QString& trimmed, int number);
+    bool writeListItem(const QString& trimmed);
+
+    void endCode();
+    void endAlert();
+    void endTable();
+    void endList();
+    void endBlocks();
+
+    void writeTableRow(const QStringList& cells, int row);
+
+    const ThemeColors& m_theme;
+    QString m_out;
+
+    bool m_inCode = false;
+    QString m_codeLanguage;
+    QStringList m_codeLines;
+
+    bool m_inAlert = false;
+    QString m_alertType;
+    QStringList m_alertLines;
+
+    QStringList m_tableLines; // empty outside a table
+
+    QString m_list;           // "ul" or "ol", empty outside a list
+};
 
 QString MarkdownRenderer::toRichHtml(const QString& markdown, const ThemeColors& theme)
 {
-    bool isDark = theme.isDark;
-    QString bgPage = theme.surfaceBg.isValid() ? theme.surfaceBg.name() : (isDark ? "#18181D" : "#FFFFFF");
-    QString fgText = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#D8D8E0" : "#242428");
-    QString fgMuted = theme.textSecondary.isValid() ? theme.textSecondary.name() : (isDark ? "#9CA3AF" : "#6B7280");
-    QString fgHeader = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#FFFFFF" : "#111827");
-    QString borderCol = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "#2E2E38" : "#E2E2E8");
-    QString hrCol = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.10)");
-    QString preBg = theme.windowBg.isValid() ? theme.windowBg.name() : (isDark ? "#16161B" : "#F8F8FB");
-    QString preBorder = theme.borderColor.isValid() ? theme.borderColor.name() : (isDark ? "#2B2B36" : "#E2E2E8");
-    QString preFg = theme.textPrimary.isValid() ? theme.textPrimary.name() : (isDark ? "#E2E8F0" : "#1E293B");
-    QString tableThBg = theme.surfaceVariantBg.isValid() ? theme.surfaceVariantBg.name() : (isDark ? "#202028" : "#F1F3F6");
-    QString tableAltBg = theme.windowBg.isValid() ? theme.windowBg.name() : (isDark ? "#1B1B21" : "#FAFAFC");
-    QString linkCol = theme.primaryAccent.isValid() ? theme.primaryAccent.name() : (isDark ? "#38BDF8" : "#0284C7");
+    return HtmlWriter(theme).write(markdown);
+}
 
-    QStringList lines = markdown.split('\n');
-    QString out;
-    out += "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/>";
-    out += QString(
+QString MarkdownRenderer::HtmlWriter::write(const QString& markdown)
+{
+    writeHead();
+    const QStringList lines = markdown.split('\n');
+    for (int i = 0; i < lines.size(); ++i) writeLine(lines[i], lines.value(i + 1), i);
+    endBlocks();
+    if (m_inCode) endCode(); // the closing fence is missing
+    m_out += "</body></html>";
+    return m_out;
+}
+
+void MarkdownRenderer::HtmlWriter::writeHead()
+{
+    m_out += "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/>";
+    m_out += QString(
         "<style>"
         "body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13.5px; line-height: 1.65; color: %1; background-color: %2; margin: 0; padding: 14px 20px; }"
         "p { margin: 0 0 10px 0; }"
@@ -141,320 +199,196 @@ QString MarkdownRenderer::toRichHtml(const QString& markdown, const ThemeColors&
         "code { font-family: Consolas, 'Courier New', monospace; }"
         "pre { font-family: Consolas, 'Courier New', monospace; }"
         "</style></head><body>\n"
-    ).arg(fgText, bgPage, linkCol, hrCol);
+    ).arg(m_theme.textPrimary.name(), m_theme.surfaceBg.name(), m_theme.primaryAccent.name(), m_theme.borderColor.name());
+}
 
-    bool inCodeBlock = false;
-    QString codeBlockLang;
-    QStringList codeLines;
+void MarkdownRenderer::HtmlWriter::writeLine(const QString& line, const QString& next, int number)
+{
+    const QString trimmed = line.trimmed();
+    if (writeCode(line, trimmed) || writeAlert(trimmed) || writeTable(trimmed, next)) return;
 
-    bool inTable = false;
-    QStringList tableLines;
+    if (isRule(trimmed)) {
+        endList();
+        m_out += QString("<hr style=\"border: none; border-top: 1px solid %1; margin: 22px 0;\"/>\n").arg(m_theme.borderColor.name());
+        return;
+    }
+    if (writeHeading(trimmed, number) || writeListItem(trimmed)) return;
 
-    bool inAlert = false;
-    QString alertType;
-    QStringList alertLines;
+    endList();
+    if (trimmed.startsWith('>')) {
+        m_out += QString("<blockquote style=\"border-left: 3px solid %1; margin: 10px 0; padding: 4px 14px; color: %2; font-style: italic;\">%3</blockquote>\n")
+            .arg(m_theme.primaryAccent.name(), m_theme.textSecondary.name(), inlined(trimmed.mid(1).trimmed()));
+    } else if (!trimmed.isEmpty()) {
+        m_out += QString("<p style=\"margin: 0 0 10px 0; line-height: 1.6;\">%1</p>\n").arg(inlined(trimmed));
+    }
+}
 
-    bool inList = false;
-    bool isOrdered = false;
-
-    auto flushList = [&]() {
-        if (inList) {
-            out += isOrdered ? "</ol>\n" : "</ul>\n";
-            inList = false;
-        }
-    };
-
-    auto flushTable = [&]() {
-        if (!inTable || tableLines.isEmpty()) {
-            inTable = false;
-            tableLines.clear();
-            return;
-        }
-
-        out += QString("<table style=\"width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 12px; border: 1px solid %1;\">\n").arg(borderCol);
-
-        int rowIdx = 0;
-        for (const QString& tLine : tableLines) {
-            QString trLine = tLine.trimmed();
-            if (trLine.startsWith('|')) trLine.remove(0, 1);
-            if (trLine.endsWith('|')) trLine.chop(1);
-            QStringList cells = trLine.split('|');
-
-            // Skip separator line (e.g. |:---|:---|)
-            if (rowIdx == 1 && cells.size() > 0 && cells[0].contains('-')) {
-                rowIdx++;
-                continue;
-            }
-
-            if (rowIdx == 0) {
-                out += QString("  <thead><tr style=\"background-color: %1;\">\n").arg(tableThBg);
-                for (QString c : cells) {
-                    out += QString("    <th style=\"padding: 8px 10px; border: 1px solid %1; color: %2; text-align: left;\">%3</th>\n")
-                        .arg(borderCol, fgHeader, processInline(c.trimmed(), theme));
-                }
-                out += "  </tr></thead><tbody>\n";
-            } else {
-                QString rowBg = (rowIdx % 2 == 1) ? tableAltBg : bgPage;
-                out += QString("  <tr style=\"background-color: %1;\">\n").arg(rowBg);
-                for (QString c : cells) {
-                    out += QString("    <td style=\"padding: 6px 10px; border: 1px solid %1; color: %2;\">%3</td>\n")
-                        .arg(borderCol, fgText, processInline(c.trimmed(), theme));
-                }
-                out += "  </tr>\n";
-            }
-            rowIdx++;
-        }
-        if (rowIdx > 0) {
-            out += "</tbody></table>\n";
-        }
-        inTable = false;
-        tableLines.clear();
-    };
-
-    auto flushAlert = [&]() {
-        if (!inAlert) return;
-        QString borderColor = "#29B6F6";
-        QString boxBg = isDark ? "#172331" : "#E1F5FE";
-        QString title = "Note";
-
-        if (alertType == "TIP") {
-            borderColor = "#66BB6A";
-            boxBg = isDark ? "#1A2B1D" : "#E8F5E9";
-            title = "Tip";
-        } else if (alertType == "IMPORTANT") {
-            borderColor = "#AB47BC";
-            boxBg = isDark ? "#281B30" : "#F3E5F5";
-            title = "Important";
-        } else if (alertType == "WARNING") {
-            borderColor = "#FFA726";
-            boxBg = isDark ? "#312314" : "#FFF3E0";
-            title = "Warning";
-        } else if (alertType == "CAUTION") {
-            borderColor = "#EF5350";
-            boxBg = isDark ? "#321A1A" : "#FFEBEE";
-            title = "Caution";
-        }
-
-        QString bodyContent;
-        for (const QString& al : alertLines) {
-            bodyContent += processInline(al, theme) + "<br/>";
-        }
-        if (bodyContent.endsWith("<br/>")) bodyContent.chop(5);
-
-        out += QString(
-            "<div style=\"background-color: %1; border-left: 4px solid %2; border-radius: 4px; padding: 10px 14px; margin: 14px 0;\">\n"
-            "  <div style=\"color: %2; font-weight: bold; font-size: 12.5px; margin-bottom: 4px;\">%3</div>\n"
-            "  <div style=\"color: %4; font-size: 12.5px; line-height: 1.55;\">%5</div>\n"
-            "</div>\n"
-        ).arg(boxBg, borderColor, title, fgText, bodyContent);
-
-        inAlert = false;
-        alertLines.clear();
-    };
-
-    for (int i = 0; i < lines.size(); ++i) {
-        QString line = lines[i];
-        QString trimmed = line.trimmed();
-
-        // 1. Code blocks
-        if (trimmed.startsWith("```")) {
-            flushList();
-            flushTable();
-            flushAlert();
-            if (!inCodeBlock) {
-                inCodeBlock = true;
-                codeBlockLang = trimmed.mid(3).trimmed().toLower();
-                codeLines.clear();
-            } else {
-                inCodeBlock = false;
-                if (codeBlockLang == "mermaid") {
-                    QString diag = renderMermaidDiagram(codeLines, theme);
-                    if (!diag.isEmpty()) {
-                        out += diag;
-                        codeLines.clear();
-                        codeBlockLang.clear();
-                        continue;
-                    }
-                }
-                QString escapedCode;
-                for (const QString& cl : codeLines) {
-                    QString esc = cl;
-                    esc.replace('&', "&amp;");
-                    esc.replace('<', "&lt;");
-                    esc.replace('>', "&gt;");
-                    escapedCode += esc + "\n";
-                }
-                if (escapedCode.endsWith('\n')) escapedCode.chop(1);
-                out += QString(
-                    "<table width=\"100%\" style=\"background-color: %1; border: 1px solid %2; border-collapse: collapse; margin: 12px 0;\">\n"
-                    "  <tr><td style=\"background-color: %1; padding: 10px 14px;\">\n"
-                    "    <pre style=\"margin: 0; font-family: Consolas, monospace; font-size: 12px; color: %3; line-height: 1.45; white-space: pre-wrap;\">%4</pre>\n"
-                    "  </td></tr>\n"
-                    "</table>\n"
-                ).arg(preBg, preBorder, preFg, escapedCode);
-                codeLines.clear();
-                codeBlockLang.clear();
-            }
-            continue;
-        }
-
-        if (inCodeBlock) {
-            codeLines.append(line);
-            continue;
-        }
-
-        // 2. GitHub Alerts
-        static const QRegularExpression alertHeaderRe(R"(^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\])");
-        auto alertMatch = alertHeaderRe.match(trimmed);
-        if (alertMatch.hasMatch()) {
-            flushList();
-            flushTable();
-            flushAlert();
-            inAlert = true;
-            alertType = alertMatch.captured(1).toUpper();
-            alertLines.clear();
-            continue;
-        }
-
-        if (inAlert) {
-            if (trimmed.startsWith('>')) {
-                QString c = trimmed.mid(1).trimmed();
-                if (!c.isEmpty()) alertLines.append(c);
-                continue;
-            } else {
-                flushAlert();
-            }
-        }
-
-        // 3. Tables
-        if (trimmed.contains('|') && (trimmed.startsWith('|') || (i + 1 < lines.size() && lines[i + 1].contains("---")))) {
-            flushList();
-            inTable = true;
-            tableLines.append(trimmed);
-            continue;
-        } else if (inTable) {
-            flushTable();
-        }
-
-        // 4. Horizontal dividers
-        if (trimmed == "---" || trimmed == "***" || trimmed == "___") {
-            flushList();
-            out += QString("<hr style=\"border: none; border-top: 1px solid %1; margin: 22px 0;\"/>\n").arg(hrCol);
-            continue;
-        }
-
-        // 5. Headings
-        static const QRegularExpression headerRe(R"(^(#{1,6})\s+(.*)$)");
-        auto hMatch = headerRe.match(trimmed);
-        if (hMatch.hasMatch()) {
-            flushList();
-            int level = hMatch.captured(1).length();
-            QString rawTitle = hMatch.captured(2).trimmed();
-            QString title = processInline(rawTitle, theme);
-            QStringList slugs = makeSlugs(rawTitle);
-
-            // Insert HTML anchors for all slug variations so markdown links match seamlessly
-            for (const QString& slug : slugs) {
-                out += QString("<a name=\"%1\" id=\"%1\"></a>").arg(slug);
-            }
-
-            QString mainSlug = slugs.isEmpty() ? QString("h_%1").arg(i) : slugs.first();
-
-            if (level == 1) {
-                out += QString("<h1 id=\"%1\" style=\"font-size: 20px; font-weight: bold; color: %2; margin: 24px 0 10px 0; padding-bottom: 6px; border-bottom: 1px solid %3;\">%4</h1>\n")
-                    .arg(mainSlug, fgHeader, borderCol, title);
-            } else if (level == 2) {
-                out += QString("<h2 id=\"%1\" style=\"font-size: 16px; font-weight: bold; color: %2; margin: 20px 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid %3;\">%4</h2>\n")
-                    .arg(mainSlug, fgHeader, borderCol, title);
-            } else if (level == 3) {
-                out += QString("<h3 id=\"%1\" style=\"font-size: 14px; font-weight: bold; color: %2; margin: 16px 0 6px 0;\">%3</h3>\n")
-                    .arg(mainSlug, linkCol, title);
-            } else {
-                out += QString("<h4 id=\"%1\" style=\"font-size: 13px; font-weight: bold; color: %2; margin: 12px 0 4px 0;\">%3</h4>\n")
-                    .arg(mainSlug, fgText, title);
-            }
-            continue;
-        }
-
-        // 6. Lists
-        static const QRegularExpression uListRe(R"(^[\*\-]\s+(.*)$)");
-        static const QRegularExpression oListRe(R"(^\d+\.\s+(.*)$)");
-        auto uMatch = uListRe.match(trimmed);
-        auto oMatch = oListRe.match(trimmed);
-
-        if (uMatch.hasMatch()) {
-            if (!inList || isOrdered) {
-                flushList();
-                inList = true;
-                isOrdered = false;
-                out += QString("<ul style=\"margin: 6px 0 12px 0; padding-left: 24px; line-height: 1.6; color: %1;\">\n").arg(fgText);
-            }
-            out += QString("  <li style=\"margin-bottom: 4px;\">%1</li>\n").arg(processInline(uMatch.captured(1), theme));
-            continue;
-        } else if (oMatch.hasMatch()) {
-            if (!inList || !isOrdered) {
-                flushList();
-                inList = true;
-                isOrdered = true;
-                out += QString("<ol style=\"margin: 6px 0 12px 0; padding-left: 24px; line-height: 1.6; color: %1;\">\n").arg(fgText);
-            }
-            out += QString("  <li style=\"margin-bottom: 4px;\">%1</li>\n").arg(processInline(oMatch.captured(1), theme));
-            continue;
+bool MarkdownRenderer::HtmlWriter::writeCode(const QString& line, const QString& trimmed)
+{
+    if (trimmed.startsWith("```")) {
+        endBlocks();
+        if (m_inCode) {
+            endCode();
         } else {
-            flushList();
+            m_inCode = true;
+            m_codeLanguage = trimmed.mid(3).trimmed().toLower();
         }
-
-        // 7. Regular blockquotes
-        if (trimmed.startsWith('>')) {
-            QString content = trimmed.mid(1).trimmed();
-            out += QString("<blockquote style=\"border-left: 3px solid %1; margin: 10px 0; padding: 4px 14px; color: %2; font-style: italic;\">%3</blockquote>\n")
-                .arg(linkCol, fgMuted, processInline(content, theme));
-            continue;
-        }
-
-        // 8. Blank line / Empty paragraph
-        if (trimmed.isEmpty()) {
-            continue;
-        }
-
-        // 9. Standard body paragraph
-        out += QString("<p style=\"margin: 0 0 10px 0; line-height: 1.6;\">%1</p>\n").arg(processInline(trimmed, theme));
+        return true;
     }
+    if (m_inCode) m_codeLines.append(line);
+    return m_inCode;
+}
 
-    flushList();
-    flushTable();
-    flushAlert();
-
-    if (inCodeBlock) {
-        inCodeBlock = false;
-        if (codeBlockLang == "mermaid") {
-            QString diag = renderMermaidDiagram(codeLines, theme);
-            if (!diag.isEmpty()) {
-                out += diag;
-            }
-        }
-        if (out.isEmpty() || !out.endsWith("</table>\n")) {
-            QString escapedCode;
-            for (const QString& cl : codeLines) {
-                QString esc = cl;
-                esc.replace('&', "&amp;");
-                esc.replace('<', "&lt;");
-                esc.replace('>', "&gt;");
-                escapedCode += esc + "\n";
-            }
-            if (escapedCode.endsWith('\n')) escapedCode.chop(1);
-            out += QString(
-                "<table width=\"100%\" style=\"background-color: %1; border: 1px solid %2; border-collapse: collapse; margin: 12px 0;\">\n"
-                "  <tr><td style=\"background-color: %1; padding: 10px 14px;\">\n"
-                "    <pre style=\"margin: 0; font-family: Consolas, monospace; font-size: 12px; color: %3; line-height: 1.45; white-space: pre-wrap;\">%4</pre>\n"
-                "  </td></tr>\n"
-                "</table>\n"
-            ).arg(preBg, preBorder, preFg, escapedCode);
-        }
-        codeLines.clear();
-        codeBlockLang.clear();
+void MarkdownRenderer::HtmlWriter::endCode()
+{
+    QString html;
+    if (m_codeLanguage == "mermaid") html = renderMermaidDiagram(m_codeLines, m_theme);
+    if (html.isEmpty()) {
+        QString code = m_codeLines.join('\n');
+        code.replace('&', "&amp;");
+        code.replace('<', "&lt;");
+        code.replace('>', "&gt;");
+        html = QString(
+            "<table width=\"100%\" style=\"background-color: %1; border: 1px solid %2; border-collapse: collapse; margin: 12px 0;\">\n"
+            "  <tr><td style=\"background-color: %1; padding: 10px 14px;\">\n"
+            "    <pre style=\"margin: 0; font-family: Consolas, monospace; font-size: 12px; color: %3; line-height: 1.45; white-space: pre-wrap;\">%4</pre>\n"
+            "  </td></tr>\n"
+            "</table>\n"
+        ).arg(m_theme.windowBg.name(), m_theme.borderColor.name(), m_theme.textPrimary.name(), code);
     }
+    m_out += html;
+    m_inCode = false;
+    m_codeLines.clear();
+}
 
-    out += "</body></html>";
-    return out;
+bool MarkdownRenderer::HtmlWriter::writeAlert(const QString& trimmed)
+{
+    static const QRegularExpression header(R"(^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\])");
+    const auto match = header.match(trimmed);
+    if (match.hasMatch()) {
+        endBlocks();
+        m_inAlert = true;
+        m_alertType = match.captured(1);
+        return true;
+    }
+    if (m_inAlert && trimmed.startsWith('>')) {
+        const QString text = trimmed.mid(1).trimmed();
+        if (!text.isEmpty()) m_alertLines.append(inlined(text));
+        return true;
+    }
+    endAlert();
+    return false;
+}
+
+void MarkdownRenderer::HtmlWriter::endAlert()
+{
+    if (!m_inAlert) return;
+    const Alert& alert = alertOf(m_alertType);
+    m_out += QString(
+        "<div style=\"background-color: %1; border-left: 4px solid %2; border-radius: 4px; padding: 10px 14px; margin: 14px 0;\">\n"
+        "  <div style=\"color: %2; font-weight: bold; font-size: 12.5px; margin-bottom: 4px;\">%3</div>\n"
+        "  <div style=\"color: %4; font-size: 12.5px; line-height: 1.55;\">%5</div>\n"
+        "</div>\n"
+    ).arg(m_theme.tint(alert.tone).name(), m_theme.ink(alert.tone).name(), alert.title, m_theme.textPrimary.name(), m_alertLines.join("<br/>"));
+    m_inAlert = false;
+    m_alertLines.clear();
+}
+
+bool MarkdownRenderer::HtmlWriter::writeTable(const QString& trimmed, const QString& next)
+{
+    if (trimmed.contains('|') && (trimmed.startsWith('|') || next.contains("---"))) {
+        endList();
+        m_tableLines.append(trimmed);
+        return true;
+    }
+    endTable();
+    return false;
+}
+
+void MarkdownRenderer::HtmlWriter::endTable()
+{
+    if (m_tableLines.isEmpty()) return;
+    m_out += QString("<table style=\"width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 12px; border: 1px solid %1;\">\n").arg(m_theme.borderColor.name());
+    for (int row = 0; row < m_tableLines.size(); ++row) {
+        QString line = m_tableLines[row];
+        if (line.startsWith('|')) line.remove(0, 1);
+        if (line.endsWith('|')) line.chop(1);
+        const QStringList cells = line.split('|');
+        if (row == 1 && cells[0].contains('-')) continue; // the line under the head, such as |:---|:---|
+        writeTableRow(cells, row);
+    }
+    m_out += "</tbody></table>\n";
+    m_tableLines.clear();
+}
+
+void MarkdownRenderer::HtmlWriter::writeTableRow(const QStringList& cells, int row)
+{
+    const bool isHead = row == 0;
+    const QString cellHtml = isHead ? "    <th style=\"padding: 8px 10px; border: 1px solid %1; color: %2; text-align: left;\">%3</th>\n"
+                                    : "    <td style=\"padding: 6px 10px; border: 1px solid %1; color: %2;\">%3</td>\n";
+    const QColor ground = isHead ? m_theme.surfaceVariantBg : row % 2 == 1 ? m_theme.windowBg : m_theme.surfaceBg;
+    m_out += QString(isHead ? "  <thead><tr style=\"background-color: %1;\">\n" : "  <tr style=\"background-color: %1;\">\n").arg(ground.name());
+    for (const QString& cell : cells) m_out += cellHtml.arg(m_theme.borderColor.name(), m_theme.textPrimary.name(), inlined(cell.trimmed()));
+    m_out += isHead ? "  </tr></thead><tbody>\n" : "  </tr>\n";
+}
+
+bool MarkdownRenderer::HtmlWriter::writeHeading(const QString& trimmed, int number)
+{
+    static const QRegularExpression heading(R"(^(#{1,6})\s+(.*)$)");
+    const auto match = heading.match(trimmed);
+    if (!match.hasMatch()) return false;
+    endList();
+
+    const QString title = match.captured(2).trimmed();
+    const QStringList slugs = makeSlugs(title);
+    // An anchor for each way to write the heading in a link
+    for (const QString& slug : slugs) m_out += QString("<a name=\"%1\" id=\"%1\"></a>").arg(slug);
+
+    const QString rule = QString(" border-bottom: 1px solid %1;").arg(m_theme.borderColor.name());
+    const QString text = m_theme.textPrimary.name();
+    QString color = text, look; // the look has the place of the color in it
+    const int level = qMin(int(match.captured(1).length()), 4);
+    switch (level) {
+    case 1: look = "font-size: 20px; font-weight: bold; color: %1; margin: 24px 0 10px 0; padding-bottom: 6px;" + rule; break;
+    case 2: look = "font-size: 16px; font-weight: bold; color: %1; margin: 20px 0 8px 0; padding-bottom: 4px;" + rule; break;
+    case 3: look = "font-size: 14px; font-weight: bold; color: %1; margin: 16px 0 6px 0;"; color = m_theme.primaryAccent.name(); break;
+    default: look = "font-size: 13px; font-weight: bold; color: %1; margin: 12px 0 4px 0;"; break;
+    }
+    m_out += QString("<h%1 id=\"%2\" style=\"%3\">%4</h%1>\n")
+        .arg(QString::number(level), slugs.value(0, QString("h_%1").arg(number)), look.arg(color), inlined(title));
+    return true;
+}
+
+bool MarkdownRenderer::HtmlWriter::writeListItem(const QString& trimmed)
+{
+    static const QRegularExpression bullet(R"(^[\*\-]\s+(.*)$)");
+    static const QRegularExpression numbered(R"(^\d+\.\s+(.*)$)");
+    QString list = "ul";
+    auto match = bullet.match(trimmed);
+    if (!match.hasMatch()) {
+        list = "ol";
+        match = numbered.match(trimmed);
+        if (!match.hasMatch()) return false;
+    }
+    if (m_list != list) {
+        endList();
+        m_list = list;
+        m_out += QString("<%1 style=\"margin: 6px 0 12px 0; padding-left: 24px; line-height: 1.6; color: %2;\">\n").arg(list, m_theme.textPrimary.name());
+    }
+    m_out += QString("  <li style=\"margin-bottom: 4px;\">%1</li>\n").arg(inlined(match.captured(1)));
+    return true;
+}
+
+void MarkdownRenderer::HtmlWriter::endList()
+{
+    if (m_list.isEmpty()) return;
+    m_out += QString("</%1>\n").arg(m_list);
+    m_list.clear();
+}
+
+void MarkdownRenderer::HtmlWriter::endBlocks()
+{
+    endList();
+    endTable();
+    endAlert();
 }
