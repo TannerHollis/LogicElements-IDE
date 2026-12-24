@@ -174,10 +174,11 @@ void PropertiesPanel::addSpecCheckRow(NodeBase* node, const SettingSpec& setting
     auto* check = new QCheckBox(setting.checkText);
     check->setChecked(ElementSpecs::valueOrDefault(setting, *node).toBool());
     const QString key = setting.key;
-    connect(check, &QCheckBox::toggled, this, [this, node, key](bool on) {
+    connect(check, &QCheckBox::toggled, this, [this, node, key, changesRows = setting.changesRows](bool on) {
         if (m_updating) return;
         node->setProperty(key, on);
         notifyNodeChanged(key, on);
+        if (changesRows) scheduleUpdateProperties();
     });
     if (setting.bindable) addBoundTableRow(setting.label, key, check, [node, key](const QVariant& v) { node->setProperty(key, v.toBool()); });
     else addTableRow(setting.label, check);

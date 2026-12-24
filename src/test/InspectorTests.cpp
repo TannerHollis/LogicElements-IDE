@@ -1421,4 +1421,18 @@ TEST(NewRegistersAreFree)
     TEST_ASSERT(places("ComplexRegister", "%C1") == "%C0=C_REG1 %C2=C_REG2 %C3=C_REG3", places("ComplexRegister", "%C1"));
 }
 
+/** A checkbox that other rows depend on shows them at once */
+TEST(InspectorMorePins)
+{
+    std::unique_ptr<NodeBase> node(NodeFactory::instance()->createNode("DIFF_87"));
+    PropertiesPanel panel;
+    panel.setNode(node.get());
+    const int rows = panel.propertiesTable()->rowCount();
+    for (QCheckBox* check : panel.propertiesTable()->findChildren<QCheckBox*>())
+        if (check->text() == "Harmonics, block, currents") check->setChecked(true);
+    QCoreApplication::processEvents();
+    TEST_ASSERT(panel.propertiesTable()->rowCount() == rows + 4, QString("The harmonics have 4 rows: %1 and %2 now").arg(rows).arg(panel.propertiesTable()->rowCount()));
+    panel.clearNode();
+}
+
 } // namespace LogicElements
