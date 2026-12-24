@@ -100,15 +100,15 @@ QList<PortNode*> portsOf(const NodeGraph& graph)
     return ports;
 }
 
-/** The port that a pin had, by its ID, or else one with the same name that no other pin has yet */
+/** The port that a pin had, by its ID, or else a free one with the same name */
 template <typename PortNode>
-PortNode* portOf(const ModuleForm::Pin& pin, const QList<PortNode*>& ports, const QSet<PortNode*>& used)
+PortNode* portOf(const ModuleForm::Pin& pin, const QList<PortNode*>& ports, const QSet<QString>& taken)
 {
     for (PortNode* port : ports) {
         if (!pin.nodeId.isEmpty() && port->nodeId() == pin.nodeId) return port;
     }
     for (PortNode* port : ports) {
-        if (!used.contains(port) && port->portName().compare(pin.name, Qt::CaseInsensitive) == 0) return port;
+        if (!taken.contains(port->nodeId()) && port->portName().compare(pin.name, Qt::CaseInsensitive) == 0) return port;
     }
     return nullptr;
 }
@@ -118,19 +118,20 @@ template <typename PortNode>
 void applyPins(const QList<ModuleForm::Pin>& pins, NodeGraph& graph, QGraphicsScene* openScene, qreal newX)
 {
     const QList<PortNode*> before = portsOf<PortNode>(graph);
-    QSet<PortNode*> used;
+    QSet<QString> taken; // also by a pin further down, which can have a new name while a new pin has its old one
+    for (const ModuleForm::Pin& pin : pins) taken.insert(pin.nodeId);
     qreal y = kFirstPortY;
     for (const ModuleForm::Pin& pin : pins) {
-        PortNode* port = portOf(pin, before, used);
+        PortNode* port = portOf(pin, before, taken);
         if (port) port->setPos(port->pos().x(), y);
         else port = addPort<PortNode>(graph, openScene, QPointF(newX, y));
         port->setPortName(pin.name);
         port->setPortDataType(pin.dataType);
-        used.insert(port);
+        taken.insert(port->nodeId());
         y += kPortSpacing;
     }
     for (PortNode* port : before) {
-        if (!used.contains(port)) removePort(graph, openScene, port);
+        if (!taken.contains(port->nodeId())) removePort(graph, openScene, port);
     }
 }
 

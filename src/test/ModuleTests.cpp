@@ -2076,6 +2076,12 @@ TEST(ModuleFormApplies)
     form.inputs = {{"A", DataType::Boolean, a->nodeId()}};
     applyModuleForm(form, module);
     TEST_ASSERT(module.graph()->nodes().size() == 2 && !port("B2"), "So is the port of a pin that isn't");
+
+    // A gets another name, and a new pin above it gets the old one
+    form.inputs = {{"A", DataType::Boolean, ""}, {"Renamed", DataType::Boolean, a->nodeId()}};
+    applyModuleForm(form, module);
+    TEST_ASSERT(names(module.inputPins()) == QStringList({"A", "Renamed"}), "Both pins are there: " + names(module.inputPins()).join(", "));
+    TEST_ASSERT(port("Renamed") == a && port("A") && port("A") != a, "The port keeps its pin, and the new pin has its own");
 }
 
 TEST(ExtractModuleFromSelection)
