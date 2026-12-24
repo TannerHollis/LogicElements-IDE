@@ -515,11 +515,11 @@ void PropertiesPanel::addPlotTableRow(QWidget* plotWidget, int height)
 
 QWidget* PropertiesPanel::createBoundPropertyEditor(const QString& propKey, QWidget* literalEditor, std::function<void(const QVariant&)> onLiteralValueChanged)
 {
-    return BoundPropertyEditor::create(
+    Q_UNUSED(onLiteralValueChanged);
+    return new BoundPropertyEditor(
         m_currentNode.data(),
         propKey,
         literalEditor,
-        onLiteralValueChanged,
         [this](const QString& key, const QVariant& val) { notifyNodeChanged(key, val); },
         [this]() { scheduleUpdateProperties(); },
         this
