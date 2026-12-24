@@ -92,8 +92,16 @@ void NodeGraph::addNode(NodeBase* node)
     emit graphChanged();
 }
 
+/** Whether two lists have the same items. The order is only the one they are drawn in */
+template <typename T>
+static bool sameItems(const QList<T*>& a, const QList<T*>& b)
+{
+    return QSet<T*>(a.begin(), a.end()) == QSet<T*>(b.begin(), b.end());
+}
+
 void NodeGraph::setNodes(const QList<NodeBase*>& nodes)
 {
+    const QList<NodeBase*> before = this->nodes();
     for (const auto& p : m_nodes) {
         if (!p.isNull()) {
             p->disconnect(this);
@@ -123,11 +131,12 @@ void NodeGraph::setNodes(const QList<NodeBase*>& nodes)
             });
         }
     }
-    emit graphChanged();
+    if (!sameItems(before, this->nodes())) emit graphChanged();
 }
 
 void NodeGraph::setConnections(const QList<NodeConnection*>& connections)
 {
+    const QList<NodeConnection*> before = m_connections;
     for (NodeConnection* c : m_connections) {
         if (c) c->unregisterGraph(this);
     }
@@ -138,7 +147,7 @@ void NodeGraph::setConnections(const QList<NodeConnection*>& connections)
             c->registerGraph(this);
         }
     }
-    emit graphChanged();
+    if (!sameItems(before, m_connections)) emit graphChanged();
 }
 
 void NodeGraph::removeNode(NodeBase* node)

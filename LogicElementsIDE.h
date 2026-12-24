@@ -135,7 +135,7 @@ public:
     void updateBoardWindow();
     /** The meters of the board panel: the last compile, with a * once the circuit has changed, or an estimate */
     void syncCircuitUsage();
-    /** Calls syncCircuitUsage() soon after each change of this graph. A burst of changes counts as one */
+    /** After each change of this graph the project has to be saved, and soon after it syncCircuitUsage() runs. A burst of changes counts as one */
     void watchCircuit(NodeGraph* graph);
     ExportController* exportController() const { return m_exportController; }
     SheetController* sheetController() const { return m_sheetController; }

@@ -94,6 +94,7 @@ void ModuleWorkspaceController::openModuleDefinitionDialogForDef(ModuleDefinitio
         dlg.setCurrentTab(initialTab);
     }
     if (dlg.exec() == QDialog::Accepted) {
+        if (m_ui->m_projectModel) m_ui->m_projectModel->setModified(true);
         if (m_ui->m_consolePanel) {
             m_ui->m_consolePanel->logInfo(QString("Updated module definition: %1 (%2)").arg(def->moduleName(), def->moduleId()));
         }
@@ -284,6 +285,8 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
         }
     }
 
+    const bool modified = m_ui->m_projectModel && m_ui->m_projectModel->isModified();
+
     // Ensure module has a valid NodeGraph
     NodeGraph* modGraph = module->graph();
     if (!modGraph) {
@@ -420,6 +423,7 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     // Add tab to main tab widget
     int newTabIndex = m_ui->m_tabWidget->addTab(tabContainer, module->moduleName());
     m_ui->m_tabWidget->setCurrentIndex(newTabIndex);
+    if (m_ui->m_projectModel) m_ui->m_projectModel->setModified(modified); // making its graph counts as a change, opening it doesn't
 
     // Build the editor banner overlay
     m_ui->updateModuleEditorOverlay(tabContainer, module);

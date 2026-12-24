@@ -22,8 +22,10 @@
 
 void LogicElementsIDE::watchCircuit(NodeGraph* graph)
 {
-    // To the timer and not to the window, because a graph also changes while the window is being deleted
-    if (graph) connect(graph, &NodeGraph::graphChanged, m_circuitTimer, qOverload<>(&QTimer::start), Qt::UniqueConnection);
+    if (!graph) return;
+    // Not to the window, because a graph also changes while the window is being deleted
+    connect(graph, &NodeGraph::graphChanged, m_circuitTimer, qOverload<>(&QTimer::start), Qt::UniqueConnection);
+    connect(graph, &NodeGraph::graphChanged, m_projectModel, &ProjectModel::markModified, Qt::UniqueConnection);
 }
 
 void LogicElementsIDE::syncCircuitUsage()
