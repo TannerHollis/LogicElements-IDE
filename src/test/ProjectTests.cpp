@@ -35,6 +35,7 @@
 #include "../controllers/IdeActions.h"
 #include "../controllers/ProjectUndoController.h"
 #include "../panels/ConsolePanel.h"
+#include "../controllers/SheetController.h"
 #include "TestSupport.h"
 #include "../controllers/BoardController.h"
 #include <QtGui/QUndoStack>
@@ -1598,6 +1599,35 @@ TEST(WindowParts)
     window.compilationController()->clearResults();
     window.exportController()->importBinaryProgram(binary.fileName());
     TEST_ASSERT(!program.isEmpty() && window.compilationController()->latestBinary() == program, "An imported program is the current one");
+}
+
+/** Opening a recent project asks about the changes of the open one first */
+TEST(OpenRecentAsks)
+{
+    LogicElementsIDE window;
+    const QStringList before = window.projectManager()->recentProjects();
+    QTemporaryDir dir;
+    const QString path = dir.filePath("Recent.lep");
+    window.projectModel()->setProjectFilePath(path);
+    window.projectModel()->setNewProject(false);
+    TEST_ASSERT(window.projectManager()->saveProject(), "A project is saved");
+    window.projectManager()->addRecentProject(path);
+    window.sheetController()->createSheet();
+    window.projectModel()->setModified(true);
+    const int sheets = window.projectModel()->graphs().size();
+
+    const auto openRecent = [&window](const QString& answer) {
+        TestAnswers user({answer});
+        window.menuActionManager()->recentProjectsMenu()->actions().first()->trigger();
+        return user.asked();
+    };
+    TEST_ASSERT(openRecent("Cancel").contains("unsaved changes"), "It asks about the changes");
+    TEST_ASSERT(window.projectModel()->isModified() && window.projectModel()->graphs().size() == sheets, "Cancel keeps the project as it is");
+    openRecent("Discard");
+    TEST_ASSERT(!window.projectModel()->isModified() && window.projectModel()->graphs().size() == sheets - 1, "Discard opens the other one");
+
+    window.projectManager()->clearRecentProjects();
+    for (int i = before.size() - 1; i >= 0; --i) window.projectManager()->addRecentProject(before.at(i));
 }
 
 } // namespace LogicElements
