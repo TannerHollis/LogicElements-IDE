@@ -9,6 +9,7 @@
 #include "le_storage.h"
 #include "le_vm.h"
 #include <QtCore/QByteArray>
+#include <QtCore/QHash>
 #include <QtCore/QRegularExpression>
 #include <memory>
 
@@ -37,7 +38,10 @@ public:
         le_vm_init(m_vm.get());
         le_storage_init(m_storage.get(), g_le_hal);
         le_comms_init(&m_protocol, m_vm.get(), m_storage.get());
-        m_comms.setLoopback([this](const QByteArray& packet) { m_toBoard.append(packet); });
+        m_comms.setLoopback([this](const QByteArray& packet) {
+            m_toBoard.append(packet);
+            ++m_received[static_cast<quint8>(packet[1])];
+        });
         m_comms.queryCapabilities();
         exchange();
     }
@@ -93,6 +97,9 @@ public:
         return packets;
     }
 
+    /** How often the IDE sent this command, such as LE_CMD_PULSE. It also sends some by itself, at any moment. */
+    int received(quint8 command) const { return m_received.value(command); }
+
     int damageReply = 0; // damages the reply with this number in the next exchange
 
 private:
@@ -104,6 +111,7 @@ private:
     le_hal_t m_hal{};
     const le_hal_t* m_previous = nullptr;
     QByteArray m_toBoard;
+    QHash<quint8, int> m_received;
     uint32_t m_now = 1000;
 };
 

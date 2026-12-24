@@ -20052,9 +20052,11 @@ static void testPulseButton()
     TEST_ASSERT(!board.output(0) && !board.output(1), "Which keeps both outputs off");
     const QString asked = press(outs[1], "Cancel");
     TEST_ASSERT(asked.contains("%DOUT1") && asked.contains("interlock"), "It asks first: " + asked);
-    TEST_ASSERT(board.exchange() == 0, "Cancel sends nothing");
+    board.exchange();
+    TEST_ASSERT(board.received(LE_CMD_PULSE) == 0, "Cancel sends no pulse");
     press(outs[1], "Pulse");
     board.exchange();
+    TEST_ASSERT(board.received(LE_CMD_PULSE) == 1, "Pulse sends one");
     board.scan(2);
     TEST_ASSERT(board.output(1) && !board.output(0), "Then it turns on that output, against the program, and not the other");
     board.scan(900);
