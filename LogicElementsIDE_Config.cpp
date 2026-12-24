@@ -41,19 +41,15 @@ void LogicElementsIDE::exportConfiguration()
 void LogicElementsIDE::exportCHeader()
 {
     m_sheetController->syncProjectModel();
-    if (m_latestBinary.isEmpty() || m_latestCHeader.isEmpty()) {
-        compileCircuit();
-    }
+    if (m_compilationController->latestCHeader().isEmpty()) compileCircuit();
     if (m_exportController) {
-        m_exportController->exportCHeader(m_latestCHeader);
+        m_exportController->exportCHeader(m_compilationController->latestCHeader());
     }
 }
 
 void LogicElementsIDE::exportDisassembly()
 {
-    if (m_latestBinary.isEmpty()) {
-        compileCircuit();
-    }
+    if (m_compilationController->latestBinary().isEmpty()) compileCircuit();
     if (m_exportController && panels().disassembly) {
         m_exportController->exportDisassembly(panels().disassembly->toPlainText());
     }
@@ -64,7 +60,7 @@ void LogicElementsIDE::importBinaryProgram(const QString& filePath)
     if (m_exportController) {
         QByteArray data = m_exportController->importBinaryProgram(filePath);
         if (!data.isEmpty()) {
-            m_latestBinary = data;
+            m_compilationController->setLatestBinary(data);
         }
     }
 }
@@ -288,9 +284,7 @@ void LogicElementsIDE::openApplicationOptions(int initialTabIndex)
         setupAutosaveTimer();
         m_canvasActionController->applyHardwareAcceleration();
         m_canvasActionController->applyGridSettings();
-        if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::undoLimit()) {
-            m_projectUndoController->setUndoLimit(AppSettings::undoLimit());
-        }
+        m_projectUndoController->applyUndoLimit();
         if (panels().console) {
             panels().console->logInfo("Application options updated.");
         }
@@ -299,9 +293,7 @@ void LogicElementsIDE::openApplicationOptions(int initialTabIndex)
         setupAutosaveTimer();
         m_canvasActionController->applyHardwareAcceleration();
         m_canvasActionController->applyGridSettings();
-        if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::undoLimit()) {
-            m_projectUndoController->setUndoLimit(AppSettings::undoLimit());
-        }
+        m_projectUndoController->applyUndoLimit();
     }
 }
 

@@ -97,7 +97,6 @@ class EventViewerDialog;
 class LogicElementsIDE : public IdeWindow
 {
     Q_OBJECT
-    friend class ProjectUndoController;
     friend class ModuleWorkspaceController;
     friend class ProjectManager;
 
@@ -143,10 +142,6 @@ public:
     void startSlot(int slot);
     /** What Connect & Upload and the toolbar say about the board, the program and the slots */
     void updateBoardWindow();
-    /** The meters of the board panel: the last compile, with a * once the circuit has changed, or an estimate */
-    void syncCircuitUsage();
-    /** After each change of this graph the project has to be saved, and soon after it syncCircuitUsage() runs. A burst of changes counts as one */
-    void watchCircuit(NodeGraph* graph);
     ExportController* exportController() const { return m_exportController; }
     CompareController* compareController() const { return m_compareController; }
     SheetController* sheetController() const { return m_sheetController; }
@@ -183,11 +178,6 @@ public:
     void setupAutosaveTimer();
     void performAutosave();
     QTimer* autosaveTimer() const { return m_autosaveTimer; }
-    QUndoStack* undoStack() const { return m_undoStack; }
-    void recordUndoPreState();
-    void commitUndoPostState(const QString& actionName);
-    QJsonObject captureProjectSnapshot();
-    void restoreProjectSnapshot(const QJsonObject& snapshot);
 
     class RegionNode* createRegionFromSelection(const QPointF& fallbackPos = QPointF(), const QString& subtitleOverride = QString());
 
@@ -207,8 +197,6 @@ private slots:
     void exportDisassembly();
     void importBinaryProgram(const QString& filePath = QString());
     void loadBoardConfig(const QString& filePath = QString());
-    void undo();
-    void redo();
 
     // Hardware & Compilation slots
     void uploadCircuit();
@@ -264,14 +252,11 @@ private:
     Ui::LogicElementsIDEClass ui;
 
     QTimer* m_autosaveTimer = nullptr;
-    QTimer* m_circuitTimer = nullptr; ///< Runs after a change of the circuit, see watchCircuit()
-    QUndoStack* m_undoStack = nullptr;
 
     // Subsystem instances
     ProjectModel* m_projectModel = nullptr;
     JsonSerializer* m_serializer = nullptr;
     BoardComms* m_comms = nullptr;
-    CircuitCompiler* m_compiler = nullptr;
     CompilationController* m_compilationController = nullptr;
     HardwareController* m_hardwareController = nullptr;
     ProjectManager* m_projectManager = nullptr;
@@ -287,11 +272,8 @@ private:
     MenuActionManager* m_menuActionManager = nullptr;
     ToolBarManager* m_toolBarManager = nullptr;
 
-    // Cache of latest compiled bytecode
-    QByteArray m_latestBinary;
     bool m_startedEmpty = false;
     ProjectSettingsDialog* m_changeBoardDialog = nullptr;
-    QString m_latestCHeader;
 
     // Recent projects
     static bool s_autoLoadLastProject;

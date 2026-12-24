@@ -104,11 +104,9 @@ void ProjectManager::newProject()
     }
     m_ui->sheetController()->createSheet();
     m_ui->m_projectModel->setModified(false);
-    if (m_ui->m_projectUndoController) {
-        m_ui->m_projectUndoController->reset();
-    }
+    m_ui->projectUndoController()->reset();
     m_ui->updateWindowTitle();
-    m_ui->syncCircuitUsage();
+    m_ui->compilationController()->syncCircuitUsage();
     if (m_ui->panels().palette) {
         m_ui->panels().palette->populateNodeTree();
     }
@@ -117,15 +115,7 @@ void ProjectManager::newProject()
 
 void ProjectManager::clearResults()
 {
-    // Nothing of the last project may be uploaded or shown as this one's
-    m_ui->m_latestBinary.clear();
-    m_ui->m_latestCHeader.clear();
-    if (m_ui->m_compilationController) {
-        m_ui->m_compilationController->clearLatestBinary();
-        m_ui->m_compilationController->clearLatestCHeader();
-    }
-    if (m_ui->m_projectModel) m_ui->m_projectModel->setCompileStats({});
-    if (m_ui->panels().board) m_ui->panels().board->clearResults();
+    m_ui->compilationController()->clearResults();
 }
 
 bool ProjectManager::createProject(const NewProjectSpec& spec)
@@ -174,7 +164,7 @@ bool ProjectManager::createProject(const NewProjectSpec& spec)
         m_projectModel->setNewProject(true); // Save asks where, then
         if (m_consolePanel) m_consolePanel->logError(QString("Couldn't save the new project as %1.").arg(spec.filePath()));
     }
-    if (m_ui->m_projectUndoController) m_ui->m_projectUndoController->reset();
+    m_ui->projectUndoController()->reset();
     m_ui->updateWindowTitle();
     if (m_consolePanel) m_consolePanel->logInfo(QString("New project %1 for %2.").arg(spec.name, spec.board.name()));
     return saved;
@@ -229,9 +219,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         if (m_ui->sheetController()->openProjectSheets()) m_ui->sheetController()->makeCurrent(0);
         else m_ui->sheetController()->createSheet();
 
-        if (m_ui->m_projectUndoController) {
-            m_ui->m_projectUndoController->reset();
-        }
+        m_ui->projectUndoController()->reset();
 
         // Loading has found the board, with the names that the project gives its pins
         BoardProfile prof = m_projectModel->boardProfile();
@@ -242,7 +230,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         m_ui->useBoard(prof);
 
         m_ui->updateWindowTitle();
-        m_ui->syncCircuitUsage();
+        m_ui->compilationController()->syncCircuitUsage();
         addRecentProject(fileName);
         if (m_ui->m_serViewer) m_ui->m_serViewer->setProjectModel(m_projectModel);
         if (m_ui->m_eventViewer) m_ui->m_eventViewer->setProjectModel(m_projectModel);

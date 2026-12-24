@@ -22,89 +22,8 @@
 #include "src/controllers/OverlayModeController.h"
 #include "src/settings/AppSettings.h"
 #include "src/canvas/OverlayMode.h"
-#include "le_process_image.h"
 #include <QtWidgets/QLabel>
 #include <QtCore/QTimer>
-
-void LogicElementsIDE::watchCircuit(NodeGraph* graph)
-{
-    if (!graph) return;
-    // Not to the window, because a graph also changes while the window is being deleted
-    connect(graph, &NodeGraph::graphChanged, m_circuitTimer, qOverload<>(&QTimer::start), Qt::UniqueConnection);
-    connect(graph, &NodeGraph::graphChanged, m_projectModel, &ProjectModel::markModified, Qt::UniqueConnection);
-}
-
-void LogicElementsIDE::syncCircuitUsage()
-{
-    if (!panels().board) return;
-
-    // After a compile the meters show what it found, with a * once the circuit is another
-    const CompileStats& stats = m_projectModel ? m_projectModel->compileStats() : CompileStats();
-    if (stats.valid && m_compilationController) {
-        panels().board->showStatistics(stats, m_compilationController->fingerprint() != stats.fingerprint);
-        m_sheetController->updateAllModuleEditorOverlays();
-        updateBoardWindow();
-        return;
-    }
-
-    int dinCount = 0, doutCount = 0, boolRegs = 0, floats = 0, timers = 0, counters = 0;
-    int ainCount = 0, aoutCount = 0, intRegs = 0, complexRegs = 0, dspCount = 0;
-    bool usesProt = false, usesBus = false, usesDsp = false, usesComplex = false;
-
-    for (int i = 0; i < tabWidget()->count(); ++i) {
-        NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(tabWidget()->widget(i));
-        if (!view || !view->scene()) continue;
-
-        for (QGraphicsItem* item : view->scene()->items()) {
-            NodeBase* n = dynamic_cast<NodeBase*>(item);
-            if (!n) continue;
-            QString t = n->nodeType().toUpper();
-            if (t == "INPUT" || t == "DIGITALINPUT") dinCount++;
-            else if (t == "OUTPUT" || t == "DIGITALOUTPUT") doutCount++;
-            else if (t == "AIN" || t == "ANALOGINPUT") ainCount++;
-            else if (t == "AOUT" || t == "ANALOGOUTPUT") aoutCount++;
-            else if (t == "BOOLREGISTER" || t == "BOOL_REGISTER") boolRegs++;
-            else if (t == "FLOATREGISTER" || t == "FLOAT_REGISTER") floats++;
-            else if (t == "INTREGISTER" || t == "INTEGERREGISTER" || t == "INT_REGISTER") intRegs++;
-            else if (t == "COMPLEXREGISTER" || t == "COMPLEX_REGISTER") { complexRegs++; usesComplex = true; }
-            else if (t == "TON" || t == "TOF" || t == "TP") timers++;
-            else if (t == "CTU" || t == "CTD" || t == "CTUD") counters++;
-
-            if (ElementSpecs::usesProtection(t)) usesProt = true;
-            if (t == "I2C" || t == "SPI") usesBus = true;
-            if (t.contains("FILTER") || t == "MOVING_AVG" || t == "RATE_LIMITER" || t == "DEADBAND" || t == "WASHOUT" || t == "PEAK_DETECTOR" || t == "RMS" || t == "MEDIAN" || t == "DERIVATIVE" || t == "ZERO_CROSSING" || t == "LUT_1D" || t == "LUT" || t == "TOTALIZER" || t == "MIN_MAX_HOLD") {
-                usesDsp = true;
-                dspCount++;
-            }
-            if (ElementSpecs::usesComplex(t)) {
-                usesComplex = true;
-            }
-        }
-    }
-
-    le_header_t header{};
-    header.digital_in_count = static_cast<quint16>(dinCount);
-    header.digital_out_count = static_cast<quint16>(doutCount);
-    header.bool_reg_count = static_cast<quint16>(boolRegs);
-    header.float_reg_count = static_cast<quint16>(floats);
-    header.int_reg_count = static_cast<quint16>(intRegs);
-    header.complex_reg_count = static_cast<quint16>(complexRegs);
-    header.analog_in_count = static_cast<quint16>(ainCount);
-    header.analog_out_count = static_cast<quint16>(aoutCount);
-    const int estArena = static_cast<int>(le_process_image_regs_len(&header));
-    int estStateImg = timers * 16 + counters * 8 + dspCount * 24;
-    int estWorkspace = estArena + estStateImg;
-
-    int estBytes = static_cast<int>(sizeof(header)) + (dinCount + doutCount + boolRegs + floats + intRegs + complexRegs + timers + counters + dspCount) * static_cast<int>(sizeof(le_instruction_t));
-
-    panels().board->updateUsage(dinCount, doutCount, boolRegs, floats, timers, counters, estBytes,
-                              usesProt, usesBus, ainCount,
-                              intRegs, complexRegs, estWorkspace,
-                              usesDsp, dspCount, usesComplex, aoutCount);
-    panels().board->showEstimate();
-    m_sheetController->updateAllModuleEditorOverlays();
-    updateBoardWindow();
-}
 
 void LogicElementsIDE::navigateToNode(NodeBase* targetNode)
 {

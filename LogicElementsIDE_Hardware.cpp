@@ -16,12 +16,7 @@
 
 void LogicElementsIDE::compileCircuit()
 {
-    if (m_compilationController) {
-        CompileResult res = m_compilationController->compileCircuit();
-        m_latestBinary = m_compilationController->latestBinary();
-        m_latestCHeader = m_compilationController->latestCHeader();
-    }
-    updateBoardWindow();
+    m_compilationController->compileCircuit();
 }
 
 void LogicElementsIDE::openBoardWindow()

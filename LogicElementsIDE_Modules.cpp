@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/ProjectUndoController.h"
+#include "src/controllers/CompilationController.h"
 #include "src/utils/TestRun.h"
 #include "src/controllers/ToolBarManager.h"
 #include "src/controllers/DockLayoutManager.h"
@@ -134,7 +136,7 @@ RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackP
         regionPos = scene->snapToGrid(regionPos);
     }
 
-    recordUndoPreState();
+    m_projectUndoController->recordUndoPreState();
     auto* region = new RegionNode();
     region->setSubtitle(subtitle);
     region->setPos(regionPos);
@@ -161,7 +163,7 @@ RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackP
     if (panels().console) {
         panels().console->logInfo(QString("Created circuit region '%1'").arg(subtitle));
     }
-    commitUndoPostState("Create Region");
+    m_projectUndoController->commitUndoPostState("Create Region");
     return region;
 }
 

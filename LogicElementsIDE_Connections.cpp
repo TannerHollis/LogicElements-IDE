@@ -2,6 +2,7 @@
 #include "LogicElementsIDE.h"
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/HardwareController.h"
+#include "src/controllers/CompilationController.h"
 #include "src/modules/ModuleNode.h"
 #include "src/models/NodeGraph.h"
 #include "src/controllers/OverlayModeController.h"
@@ -60,9 +61,17 @@ void LogicElementsIDE::setupConnections()
     // Sheets
     connect(m_sheetController, &SheetController::canvasCreated, this, &LogicElementsIDE::connectCanvas);
     connect(m_sheetController, &SheetController::currentSceneChanged, panels().palette, &NodePalettePanel::setScene);
-    connect(m_sheetController, &SheetController::sheetDuplicated, this, &LogicElementsIDE::syncCircuitUsage);
+    connect(m_sheetController, &SheetController::sheetDuplicated, m_compilationController, &CompilationController::syncCircuitUsage);
     connect(m_sheetController, &SheetController::moduleOpenRequested, this, [this](ModuleDefinition* module) { openModuleEditor(module); });
     connect(performanceBanner(), &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
+
+    // Undo puts back another project, and a compile changes what can go on the board
+    connect(m_projectUndoController, &ProjectUndoController::restored, panels().variables, &VariablePanel::refreshVariables);
+    connect(m_projectUndoController, &ProjectUndoController::restored, m_compilationController, &CompilationController::syncCircuitUsage);
+    connect(m_projectUndoController, &ProjectUndoController::restored, this, &LogicElementsIDE::updateWindowTitle);
+    connect(m_compilationController, &CompilationController::usageSynced, m_sheetController, &SheetController::updateAllModuleEditorOverlays);
+    connect(m_compilationController, &CompilationController::usageSynced, this, &LogicElementsIDE::updateBoardWindow);
+    connect(m_compilationController, &CompilationController::compilationFinished, this, &LogicElementsIDE::updateBoardWindow);
 
     // Palette node creation and module actions
     connect(panels().palette, &NodePalettePanel::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
@@ -185,7 +194,7 @@ void LogicElementsIDE::setupConnections()
 
     // Live sync: when variable definitions or values change, refresh properties and circuit views
     const auto watch = [this](auto* sender, auto signal) {
-        connect(sender, signal, m_circuitTimer, qOverload<>(&QTimer::start));
+        connect(sender, signal, m_compilationController, &CompilationController::circuitChanged);
         connect(sender, signal, m_projectModel, &ProjectModel::markModified);
     };
     if (panels().variables) watch(panels().variables, &VariablePanel::variableEditRequested);
@@ -223,9 +232,9 @@ void LogicElementsIDE::connectCanvas(NodeGraphicsView* view, NodeGraph* graph)
     for (NodeBase* node : graph->nodes()) setupModuleNodeConnections(qobject_cast<ModuleNode*>(node));
     connect(scene, &NodeGraphicsScene::nodesPasted, this, [this](const QList<NodeBase*>& pasted) {
         for (NodeBase* node : pasted) setupModuleNodeConnections(qobject_cast<ModuleNode*>(node));
-        syncCircuitUsage();
+        m_compilationController->syncCircuitUsage();
     });
-    connect(scene, &NodeGraphicsScene::nodeRemoved, this, [this] { syncCircuitUsage(); });
+    connect(scene, &NodeGraphicsScene::nodeRemoved, m_compilationController, &CompilationController::syncCircuitUsage);
     connect(scene, &NodeGraphicsScene::nodeDoubleClicked, this, [this](NodeBase* node) {
         if (auto* module = qobject_cast<ModuleNode*>(node)) openModuleEditor(module->definition(), module);
     });
@@ -234,9 +243,8 @@ void LogicElementsIDE::connectCanvas(NodeGraphicsView* view, NodeGraph* graph)
     connect(scene, &NodeGraphicsScene::navigateToNodeRequested, this, &LogicElementsIDE::navigateToNode);
     if (!scene->isInModuleEditMode()) connect(scene, &NodeGraphicsScene::nodeRequested, this, &LogicElementsIDE::createNodeAtPosition);
 
-    connect(scene, &NodeGraphicsScene::beforeStateModified, this, &LogicElementsIDE::recordUndoPreState);
-    connect(scene, &NodeGraphicsScene::stateModified, this, &LogicElementsIDE::commitUndoPostState);
-    watchCircuit(graph);
+    m_projectUndoController->attach(scene);
+    m_compilationController->watchCircuit(graph);
 }
 
 void LogicElementsIDE::connectActions()
@@ -259,8 +267,8 @@ void LogicElementsIDE::connectActions()
     on(a.importBinary, [this] { importBinaryProgram(); });
     on(a.options, [this] { openApplicationOptions(); });
 
-    on(a.undo, [this] { undo(); });
-    on(a.redo, [this] { redo(); });
+    on(a.undo, [this] { m_projectUndoController->undo(); });
+    on(a.redo, [this] { m_projectUndoController->redo(); });
     on(a.createModule, [this] { createModuleFromSelection(); });
     on(a.exitModuleEdit, [this] { m_sheetController->exitModuleEditMode(); });
     on(a.alignLeft, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Left); });

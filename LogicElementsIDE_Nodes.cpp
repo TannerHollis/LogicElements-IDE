@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/ProjectUndoController.h"
+#include "src/controllers/CompilationController.h"
 #include "src/controllers/SheetController.h"
 #include "src/controllers/ToolBarManager.h"
 #include "src/controllers/DockLayoutManager.h"
@@ -44,7 +46,7 @@ void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPoin
         return;
     }
 
-    recordUndoPreState();
+    m_projectUndoController->recordUndoPreState();
     m_sheetController->syncProjectModel();
 
     if (nodeType.startsWith("Module:", Qt::CaseInsensitive)) {
@@ -52,7 +54,7 @@ void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPoin
         ModuleDefinition* def = m_projectModel ? m_projectModel->getModule(modId) : nullptr;
         if (def) {
             createModuleInstance(def, position);
-            commitUndoPostState(QString("Add %1").arg(nodeType));
+            m_projectUndoController->commitUndoPostState(QString("Add %1").arg(nodeType));
             return;
         }
     } else if (nodeType.startsWith("MyModule:", Qt::CaseInsensitive)) {
@@ -69,7 +71,7 @@ void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPoin
                 if (panels().palette) panels().palette->populateNodeTree();
             }
             createModuleInstance(projDef, position);
-            commitUndoPostState(QString("Add %1").arg(nodeType));
+            m_projectUndoController->commitUndoPostState(QString("Add %1").arg(nodeType));
             return;
         }
     }
@@ -104,8 +106,8 @@ void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPoin
         }
 
         panels().console->logInfo(QString("Placed element: %1 (%2)").arg(nodeType, node->title()));
-        syncCircuitUsage();
-        commitUndoPostState(QString("Add %1").arg(nodeType));
+        m_compilationController->syncCircuitUsage();
+        m_projectUndoController->commitUndoPostState(QString("Add %1").arg(nodeType));
     }
 }
 
@@ -140,7 +142,7 @@ void LogicElementsIDE::useBoard(BoardProfile board)
     if (panels().palette) panels().palette->setBoardProfile(board);
     syncCustomNodesFromProfile(board);
     synchronizeAllNodeAliases(board);
-    syncCircuitUsage();
+    m_compilationController->syncCircuitUsage();
 }
 
 void LogicElementsIDE::synchronizeAllNodeAliases(const BoardProfile& prof)

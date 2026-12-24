@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "ModuleWorkspaceController.h"
 #include "../../LogicElementsIDE.h"
+#include "ProjectUndoController.h"
+#include "CompilationController.h"
 #include "DockLayoutManager.h"
 #include "ToolBarManager.h"
 #include "SheetController.h"
@@ -65,7 +67,7 @@ void ModuleWorkspaceController::createModuleInstance(ModuleDefinition* module, c
     if (m_ui->panels().console) {
         m_ui->panels().console->logInfo(QString("Placed module instance: %1 (%2)").arg(module->moduleName(), module->moduleId()));
     }
-    m_ui->syncCircuitUsage();
+    m_ui->compilationController()->syncCircuitUsage();
 }
 
 void ModuleWorkspaceController::setupModuleNodeConnections(ModuleNode* mod)
@@ -106,7 +108,7 @@ void ModuleWorkspaceController::openModuleDefinitionDialogForDef(ModuleDefinitio
             page->setProperty("moduleName", def->moduleName());
             m_ui->sheetController()->updateModuleEditorOverlay(page, def);
         }
-        m_ui->syncCircuitUsage();
+        m_ui->compilationController()->syncCircuitUsage();
         if (m_ui->currentScene()) m_ui->currentScene()->update();
         if (m_ui->panels().variables) m_ui->panels().variables->refreshVariables();
     }
@@ -148,7 +150,7 @@ void ModuleWorkspaceController::onModuleMakeUnique(ModuleNode* node)
         }
     }
 
-    m_ui->recordUndoPreState();
+    m_ui->projectUndoController()->recordUndoPreState();
     ModuleDefinition* forkedDef = origDef->clone(newName);
     m_ui->m_projectModel->addModule(forkedDef);
     node->setDefinition(forkedDef);
@@ -156,12 +158,12 @@ void ModuleWorkspaceController::onModuleMakeUnique(ModuleNode* node)
     if (m_ui->panels().console) {
         m_ui->panels().console->logInfo(QString("Made module instance unique: created '%1' (%2)").arg(forkedDef->moduleName(), forkedDef->moduleId()));
     }
-    m_ui->syncCircuitUsage();
+    m_ui->compilationController()->syncCircuitUsage();
     if (m_ui->panels().properties && m_ui->panels().properties->currentNode() == node) {
         m_ui->panels().properties->setNode(node);
     }
     if (m_ui->currentScene()) m_ui->currentScene()->update();
-    m_ui->commitUndoPostState("Make Module Unique");
+    m_ui->projectUndoController()->commitUndoPostState("Make Module Unique");
 }
 
 void ModuleWorkspaceController::deleteProjectModule(ModuleDefinition* modDef)
@@ -248,7 +250,7 @@ void ModuleWorkspaceController::deleteProjectModule(ModuleDefinition* modDef)
 
     // 6. Refresh UI
     if (m_ui->panels().palette) m_ui->panels().palette->populateNodeTree();
-    m_ui->syncCircuitUsage();
+    m_ui->compilationController()->syncCircuitUsage();
 
     QString msg = QString("Deleted module '%1' and destroyed %2 instance(s).").arg(modName).arg(instanceCount);
     if (m_ui->panels().console) m_ui->panels().console->logInfo(msg);
@@ -311,7 +313,7 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
 
     connect(scene, &NodeGraphicsScene::nodeRequested, m_ui, [this, scene, modGraph](const QString& nodeType, const QPointF& position) {
         if (!m_ui) return;
-        m_ui->recordUndoPreState();
+        m_ui->projectUndoController()->recordUndoPreState();
         NodeBase* newNode = NodeFactory::instance()->createNodeWithDefaults(nodeType, m_ui->panels().board ? m_ui->panels().board->currentProfile() : BoardProfile(), m_ui->m_projectModel);
         if (newNode) {
             newNode->setPos(position);
@@ -329,8 +331,8 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
                     scene->update();
                 });
             }
-            m_ui->syncCircuitUsage();
-            m_ui->commitUndoPostState(QString("Add %1").arg(nodeType));
+            m_ui->compilationController()->syncCircuitUsage();
+            m_ui->projectUndoController()->commitUndoPostState(QString("Add %1").arg(nodeType));
         }
     });
 
@@ -388,5 +390,5 @@ void ModuleWorkspaceController::createModuleFromSelection()
     if (m_ui->panels().console) {
         m_ui->panels().console->logInfo(QString("Created module '%1' from selection (%2 nodes converted)").arg(name).arg(selected.size()));
     }
-    m_ui->syncCircuitUsage();
+    m_ui->compilationController()->syncCircuitUsage();
 }

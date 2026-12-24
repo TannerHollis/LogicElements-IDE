@@ -32,6 +32,7 @@
 #include "../variables/VariableManager.h"
 #include "../controllers/MenuActionManager.h"
 #include "../controllers/IdeActions.h"
+#include "../controllers/ProjectUndoController.h"
 #include "TestSupport.h"
 
 namespace LogicElements {
@@ -820,10 +821,10 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
     // 4. LogicElementsIDE Undo / Redo Execution and State Tracking
     {
         LogicElementsIDE ui;
-        TEST_ASSERT(ui.undoStack() != nullptr, "LogicElementsIDE initializes QUndoStack");
-        TEST_ASSERT(ui.undoStack()->undoLimit() == 100, "QUndoStack limit matches AppSettings default (100)");
-        TEST_ASSERT(!ui.undoStack()->canUndo(), "Initial project state cannot undo");
-        TEST_ASSERT(!ui.undoStack()->canRedo(), "Initial project state cannot redo");
+        TEST_ASSERT(ui.projectUndoController()->undoStack() != nullptr, "LogicElementsIDE initializes QUndoStack");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoLimit() == 100, "QUndoStack limit matches AppSettings default (100)");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canUndo(), "Initial project state cannot undo");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "Initial project state cannot redo");
         TEST_ASSERT(ui.actions().undo != nullptr && !ui.actions().undo->isEnabled(), "m_undoAction is initially disabled");
         TEST_ASSERT(ui.actions().redo != nullptr && !ui.actions().redo->isEnabled(), "m_redoAction is initially disabled");
 
@@ -832,10 +833,10 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
         TEST_ASSERT(scene != nullptr, "currentScene exists");
         emit scene->nodeRequested("AND", QPointF(100, 100));
 
-        TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo after adding node");
-        TEST_ASSERT(!ui.undoStack()->canRedo(), "QUndoStack cannot redo right after new action");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo after adding node");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack cannot redo right after new action");
         TEST_ASSERT(ui.actions().undo->isEnabled(), "m_undoAction is enabled after adding node");
-        TEST_ASSERT(ui.undoStack()->undoText().contains("AND"), "Undo text contains action description");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoText().contains("AND"), "Undo text contains action description");
 
         // Check node exists in scene
         QList<NodeBase*> nodesAfterAdd;
@@ -847,8 +848,8 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
 
         // Perform Undo
         ui.actions().undo->trigger();
-        TEST_ASSERT(!ui.undoStack()->canUndo(), "QUndoStack canUndo is false after undoing sole action");
-        TEST_ASSERT(ui.undoStack()->canRedo(), "QUndoStack canRedo is true after undo");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo is false after undoing sole action");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack canRedo is true after undo");
         TEST_ASSERT(!ui.actions().undo->isEnabled(), "m_undoAction is disabled after undoing sole action");
         TEST_ASSERT(ui.actions().redo->isEnabled(), "m_redoAction is enabled after undo");
 
@@ -860,8 +861,8 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
 
         // Perform Redo
         ui.actions().redo->trigger();
-        TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo is true after redo");
-        TEST_ASSERT(!ui.undoStack()->canRedo(), "QUndoStack canRedo is false after redoing latest action");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo is true after redo");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack canRedo is false after redoing latest action");
         TEST_ASSERT(ui.actions().undo->isEnabled(), "m_undoAction is enabled after redo");
 
         QList<NodeBase*> nodesAfterRedo;
@@ -872,7 +873,7 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
 
         // Action 2: Add second node (OR gate)
         emit ui.currentScene()->nodeRequested("OR", QPointF(300, 200));
-        TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack has multiple undo commands");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack has multiple undo commands");
 
         // Action 3: Align selected nodes
         for (QGraphicsItem* it : ui.currentScene()->items()) {
@@ -881,18 +882,18 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
             }
         }
         ui.actions().alignLeft->trigger();
-        TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo after align left");
-        TEST_ASSERT(ui.undoStack()->undoText().contains("Align"), "Undo text reflects alignment");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo after align left");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoText().contains("Align"), "Undo text reflects alignment");
 
         // Undo alignment
         ui.actions().undo->trigger();
-        TEST_ASSERT(ui.undoStack()->canRedo(), "Can redo alignment");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canRedo(), "Can redo alignment");
 
         // Test configuring undo limit up to 1000 on active UI
         AppSettings::setUndoLimit(1000);
-        ui.undoStack()->clear();
-        ui.undoStack()->setUndoLimit(AppSettings::undoLimit());
-        TEST_ASSERT(ui.undoStack()->undoLimit() == 1000, "QUndoStack supports 1000 action capacity limit");
+        ui.projectUndoController()->undoStack()->clear();
+        ui.projectUndoController()->undoStack()->setUndoLimit(AppSettings::undoLimit());
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoLimit() == 1000, "QUndoStack supports 1000 action capacity limit");
         AppSettings::setUndoLimit(100);
     }
 
@@ -1094,28 +1095,28 @@ TEST(SavedStatistics)
         in->setPos(in->pos() + QPointF(200, 80));
         in->setSelected(true);
         out->setZValue(out->zValue() + 5);
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(!panel->statisticsOutdated(), "Moving and selecting don't make the numbers out of date");
 
         // What the program does is
         in->setAddress("%DIN1");
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(panel->statisticsOutdated(), "Another address makes them out of date");
         TEST_ASSERT(panel->meterGroup()->title().endsWith(" *") && panel->timingGroup()->title().endsWith(" *"),
                     "The two groups get a *: " + panel->meterGroup()->title());
         TEST_ASSERT(panel->statisticsLabel()->text().startsWith("*"), "And the line says why");
         TEST_ASSERT(panel->statistics().programBytes == compiled.programBytes, "The numbers stay those of the compile");
         in->setAddress("%DIN0");
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(!panel->statisticsOutdated(), "Undoing the change makes them current again");
 
         auto* extra = new DigitalOutputNode;
         extra->setAddress("%DOUT1");
         window.currentScene()->addNode(extra);
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(panel->statisticsOutdated(), "A new element makes them out of date");
         window.currentScene()->removeNode(extra);
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(!panel->statisticsOutdated(), "Taking it away again doesn't");
 
         window.projectModel()->setProjectFilePath(path);
@@ -1146,7 +1147,7 @@ TEST(SavedStatistics)
         TEST_ASSERT(in != nullptr, "The input is there");
         if (in) {
             static_cast<DigitalInputNode*>(in)->setAddress("%DIN2");
-            window.syncCircuitUsage();
+            window.compilationController()->syncCircuitUsage();
             TEST_ASSERT(panel->statisticsOutdated(), "A change after opening makes them out of date");
         }
 
@@ -1164,7 +1165,7 @@ TEST(SavedStatistics)
         window.projectManager()->clearResults();
         TEST_ASSERT(!window.projectModel()->compileStats().valid && !panel->meterGroup()->title().endsWith("*"),
                     "Clearing the results forgets them");
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(panel->statisticsLabel()->text().contains("Estimate"), "And the meters are an estimate again");
     }
     TEST_ASSERT(!CompileStats::fromJson(QJsonObject{}).valid, "A project without statistics has none");
@@ -1237,7 +1238,7 @@ TEST(OutdatedStatistics)
 
     const CompileResult compiled = window.compilationController()->compileCircuit();
     TEST_ASSERT(compiled.success, "A sheet with a module compiles: " + compiled.errorMessage);
-    const auto outdated = [&] { window.syncCircuitUsage(); return panel->statisticsOutdated(); };
+    const auto outdated = [&] { window.compilationController()->syncCircuitUsage(); return panel->statisticsOutdated(); };
     TEST_ASSERT(!outdated(), "After a compile the numbers are current");
 
     // What the instance hands in
@@ -1384,7 +1385,7 @@ TEST(UnsavedChanges)
     click(view, middle, middle + QPointF(60, 40));
     TEST_ASSERT(node->pos() != before, "The mouse moves an element");
     changed("Moving an element is a change to save");
-    QMetaObject::invokeMethod(&window, "undo");
+    window.projectUndoController()->undo();
     changed("Undoing it too");
     NodeGraph* sheet = project->graphs().at(page); // undo has made the sheets anew
     node = sheet->nodes().first();

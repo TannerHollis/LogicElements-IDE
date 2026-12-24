@@ -1133,10 +1133,10 @@ TEST(BoardWindow)
         TEST_ASSERT(bw->programLabel()->text().contains("Compiled") && !bw->programLabel()->text().contains("*"),
                     "The window shows the compile: " + bw->programLabel()->text());
         in->setAddress("%DIN1");
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(bw->state().outdated && bw->programLabel()->text().contains("*"), "And a * when the circuit has changed");
         in->setAddress("%DIN0");
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
 
         // A program that doesn't fit blocks the upload
         const CompileStats real = window.projectModel()->compileStats();

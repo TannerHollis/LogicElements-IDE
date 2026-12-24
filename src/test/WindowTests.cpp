@@ -34,6 +34,7 @@
 #include "../controllers/ToolBarManager.h"
 #include "../dialogs/BoardWindow.h"
 #include "../controllers/HardwareController.h"
+#include "../controllers/ProjectUndoController.h"
 #include "TestSupport.h"
 #include <algorithm>
 
@@ -872,12 +873,12 @@ TEST(MenuActionManagerEdit)
     TEST_ASSERT(!ui.actions().redo->isEnabled(), "Redo is disabled on empty stack");
 
     // Test QUndoStack dynamic text hook
-    TEST_ASSERT(ui.undoStack() != nullptr, "undoStack exists");
-    ui.undoStack()->push(new QUndoCommand("Add Inverter"));
+    TEST_ASSERT(ui.projectUndoController()->undoStack() != nullptr, "undoStack exists");
+    ui.projectUndoController()->undoStack()->push(new QUndoCommand("Add Inverter"));
     TEST_ASSERT(ui.actions().undo->isEnabled(), "Undo is enabled after pushing command");
     TEST_ASSERT(ui.actions().undo->text().contains("Add Inverter"), "Undo action text updated dynamically");
 
-    ui.undoStack()->undo();
+    ui.projectUndoController()->undoStack()->undo();
     TEST_ASSERT(ui.actions().redo->isEnabled(), "Redo is enabled after undo");
     TEST_ASSERT(ui.actions().redo->text().contains("Add Inverter"), "Redo action text updated dynamically");
 

@@ -1,178 +1,143 @@
 #include "stdafx.h"
 #include "ProjectUndoController.h"
-#include "../../LogicElementsIDE.h"
-#include "DockLayoutManager.h"
-#include "ToolBarManager.h"
 #include "SheetController.h"
-#include "../models/NodeGraph.h"
+#include "../canvas/NodeGraphicsScene.h"
 #include "../models/ProjectModel.h"
-#include "../serialization/JsonSerializer.h"
 #include "../panels/PropertiesPanel.h"
-#include "../panels/NodePalettePanel.h"
-#include "../panels/VariablePanel.h"
+#include "../serialization/JsonSerializer.h"
 #include "../settings/AppSettings.h"
-#include <QtGui/QUndoStack>
+#include <QtCore/QJsonDocument>
 #include <QtGui/QUndoCommand>
+#include <QtGui/QUndoStack>
 #include <QtWidgets/QTabWidget>
 
 class ProjectSnapshotCommand : public QUndoCommand
 {
 public:
-    ProjectSnapshotCommand(ProjectUndoController* controller,
-                           const QJsonObject& beforeState,
-                           const QJsonObject& afterState,
-                           const QString& actionText,
-                           QUndoCommand* parent = nullptr)
-        : QUndoCommand(actionText, parent)
+    ProjectSnapshotCommand(ProjectUndoController* controller, const QJsonObject& before, const QJsonObject& after, const QString& text)
+        : QUndoCommand(text)
         , m_controller(controller)
-        , m_beforeState(beforeState)
-        , m_afterState(afterState)
-        , m_isFirstRedo(true)
+        , m_before(before)
+        , m_after(after)
     {
     }
 
-    void undo() override
-    {
-        if (m_controller) {
-            m_controller->restoreProjectSnapshot(m_beforeState);
-        }
-    }
+    void undo() override { m_controller->restoreProjectSnapshot(m_before); }
 
     void redo() override
     {
-        if (m_isFirstRedo) {
-            m_isFirstRedo = false;
-            return;
-        }
-        if (m_controller) {
-            m_controller->restoreProjectSnapshot(m_afterState);
-        }
+        if (m_isFirstRedo) m_isFirstRedo = false; // the stack calls it for a change that is there already
+        else m_controller->restoreProjectSnapshot(m_after);
     }
 
 private:
     ProjectUndoController* m_controller;
-    QJsonObject m_beforeState;
-    QJsonObject m_afterState;
-    bool m_isFirstRedo;
+    QJsonObject m_before;
+    QJsonObject m_after;
+    bool m_isFirstRedo = true;
 };
 
-ProjectUndoController::ProjectUndoController(LogicElementsIDE* ui, QObject* parent)
-    : QObject(parent ? parent : ui)
-    , m_ui(ui)
+ProjectUndoController::ProjectUndoController(ProjectModel* project, JsonSerializer* serializer, SheetController* sheets, PropertiesPanel* properties, QObject* parent)
+    : QObject(parent)
+    , m_projectModel(project)
+    , m_serializer(serializer)
+    , m_sheets(sheets)
+    , m_properties(properties)
+    , m_undoStack(new QUndoStack(this))
 {
-    m_undoStack = new QUndoStack(this);
     m_undoStack->setUndoLimit(AppSettings::undoLimit());
 }
 
-void ProjectUndoController::setUndoLimit(int limit)
+void ProjectUndoController::attach(NodeGraphicsScene* scene)
 {
-    if (m_undoStack) {
-        m_undoStack->clear();
-        m_undoStack->setUndoLimit(limit);
-    }
+    connect(scene, &NodeGraphicsScene::beforeStateModified, this, &ProjectUndoController::recordUndoPreState);
+    connect(scene, &NodeGraphicsScene::stateModified, this, &ProjectUndoController::commitUndoPostState);
+}
+
+void ProjectUndoController::applyUndoLimit()
+{
+    if (m_undoStack->undoLimit() == AppSettings::undoLimit()) return;
+    m_undoStack->clear(); // the limit can only change on an empty stack
+    m_undoStack->setUndoLimit(AppSettings::undoLimit());
 }
 
 void ProjectUndoController::reset()
 {
-    if (m_undoStack) {
-        m_undoStack->clear();
-    }
+    m_undoStack->clear();
     m_pendingUndoPreState = QJsonObject();
 }
 
 QJsonObject ProjectUndoController::captureProjectSnapshot()
 {
-    if (!m_ui) return QJsonObject();
-    m_ui->sheetController()->syncProjectModel();
-    if (!m_ui->m_projectModel || !m_ui->m_serializer) return QJsonObject();
-    QJsonObject snapshot = m_ui->m_serializer->serializeProject(m_ui->m_projectModel).object();
+    m_sheets->syncProjectModel();
+    QJsonObject snapshot = m_serializer->serializeProject(m_projectModel).object();
     snapshot.remove("created"); // the time of writing. A click that lasts into the next second isn't a change
-    if (m_ui->tabWidget()) {
-        snapshot["__activeTabIndex"] = m_ui->tabWidget()->currentIndex();
-        snapshot["__activeTabName"] = m_ui->tabWidget()->tabText(m_ui->tabWidget()->currentIndex());
-    }
+    const QTabWidget* tabs = m_sheets->tabWidget();
+    snapshot["__activeTabIndex"] = tabs->currentIndex();
+    snapshot["__activeTabName"] = tabs->tabText(tabs->currentIndex());
     return snapshot;
 }
 
 void ProjectUndoController::restoreProjectSnapshot(const QJsonObject& snapshot)
 {
-    if (!m_ui || snapshot.isEmpty() || !m_ui->m_projectModel || !m_ui->m_serializer) return;
+    if (snapshot.isEmpty()) return;
 
     m_isRestoringUndo = true;
     m_pendingUndoPreState = QJsonObject();
+    m_properties->clearNode();
+    m_sheets->closeAll();
+    m_projectModel->clearProject();
 
-    if (m_ui->panels().properties) {
-        m_ui->panels().properties->clearNode();
-    }
+    QJsonObject project = snapshot;
+    const int activeIndex = project.take("__activeTabIndex").toInt(0);
+    const QString activeName = project.take("__activeTabName").toString();
+    m_serializer->deserializeProject(m_projectModel, QJsonDocument(project));
+    openRestoredSheets(activeIndex, activeName);
 
-    m_ui->sheetController()->closeAll();
-
-    m_ui->m_projectModel->clearProject();
-
-    QJsonObject cleanSnapshot = snapshot;
-    int targetTabIndex = cleanSnapshot.value("__activeTabIndex").toInt(0);
-    QString targetTabName = cleanSnapshot.value("__activeTabName").toString();
-    cleanSnapshot.remove("__activeTabIndex");
-    cleanSnapshot.remove("__activeTabName");
-
-    m_ui->m_serializer->deserializeProject(m_ui->m_projectModel, QJsonDocument(cleanSnapshot));
-
-    if (m_ui->sheetController()->openProjectSheets()) {
-        int restoredIdx = 0;
-        if (!targetTabName.isEmpty()) {
-            for (int i = 0; i < m_ui->tabWidget()->count(); ++i) {
-                if (m_ui->tabWidget()->tabText(i) == targetTabName) {
-                    restoredIdx = i;
-                    break;
-                }
-            }
-        } else if (targetTabIndex >= 0 && targetTabIndex < m_ui->tabWidget()->count()) {
-            restoredIdx = targetTabIndex;
-        }
-        m_ui->sheetController()->makeCurrent(restoredIdx);
-    } else {
-        m_ui->sheetController()->createSheet();
-    }
-
-    if (m_ui->panels().variables) {
-        m_ui->panels().variables->refreshVariables();
-    }
-    m_ui->syncCircuitUsage();
-    m_ui->m_projectModel->setModified(true);
-    m_ui->updateWindowTitle();
-
+    emit restored();
+    m_projectModel->setModified(true);
     m_isRestoringUndo = false;
+}
+
+void ProjectUndoController::openRestoredSheets(int activeIndex, const QString& activeName)
+{
+    if (!m_sheets->openProjectSheets()) {
+        m_sheets->createSheet();
+        return;
+    }
+    const QTabWidget* tabs = m_sheets->tabWidget();
+    int index = 0;
+    if (!activeName.isEmpty()) {
+        while (index < tabs->count() && tabs->tabText(index) != activeName) ++index;
+    } else {
+        index = activeIndex;
+    }
+    m_sheets->makeCurrent(index >= 0 && index < tabs->count() ? index : 0);
 }
 
 void ProjectUndoController::recordUndoPreState()
 {
     if (m_isRestoringUndo) return;
-    if (m_pendingUndoPreState.isEmpty()) {
-        m_pendingUndoPreState = captureProjectSnapshot();
-    }
+    if (m_pendingUndoPreState.isEmpty()) m_pendingUndoPreState = captureProjectSnapshot();
 }
 
 void ProjectUndoController::commitUndoPostState(const QString& actionName)
 {
     if (m_isRestoringUndo || m_pendingUndoPreState.isEmpty()) return;
-    QJsonObject postState = captureProjectSnapshot();
-    if (postState != m_pendingUndoPreState && !actionName.isEmpty() && m_undoStack) {
-        m_undoStack->push(new ProjectSnapshotCommand(this, m_pendingUndoPreState, postState, actionName));
-        if (m_ui && m_ui->m_projectModel) m_ui->m_projectModel->setModified(true); // also for what only moved
+    const QJsonObject after = captureProjectSnapshot();
+    if (after != m_pendingUndoPreState && !actionName.isEmpty()) {
+        m_undoStack->push(new ProjectSnapshotCommand(this, m_pendingUndoPreState, after, actionName));
+        m_projectModel->setModified(true); // also for what only moved
     }
     m_pendingUndoPreState = QJsonObject();
 }
 
 void ProjectUndoController::undo()
 {
-    if (m_undoStack && m_undoStack->canUndo()) {
-        m_undoStack->undo();
-    }
+    if (m_undoStack->canUndo()) m_undoStack->undo();
 }
 
 void ProjectUndoController::redo()
 {
-    if (m_undoStack && m_undoStack->canRedo()) {
-        m_undoStack->redo();
-    }
+    if (m_undoStack->canRedo()) m_undoStack->redo();
 }

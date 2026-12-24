@@ -2,6 +2,7 @@
 #include "CompareController.h"
 #include "ProjectUndoController.h"
 #include "../../LogicElementsIDE.h"
+#include "CompilationController.h"
 #include "DockLayoutManager.h"
 #include "ToolBarManager.h"
 #include "../dialogs/CompareWindow.h"
@@ -23,7 +24,7 @@ CompareController::CompareController(LogicElementsIDE* ui)
 
 ProjectSnapshot CompareController::openProject() const
 {
-    QJsonObject saved = m_ui->captureProjectSnapshot();
+    QJsonObject saved = m_ui->projectUndoController()->captureProjectSnapshot();
     if (!saved.contains("board_profile") && m_ui->boardPanel()) saved["board_profile"] = m_ui->boardPanel()->currentProfile().toJson(); // a new project
     ProjectSnapshot project = ProjectSnapshot::fromJson(saved);
     if (!m_ui->projectModel()->isNewProject()) project.file = QFileInfo(m_ui->projectModel()->projectFilePath()).fileName();

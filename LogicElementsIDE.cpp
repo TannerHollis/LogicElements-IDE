@@ -100,19 +100,11 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     ClipboardManager::instance()->setProjectModel(m_projectModel);
     m_serializer = new JsonSerializer(this);
     m_comms = new BoardComms(this);
-    m_compiler = new CircuitCompiler();
-    m_compilationController = new CompilationController(this);
-    m_circuitTimer = new QTimer(this);
-    m_circuitTimer->setSingleShot(true);
-    m_circuitTimer->setInterval(400); // a pause in typing: the check takes up to 0.1 s in a large project
-    connect(m_circuitTimer, &QTimer::timeout, this, &LogicElementsIDE::syncCircuitUsage);
     m_hardwareController = new HardwareController(this, this);
     m_projectManager = new ProjectManager(this, this);
     m_exportController = new ExportController(this, this);
     m_compareController = new CompareController(this);
     m_helpController = new HelpController(this, this);
-    m_projectUndoController = new ProjectUndoController(this, this);
-    m_undoStack = m_projectUndoController->undoStack();
     m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
@@ -120,28 +112,19 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     VariableManager::instance()->loadVariables();
 
     m_menuActionManager = new MenuActionManager(this, this);
-    m_menuActionManager->followUndoStack(m_undoStack);
     m_toolBarManager = new ToolBarManager(this, actions(), this);
     m_dockLayoutManager = new DockLayoutManager(this, actions(), m_projectModel, this);
     m_sheetController = new SheetController(this, m_projectModel, panels(), this);
     m_canvasActionController = new CanvasActionController(this, m_sheetController, actions(), this);
     m_overlayModeController = new OverlayModeController(m_sheetController, actions(), m_toolBarManager->layerCombo(), panels().palette, m_toolBarManager->statusLabel(), this);
+    m_projectUndoController = new ProjectUndoController(m_projectModel, m_serializer, m_sheetController, panels().properties, this);
+    m_menuActionManager->followUndoStack(m_projectUndoController->undoStack());
+    m_compilationController = new CompilationController(m_projectModel, m_sheetController, m_dockLayoutManager, m_toolBarManager->statusLabel(), this);
     m_boardWindow = new BoardWindow(this);
     setupCentralWidget();
     setupConnections();
     connectActions();
     connectToolBars();
-
-    m_compilationController->setContext(
-        tabWidget(),
-        m_projectModel,
-        panels().board,
-        panels().console,
-        panels().disassembly,
-        m_dockLayoutManager->disasmDock(),
-        m_dockLayoutManager->consoleDock(),
-        m_toolBarManager->statusLabel(),
-        m_compiler);
 
     m_hardwareController->setContext(
         m_comms,
@@ -175,9 +158,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
         panels().disassembly,
         m_dockLayoutManager->disasmDock(),
         m_toolBarManager->statusLabel());
-    connect(m_exportController, &ExportController::binaryImported, this, [this](const QByteArray& data) {
-        m_latestBinary = data;
-    });
 
     restoreWindowStateAndGeometry();
     updateRecentProjectsMenu();
@@ -197,9 +177,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
         m_projectModel->setModified(false);
     }
 
-    if (m_projectUndoController) {
-        m_projectUndoController->reset();
-    }
+    m_projectUndoController->reset();
 
     applyDarkTheme();
     syncCustomNodesFromProfile(panels().board->currentProfile());
@@ -227,11 +205,7 @@ LogicElementsIDE::~LogicElementsIDE()
         delete m_comms;
         m_comms = nullptr;
     }
-    if (m_projectUndoController) {
-        m_projectUndoController->reset();
-    }
-    delete m_compiler;
-    m_compiler = nullptr;
+    m_projectUndoController->reset();
 }
 
 bool LogicElementsIDE::maybeSave()
@@ -289,46 +263,6 @@ void LogicElementsIDE::restoreWindowStateAndGeometry()
 {
     if (m_dockLayoutManager) {
         m_dockLayoutManager->restoreWindowStateAndGeometry();
-    }
-}
-
-QJsonObject LogicElementsIDE::captureProjectSnapshot()
-{
-    return m_projectUndoController ? m_projectUndoController->captureProjectSnapshot() : QJsonObject();
-}
-
-void LogicElementsIDE::restoreProjectSnapshot(const QJsonObject& snapshot)
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->restoreProjectSnapshot(snapshot);
-    }
-}
-
-void LogicElementsIDE::recordUndoPreState()
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->recordUndoPreState();
-    }
-}
-
-void LogicElementsIDE::commitUndoPostState(const QString& actionName)
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->commitUndoPostState(actionName);
-    }
-}
-
-void LogicElementsIDE::undo()
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->undo();
-    }
-}
-
-void LogicElementsIDE::redo()
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->redo();
     }
 }
 
