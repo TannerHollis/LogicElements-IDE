@@ -16,6 +16,9 @@
 #include "../widgets/TitleBar.h"
 #include "../settings/AppSettings.h"
 #include "../controllers/DockLayoutManager.h"
+#include "../models/ProjectModel.h"
+#include "../nodes/NodeBase.h"
+#include <QtWidgets/QWidget>
 #include <functional>
 #include <iostream>
 

@@ -34,6 +34,13 @@
 #include "le_binary.h"
 #include "le_loader.h"
 #include "le_opcode_defs.h"
+#include "../panels/ConsolePanel.h"
+#include <QtWidgets/QPushButton>
+#include <QtWidgets/QLineEdit>
+#include <QtWidgets/QLabel>
+#include <QtCore/QByteArray>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <cmath>
 #include <iostream>
 #include <memory>

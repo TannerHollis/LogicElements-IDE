@@ -28,6 +28,12 @@
 #include "TestSupport.h"
 #include "le_binary.h"
 #include "le_loader.h"
+#include <QtWidgets/QComboBox>
+#include <QtWidgets/QPushButton>
+#include <QtWidgets/QWidget>
+#include <QtGui/QResizeEvent>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <cmath>
 #include <memory>
 

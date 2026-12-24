@@ -29,6 +29,13 @@
 #include "../viewers/WaveformPlotWidget.h"
 #include "SimulatedBoard.h"
 #include "TestSupport.h"
+#include "../controllers/OverlayModeController.h"
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QWidget>
+#include <QtGui/QKeyEvent>
+#include <QtCore/QByteArray>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <memory>
 
 namespace LogicElements {
@@ -264,22 +271,22 @@ TEST(SerAndEventRecorderOverlayAndSettings)
     // 7. LogicElementsIDE Layer Mode and Overlay Controls
     {
         LogicElementsIDE mainWindow;
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::Normal, "Default mainWindow overlay mode is Normal");
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::Normal, "Default mainWindow overlay mode is Normal");
 
         mainWindow.overlayModeController()->setOverlayMode(OverlayMode::SER);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::SER, "mainWindow switches to SER overlay mode");
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::SER, "mainWindow switches to SER overlay mode");
 
         mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel1);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::EventRecorderLevel1, "mainWindow switches to Event Recorder Level 1 overlay mode");
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::EventRecorderLevel1, "mainWindow switches to Event Recorder Level 1 overlay mode");
 
         mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel2);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::EventRecorderLevel2, "mainWindow switches to Event Recorder Level 2 overlay mode");
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::EventRecorderLevel2, "mainWindow switches to Event Recorder Level 2 overlay mode");
 
         mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel3);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::EventRecorderLevel3, "mainWindow switches to Event Recorder Level 3 overlay mode");
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::EventRecorderLevel3, "mainWindow switches to Event Recorder Level 3 overlay mode");
 
         mainWindow.overlayModeController()->setOverlayMode(OverlayMode::Normal);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::Normal, "mainWindow returns to Normal overlay mode");
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::Normal, "mainWindow returns to Normal overlay mode");
     }
 
     // 7b. Overlay Mode Propagation to Module Editor Tabs & Node Interaction

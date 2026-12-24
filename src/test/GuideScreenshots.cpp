@@ -40,6 +40,17 @@
 #include "../controllers/CompareController.h"
 #include "../dialogs/CompareWindow.h"
 #include "../controllers/DockLayoutManager.h"
+#include "../controllers/BoardController.h"
+#include "../controllers/OverlayModeController.h"
+#include "../comms/BoardComms.h"
+#include "../boards/BoardPanel.h"
+#include "../panels/PropertiesPanel.h"
+#include "../panels/ConsolePanel.h"
+#include "../panels/VariablePanel.h"
+#include "../models/ProjectModel.h"
+#include <QtWidgets/QLineEdit>
+#include <QtWidgets/QWidget>
+#include <QtCore/QTimer>
 #include <cmath>
 #include <iostream>
 #include <QtCore/QJsonArray>
@@ -408,7 +419,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         {
             // Changing the board of the example: what doesn't fit, and the question before it changes
             ProjectSettingsDialog settings(window.projectModel(), window.boardPanel()->currentProfile(), &window);
-            settings.setReviewer([&window](const BoardProfile& to) { return window.reviewBoardChange(to); });
+            settings.setReviewer([&window](const BoardProfile& to) { return window.boardController()->reviewBoardChange(to); });
             BoardProfile nucleo = BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo");
             settings.proposeBoard(nucleo, "file");
             settings.resize(980, 760);

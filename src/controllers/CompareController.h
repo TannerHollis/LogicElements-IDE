@@ -3,9 +3,13 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 
+class BoardPanel;
 class CompareWindow;
-class LogicElementsIDE;
+class ModuleWorkspaceController;
+class ProjectModel;
 class ProjectSnapshot;
+class ProjectUndoController;
+class QWidget;
 
 /** File > Compare With: chooses the other project, and jumps from its list to the elements of the open one */
 class CompareController : public QObject
@@ -13,7 +17,8 @@ class CompareController : public QObject
     Q_OBJECT
 
 public:
-    explicit CompareController(LogicElementsIDE* ui);
+    CompareController(QWidget* mainWindow, ProjectModel* project, const BoardPanel* boardPanel, ProjectUndoController* undo,
+                      ModuleWorkspaceController* modules, QObject* parent = nullptr);
 
     /** Asks for the file */
     void chooseFile();
@@ -27,6 +32,10 @@ public:
 private:
     ProjectSnapshot openProject() const;
 
-    LogicElementsIDE* m_ui;
+    QWidget* m_mainWindow;
+    ProjectModel* m_projectModel;
+    const BoardPanel* m_boardPanel;
+    ProjectUndoController* m_undo;
+    ModuleWorkspaceController* m_modules;
     CompareWindow* m_window = nullptr; // of the main window
 };

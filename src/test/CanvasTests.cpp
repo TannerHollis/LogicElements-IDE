@@ -27,6 +27,10 @@
 #include "../controllers/IdeActions.h"
 #include "../controllers/DockLayoutManager.h"
 #include "TestSupport.h"
+#include "../controllers/CanvasActionController.h"
+#include <QtWidgets/QWidget>
+#include <QtGui/QKeyEvent>
+#include <QtCore/QStringList>
 #include <QtOpenGLWidgets/QOpenGLWidget>
 #include <memory>
 
@@ -1250,8 +1254,8 @@ TEST(HardwareAccelerationAndLowFpsPrompt)
     // 8. Main Window Performance Banner Integration
     {
         LogicElementsIDE win;
-        TEST_ASSERT(win.performanceBanner() != nullptr, "LogicElementsIDE has performanceBanner widget embedded");
-        TEST_ASSERT(win.performanceBanner()->isHidden(), "Performance banner is initially hidden");
+        TEST_ASSERT(win.canvasActionController()->performanceBanner() != nullptr, "LogicElementsIDE has performanceBanner widget embedded");
+        TEST_ASSERT(win.canvasActionController()->performanceBanner()->isHidden(), "Performance banner is initially hidden");
 
         // Simulate low FPS trigger
         AppSettings::setHardwareAccelerationEnabled(false);
@@ -1259,13 +1263,13 @@ TEST(HardwareAccelerationAndLowFpsPrompt)
         AppSettings::setLowFpsPromptEnabled(true);
 
         win.canvasActionController()->onLowFpsDetected(21.4);
-        TEST_ASSERT(!win.performanceBanner()->isHidden(), "Performance banner is displayed on low FPS detection");
-        TEST_ASSERT(win.performanceBanner()->messageLabel()->text().contains("21.4"), "Performance banner text reflects detected FPS");
+        TEST_ASSERT(!win.canvasActionController()->performanceBanner()->isHidden(), "Performance banner is displayed on low FPS detection");
+        TEST_ASSERT(win.canvasActionController()->performanceBanner()->messageLabel()->text().contains("21.4"), "Performance banner text reflects detected FPS");
 
         // When HW acceleration is enabled, banner hides automatically
         AppSettings::setHardwareAccelerationEnabled(true);
         win.canvasActionController()->applyHardwareAcceleration();
-        TEST_ASSERT(win.performanceBanner()->isHidden(), "Enabling hardware acceleration automatically hides the performance banner");
+        TEST_ASSERT(win.canvasActionController()->performanceBanner()->isHidden(), "Enabling hardware acceleration automatically hides the performance banner");
         AppSettings::setHardwareAccelerationEnabled(false);
     }
 

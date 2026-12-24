@@ -3,17 +3,20 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QStringList>
-#include <functional>
+#include "DockLayoutManager.h"
 
+class BoardController;
+class CompilationController;
+class JsonSerializer;
+class ProjectModel;
+class ProjectUndoController;
 class QMenu;
 class QTimer;
-class ProjectModel;
-class JsonSerializer;
-class ConsolePanel;
-class LogicElementsIDE;
-
+class QWidget;
+class SheetController;
 struct NewProjectSpec;
 
+/** The file of the project: makes, opens and saves it, saves copies by itself, and remembers the recent ones */
 class ProjectManager : public QObject
 {
     Q_OBJECT
@@ -21,51 +24,58 @@ class ProjectManager : public QObject
 public:
     static constexpr int MAX_RECENT_PROJECTS = 10;
 
-    explicit ProjectManager(LogicElementsIDE* ui = nullptr, QObject* parent = nullptr);
-    ~ProjectManager() override = default;
+    /** Without a window it only has the recent projects and the timer */
+    explicit ProjectManager(QWidget* window = nullptr, ProjectModel* project = nullptr, JsonSerializer* serializer = nullptr, const IdePanels& panels = {},
+                            SheetController* sheets = nullptr, ProjectUndoController* undo = nullptr, BoardController* boards = nullptr,
+                            CompilationController* compilation = nullptr, QMenu* recentProjectsMenu = nullptr, QObject* parent = nullptr);
 
-    void setContext(ProjectModel* projectModel,
-                    JsonSerializer* serializer,
-                    ConsolePanel* consolePanel,
-                    QMenu* recentProjectsMenu);
-
-    // Project Lifecycle
+    /** Asks about unsaved changes. False if the user cancels */
     bool maybeSave();
+    /** Asks for the name and the board of a new project, and makes it */
+    void runNewProjectWizard();
+    /** An empty project without a file */
     void newProject();
     /** Makes and saves the project that the wizard describes. */
     bool createProject(const NewProjectSpec& spec);
-    /** Forget the compiled program and the timing: they belong to another project or board. */
-    void clearResults();
     void openProject();
     bool openProjectFile(const QString& fileName);
     bool saveProject();
     bool saveProjectAs();
 
-    // Recent Projects
     QStringList recentProjects() const;
     void addRecentProject(const QString& filePath);
     void clearRecentProjects();
-    void updateRecentProjectsMenu(std::function<void(const QString&)> onOpenProjectCallback = nullptr);
+    void updateRecentProjectsMenu();
 
-    // Autosave
-    void setupAutosaveTimer(QTimer* timer, std::function<void()> onPerformAutosave = nullptr);
+    QTimer* autosaveTimer() const { return m_autosaveTimer; }
+    /** Starts or stops the timer, as the options say */
+    void applyAutosaveSettings();
     bool performAutosave();
 
-    // Locations
-    QString lastOpenLocation() const;
-    void setLastOpenLocation(const QString& path);
-    QString lastSaveLocation() const;
-    void setLastSaveLocation(const QString& path);
-
 signals:
-    void recentProjectsChanged();
-    void autosaveCompleted(const QString& fileName, int prunedCount);
+    /** Another project is open, or it has another name */
+    void projectChanged();
 
 private:
-    LogicElementsIDE* m_ui = nullptr;
-    ProjectModel* m_projectModel = nullptr;
-    JsonSerializer* m_serializer = nullptr;
-    ConsolePanel* m_consolePanel = nullptr;
-    QMenu* m_recentProjectsMenu = nullptr;
-    std::function<void(const QString&)> m_onOpenProjectCallback;
+    bool openTemplate(const NewProjectSpec& spec);
+    void takeInfo(const NewProjectSpec& spec);
+    void closeProject();
+    void showOpenedProject();
+    void collectForSaving();
+    bool writeTo(const QString& fileName);
+    bool hasContent() const;
+    void logInfo(const QString& message) const;
+    void logWarning(const QString& message) const;
+    void logError(const QString& message) const;
+
+    QWidget* m_window;
+    ProjectModel* m_projectModel;
+    JsonSerializer* m_serializer;
+    IdePanels m_panels;
+    SheetController* m_sheets;
+    ProjectUndoController* m_undo;
+    BoardController* m_boards;
+    CompilationController* m_compilation;
+    QMenu* m_recentProjectsMenu;
+    QTimer* m_autosaveTimer;
 };

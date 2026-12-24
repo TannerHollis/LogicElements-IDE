@@ -22,6 +22,15 @@
 #include "TestSupport.h"
 #include "le_binary.h"
 #include "le_loader.h"
+#include "../controllers/BoardController.h"
+#include "../panels/ConsolePanel.h"
+#include "../canvas/NodeGraphicsScene.h"
+#include <QtWidgets/QPushButton>
+#include <QtWidgets/QWidget>
+#include <QtGui/QCloseEvent>
+#include <QtCore/QTimer>
+#include <QtCore/QByteArray>
+#include <QtCore/QStringList>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -1042,7 +1051,7 @@ TEST(ConnectingKeepsTheProject)
 {
     LogicElementsIDE window;
     auto count = [] { return NodeFactory::instance()->getRegisteredCustomNodes().size(); };
-    window.useBoard(BoardProfile::createDefaultRPiZero());
+    window.boardController()->useBoard(BoardProfile::createDefaultRPiZero());
     TEST_ASSERT(count() == 1, "The project's board brings one custom element");
     {
         SimulatedBoard board(*window.comms());
@@ -1094,7 +1103,7 @@ TEST(BoardWindow)
     TEST_ASSERT(bw->isAncestorOf(bw->uploadButton()) && bw->isAncestorOf(bw->slotCombo())
                 && bw->isAncestorOf(bw->connectButton()) && bw->isAncestorOf(bw->runButton()),
                 "The board's controls are in the window");
-    window.useBoard(BoardProfile::createDefaultRPiZero());
+    window.boardController()->useBoard(BoardProfile::createDefaultRPiZero());
     window.hardwareController()->openBoardWindow();
     TEST_ASSERT(bw->isVisible() && !bw->isModal(), "It opens beside the editor");
     TEST_ASSERT(bw->state().link == BoardLink::Closed && bw->linkLabel()->text().contains("Not connected"), "Not connected yet");
@@ -1113,7 +1122,7 @@ TEST(BoardWindow)
                     "Another board than the project's is pointed out: " + bw->verdictLabel()->text());
         TEST_ASSERT(window.toolBarManager()->boardButton()->text().startsWith(QChar(0x26a0)), "And the toolbar warns: " + window.toolBarManager()->boardButton()->text());
 
-        window.useBoard(window.comms()->lastProfile());
+        window.boardController()->useBoard(window.comms()->lastProfile());
         TEST_ASSERT(bw->state().differences.isEmpty() && bw->verdictLabel()->text().contains("board of this project"),
                     "The project's board: " + bw->verdictLabel()->text());
         TEST_ASSERT(bw->uploadButton()->isEnabled(), "Upload can go");

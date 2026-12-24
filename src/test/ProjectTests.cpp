@@ -35,6 +35,12 @@
 #include "../controllers/IdeActions.h"
 #include "../controllers/ProjectUndoController.h"
 #include "TestSupport.h"
+#include "../controllers/BoardController.h"
+#include <QtGui/QUndoStack>
+#include <QtCore/QTimer>
+#include <QtCore/QByteArray>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 
 namespace LogicElements {
 
@@ -224,8 +230,8 @@ TEST(IndependentFileLocations)
 
     // 6. Verify LogicElementsIDE instance methods delegate properly
     LogicElementsIDE win;
-    TEST_ASSERT(win.getLastOpenLocation() == testOpenDir, "LogicElementsIDE::getLastOpenLocation matches AppSettings");
-    TEST_ASSERT(win.getLastSaveLocation() == testSaveDir, "LogicElementsIDE::getLastSaveLocation matches AppSettings");
+    TEST_ASSERT(AppSettings::lastOpenLocation() == testOpenDir, "LogicElementsIDE::getLastOpenLocation matches AppSettings");
+    TEST_ASSERT(AppSettings::lastSaveLocation() == testSaveDir, "LogicElementsIDE::getLastSaveLocation matches AppSettings");
 
     // 7. Cleanup and restore previous settings
     QDir(testOpenDir).removeRecursively();
@@ -706,22 +712,22 @@ TEST(AutosaveAndApplicationOptions)
         LogicElementsIDE mainWin;
         TEST_ASSERT(mainWin.actions().options != nullptr, "mainWin has optionsAction");
         TEST_ASSERT(mainWin.actions().options->text().contains("Options"), "optionsAction text contains Options");
-        TEST_ASSERT(mainWin.autosaveTimer() != nullptr, "mainWin initialized autosaveTimer");
-        TEST_ASSERT(mainWin.autosaveTimer()->isActive(), "autosaveTimer is active by default");
+        TEST_ASSERT(mainWin.projectManager()->autosaveTimer() != nullptr, "mainWin initialized autosaveTimer");
+        TEST_ASSERT(mainWin.projectManager()->autosaveTimer()->isActive(), "autosaveTimer is active by default");
 
         // Verify timer interval matches AppSettings
         int expectedIntervalMs = AppSettings::autosaveIntervalMinutes() * 60 * 1000;
-        TEST_ASSERT(mainWin.autosaveTimer()->interval() == expectedIntervalMs, "autosaveTimer interval matches 5 minutes in ms");
+        TEST_ASSERT(mainWin.projectManager()->autosaveTimer()->interval() == expectedIntervalMs, "autosaveTimer interval matches 5 minutes in ms");
 
         // Verify disabling autosave stops the timer
         AppSettings::setAutosaveEnabled(false);
-        mainWin.setupAutosaveTimer();
-        TEST_ASSERT(!mainWin.autosaveTimer()->isActive(), "autosaveTimer stopped when autosave disabled");
+        mainWin.projectManager()->applyAutosaveSettings();
+        TEST_ASSERT(!mainWin.projectManager()->autosaveTimer()->isActive(), "autosaveTimer stopped when autosave disabled");
 
         // Re-enable
         AppSettings::setAutosaveEnabled(true);
-        mainWin.setupAutosaveTimer();
-        TEST_ASSERT(mainWin.autosaveTimer()->isActive(), "autosaveTimer restarted when autosave re-enabled");
+        mainWin.projectManager()->applyAutosaveSettings();
+        TEST_ASSERT(mainWin.projectManager()->autosaveTimer()->isActive(), "autosaveTimer restarted when autosave re-enabled");
 
         // Populate a test node so performAutosave has content
         ProjectModel* pm = mainWin.findChild<ProjectModel*>();
@@ -731,7 +737,7 @@ TEST(AutosaveAndApplicationOptions)
 
             // Execute performAutosave
             AppSettings::clearAllAutosaves();
-            mainWin.performAutosave();
+            mainWin.projectManager()->performAutosave();
 
             TEST_ASSERT(AppSettings::autosavesCount() >= 1, "performAutosave created an autosave file in /autosaves");
 
@@ -988,24 +994,24 @@ TEST(LogicElementsIDEConfig)
     TEST_ASSERT(ui.exportController() != nullptr, "LogicElementsIDE exportController is non-null");
 
     // Autosave orchestration
-    ui.setupAutosaveTimer();
-    TEST_ASSERT(ui.autosaveTimer() != nullptr, "setupAutosaveTimer initialized QTimer instance");
-    TEST_ASSERT(ui.autosaveTimer()->isActive(), "Autosave timer is active after setupAutosaveTimer");
+    ui.projectManager()->applyAutosaveSettings();
+    TEST_ASSERT(ui.projectManager()->autosaveTimer() != nullptr, "setupAutosaveTimer initialized QTimer instance");
+    TEST_ASSERT(ui.projectManager()->autosaveTimer()->isActive(), "Autosave timer is active after setupAutosaveTimer");
 
     // Recent projects management
-    ui.clearRecentProjects();
-    TEST_ASSERT(ui.recentProjects().isEmpty(), "clearRecentProjects cleared recent projects list");
-    ui.addRecentProject("C:/FakePath/Project1.leproj");
-    ui.addRecentProject("C:/FakePath/Project2.leproj");
-    TEST_ASSERT(ui.recentProjects().size() == 2, "addRecentProject added 2 project paths");
-    TEST_ASSERT(ui.recentProjects().first().contains("Project2.leproj"), "Most recent project is at index 0");
+    ui.projectManager()->clearRecentProjects();
+    TEST_ASSERT(ui.projectManager()->recentProjects().isEmpty(), "clearRecentProjects cleared recent projects list");
+    ui.projectManager()->addRecentProject("C:/FakePath/Project1.leproj");
+    ui.projectManager()->addRecentProject("C:/FakePath/Project2.leproj");
+    TEST_ASSERT(ui.projectManager()->recentProjects().size() == 2, "addRecentProject added 2 project paths");
+    TEST_ASSERT(ui.projectManager()->recentProjects().first().contains("Project2.leproj"), "Most recent project is at index 0");
 
-    ui.updateRecentProjectsMenu();
+    ui.projectManager()->updateRecentProjectsMenu();
     TEST_ASSERT(ui.menuActionManager()->recentProjectsMenu() != nullptr, "recentProjectsMenu is non-null");
     TEST_ASSERT(!ui.menuActionManager()->recentProjectsMenu()->actions().isEmpty(), "updateRecentProjectsMenu populated menu actions");
 
-    ui.clearRecentProjects();
-    TEST_ASSERT(ui.recentProjects().isEmpty(), "clearRecentProjects cleared recent list again");
+    ui.projectManager()->clearRecentProjects();
+    TEST_ASSERT(ui.projectManager()->recentProjects().isEmpty(), "clearRecentProjects cleared recent list again");
 }
 
 /** Recent projects MRU management, persistent settings, autosave timer, and locations */
@@ -1033,17 +1039,16 @@ TEST(ProjectManagerHistory)
 
     // Location settings persistence (requires existing directory on disk)
     QString testDir = QDir::cleanPath(QDir::tempPath());
-    pm.setLastOpenLocation(testDir);
-    TEST_ASSERT(QDir::cleanPath(pm.lastOpenLocation()) == testDir, "setLastOpenLocation persisted open location");
+    AppSettings::setLastOpenLocation(testDir);
+    TEST_ASSERT(QDir::cleanPath(AppSettings::lastOpenLocation()) == testDir, "setLastOpenLocation persisted open location");
 
-    pm.setLastSaveLocation(testDir);
-    TEST_ASSERT(QDir::cleanPath(pm.lastSaveLocation()) == testDir, "setLastSaveLocation persisted save location");
+    AppSettings::setLastSaveLocation(testDir);
+    TEST_ASSERT(QDir::cleanPath(AppSettings::lastSaveLocation()) == testDir, "setLastSaveLocation persisted save location");
 
     // Autosave timer configuration
-    QTimer autoTimer;
-    pm.setupAutosaveTimer(&autoTimer);
+    pm.applyAutosaveSettings();
     // Timer runs if autosave enabled in settings or stays stopped if disabled
-    TEST_ASSERT(autoTimer.interval() >= 0, "setupAutosaveTimer configured timer interval");
+    TEST_ASSERT(pm.autosaveTimer()->interval() >= 0, "setupAutosaveTimer configured timer interval");
 }
 
 TEST(ExampleProject)
@@ -1072,7 +1077,7 @@ TEST(SavedStatistics)
     CompileStats compiled;
     {
         LogicElementsIDE window;
-        window.useBoard(nucleo);
+        window.boardController()->useBoard(nucleo);
         BoardPanel* panel = window.boardPanel();
         TEST_ASSERT(panel->statisticsLabel()->text().contains("Estimate"), "Before a compile, the meters are an estimate: " + panel->statisticsLabel()->text());
         auto* in = new DigitalInputNode;
@@ -1163,7 +1168,7 @@ TEST(SavedStatistics)
         panel->showStatistics(back, false);
         TEST_ASSERT(panel->timingSourceLabel()->text().startsWith("Measured"), "And says it was measured");
 
-        window.projectManager()->clearResults();
+        window.compilationController()->clearResults();
         TEST_ASSERT(!window.projectModel()->compileStats().valid && !panel->meterGroup()->title().endsWith("*"),
                     "Clearing the results forgets them");
         window.compilationController()->syncCircuitUsage();
@@ -1176,7 +1181,7 @@ TEST(SavedStatistics)
 TEST(OutdatedStatistics)
 {
     LogicElementsIDE window;
-    window.useBoard(BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo"));
+    window.boardController()->useBoard(BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo"));
     ProjectModel* project = window.projectModel();
     BoardPanel* panel = window.boardPanel();
 

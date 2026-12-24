@@ -36,6 +36,20 @@
 #include "../controllers/HardwareController.h"
 #include "../controllers/ProjectUndoController.h"
 #include "TestSupport.h"
+#include "../controllers/ProjectManager.h"
+#include "../controllers/CanvasActionController.h"
+#include "../controllers/OverlayModeController.h"
+#include <QtWidgets/QTabWidget>
+#include <QtWidgets/QMenuBar>
+#include <QtWidgets/QComboBox>
+#include <QtWidgets/QToolButton>
+#include <QtWidgets/QMenu>
+#include <QtWidgets/QWidget>
+#include <QtGui/QAction>
+#include <QtGui/QUndoStack>
+#include <QtGui/QUndoCommand>
+#include <QtCore/QByteArray>
+#include <QtCore/QStringList>
 #include <algorithm>
 
 namespace LogicElements {
@@ -130,15 +144,15 @@ TEST(WindowGeometryAndRecentProjects)
     TEST_ASSERT(recentMenu->title().contains("Recent"), "Recent projects menu has Recent in title");
 
     // Clear initial state for test predictability
-    w.clearRecentProjects();
-    TEST_ASSERT(w.recentProjects().isEmpty(), "Recent projects list is empty after clear");
+    w.projectManager()->clearRecentProjects();
+    TEST_ASSERT(w.projectManager()->recentProjects().isEmpty(), "Recent projects list is empty after clear");
 
     // 2. Add recent projects and check deduplication and order (MRU)
-    w.addRecentProject("C:/test_path/projA.lep");
-    w.addRecentProject("C:/test_path/projB.lep");
-    w.addRecentProject("C:/test_path/projA.lep"); // Should bump projA to front
+    w.projectManager()->addRecentProject("C:/test_path/projA.lep");
+    w.projectManager()->addRecentProject("C:/test_path/projB.lep");
+    w.projectManager()->addRecentProject("C:/test_path/projA.lep"); // Should bump projA to front
 
-    QStringList recents = w.recentProjects();
+    QStringList recents = w.projectManager()->recentProjects();
     TEST_ASSERT(recents.size() == 2, "Recent projects list size is 2 after adding with duplicate");
     if (recents.size() >= 2) {
         TEST_ASSERT(recents.first().endsWith("projA.lep"), "Most recent project is projA");
@@ -147,16 +161,16 @@ TEST(WindowGeometryAndRecentProjects)
 
     // 3. Test capping to 10 entries
     for (int i = 0; i < 15; ++i) {
-        w.addRecentProject(QString("C:/test_path/proj_%1.lep").arg(i));
+        w.projectManager()->addRecentProject(QString("C:/test_path/proj_%1.lep").arg(i));
     }
-    recents = w.recentProjects();
+    recents = w.projectManager()->recentProjects();
     TEST_ASSERT(recents.size() == 10, "Recent projects list capped at 10 items");
     if (!recents.isEmpty()) {
         TEST_ASSERT(recents.first().endsWith("proj_14.lep"), "MRU item is proj_14");
     }
 
     // 4. Test menu action generation
-    w.updateRecentProjectsMenu();
+    w.projectManager()->updateRecentProjectsMenu();
     QList<QAction*> actions = recentMenu->actions();
     TEST_ASSERT(!actions.isEmpty(), "Recent projects menu has actions");
     bool foundClear = false;
@@ -170,15 +184,15 @@ TEST(WindowGeometryAndRecentProjects)
 
     // 5. Test window state and geometry save/restore
     w.resize(1234, 768);
-    w.saveWindowStateAndGeometry();
+    w.dockLayoutManager()->saveWindowStateAndGeometry();
 
     QSettings settings("LogicElements", "LogicElementsIDE");
     TEST_ASSERT(settings.contains("geometry"), "QSettings contains geometry key");
     TEST_ASSERT(settings.contains("windowState"), "QSettings contains windowState key");
 
     // Clear recent projects to leave clean state
-    w.clearRecentProjects();
-    TEST_ASSERT(w.recentProjects().isEmpty(), "Recent projects cleared cleanly after test");
+    w.projectManager()->clearRecentProjects();
+    TEST_ASSERT(w.projectManager()->recentProjects().isEmpty(), "Recent projects cleared cleanly after test");
 }
 
 /** New Tab Button Formatting & Geometry */

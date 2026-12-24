@@ -272,66 +272,37 @@ The repository ships three automated suites (see root `CMakeLists.txt`):
 
 ## Desktop CAD Architecture (`LogicElementsIDE`)
 
-`LogicElementsIDE` provides the graphical CAD canvas, schematic editor, and embedded hardware workbench for the LogicElements platform. To ensure maintainability, rapid compilation, and clear separation of concerns, the primary window implementation is modularized across six focused translation units:
+`LogicElementsIDE` is the main window. It makes the parts in `src/controllers`, gives each one the others that it needs through its constructor, and connects them. What the user can do is in those parts, so the window has two source files:
 
-```
-LogicElementsIDE (QMainWindow)
-â”œâ”€â”€ LogicElementsIDE.cpp           (Core lifecycle, project I/O, undo/redo snapshots, view & grid)
-â”œâ”€â”€ LogicElementsIDE_Setup.cpp     (Actions, main/hardware toolbars, dock widgets, status bar, signal wiring)
-â”œâ”€â”€ LogicElementsIDE_Hardware.cpp  (Circuit compilation, firmware upload, live telemetry, SIL simulation, comms)
-â”œâ”€â”€ LogicElementsIDE_Modules.cpp   (Subcircuit extraction, module instances & editor tabs, overlays, region nodes)
-â”œâ”€â”€ LogicElementsIDE_Nodes.cpp     (Canvas node placement, hardware I/O address allocation, pin alias sync, custom nodes)
-â””â”€â”€ LogicElementsIDE_Views.cpp     (View enumeration, circuit usage sync, grid style, zoom/pan/align, HW acceleration, overlay modes)
-```
-
-### Modular Compilation Units
-
-| Module | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **`LogicElementsIDE.cpp`** | Project file I/O (`.leproj`), autosave timer, undo/redo history snapshots, zoom/fit/grid display settings, theme switching, dialog invocation. | `newProject`, `openProject`, `saveProject`, `captureProjectSnapshot`, `restoreProjectSnapshot`, `undo`, `redo`, `setGridStyle` |
-| **`LogicElementsIDE_Setup.cpp`** | Window initialization, standard and hardware toolbars, status bar widgets, core Qt signal/slot connection matrix, and orchestration of `MenuActionManager` and `DockLayoutManager`. | `setupToolBar`, `setupHardwareToolBar`, `setupDockWidgets`, `setupStatusBar`, `setupConnections` |
-| **`LogicElementsIDE_Hardware.cpp`** | Invocation of `CircuitCompiler`, UART firmware flashing (`BoardComms` / `le`), hardware toolbar slots, live process-image telemetry polling, SIL simulation. | `compileCircuit`, `uploadCircuit`, `onConnectClicked`, `onQueryBoardClicked`, `onToggleLiveMonitoring`, `runSilSimulation`, `onProcessImageUpdated` |
-| **`LogicElementsIDE_Modules.cpp`** | Modular subcircuit extraction, module instance placement, module definition dialogs, multi-tab module editor sessions, edit mode visual overlays. | `createModuleInstance`, `openModuleEditor`, `closeModuleTab`, `onTabBarContextMenu`, `updateModuleEditorOverlay`, `createModuleFromSelection` |
-| **`LogicElementsIDE_Nodes.cpp`** | Interactive node instantiation on canvas, automatic hardware I/O address assignment (`%DIN`, `%DOUT`, `AIN`, `AOUT`, `%B`, `%F`, `%W`, timers), alias synchronization, custom node discovery. | `createNodeAtPosition`, `syncCustomNodesFromProfile`, `synchronizeAllNodeAliases`, `importCustomNodes`, `exportCustomNodes` |
-
----
-
-### Controller Subsystem Architecture (`src/controllers`)
-
-To eliminate bloated monolithic files and keep high-level window logic isolated from subsystem implementation details, `LogicElementsIDE` delegates specific functional responsibilities to domain controllers:
-
-```
-src/controllers/
-â”œâ”€â”€ MenuActionManager.cpp         (Action creation, keyboard shortcuts, status tips, QMenuBar generation)
-â”œâ”€â”€ ToolBarManager.cpp            (Main and hardware toolbar construction, status bar, and run-state sync)
-â”œâ”€â”€ DockLayoutManager.cpp         (Dock panel positions, tabbed layout presets, visibility toggles, geometry state)
-â”œâ”€â”€ CompilationController.cpp     (Circuit compilation pipeline orchestration, diagnostics logging)
-â”œâ”€â”€ HardwareController.cpp        (Serial port enumeration, board handshake, firmware upload, timing queries)
-â”œâ”€â”€ ProjectManager.cpp            (Project file serialization, recent files list, template loading, autosave)
-â”œâ”€â”€ ExportController.cpp          (Circuit schematic export to PDF, SVG, C headers, and bytecode artifacts)
-â”œâ”€â”€ SheetController.cpp           (Multi-sheet schematic tab management, canvas switching, and tab duplication)
-â”œâ”€â”€ HelpController.cpp            (User manuals, technical reference dialogs, online help links)
-â”œâ”€â”€ CanvasActionController.cpp    (Node cut/copy/paste, alignment, auto-spacing, zoom/fit navigation)
-â”œâ”€â”€ ProjectUndoController.cpp     (Snapshot-based undo/redo history management and state restoration)
-â”œâ”€â”€ OverlayModeController.cpp     (Sequence of Events (SER) and Event Recorder canvas visual overlays)
-â””â”€â”€ ModuleWorkspaceController.cpp (Subcircuit module hierarchy editing sessions and breadcrumbs)
-```
-
-| Controller | Primary Responsibilities |
+| File | What is in it |
 | :--- | :--- |
-| **`MenuActionManager`** | Encapsulates all `QAction` instances, keyboard shortcuts, status tips, and the hierarchical population of File, Edit, View, Microcontroller, and Help menus. |
-| **`ToolBarManager`** | Coordinates construction of the primary CAD toolbar, specialized microcontroller hardware toolbar, target device selectors, baud rate controls, execution status indicators, and status bar message dispatch. |
-| **`DockLayoutManager`** | Manages dock panel registration, tabbed dock configurations, panel toggle actions, and dock layout persistence across sessions. |
-| **`CompilationController`** | Bridges UI actions with `CircuitCompiler`, handling pre-compilation validation, compilation logging, and bytecode caching. Its `fingerprint` says which circuit a compile was of, from the expanded circuit; `LogicElementsIDE::watchCircuit` compares it after each `NodeGraph::graphChanged`. |
-| **`HardwareController`** | Coordinates UART comms, MCU status polling, live timing telemetry reports, and SIL execution. |
-| **`ProjectManager`** | Coordinates project creation, opening, saving, autosaving, and recent project history. |
-| **`ExportController`** | Handles vector graphics generation (SVG/PDF), C header generation, and raw `.lebin` export. |
-| **`SheetController`** | Manages multi-sheet schematic workflows, active sheet tabs, inter-sheet references, and canvas duplication via `SceneGraphBinder`. |
-| **`HelpController`** | Manages opening local PDF manuals, element docs dialogs, and web documentation. |
-| **`CanvasActionController`** | Manages clipboard, node selection transforms, alignment tools, and canvas navigation. |
-| **`ProjectUndoController`** | Maintains the undo/redo stack using lightweight project snapshots. |
-| **`OverlayModeController`** | Controls real-time waveform and event overlays projected directly onto schematic wires. |
-| **`ModuleWorkspaceController`** | Manages encapsulated hierarchical subcircuit editor tabs and breadcrumb navigation. |
+| `LogicElementsIDE.cpp` | `createParts()`, opening the last project, closing, the application options, the two recorder viewers |
+| `LogicElementsIDE_Connections.cpp` | Which signal goes where: `connectActions()` has one line for each action, `connectCanvas()` runs for each sheet and each module that is opened |
+
+### The parts of the window (`src/controllers`)
+
+Each part can use those above it in this table, and is destroyed before them.
+
+| Part | What it has |
+| :--- | :--- |
+| `MenuActionManager` | The menus, and all actions in the struct `IdeActions`. The toolbar, the docks and the controllers read that struct |
+| `ToolBarManager` | The toolbar, the status bar, and their buttons and labels |
+| `DockLayoutManager` | The docks with the panels in them, as the struct `IdePanels`, and the layout between two starts |
+| `SheetController` | The tabs with the sheets and the open modules, and which one is in front. `canvasCreated` announces a new canvas |
+| `CanvasActionController` | Zoom, grid, alignment, hardware acceleration, and the banner about a slow canvas |
+| `OverlayModeController` | The layers: normal, SER, and the three levels of the event recorder |
+| `ProjectUndoController` | The undo stack. It keeps the whole project before and after each change, and says `restored` when it puts one back |
+| `CompilationController` | Compiles, and has the last program and header. Its `fingerprint` says which circuit a compile was of. `watchCircuit` compares it after each `NodeGraph::graphChanged` |
+| `HardwareController` | The board on the cable, and the window Connect & Upload |
+| `BoardController` | The board of the project: `changeBoard` asks, `reviewBoardChange` says what it means, `useBoard` does it. Custom elements |
+| `ModuleWorkspaceController` | Opens, edits, makes and deletes modules, and keeps them in My Modules |
+| `PlacementController` | Puts elements, modules and regions on the canvas |
+| `ProjectManager` | New, open and save, the recent projects, and the autosave with its timer |
+| `ExportController` | Circuit JSON, C header and disassembly to files, and a `.lebin` from a file |
+| `CompareController` | Compares the open project with another file |
+| `HelpController` | The guides, the help for an element, and About |
+
+To add a command: add its action to `IdeActions`, create it in the `MenuActionManager_*.cpp` of its menu, and connect it to a method of the part that does it in `connectActions()`.
 
 ---
 
@@ -785,23 +756,6 @@ src/canvas/
 
 ---
 
-### Application Configuration, Autosave & Export Architecture (`LogicElementsIDE`)
-
-`LogicElementsIDE` orchestrates the top-level application lifecycle, CAD toolbars, dock widgets, and compilation pipeline. Its configuration and export workflows are partitioned into:
-
-```
-â”œâ”€â”€ LogicElementsIDE.cpp        (Main window lifecycle, tab coordination, undo/redo dispatch, zoom/pan controls, dock visibility)
-â””â”€â”€ LogicElementsIDE_Config.cpp (Project settings dialog, board profile loading, autosave timer orchestration, C header/binary/disassembly export)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **`LogicElementsIDE.cpp`** | Core window construction, central tab widget management, dock widget action binding, status bar notifications, and zoom/pan actions. | `LogicElementsIDE`, `~LogicElementsIDE`, `showPropertiesPanel`, `showBoardPanel`, `showVariablePanel`, `zoomIn`, `zoomOut`, `zoomFit` |
-| **`LogicElementsIDE_Config.cpp`** | ProjectSettingsDialog modal lifecycle and board profile sync, user board configuration loading, autosave timer interval execution, recent project list management, and export/import delegation. | `openProjectSettings`, `loadBoardConfig`, `setupAutosaveTimer`, `performAutosave`, `openApplicationOptions`, `exportConfiguration`, `exportCHeader`, `exportDisassembly`, `importBinaryProgram` |
-
-
----
-
 ### Waveform Canvas & Signal Oscillography Architecture (`WaveformCanvas`)
 
 `WaveformCanvas` provides high-speed vector oscillography rendering for multi-channel transient events, sequence recording, and telemetry waveforms. Its rendering pipeline is partitioned from `WaveformPlotWidget` into:
@@ -935,7 +889,7 @@ src/controllers/
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **ModuleWorkspaceController.cpp** | Creating module instances on canvas, wiring pin connections, subcircuit tab lifecycle, collapsing selected nodes into modules, and make-unique subcircuit cloning. | createModuleInstance, setupModuleNodeConnections, openModuleEditor, createModuleFromSelection, onModuleMakeUnique |
+| **ModuleWorkspaceController.cpp** | Creating module instances on canvas, wiring pin connections, subcircuit tab lifecycle, collapsing selected nodes into modules, and make-unique subcircuit cloning. | attach, createModuleInstance, openModuleEditor, navigateToNode, createModuleFromSelection, makeUnique |
 | **ModuleWorkspaceController_Library.cpp** | Resolving the modules folder of the user data, sanitizing module filenames, converting referenced global project variables into internal module variables for self-containment, saving .module.json files, updating palette categories, and deleting modules from disk. | saveModuleToMyModules, deleteMyModule |
 
 ---
@@ -1036,20 +990,13 @@ src/panels/
 
 ---
 
-### Target Hardware Upload & SIL Simulation Architecture (HardwareController_Upload)
+### Target Hardware Upload & SIL Simulation Architecture (HardwareController)
 
-`HardwareController_Upload` encapsulates firmware binary upload preflight checks, running slot conflict detection, bytecode packaging, and Software-in-the-Loop (SIL) simulation execution out of `HardwareController`:
-
-```
-src/controllers/
-├── HardwareController.h / .cpp         (Toolbar button states, connection lifecycle, slot resolution, PLC start/stop/reset, live monitoring)
-└── HardwareController_Upload.cpp       (Preflight verification, running slot conflict prompts, upload orchestration, SIL subprocess simulation)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **HardwareController.cpp** | Microcontroller serial connection management, target slot resolution, active running slot detection, PLC execution controls (run/stop/reset), toolbar enabled/disabled states, live process image update dispatch to scene pins, and serial CLI monitor. | setContext, updateHardwareToolbarState, efreshPorts, connectOrDisconnect, queryBoard, unPLC, stopPLC, esetPLC, 	oggleLiveMonitoring, esolveTargetSlot, isTargetSlotRunning, onCommsConnected, onCommsDisconnected, onCapsReceived, onProcessImageUpdated |
-| **HardwareController_Upload.cpp** | Preflight circuit compilation, binary verification, warning prompts when targeting an actively running microcontroller slot with confirmation requirement, progress bar binding, upload initiation via BoardComms, and headless Software-In-The-Loop desktop simulation (le sim) with real-time stdout/stderr capture and temporary binary lifecycle cleanup. | uploadCircuit, unSilSimulation |
+| File | What is in it |
+| :--- | :--- |
+| `HardwareController.cpp` | What the user asks of the board (connect, run, stop, pulse, telemetry), and what the board answers. It connects itself to `BoardComms`, Connect & Upload and the panels |
+| `HardwareController_Status.cpp` | What Connect & Upload, the toolbar and the status bar say: `boardWindowState()` puts it together from the link, the last compile and the board |
+| `HardwareController_Upload.cpp` | `uploadCircuit()` with its checks and questions, `startSlot()`, and the simulation on the desktop |
 
 ---
 
@@ -1083,7 +1030,7 @@ src/boards/
 â””â”€â”€ BoardProfile_Pins.cpp       (Pin mappings, address key normalization, alias resolution, debounce, hardware pin modes)
 ```
 
-Every pin has two names: `PinInfo::boardAlias` comes from the config, and `PinInfo::alias` is the one in use. The project stores only the names that differ (`ProjectModel::pinAliases()`), and `LogicElementsIDE::useBoard()` applies them to every board that becomes the board of the project. Saved projects mark this with `pin_overrides_only`. Files without it have all names there, and loading tells them apart with the config of the board.
+Every pin has two names: `PinInfo::boardAlias` comes from the config, and `PinInfo::alias` is the one in use. The project stores only the names that differ (`ProjectModel::pinAliases()`), and `BoardController::useBoard()` applies them to every board that becomes the board of the project. Saved projects mark this with `pin_overrides_only`. Files without it have all names there, and loading tells them apart with the config of the board.
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
@@ -1128,20 +1075,12 @@ src/serialization/
 
 ---
 
-### Project History MRU & Autosave Orchestration Architecture (ProjectManager_History)
+### Project Files, Recent Projects & Autosave (ProjectManager)
 
-`ProjectManager_History` decouples most-recently-used (MRU) project history, autosave background triggers, and user directory persistence out of `ProjectManager`:
-
-```
-src/controllers/
-â”œâ”€â”€ ProjectManager.h / .cpp        (Project lifecycle: newProject, openProject, saveProject, saveProjectAs, unsaved changes prompt)
-â””â”€â”€ ProjectManager_History.cpp     (Recent projects MRU management, QSettings persistence, autosave timer, location memory)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **ProjectManager.cpp** | User project actions, save confirmation dialog, tab widget cleanup, project model resets, scene deserialization synchronization, and file dialog interactions. | setContext, maybeSave, newProject, openProject, openProjectFile, saveProject, saveProjectAs |
-| **ProjectManager_History.cpp** | Maintaining recent project file paths with MRU deduplication up to 10 entries, building dynamic QMenu action lists with keyboard accelerators, background periodic autosave timer management with disk quota pruning, and remembering last open/save directories. | recentProjects, addRecentProject, clearRecentProjects, updateRecentProjectsMenu, setupAutosaveTimer, performAutosave, lastOpenLocation, setLastOpenLocation, lastSaveLocation, setLastSaveLocation |
+| File | What is in it |
+| :--- | :--- |
+| `ProjectManager.cpp` | New (with its wizard), open, save, and the question about unsaved changes |
+| `ProjectManager_History.cpp` | The recent projects with their menu, and the autosave, whose timer follows the options through `applyAutosaveSettings()` |
 
 ---
 
@@ -1247,20 +1186,17 @@ src/dialogs/
 
 ---
 
-### Microcontroller Target & Help Menu Controller Architecture (MenuActionManager_Microcontroller)
+### Menus and Actions (MenuActionManager)
 
-MenuActionManager_Microcontroller decouples physical target board programming, SIL simulation, runtime PLC execution controls, and documentation reference actions out of MenuActionManager:
+Each menu has its own file, which creates its actions in `IdeActions` with their text, shortcut and object name. What an action does is connected in `LogicElementsIDE::connectActions()`.
 
-```
-src/controllers/
-├── MenuActionManager.h / .cpp             (File, Edit, and View menu bars, alignment/distribution actions, and dock panel visibility toggles)
-└── MenuActionManager_Microcontroller.cpp  (Microcontroller compile, upload to flash, SIL simulation, PLC start/stop/reset, and Help documentation actions)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **MenuActionManager.cpp** | Project file lifecycle (New, Open, Save, Save As), canvas editing (Undo, Redo, Module creation, alignment, distribution, grid snap), View menus (Zoom In/Out/Fit, Grid style, Panels menu, Layer overlays). | createActions, setupFileMenuActions, setupEditMenuActions, setupViewMenuActions |
-| **MenuActionManager_Microcontroller.cpp** | Target microcontroller management: circuit compilation (F7), firmware flash upload (F5), Software-in-the-Loop SIL simulation (F6), board configuration loading, PLC start/stop/reset commands; and Help menu documentation guides (F1 User Manual, Element Reference, DSP & Protection, Compiler, Platform, About). | setupMicrocontrollerMenuActions, setupHelpMenuActions |
+| File | Menu |
+| :--- | :--- |
+| `MenuActionManager.cpp` | File, with the recent projects |
+| `MenuActionManager_Edit.cpp` | Edit. `followUndoStack()` keeps the texts of Undo and Redo up to date |
+| `MenuActionManager_View.cpp` | View: zoom, grid, layers, viewers and panels |
+| `MenuActionManager_Microcontroller.cpp` | Microcontroller |
+| `MenuActionManager_Help.cpp` | Help |
 
 ---
 
@@ -1403,24 +1339,6 @@ src/canvas/
 
 ---
 
-### View Menu, Navigation & Dock Panel Actions Architecture (MenuActionManager_View)
-
-MenuActionManager_View decouples View menu setup, zoom commands, grid configurations, overlay mode actions, viewer tool actions, and dock panel visibility toggles out of MenuActionManager:
-
-```
-src/controllers/
-├── MenuActionManager.h / .cpp           (Controller lifecycle, File and Edit menu setup, action caching, and event wiring)
-├── MenuActionManager_Microcontroller.cpp (Microcontroller target actions, compilation, upload to flash, desktop SIL, PLC start/stop/reset, and Help menu)
-└── MenuActionManager_View.cpp            (View menu actions, zoom commands, grid styles, overlay modes, viewer shortcuts, and dock panel visibility)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **MenuActionManager.cpp** | Controller construction, File menu creation (New, Open, Save, Save As, Project Settings, Custom Nodes, Binary / Header exports), and Edit menu creation (Undo, Redo, Module Exit, Alignments, Distribution). | MenuActionManager, setupFileMenuActions, setupEditMenuActions |
-| **MenuActionManager_View.cpp** | View menu assembly: canvas zoom controls (`zoomIn`, `zoomOut`, `zoomFit`), grid visibility & snap toggles (`toggleGrid`, `toggleSnapToGrid`), radio action groups for grid rendering styles (Lines, Points, Lines & Points), exclusive layer overlay modes (Normal View, SER Overlay, Event Recorder Levels 1-3), standalone viewer dialog triggers (`openSerViewer`, `openEventViewer`), and docking panel visibility actions (`propertiesDockAction`, `nodePaletteDockAction`, `boardPanelAction`, `variablePanelAction`, `consoleDockAction`, `disasmDockAction`, `terminalDockAction`, `resetLayoutAction`). | setupViewMenuActions |
-
----
-
 ### Signal Conditioning & Non-Linear Property Inspection Architecture (PropertiesPanel_Conditioning)
 
 PropertiesPanel_Conditioning decouples non-linear and time-domain signal conditioning property forms out of PropertiesPanel_Dsp:
@@ -1512,59 +1430,6 @@ src/panels/
 
 ---
 
-### Edit Menu Actions, Undo/Redo & Layout Organization Architecture (MenuActionManager_Edit)
-
-MenuActionManager_Edit decouples Edit menu actions, dynamic undo/redo text tracking, and canvas layout organization tools out of MenuActionManager:
-
-```
-src/controllers/
-├── MenuActionManager.h / .cpp       (Controller lifecycle, File menu setup, action caching, and action coordinator)
-├── MenuActionManager_Edit.cpp       (Edit menu actions, dynamic QUndoStack hooks, module edit exit, alignment suite, and grid distribution)
-├── MenuActionManager_Microcontroller.cpp (Microcontroller target actions, compilation, upload to flash, desktop SIL, PLC start/stop/reset, and Help menu)
-└── MenuActionManager_View.cpp       (View menu actions, zoom commands, grid styles, overlay modes, viewer shortcuts, and dock panel visibility)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **MenuActionManager.cpp** | Coordinator construction and File menu creation (New, Open, Save, Save As, Board Profile load, Project Settings). | MenuActionManager, setupFileMenuActions, createActions |
-| **MenuActionManager_Edit.cpp** | Edit menu action construction: dynamic Undo/Redo actions with `QUndoStack::undoTextChanged` and `redoTextChanged` hook updates, module edit exit action, alignment tools (Align Left, Right, Top, Bottom, Center Horizontally, Center Vertically), distribution tools (Distribute Horizontally, Distribute Vertically), and Snap to Grid action (`Ctrl+Shift+G`). | setupEditMenuActions |
-
----
-
-### Central Reactive Signal-Slot Interconnect Architecture (LogicElementsIDE_Connections)
-
-LogicElementsIDE_Connections decouples the central reactive signal-slot wiring of the main window out of LogicElementsIDE_Setup.cpp into a dedicated source unit:
-
-```
-src/
-├── LogicElementsIDE_Setup.cpp        (Main window geometry, status bar, docks, toolbar initialization, menu bar assembly)
-└── LogicElementsIDE_Connections.cpp  (Central reactive wiring across tabs, views, scenes, comms telemetry, compiler, variables, and modules)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **LogicElementsIDE_Setup.cpp** | UI widget layout, QDockWidget instantiation, menu bar and status bar construction, and toolbar population. | setupStatusBar, setupDockWidgets, setupPanelsMenu, createActions, setupToolBar, setupHardwareToolBar |
-| **LogicElementsIDE_Connections.cpp** | Central signal-slot reactive interconnect: multi-sheet tab switching (`currentChanged`), scene selection synchronization, view coordinate tracking to status bar, compile error reporting to console panel, board comms telemetry / live timing reports, variable value synchronization, project modification tracking, and module change reload triggers. | setupConnections |
-
----
-
-### Help Menu Actions & Documentation Architecture (MenuActionManager_Help)
-
-MenuActionManager_Help decouples Help menu construction and documentation actions out of MenuActionManager_Microcontroller:
-
-```
-src/controllers/
-├── MenuActionManager_Microcontroller.cpp  (Microcontroller target actions, compilation, upload to flash, desktop SIL, PLC start/stop/reset)
-└── MenuActionManager_Help.cpp             (Help menu assembly, Getting Started Guide, Element Reference Guide, platform guides, docs folder, and About dialog)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **MenuActionManager_Microcontroller.cpp** | Microcontroller hardware commands: circuit compilation, flashing firmware, SIL simulation, board profile loading, binary program import, PLC run/stop/reset, and SER/event viewer dialog triggers. | setupMicrocontrollerMenuActions |
-| **MenuActionManager_Help.cpp** | Help menu creation: User Manual (F1), Element Reference, DSP & Protection Guide, Modules Guide, Compiler Guide, Platform Guide, Custom Nodes Guide, Board Profiles Guide, docs folder explorer, and About LogicElements dialog. | setupHelpMenuActions |
-
----
-
 ### Logic Gate & Latch/Trigger Property Inspection Architecture (PropertiesPanel_Logic)
 
 PropertiesPanel_Logic decouples boolean logic gate operations (AND/OR/XOR/NAND/NOR, arity, invert result) and latch/trigger configuration (SR/RS dominance, EventRecTrigger level/edge) out of PropertiesPanel_Control:
@@ -1579,20 +1444,3 @@ src/panels/
 | :--- | :--- | :--- |
 | **PropertiesPanel_Control.cpp** | Property editors for timers (TON, TOF, TP), counters (CTU, CTD, CTUD), numeric scaling / clamping, arithmetic data type selection, and global / scoped variable binding. | populateTimerProperties, populateCounterProperties, populateScaleProperties, populateClampProperties, populateComparatorProperties, populateArithmeticProperties, populateVariableProperties |
 | **PropertiesPanel_Logic.cpp** | Property editors for boolean logic gates (AND, OR, XOR, NAND, NOR with dynamic operation switching, invert output toggle, dynamic pin count 2..16) and latches/triggers (SR/RS dominance, EventRecTrigger target level and trigger edge). | populateLogicGateProperties, populateLatchTriggerProperties |
-
----
-
-### Help Subsystem & Documentation Launcher Architecture (LogicElementsIDE_Help)
-
-LogicElementsIDE_Help decouples documentation launchers, contextual element help routing, and the About dialog out of LogicElementsIDE:
-
-```
-src/
-├── LogicElementsIDE.cpp       (Application coordinator lifecycle, event filter, window state management, and tab bar layout)
-└── LogicElementsIDE_Help.cpp  (User manual launcher, contextual element help, topic-specific architecture guides, docs directory opener, and About dialog)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **LogicElementsIDE.cpp** | Main window core: auto-load project state, window resize/key events, close confirmation, add-tab button positioning, and undo/redo dispatch. | closeEvent, resizeEvent, keyPressEvent, eventFilter, updateAddTabButtonPosition, createNewGraph, openGraph |
-| **LogicElementsIDE_Help.cpp** | Documentation routing and dialog management: User Manual, contextual help (F1), Modules Guide, DSP & Protection Guide, Compiler Guide, Platform Guide, Custom Nodes Guide, Board Profiles Guide, local docs folder shell opening, and About dialog presentation. | openUserManual, openDocumentation, openModulesGuide, openDspProtectionGuide, openCompilerGuide, openPlatformGuide, openCustomNodesGuide, openBoardProfilesGuide, openDocsFolder, openAboutDialog |

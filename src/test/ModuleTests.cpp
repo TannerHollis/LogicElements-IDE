@@ -29,6 +29,14 @@
 #include "../variables/VariableManager.h"
 #include "../controllers/IdeActions.h"
 #include "TestSupport.h"
+#include <QtWidgets/QTabWidget>
+#include <QtWidgets/QTabBar>
+#include <QtWidgets/QToolBar>
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QWidget>
+#include <QtGui/QAction>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <algorithm>
 
 namespace LogicElements {

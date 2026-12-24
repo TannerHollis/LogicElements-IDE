@@ -1,151 +1,113 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
-#include "src/controllers/ProjectUndoController.h"
-#include "src/controllers/HardwareController.h"
-#include "src/controllers/ModuleWorkspaceController.h"
-#include "src/controllers/PlacementController.h"
-#include "src/controllers/CompilationController.h"
-#include "src/models/NodeGraph.h"
-#include "src/controllers/OverlayModeController.h"
-#include "src/controllers/CanvasActionController.h"
-#include "src/controllers/SheetController.h"
-#include "src/controllers/CompareController.h"
-#include "src/controllers/HelpController.h"
-#include <utility>
-#include "src/controllers/DockLayoutManager.h"
-#include "src/controllers/MenuActionManager.h"
-#include "src/controllers/ToolBarManager.h"
-#include "src/styles/ThemeManager.h"
-#include "src/panels/ProjectTreePanel.h"
-#include "src/panels/NodePalettePanel.h"
-#include "src/panels/PropertiesPanel.h"
-#include "src/panels/ConsolePanel.h"
-#include "src/panels/ModulePanel.h"
-#include "src/boards/BoardPanel.h"
-#include "src/panels/VariablePanel.h"
-#include "src/viewers/InteractiveDisassemblyViewer.h"
-#include "src/viewers/SerViewerDialog.h"
-#include "src/viewers/EventViewerDialog.h"
-#include "src/canvas/PerformanceBannerWidget.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/canvas/NodeGraphicsView.h"
+#include "src/canvas/PerformanceBannerWidget.h"
+#include "src/controllers/BoardController.h"
+#include "src/controllers/CanvasActionController.h"
+#include "src/controllers/CompareController.h"
+#include "src/controllers/CompilationController.h"
+#include "src/controllers/ExportController.h"
+#include "src/controllers/HardwareController.h"
+#include "src/controllers/HelpController.h"
+#include "src/controllers/ModuleWorkspaceController.h"
+#include "src/controllers/OverlayModeController.h"
+#include "src/controllers/PlacementController.h"
+#include "src/controllers/ProjectManager.h"
+#include "src/controllers/ProjectUndoController.h"
+#include "src/controllers/ToolBarManager.h"
+#include "src/models/ProjectModel.h"
 #include "src/modules/ModuleManager.h"
-#include "src/clipboard/ClipboardManager.h"
-#include "src/variables/VariableManager.h"
-#include "src/variables/VariableDefinition.h"
+#include "src/panels/ConsolePanel.h"
+#include "src/panels/NodePalettePanel.h"
+#include "src/panels/PropertiesPanel.h"
+#include "src/panels/VariablePanel.h"
+#include "src/settings/AppSettings.h"
+#include "src/styles/ThemeManager.h"
 #include "src/utils/LogLevel.h"
-#include <QtWidgets/QToolBar>
-#include <QtWidgets/QStatusBar>
-#include <QtWidgets/QLabel>
-#include <QtWidgets/QProgressBar>
-#include <QtWidgets/QComboBox>
+#include "src/variables/VariableDefinition.h"
+#include "src/variables/VariableManager.h"
+#include <QtGui/QAction>
 #include <QtWidgets/QPushButton>
-#include <QtWidgets/QLineEdit>
-#include <QtWidgets/QTextEdit>
-#include <QtWidgets/QToolButton>
-#include <QtWidgets/QSplitter>
-#include <QtWidgets/QMessageBox>
-#include <QtGui/QPainter>
-#include <QtGui/QEnterEvent>
-#include <QtGui/QActionGroup>
-#include <QtCore/QTimer>
+#include <QtWidgets/QStatusBar>
+#include <utility>
 
-void LogicElementsIDE::setupConnections()
+void LogicElementsIDE::connectSheets()
 {
-    // Theme application updates
+    connect(m_sheets.get(), &SheetController::canvasCreated, this, &LogicElementsIDE::connectCanvas);
+    connect(m_sheets.get(), &SheetController::currentSceneChanged, panels().palette, &NodePalettePanel::setScene);
+    connect(m_sheets.get(), &SheetController::sheetDuplicated, m_compilation.get(), &CompilationController::syncCircuitUsage);
+    connect(m_sheets.get(), &SheetController::moduleOpenRequested, m_modules.get(), &ModuleWorkspaceController::openModuleEditor);
+    connect(m_compilation.get(), &CompilationController::usageSynced, m_sheets.get(), &SheetController::updateAllModuleEditorOverlays);
+    connect(m_canvas->performanceBanner(), &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
     connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, [this](const ThemeColors& colors) {
-        m_sheetController->applyTheme(colors.canvasBg);
-        performanceBanner()->updateStyling();
+        m_sheets->applyTheme(colors.canvasBg);
+        m_canvas->performanceBanner()->updateStyling();
     });
+}
 
-    // Sheets
-    connect(m_sheetController, &SheetController::canvasCreated, this, &LogicElementsIDE::connectCanvas);
-    connect(m_sheetController, &SheetController::currentSceneChanged, panels().palette, &NodePalettePanel::setScene);
-    connect(m_sheetController, &SheetController::sheetDuplicated, m_compilationController, &CompilationController::syncCircuitUsage);
-    connect(m_sheetController, &SheetController::moduleOpenRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::openModuleEditor);
-    connect(performanceBanner(), &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
+/** What another project means for the parts that show something of it. Undo puts back another one too */
+void LogicElementsIDE::connectProject()
+{
+    connect(m_projects.get(), &ProjectManager::projectChanged, this, &LogicElementsIDE::onProjectChanged);
+    connect(m_boards.get(), &BoardController::projectRenamed, this, &LogicElementsIDE::onProjectChanged);
+    connect(m_undo.get(), &ProjectUndoController::restored, panels().variables, &VariablePanel::refreshVariables);
+    connect(m_undo.get(), &ProjectUndoController::restored, m_compilation.get(), &CompilationController::syncCircuitUsage);
+    connect(m_undo.get(), &ProjectUndoController::restored, this, &LogicElementsIDE::onProjectChanged);
+}
 
-    // Undo puts back another project
-    connect(m_projectUndoController, &ProjectUndoController::restored, panels().variables, &VariablePanel::refreshVariables);
-    connect(m_projectUndoController, &ProjectUndoController::restored, m_compilationController, &CompilationController::syncCircuitUsage);
-    connect(m_projectUndoController, &ProjectUndoController::restored, this, &LogicElementsIDE::updateWindowTitle);
-    connect(m_compilationController, &CompilationController::usageSynced, m_sheetController, &SheetController::updateAllModuleEditorOverlays);
-
-    // Modules in the palette
-    connect(panels().palette, &NodePalettePanel::editModuleRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::openModuleEditor);
-    connect(panels().palette, &NodePalettePanel::deleteModuleRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::deleteProjectModule);
-    connect(panels().palette, &NodePalettePanel::saveModuleToComputerRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::saveModuleToMyModules);
-    connect(panels().palette, &NodePalettePanel::deleteMyModuleRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::deleteMyModule);
-
-    // Board Panel
-    connect(panels().board, &BoardPanel::openProjectSettingsRequested, this, &LogicElementsIDE::openProjectSettings);
-    connect(panels().board, &BoardPanel::changeBoardRequested, this, [this](const BoardProfile& board) {
-        changeBoard(&board, "live");
+void LogicElementsIDE::connectPalette()
+{
+    const NodePalettePanel* palette = panels().palette;
+    connect(palette, &NodePalettePanel::editModuleRequested, m_modules.get(), &ModuleWorkspaceController::openModuleEditor);
+    connect(palette, &NodePalettePanel::deleteModuleRequested, m_modules.get(), &ModuleWorkspaceController::deleteProjectModule);
+    connect(palette, &NodePalettePanel::saveModuleToComputerRequested, m_modules.get(), &ModuleWorkspaceController::saveModuleToMyModules);
+    connect(palette, &NodePalettePanel::deleteMyModuleRequested, m_modules.get(), &ModuleWorkspaceController::deleteMyModule);
+    connect(ModuleManager::instance(), &ModuleManager::modulesReloaded, this, [this] {
+        panels().palette->populateNodeTree();
+        const QString message = QString("Reloaded %1 module(s) from My Modules.").arg(ModuleManager::instance()->getAllModules().size());
+        consolePanel()->logInfo(message);
+        statusBar()->showMessage(message, 3000);
     });
-    connect(panels().board, &BoardPanel::userConfigSaved, this, [this](const QString& name, const QString& path) {
-        if (panels().console) {
-            panels().console->logInfo(QString("Saved board profile '%1' to configs library: %2").arg(name, path));
-        }
+}
+
+void LogicElementsIDE::connectVariables()
+{
+    connect(panels().variables, &VariablePanel::variableEditRequested, this, [this](VariableDefinition* variable) {
+        if (variable) consolePanel()->logInfo(QString("Selected variable: @%1 (Current: %2)").arg(variable->name(), variable->currentValue().toString()));
     });
+    connect(panels().variables, &VariablePanel::logMessageRequested, this, [this](const QString& message, LogLevel level) { consolePanel()->log(message, level); });
 
-    connect(m_comms, &BoardComms::customNodesReceived, this, &LogicElementsIDE::onCustomNodesReceived);
-
-    // Variable Panel interactions - variables are parameters, not canvas blocks
-    if (panels().variables) {
-        connect(panels().variables, &VariablePanel::variableEditRequested, this, [this](VariableDefinition* varDef) {
-            if (varDef && panels().console) {
-                panels().console->logInfo(QString("Selected variable: @%1 (Current: %2)").arg(varDef->name(), varDef->currentValue().toString()));
-            }
-        });
-        connect(panels().variables, &VariablePanel::logMessageRequested, this, [this](const QString& msg, LogLevel lvl) {
-            if (panels().console) {
-                panels().console->log(msg, lvl);
-            }
-        });
-    }
-
-    // Live sync: when variable definitions or values change, refresh properties and circuit views
+    // A variable is part of the circuit, and of what the inspector and the canvas show
     const auto watch = [this](auto* sender, auto signal) {
-        connect(sender, signal, m_compilationController, &CompilationController::circuitChanged);
+        connect(sender, signal, m_compilation.get(), &CompilationController::circuitChanged);
         connect(sender, signal, m_projectModel, &ProjectModel::markModified);
     };
-    if (panels().variables) watch(panels().variables, &VariablePanel::variableEditRequested);
+    const auto showValues = [this] {
+        propertiesPanel()->updateProperties();
+        if (currentScene()) currentScene()->update();
+    };
+    watch(panels().variables, &VariablePanel::variableEditRequested);
     watch(VariableManager::instance(), &VariableManager::variableRegistered);
     watch(VariableManager::instance(), &VariableManager::variableChanged);
     watch(VariableManager::instance(), &VariableManager::variableUnregistered);
-    connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
-        if (panels().properties) panels().properties->updateProperties();
-        if (currentScene()) currentScene()->update();
-    });
-    connect(VariableManager::instance(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
-        if (panels().properties) panels().properties->updateProperties();
-        if (currentScene()) currentScene()->update();
-    });
-
-    // When modules are reloaded from My Modules directory, refresh UI panels
-    connect(ModuleManager::instance(), &ModuleManager::modulesReloaded, this, [this]() {
-        if (panels().palette) panels().palette->populateNodeTree();
-        int count = ModuleManager::instance()->getAllModules().size();
-        QString msg = QString("Reloaded %1 module(s) from My Modules.").arg(count);
-        if (panels().console) panels().console->logInfo(msg);
-        statusBar()->showMessage(msg, 3000);
-    });
+    connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, showValues);
+    connect(VariableManager::instance(), &VariableManager::variableChanged, this, showValues);
 }
 
 // For each sheet, and each module that is opened
 void LogicElementsIDE::connectCanvas(NodeGraphicsView* view, NodeGraph* graph)
 {
     auto* scene = qobject_cast<NodeGraphicsScene*>(view->scene());
-    m_canvasActionController->attach(view);
-    m_overlayModeController->attach(scene);
-    connect(scene, &NodeGraphicsScene::nodeSelected, m_dockLayoutManager, &DockLayoutManager::inspect);
+    m_canvas->attach(view);
+    m_overlay->attach(scene);
+    connect(scene, &NodeGraphicsScene::nodeSelected, m_docks.get(), &DockLayoutManager::inspect);
     connect(scene, &NodeGraphicsScene::nodeDeselected, panels().properties, &PropertiesPanel::clearNode);
-
-    connect(scene, &NodeGraphicsScene::nodeRemoved, m_compilationController, &CompilationController::syncCircuitUsage);
-    m_moduleWorkspaceController->attach(scene, graph);
-    m_placementController->attach(scene);
-    m_projectUndoController->attach(scene);
-    m_compilationController->watchCircuit(graph);
+    connect(scene, &NodeGraphicsScene::nodeRemoved, m_compilation.get(), &CompilationController::syncCircuitUsage);
+    m_modules->attach(scene, graph);
+    m_placement->attach(scene);
+    m_undo->attach(scene);
+    m_compilation->watchCircuit(graph);
 }
 
 void LogicElementsIDE::connectActions()
@@ -153,58 +115,58 @@ void LogicElementsIDE::connectActions()
     const IdeActions& a = actions();
     const auto on = [this](QAction* action, auto slot) { connect(action, &QAction::triggered, this, slot); };
 
-    on(a.newProject, [this] { newProject(); });
-    on(a.openProject, [this] { openProject(); });
-    on(a.save, [this] { saveProject(); });
-    on(a.saveAs, [this] { saveProjectAs(); });
-    on(a.changeBoard, [this] { changeBoard(nullptr, "page"); });
-    on(a.projectSettings, [this] { openProjectSettings(); });
-    on(a.compare, [this] { m_compareController->chooseFile(); });
-    on(a.importCustomNodes, [this] { importCustomNodes(); });
-    on(a.exportCustomNodes, [this] { exportCustomNodes(); });
-    on(a.exportCircuit, [this] { exportConfiguration(); });
-    on(a.exportHeader, [this] { exportCHeader(); });
-    on(a.exportDisassembly, [this] { exportDisassembly(); });
-    on(a.importBinary, [this] { importBinaryProgram(); });
+    on(a.newProject, [this] { m_projects->runNewProjectWizard(); });
+    on(a.openProject, [this] { m_projects->openProject(); });
+    on(a.save, [this] { m_projects->saveProject(); });
+    on(a.saveAs, [this] { m_projects->saveProjectAs(); });
+    on(a.changeBoard, [this] { m_boards->changeBoard(nullptr, "page"); });
+    on(a.projectSettings, [this] { m_boards->changeBoard(); });
+    on(a.compare, [this] { m_compare->chooseFile(); });
+    on(a.importCustomNodes, [this] { m_boards->importCustomNodes(); });
+    on(a.exportCustomNodes, [this] { m_boards->exportCustomNodes(); });
+    on(a.exportCircuit, [this] { m_exports->exportConfiguration(); });
+    on(a.exportHeader, [this] { m_exports->exportCHeader(); });
+    on(a.exportDisassembly, [this] { m_exports->exportDisassembly(); });
+    on(a.importBinary, [this] { m_exports->importBinaryProgram(); });
     on(a.options, [this] { openApplicationOptions(); });
 
-    on(a.undo, [this] { m_projectUndoController->undo(); });
-    on(a.redo, [this] { m_projectUndoController->redo(); });
-    on(a.createModule, [this] { m_moduleWorkspaceController->createModuleFromSelection(); });
-    on(a.exitModuleEdit, [this] { m_sheetController->exitModuleEditMode(); });
-    on(a.alignLeft, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Left); });
-    on(a.alignRight, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Right); });
-    on(a.alignTop, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Top); });
-    on(a.alignBottom, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Bottom); });
-    on(a.alignCenterH, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::CenterHorizontal); });
-    on(a.alignCenterV, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::CenterVertical); });
-    on(a.distributeH, [this] { m_canvasActionController->distribute(NodeGraphicsScene::DistributeType::Horizontal); });
-    on(a.distributeV, [this] { m_canvasActionController->distribute(NodeGraphicsScene::DistributeType::Vertical); });
-    on(a.snapSelected, [this] { m_canvasActionController->snapSelectedToGrid(); });
+    on(a.undo, [this] { m_undo->undo(); });
+    on(a.redo, [this] { m_undo->redo(); });
+    on(a.createModule, [this] { m_modules->createModuleFromSelection(); });
+    on(a.exitModuleEdit, [this] { m_sheets->exitModuleEditMode(); });
+    on(a.alignLeft, [this] { m_canvas->align(NodeGraphicsScene::AlignType::Left); });
+    on(a.alignRight, [this] { m_canvas->align(NodeGraphicsScene::AlignType::Right); });
+    on(a.alignTop, [this] { m_canvas->align(NodeGraphicsScene::AlignType::Top); });
+    on(a.alignBottom, [this] { m_canvas->align(NodeGraphicsScene::AlignType::Bottom); });
+    on(a.alignCenterH, [this] { m_canvas->align(NodeGraphicsScene::AlignType::CenterHorizontal); });
+    on(a.alignCenterV, [this] { m_canvas->align(NodeGraphicsScene::AlignType::CenterVertical); });
+    on(a.distributeH, [this] { m_canvas->distribute(NodeGraphicsScene::DistributeType::Horizontal); });
+    on(a.distributeV, [this] { m_canvas->distribute(NodeGraphicsScene::DistributeType::Vertical); });
+    on(a.snapSelected, [this] { m_canvas->snapSelectedToGrid(); });
 
-    on(a.zoomIn, [this] { m_canvasActionController->zoomIn(); });
-    on(a.zoomOut, [this] { m_canvasActionController->zoomOut(); });
-    on(a.zoomFit, [this] { m_canvasActionController->zoomFit(); });
-    on(a.showGrid, [this] { m_canvasActionController->applyGridVisible(); });
-    on(a.snapToGrid, [this] { m_canvasActionController->applySnapToGrid(); });
-    on(a.gridLines, [this] { m_canvasActionController->setGridStyle(AppSettings::GridStyle::Lines); });
-    on(a.gridPoints, [this] { m_canvasActionController->setGridStyle(AppSettings::GridStyle::Points); });
-    on(a.gridBoth, [this] { m_canvasActionController->setGridStyle(AppSettings::GridStyle::LinesAndPoints); });
-    on(a.layerNormal, [this] { m_overlayModeController->setOverlayMode(OverlayMode::Normal); });
-    on(a.layerSer, [this] { m_overlayModeController->setOverlayMode(OverlayMode::SER); });
-    on(a.layerEvents1, [this] { m_overlayModeController->setOverlayMode(OverlayMode::EventRecorderLevel1); });
-    on(a.layerEvents2, [this] { m_overlayModeController->setOverlayMode(OverlayMode::EventRecorderLevel2); });
-    on(a.layerEvents3, [this] { m_overlayModeController->setOverlayMode(OverlayMode::EventRecorderLevel3); });
+    on(a.zoomIn, [this] { m_canvas->zoomIn(); });
+    on(a.zoomOut, [this] { m_canvas->zoomOut(); });
+    on(a.zoomFit, [this] { m_canvas->zoomFit(); });
+    on(a.showGrid, [this] { m_canvas->applyGridVisible(); });
+    on(a.snapToGrid, [this] { m_canvas->applySnapToGrid(); });
+    on(a.gridLines, [this] { m_canvas->setGridStyle(AppSettings::GridStyle::Lines); });
+    on(a.gridPoints, [this] { m_canvas->setGridStyle(AppSettings::GridStyle::Points); });
+    on(a.gridBoth, [this] { m_canvas->setGridStyle(AppSettings::GridStyle::LinesAndPoints); });
+    on(a.layerNormal, [this] { m_overlay->setOverlayMode(OverlayMode::Normal); });
+    on(a.layerSer, [this] { m_overlay->setOverlayMode(OverlayMode::SER); });
+    on(a.layerEvents1, [this] { m_overlay->setOverlayMode(OverlayMode::EventRecorderLevel1); });
+    on(a.layerEvents2, [this] { m_overlay->setOverlayMode(OverlayMode::EventRecorderLevel2); });
+    on(a.layerEvents3, [this] { m_overlay->setOverlayMode(OverlayMode::EventRecorderLevel3); });
     on(a.openSer, [this] { openSerViewer(); });
     on(a.openEvents, [this] { openEventViewer(); });
 
-    on(a.connectAndUpload, [this] { m_hardwareController->openBoardWindow(); });
+    on(a.connectAndUpload, [this] { m_hardware->openBoardWindow(); });
     on(a.compile, [this] { compileCircuit(); });
-    on(a.upload, [this] { m_hardwareController->uploadCircuit(); });
-    on(a.simulate, [this] { m_hardwareController->runSilSimulation(); });
-    on(a.startPlc, [this] { m_hardwareController->runPLC(); });
-    on(a.stopPlc, [this] { m_hardwareController->stopPLC(); });
-    on(a.resetPlc, [this] { m_hardwareController->resetPLC(); });
+    on(a.upload, [this] { m_hardware->uploadCircuit(); });
+    on(a.simulate, [this] { m_hardware->runSilSimulation(); });
+    on(a.startPlc, [this] { m_hardware->runPLC(); });
+    on(a.stopPlc, [this] { m_hardware->stopPLC(); });
+    on(a.resetPlc, [this] { m_hardware->resetPLC(); });
 
     const std::pair<QAction*, const char*> guides[] = {
         {a.userManual, "USER_MANUAL.md"},
@@ -216,25 +178,20 @@ void LogicElementsIDE::connectActions()
         {a.boardProfilesGuide, "COMMUNICATIONS_BOARD_PROFILES.md"},
     };
     for (const auto& [action, guide] : guides) {
-        connect(action, &QAction::triggered, m_helpController, [this, file = QString(guide)] { m_helpController->openGuide(file); });
+        connect(action, &QAction::triggered, m_help.get(), [this, file = QString(guide)] { m_help->openGuide(file); });
     }
     on(a.elementReference, [this] { openDocumentation(); });
-    connect(a.docsFolder, &QAction::triggered, m_helpController, &HelpController::openDocsFolder);
-    connect(a.about, &QAction::triggered, m_helpController, &HelpController::showAboutDialog);
+    connect(a.docsFolder, &QAction::triggered, m_help.get(), &HelpController::openDocsFolder);
+    connect(a.about, &QAction::triggered, m_help.get(), &HelpController::showAboutDialog);
 }
 
 void LogicElementsIDE::connectToolBars()
 {
-    connect(m_toolBarManager->docsAction(), &QAction::triggered, this, &LogicElementsIDE::openDocumentation);
-    connect(m_toolBarManager->boardButton(), &QPushButton::clicked, m_hardwareController.get(), &HardwareController::openBoardWindow);
-    connect(m_toolBarManager->compileButton(), &QPushButton::clicked, m_compilationController, &CompilationController::compileCircuit);
-    connect(m_toolBarManager->monitorAction(), &QAction::toggled, m_hardwareController.get(), &HardwareController::toggleLiveMonitoring);
-    connect(m_toolBarManager->serButton(), &QPushButton::clicked, this, &LogicElementsIDE::openSerViewer);
-    connect(m_toolBarManager->eventsButton(), &QPushButton::clicked, this, &LogicElementsIDE::openEventViewer);
-    connect(m_dockLayoutManager, &DockLayoutManager::terminalCommandEntered, m_hardwareController.get(), &HardwareController::sendTerminalCommand);
-}
-
-void LogicElementsIDE::openDocumentation()
-{
-    m_helpController->openContextualDoc(panels().properties->currentNode(), currentScene() ? currentScene()->selectedItems() : QList<QGraphicsItem*>());
+    connect(m_toolBars->docsAction(), &QAction::triggered, this, &LogicElementsIDE::openDocumentation);
+    connect(m_toolBars->boardButton(), &QPushButton::clicked, m_hardware.get(), &HardwareController::openBoardWindow);
+    connect(m_toolBars->compileButton(), &QPushButton::clicked, m_compilation.get(), &CompilationController::compileCircuit);
+    connect(m_toolBars->monitorAction(), &QAction::toggled, m_hardware.get(), &HardwareController::toggleLiveMonitoring);
+    connect(m_toolBars->serButton(), &QPushButton::clicked, this, &LogicElementsIDE::openSerViewer);
+    connect(m_toolBars->eventsButton(), &QPushButton::clicked, this, &LogicElementsIDE::openEventViewer);
+    connect(m_docks.get(), &DockLayoutManager::terminalCommandEntered, m_hardware.get(), &HardwareController::sendTerminalCommand);
 }
