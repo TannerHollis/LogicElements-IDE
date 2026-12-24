@@ -29,7 +29,19 @@
 #include "../settings/AppSettings.h"
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
+#include "../controllers/IdeActions.h"
+#include "../controllers/ModuleWorkspaceController.h"
+#include "../controllers/ProjectUndoController.h"
 #include "TestSupport.h"
+#include <QtWidgets/QTabWidget>
+#include <QtWidgets/QTabBar>
+#include <QtWidgets/QToolBar>
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QWidget>
+#include <QtGui/QAction>
+#include <QtGui/QUndoStack>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <algorithm>
 
 namespace LogicElements {
@@ -1223,15 +1235,15 @@ TEST(ModuleExportWithVariablesGridVisibilityAndToolbar)
         TEST_ASSERT(alignToolBar->toolButtonStyle() == Qt::ToolButtonIconOnly, "AlignToolBar set to ToolButtonIconOnly");
 
         // Verify actions have valid, non-null SVG icons
-        QAction* newAct = mainWin.newAction();
+        QAction* newAct = mainWin.actions().newProject;
         TEST_ASSERT(newAct && !newAct->icon().isNull(), "New Project action has icon");
-        TEST_ASSERT(mainWin.saveAction() && !mainWin.saveAction()->icon().isNull(), "Save action has icon");
-        TEST_ASSERT(mainWin.undoAction() && !mainWin.undoAction()->icon().isNull(), "Undo action has icon");
-        TEST_ASSERT(mainWin.redoAction() && !mainWin.redoAction()->icon().isNull(), "Redo action has icon");
-        TEST_ASSERT(mainWin.zoomInAction() && !mainWin.zoomInAction()->icon().isNull(), "Zoom In action has icon");
-        TEST_ASSERT(mainWin.toggleGridAction() && !mainWin.toggleGridAction()->icon().isNull(), "Show Grid action has icon");
-        TEST_ASSERT(mainWin.toggleSnapAction() && !mainWin.toggleSnapAction()->icon().isNull(), "Snap to Grid action has icon");
-        TEST_ASSERT(mainWin.alignLeftAction() && !mainWin.alignLeftAction()->icon().isNull(), "Align Left action has icon");
+        TEST_ASSERT(mainWin.actions().save && !mainWin.actions().save->icon().isNull(), "Save action has icon");
+        TEST_ASSERT(mainWin.actions().undo && !mainWin.actions().undo->icon().isNull(), "Undo action has icon");
+        TEST_ASSERT(mainWin.actions().redo && !mainWin.actions().redo->icon().isNull(), "Redo action has icon");
+        TEST_ASSERT(mainWin.actions().zoomIn && !mainWin.actions().zoomIn->icon().isNull(), "Zoom In action has icon");
+        TEST_ASSERT(mainWin.actions().showGrid && !mainWin.actions().showGrid->icon().isNull(), "Show Grid action has icon");
+        TEST_ASSERT(mainWin.actions().snapToGrid && !mainWin.actions().snapToGrid->icon().isNull(), "Snap to Grid action has icon");
+        TEST_ASSERT(mainWin.actions().alignLeft && !mainWin.actions().alignLeft->icon().isNull(), "Align Left action has icon");
     }
 
     TEST_ASSERT(true, "All module export variables, grid visibility, palette reset, and modern toolbar tests passed");
@@ -2158,6 +2170,49 @@ TEST(PaletteMenus)
         const QStringList texts = labels(gate);
         TEST_ASSERT(texts.size() == 2 && texts[0].startsWith("Add ") && texts[1].startsWith("Help on "), "An element can be added, or explained: " + texts.join(", "));
     }
+}
+
+/** Duplicate Module, in the menu of its tab */
+TEST(DuplicateModuleTab)
+{
+    LogicElementsIDE window;
+    ProjectModel* project = window.projectModel();
+    auto* module = new ModuleDefinition("mod-duplicate", "Interlock", project);
+    project->addModule(module);
+    window.moduleWorkspaceController()->openModuleEditor(module);
+    const int tab = window.sheetController()->moduleTab("mod-duplicate");
+    TEST_ASSERT(tab >= 0, "The module is open");
+
+    window.sheetController()->duplicateTab(tab);
+    ModuleDefinition* copy = project->getModuleByName("Interlock (Copy)");
+    TEST_ASSERT(copy && copy->moduleId() != module->moduleId(), "The project has a copy of it");
+    TEST_ASSERT(copy && window.tabWidget()->currentIndex() == window.sheetController()->moduleTab(copy->moduleId()), "Which opens");
+    window.sheetController()->duplicateTab(tab);
+    TEST_ASSERT(project->getModuleByName("Interlock (Copy) 2") != nullptr, "The next copy has a name of its own");
+}
+
+/** What is dropped on the canvas of a module */
+TEST(DropIntoModule)
+{
+    LogicElementsIDE window;
+    ProjectModel* project = window.projectModel();
+    auto* inner = new ModuleDefinition("mod-inner", "Inner", project);
+    auto* outer = new ModuleDefinition("mod-outer", "Outer", project);
+    project->addModule(inner);
+    project->addModule(outer);
+    window.moduleWorkspaceController()->openModuleEditor(outer);
+
+    emit window.currentScene()->nodeRequested("PortInput", QPointF(40, 40));
+    TEST_ASSERT(outer->graph()->nodes().size() == 1 && outer->inputPins().size() == 1, "A port that is dropped is an input of the module");
+    auto* port = qobject_cast<PortInputNode*>(outer->graph()->nodes().value(0));
+    if (port) port->setPortName("Trip");
+    TEST_ASSERT(outer->inputPins().value(0).name == "Trip", "Which follows its name: " + outer->inputPins().value(0).name);
+
+    emit window.currentScene()->nodeRequested("Module:mod-inner", QPointF(200, 40));
+    auto* placed = qobject_cast<ModuleNode*>(outer->graph()->nodes().value(1));
+    TEST_ASSERT(placed && placed->definition() == inner, "A module can be dropped into another one");
+    TEST_ASSERT(window.projectUndoController()->undoStack()->count() == 2,
+                QString("Each drop can be undone (%1 on the stack, the last is %2)").arg(window.projectUndoController()->undoStack()->count()).arg(window.projectUndoController()->undoStack()->undoText()));
 }
 
 } // namespace LogicElements

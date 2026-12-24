@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/ProjectManager.h"
 #include "src/test/DocScreenshots.h"
 #include "src/test/GuideScreenshots.h"
 #include "src/test/SelfTest.h"
@@ -121,7 +122,7 @@ int main(int argc, char *argv[])
 
     window.show();
     // Without a project, start with the questions that set one up. Cancel leaves the empty one.
-    if (!opened && window.startedEmpty()) QMetaObject::invokeMethod(&window, "newProject", Qt::QueuedConnection);
+    if (!opened && window.startedEmpty()) QMetaObject::invokeMethod(window.projectManager(), &ProjectManager::runNewProjectWizard, Qt::QueuedConnection);
     return app.exec();
 }
 

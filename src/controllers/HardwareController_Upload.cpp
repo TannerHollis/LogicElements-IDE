@@ -18,55 +18,51 @@
 
 void HardwareController::uploadCircuit()
 {
-    if (!m_comms || !m_comms->isConnected()) {
+    if (!isConnected()) {
         if (m_parentWindow) Messages::warn(m_parentWindow, "Upload", "Target microcontroller is not connected. Please select a serial port and connect first.");
         return;
     }
 
-    if (!m_compilationController) return;
-    const CompileResult program = m_compilationController->compileCircuit();
+    if (!m_compilation) return;
+    const CompileResult program = m_compilation->compileCircuit();
     const QByteArray& binary = program.binaryData;
     if (!program.success || binary.isEmpty()) {
-        if (m_consolePanel) m_consolePanel->logError("Upload aborted: compile produced no binary.");
+        logError("Upload aborted: compile produced no binary.");
         return;
     }
 
-    const int slot = resolveTargetSlot(m_slotCombo ? m_slotCombo->currentData().toInt() : -1);
+    const int slot = resolveTargetSlot(m_boardWindow->slotCombo() ? m_boardWindow->slotCombo()->currentData().toInt() : -1);
     BoardMatch match = checkProgram(program);
     if (isTargetSlotRunning(slot) && m_comms->lastProfile().limits().configSlots > 1) {
         match.problems << tr("The board is running slot %1. Choose another slot.").arg(slot);
     }
     if (!match.problems.isEmpty()) {
-        if (m_consolePanel) {
-            for (const QString& problem : match.problems) m_consolePanel->logError(tr("Upload aborted: %1").arg(problem));
-        }
+        for (const QString& problem : match.problems) logError(tr("Upload aborted: %1").arg(problem));
         if (m_parentWindow && m_parentWindow->isVisible()) {
             Messages::error(m_parentWindow, tr("Upload"),
-                            tr("This program can't go on the connected board.\n\n%1").arg(match.problems.join("\n")));
+                                  tr("This program can't go on the connected board.\n\n%1").arg(match.problems.join("\n")));
         }
         return;
     }
 
     const UploadChoice choice = askHowToUpload(program, slot, match.differences);
     if (choice == UploadChoice::Cancel) {
-        if (m_consolePanel) m_consolePanel->logInfo(tr("Upload cancelled."));
+        logInfo(tr("Upload cancelled."));
         return;
     }
 
-    if (m_consolePanel && hasSafeOutputs(binary) && !m_comms->lastProfile().features().safeOutputs) {
-        m_consolePanel->logWarning(tr("The firmware of this board ignores safe states. When the program stops, its outputs keep their last value. Update the firmware."));
+    if (hasSafeOutputs(binary) && !m_comms->lastProfile().features().safeOutputs) {
+        logWarning(tr("The firmware of this board ignores safe states. When the program stops, its outputs keep their last value. Update the firmware."));
     }
 
-    if (m_uploadProgressBar) {
-        m_uploadProgressBar->setValue(0);
-        m_uploadProgressBar->setVisible(true);
-    }
+    m_boardWindow->progressBar()->setValue(0);
+    m_boardWindow->progressBar()->setVisible(true);
     m_comms->uploadProgram(binary, slot, choice == UploadChoice::StoreAndRun);
 }
 
 BoardMatch HardwareController::checkProgram(const CompileResult& program) const
 {
-    const BoardProfile project = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile();
+    const BoardProfile project = m_panels.board ? m_panels.board->currentProfile() : BoardProfile();
     BoardProfile connected = m_comms->lastProfile();
     BoardMatch match = BoardMatch::compare(project, connected);
     match.checkCustomElements(program, connected);
@@ -83,7 +79,7 @@ BoardMatch HardwareController::checkProgram(const CompileResult& program) const
     limits.analogOutputs = project.limits().analogOutputs;
     limits.nsPerAbstractCycle = project.limits().nsPerAbstractCycle;
     connected.setLimits(limits);
-    match.problems << m_compilationController->conflictsWith(connected);
+    match.problems << m_compilation->conflictsWith(connected);
     if (program.binaryData.size() > BoardComms::MAX_UPLOAD_BYTES) {
         match.problems << tr("The program has %1 bytes. The protocol can transfer %2 at most.")
                               .arg(program.binaryData.size()).arg(BoardComms::MAX_UPLOAD_BYTES);
@@ -124,53 +120,51 @@ HardwareController::UploadChoice HardwareController::askHowToUpload(const Compil
 
 void HardwareController::runSilSimulation()
 {
-    if (!m_compilationController) return;
-    m_compilationController->compileCircuit();
-    const QByteArray& binary = m_compilationController->latestBinary();
+    if (!m_compilation) return;
+    m_compilation->compileCircuit();
+    const QByteArray& binary = m_compilation->latestBinary();
     if (binary.isEmpty()) {
-        if (m_consolePanel) m_consolePanel->logError("SIL Simulation aborted: circuit compilation failed or produced no binary.");
+        logError("SIL Simulation aborted: circuit compilation failed or produced no binary.");
         return;
     }
 
     QString cliPath = BoardComms::findCliExecutable();
     if (cliPath.isEmpty() || !QFile::exists(cliPath)) {
-        if (m_consolePanel) m_consolePanel->logError(QString("SIL Simulation aborted: canonical LogicElements CLI '%1' not found.").arg(BoardComms::cliName()));
+        logError(QString("SIL Simulation aborted: canonical LogicElements CLI '%1' not found.").arg(BoardComms::cliName()));
         return;
     }
 
     QString tempBinPath = QDir::temp().filePath("le_sil_sim.lebin");
     QFile f(tempBinPath);
     if (!f.open(QIODevice::WriteOnly)) {
-        if (m_consolePanel) m_consolePanel->logError(QString("SIL Simulation aborted: cannot write temporary binary '%1'.").arg(tempBinPath));
+        logError(QString("SIL Simulation aborted: cannot write temporary binary '%1'.").arg(tempBinPath));
         return;
     }
     f.write(binary);
     f.close();
 
-    if (m_consolePanel) {
-        m_consolePanel->logInfo(QString("Starting Software-In-The-Loop (SIL) Desktop Simulation (50 cycles)..."));
-    }
+    logInfo("Starting Software-In-The-Loop (SIL) Desktop Simulation (50 cycles)...");
 
     QProcess* proc = new QProcess(this);
     connect(proc, &QProcess::readyReadStandardOutput, this, [this, proc]() {
         QString out = QString::fromUtf8(proc->readAllStandardOutput());
         QStringList lines = out.split('\n', Qt::SkipEmptyParts);
         for (const QString& line : lines) {
-            if (m_consolePanel) m_consolePanel->logInfo(QString("[SIL Sim] %1").arg(line.trimmed()));
+            logInfo(QString("[SIL Sim] %1").arg(line.trimmed()));
         }
     });
     connect(proc, &QProcess::readyReadStandardError, this, [this, proc]() {
         QString err = QString::fromUtf8(proc->readAllStandardError());
         QStringList lines = err.split('\n', Qt::SkipEmptyParts);
         for (const QString& line : lines) {
-            if (m_consolePanel) m_consolePanel->logError(QString("[SIL Sim] %1").arg(line.trimmed()));
+            logError(QString("[SIL Sim] %1").arg(line.trimmed()));
         }
     });
     connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, [this, proc, tempBinPath](int exitCode) {
         if (exitCode == 0) {
-            if (m_consolePanel) m_consolePanel->logInfo("Software-In-The-Loop (SIL) simulation completed successfully.");
+            logInfo("Software-In-The-Loop (SIL) simulation completed successfully.");
         } else {
-            if (m_consolePanel) m_consolePanel->logWarning(QString("Software-In-The-Loop (SIL) simulation exited with code %1.").arg(exitCode));
+            logWarning(QString("Software-In-The-Loop (SIL) simulation exited with code %1.").arg(exitCode));
         }
         QFile::remove(tempBinPath);
         proc->deleteLater();
@@ -180,4 +174,26 @@ void HardwareController::runSilSimulation()
     args << "sim" << tempBinPath << "50";
     proc->setWorkingDirectory(QFileInfo(cliPath).absolutePath());
     proc->start(cliPath, args);
+}
+
+void HardwareController::startSlot(int slot)
+{
+    if (!isConnected()) {
+        logWarning(tr("Can't start a slot: no board is connected."));
+        return;
+    }
+    const int running = m_comms->lastProfile().activeSlot();
+    const QString start = tr("Start Slot %1").arg(slot);
+    Messages::Message question;
+    question.name = "startSlotDialog";
+    question.icon = Messages::Icon::Warning;
+    question.title = start;
+    question.text = tr("Start the program in slot %1?").arg(slot);
+    question.details = tr("The board stops the program in slot %1 and runs the one in slot %2 at once. Its outputs can change.")
+                           .arg(running).arg(slot);
+    question.buttons = {start, "Cancel"};
+    question.defaultButton = "Cancel";
+    if (Messages::ask(m_boardWindow->isVisible() ? m_boardWindow.get() : m_parentWindow, question) != start) return;
+    logInfo(tr("Asking the board to start the program in slot %1...").arg(slot));
+    m_comms->activateSlot(static_cast<quint8>(slot));
 }

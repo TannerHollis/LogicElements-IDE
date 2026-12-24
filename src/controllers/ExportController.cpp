@@ -1,196 +1,139 @@
 #include "stdafx.h"
 #include "ExportController.h"
-#include "../models/ProjectModel.h"
+#include "CompilationController.h"
+#include "SheetController.h"
 #include "../boards/BoardPanel.h"
-#include "../boards/BoardProfile.h"
+#include "../models/ProjectModel.h"
 #include "../panels/ConsolePanel.h"
 #include "../serialization/JsonSerializer.h"
-#include "../viewers/InteractiveDisassemblyViewer.h"
-#include "../compiler/CircuitCompiler.h"
 #include "../settings/AppSettings.h"
 #include "../utils/FormatBytes.h"
+#include "../viewers/InteractiveDisassemblyViewer.h"
 #include "le_binary.h"
 #include "../widgets/Messages.h"
-#include <QtWidgets/QFileDialog>
-#include <QtWidgets/QDockWidget>
-#include <QtWidgets/QLabel>
-#include <QtCore/QFile>
 #include <QtCore/QDir>
+#include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtWidgets/QDockWidget>
+#include <QtWidgets/QFileDialog>
+#include <QtWidgets/QLabel>
 
-ExportController::ExportController(QWidget* parentWidget, QObject* parent)
-    : QObject(parent ? parent : parentWidget)
-    , m_parentWidget(parentWidget)
+ExportController::ExportController(QWidget* window, ProjectModel* project, JsonSerializer* serializer, const IdePanels& panels, SheetController* sheets,
+                                   CompilationController* compilation, QDockWidget* disasmDock, QLabel* statusLabel, QObject* parent)
+    : QObject(parent)
+    , m_window(window)
+    , m_projectModel(project)
+    , m_serializer(serializer)
+    , m_panels(panels)
+    , m_sheets(sheets)
+    , m_compilation(compilation)
+    , m_disasmDock(disasmDock)
+    , m_statusLabel(statusLabel)
 {
 }
 
-void ExportController::setContext(ProjectModel* projectModel,
-                                  BoardPanel* boardPanel,
-                                  ConsolePanel* consolePanel,
-                                  JsonSerializer* serializer,
-                                  InteractiveDisassemblyViewer* disasmViewer,
-                                  QDockWidget* disasmDock,
-                                  QLabel* statusLabel)
+void ExportController::logInfo(const QString& message) const { if (m_panels.console) m_panels.console->logInfo(message); }
+void ExportController::logError(const QString& message) const { if (m_panels.console) m_panels.console->logError(message); }
+
+QString ExportController::askWhere(const QString& targetPath, const QString& title, const QString& name, const QString& filter)
 {
-    m_projectModel = projectModel;
-    m_boardPanel = boardPanel;
-    m_consolePanel = consolePanel;
-    m_serializer = serializer;
-    m_disasmViewer = disasmViewer;
-    m_disasmDock = disasmDock;
-    m_statusLabel = statusLabel;
+    const QString fileName = !targetPath.isEmpty() ? targetPath
+        : QFileDialog::getSaveFileName(m_window, title, QDir(AppSettings::lastSaveLocation()).filePath(name), filter);
+    if (!fileName.isEmpty()) AppSettings::setLastSaveLocation(fileName);
+    return fileName;
+}
+
+bool ExportController::writeText(const QString& fileName, const QString& text, const QString& what)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    file.write(text.toUtf8());
+    logInfo(QString("Exported %1: %2").arg(what, fileName));
+    return true;
 }
 
 bool ExportController::exportConfiguration(const QString& targetPath)
 {
-    if (!m_projectModel || !m_serializer || !m_boardPanel) return false;
-
-    QString fileName = targetPath;
-    if (fileName.isEmpty()) {
-        QString initialPath = QDir(AppSettings::lastSaveLocation()).filePath("circuit.json");
-        fileName = QFileDialog::getSaveFileName(m_parentWidget, "Export LogicElements Circuit JSON", initialPath, "JSON (*.json)");
-    }
+    if (!m_projectModel) return false;
+    m_sheets->syncProjectModel();
+    const QString fileName = askWhere(targetPath, "Export LogicElements Circuit JSON", "circuit.json", "JSON (*.json)");
     if (fileName.isEmpty()) return false;
-
-    AppSettings::setLastSaveLocation(fileName);
-    if (m_serializer->exportLogicElementsJson(m_projectModel, m_boardPanel->currentProfile(), fileName)) {
-        if (m_consolePanel) {
-            m_consolePanel->logInfo(QString("Successfully exported circuit JSON: %1").arg(fileName));
-        }
-        emit exportSucceeded(fileName);
-        return true;
-    } else {
-        if (m_consolePanel) {
-            m_consolePanel->logError("Failed to export circuit JSON.");
-        }
+    if (!m_serializer->exportLogicElementsJson(m_projectModel, m_panels.board->currentProfile(), fileName)) {
+        logError("Failed to export circuit JSON.");
         return false;
     }
+    logInfo(QString("Successfully exported circuit JSON: %1").arg(fileName));
+    return true;
 }
 
-bool ExportController::exportCHeader(const QString& cHeaderSource, const QString& targetPath)
+bool ExportController::exportCHeader(const QString& targetPath)
 {
-    if (cHeaderSource.isEmpty()) return false;
-
-    QString fileName = targetPath;
-    if (fileName.isEmpty()) {
-        QString initialPath = QDir(AppSettings::lastSaveLocation()).filePath("le_program.h");
-        fileName = QFileDialog::getSaveFileName(m_parentWidget, "Export C Embedded Header", initialPath, "C Headers (*.h)");
-    }
-    if (fileName.isEmpty()) return false;
-
-    AppSettings::setLastSaveLocation(fileName);
-    QFile f(fileName);
-    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        f.write(cHeaderSource.toUtf8());
-        f.close();
-        if (m_consolePanel) {
-            m_consolePanel->logInfo(QString("Exported C embedded program header: %1").arg(fileName));
-        }
-        emit exportSucceeded(fileName);
-        return true;
-    }
-    return false;
+    if (!m_compilation) return false;
+    if (m_compilation->latestCHeader().isEmpty()) m_compilation->compileCircuit();
+    const QString header = m_compilation->latestCHeader();
+    if (header.isEmpty()) return false;
+    const QString fileName = askWhere(targetPath, "Export C Embedded Header", "le_program.h", "C Headers (*.h)");
+    return !fileName.isEmpty() && writeText(fileName, header, "C embedded program header");
 }
 
-bool ExportController::exportDisassembly(const QString& disasmContent, const QString& targetPath)
+bool ExportController::exportDisassembly(const QString& targetPath)
 {
-    if (disasmContent.isEmpty()) return false;
-
-    QString fileName = targetPath;
-    if (fileName.isEmpty()) {
-        QString initialPath = QDir(AppSettings::lastSaveLocation()).filePath("disassembly.txt");
-        fileName = QFileDialog::getSaveFileName(m_parentWidget, "Export Disassembly Listing", initialPath, "Text Files (*.txt)");
-    }
-    if (fileName.isEmpty()) return false;
-
-    AppSettings::setLastSaveLocation(fileName);
-    QFile f(fileName);
-    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        f.write(disasmContent.toUtf8());
-        f.close();
-        if (m_consolePanel) {
-            m_consolePanel->logInfo(QString("Exported disassembly listing: %1").arg(fileName));
-        }
-        emit exportSucceeded(fileName);
-        return true;
-    }
-    return false;
+    if (!m_compilation) return false;
+    if (m_compilation->latestBinary().isEmpty()) m_compilation->compileCircuit();
+    const QString listing = m_panels.disassembly->toPlainText();
+    if (listing.isEmpty()) return false;
+    const QString fileName = askWhere(targetPath, "Export Disassembly Listing", "disassembly.txt", "Text Files (*.txt)");
+    return !fileName.isEmpty() && writeText(fileName, listing, "disassembly listing");
 }
 
 QByteArray ExportController::importBinaryProgram(const QString& filePath)
 {
-    QString selectedPath = filePath;
-    if (selectedPath.isEmpty()) {
-        QString initialDir = AppSettings::lastOpenLocation();
-        selectedPath = QFileDialog::getOpenFileName(m_parentWidget, "Import Compiled LogicElements Binary (.lebin)", initialDir, "LogicElements Binary (*.lebin);;All Files (*.*)");
-    }
-    if (selectedPath.isEmpty()) return QByteArray();
-    AppSettings::setLastOpenLocation(selectedPath);
+    const QString fileName = !filePath.isEmpty() ? filePath
+        : QFileDialog::getOpenFileName(m_window, "Import Compiled LogicElements Binary (.lebin)", AppSettings::lastOpenLocation(),
+                                       "LogicElements Binary (*.lebin);;All Files (*.*)");
+    if (fileName.isEmpty()) return QByteArray();
+    AppSettings::setLastOpenLocation(fileName);
 
-    QFile file(selectedPath);
+    QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) {
-        if (m_consolePanel) {
-            m_consolePanel->logError(QString("Failed to open binary file: %1").arg(selectedPath));
-        }
-        Messages::warn(m_parentWidget, "Import Failed", QString("Could not open binary file:\n%1").arg(selectedPath));
+        logError(QString("Failed to open binary file: %1").arg(fileName));
+        Messages::warn(m_window, "Import Failed", QString("Could not open binary file:\n%1").arg(fileName));
         return QByteArray();
     }
+    const QByteArray program = file.readAll();
 
-    QByteArray data = file.readAll();
-    file.close();
-
-    le_header_t hdr;
+    le_header_t header;
     ProgramMemory memory;
-    const le_status_t st = CircuitCompiler::readMemory(data, hdr, memory);
-    if (st != LE_OK) {
-        if (m_consolePanel) {
-            m_consolePanel->logError(QString("Invalid binary file: validation failed (status code %1)").arg(st));
-        }
-        Messages::warn(m_parentWidget, "Invalid Binary", "File does not contain valid LogicElements binary program.");
+    const le_status_t status = CircuitCompiler::readMemory(program, header, memory);
+    if (status != LE_OK) {
+        logError(QString("Invalid binary file: validation failed (status code %1)").arg(status));
+        Messages::warn(m_window, "Invalid Binary", "File does not contain valid LogicElements binary program.");
         return QByteArray();
     }
+    showProgram(fileName, program, header, memory);
+    if (m_compilation) m_compilation->setLatestBinary(program);
+    return program;
+}
 
-    // Disassemble program into disassembly viewer
-    QString disasm = CircuitCompiler::disassemble(data, hdr.bool_reg_count, hdr.float_reg_count, hdr.int_reg_count);
-    if (m_disasmViewer) {
-        m_disasmViewer->setPlainText(disasm);
+void ExportController::showProgram(const QString& fileName, const QByteArray& program, const le_header_t& header, const ProgramMemory& memory)
+{
+    if (m_panels.disassembly) {
+        m_panels.disassembly->setPlainText(CircuitCompiler::disassemble(program, header.bool_reg_count, header.float_reg_count, header.int_reg_count));
     }
     if (m_disasmDock) {
         m_disasmDock->show();
         m_disasmDock->raise();
     }
-
-    // Update board panel usage bars with accurate metrics from the binary header
-    if (m_boardPanel) {
-        int dinCount = hdr.digital_in_count;
-        int doutCount = hdr.digital_out_count;
-        int ainCount = hdr.analog_in_count;
-        int boolCount = hdr.bool_reg_count;
-        int floatCount = hdr.float_reg_count;
-        int intCount = hdr.int_reg_count;
-        int cmplxCount = hdr.complex_reg_count;
-        int timerCount = 0;
-        int counterCount = 0;
-        int bytecodeBytes = data.size();
-
-        m_boardPanel->updateUsage(dinCount, doutCount, boolCount, floatCount, timerCount, counterCount,
-                                  bytecodeBytes, false, false, ainCount, intCount, cmplxCount,
-                                  memory.total(), false, 0, (cmplxCount > 0), hdr.analog_out_count);
+    if (m_panels.board) { // the header doesn't say how many timers and counters there are
+        m_panels.board->updateUsage(header.digital_in_count, header.digital_out_count, header.bool_reg_count, header.float_reg_count, 0, 0,
+                                    program.size(), false, false, header.analog_in_count, header.int_reg_count, header.complex_reg_count,
+                                    memory.total(), false, 0, header.complex_reg_count > 0, header.analog_out_count);
     }
-
-    QString infoMsg = QString("Imported binary program '%1' (%2, %3 instructions, CRC32: 0x%4)")
-                      .arg(QFileInfo(selectedPath).fileName())
-                      .arg(LogicElements::formatBytes(data.size()))
-                      .arg(hdr.instruction_count)
-                      .arg(hdr.crc32, 8, 16, QChar('0')).toUpper();
-
-    if (m_consolePanel) {
-        m_consolePanel->logInfo(infoMsg);
-    }
-    if (m_statusLabel) {
-        m_statusLabel->setText(infoMsg);
-    }
-
-    emit binaryImported(data);
-    return data;
+    const QString message = QString("Imported binary program '%1' (%2, %3 instructions, CRC32: 0x%4)")
+                                .arg(QFileInfo(fileName).fileName())
+                                .arg(LogicElements::formatBytes(program.size()))
+                                .arg(header.instruction_count)
+                                .arg(header.crc32, 8, 16, QChar('0')).toUpper();
+    logInfo(message);
+    if (m_statusLabel) m_statusLabel->setText(message);
 }

@@ -29,6 +29,15 @@
 #include "le_binary.h"
 #include "le_loader.h"
 #include "le_opcode_defs.h"
+#include "../controllers/BoardController.h"
+#include "../panels/ConsolePanel.h"
+#include "../canvas/NodeGraphicsScene.h"
+#include <QtWidgets/QComboBox>
+#include <QtWidgets/QWidget>
+#include <QtCore/QTimer>
+#include <QtCore/QByteArray>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <cmath>
 #include <cstring>
 #include <functional>
@@ -1473,7 +1482,7 @@ static void whenBoardDialogOpens(LogicElementsIDE& window, std::function<void(Pr
 {
     auto* timer = new QTimer;
     QObject::connect(timer, &QTimer::timeout, [timer, &window, action] {
-        ProjectSettingsDialog* dlg = window.changeBoardDialog();
+        ProjectSettingsDialog* dlg = window.boardController()->changeBoardDialog();
         if (!dlg || !dlg->isVisible()) return;
         timer->deleteLater();
         action(*dlg);
@@ -1490,7 +1499,7 @@ TEST(ChangeBoard)
     BoardProfile nucleo = BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo");
     BoardProfile zero = BoardProfile::createDefaultRPiZero();
     TEST_ASSERT(!nucleo.name().isEmpty() && zero.limits().digitalInputs < 11, "Two boards, the second with fewer inputs");
-    window.useBoard(nucleo);
+    window.boardController()->useBoard(nucleo);
     auto* in = new DigitalInputNode;
     in->setAddress("%DIN10");
     window.currentScene()->addNode(in);
@@ -1501,11 +1510,11 @@ TEST(ChangeBoard)
     TEST_ASSERT(!window.compilationController()->latestBinary().isEmpty(), "A compiled program for the Nucleo");
 
     // 1. The review
-    const BoardChange change = window.reviewBoardChange(zero);
+    const BoardChange change = window.boardController()->reviewBoardChange(zero);
     TEST_ASSERT(change.problems.join("|").contains("%DIN10"), "The input that the new board lacks is a problem: " + change.problems.join(" | "));
     TEST_ASSERT(change.differences.join("|").contains("Digital inputs"), "Fewer inputs is a difference");
     TEST_ASSERT(!change.resets.isEmpty(), "And it says what the change resets");
-    TEST_ASSERT(window.reviewBoardChange(nucleo).problems.isEmpty(), "The same board has no problems");
+    TEST_ASSERT(window.boardController()->reviewBoardChange(nucleo).problems.isEmpty(), "The same board has no problems");
     TEST_ASSERT(BoardChange::sameBoard(nucleo, window.boardPanel()->currentProfile()), "Names of pins don't make another board");
 
     // 2. Nothing changes the board without asking
@@ -1518,7 +1527,7 @@ TEST(ChangeBoard)
             dlg.targetBoardPage()->keepButton()->click();
             kept = !dlg.boardChanged() && !dlg.targetBoardPage()->reviewLabel()->isVisibleTo(&dlg);
         });
-        window.changeBoard(&zero, "file");
+        window.boardController()->changeBoard(&zero, "file");
         TEST_ASSERT(open, "A board from a file opens Project Settings");
         TEST_ASSERT(review, "With what the change means");
         TEST_ASSERT(kept, "Keep goes back to the project's board");
@@ -1530,9 +1539,9 @@ TEST(ChangeBoard)
             TestAnswers user({"Cancel"});
             dlg.accept();
             asked = user.shown().size() == 1 && user.shown().first().name == "changeBoardDialog";
-            stillOpen = window.changeBoardDialog() != nullptr && dlg.isVisible();
+            stillOpen = window.boardController()->changeBoardDialog() != nullptr && dlg.isVisible();
         });
-        window.changeBoard(&zero, "file");
+        window.boardController()->changeBoard(&zero, "file");
         TEST_ASSERT(asked, "Apply asks before it changes the board");
         TEST_ASSERT(stillOpen, "Cancel keeps Project Settings open");
         TEST_ASSERT(window.boardPanel()->currentProfile().name() == nucleo.name(), "And the board as it was");
@@ -1545,7 +1554,7 @@ TEST(ChangeBoard)
             dlg.accept();
             asked = !user.shown().isEmpty();
         });
-        window.changeBoard();
+        window.boardController()->changeBoard();
         TEST_ASSERT(!asked, "Project Settings without another board doesn't ask");
     }
 
@@ -1556,7 +1565,7 @@ TEST(ChangeBoard)
         TestAnswers user({"Change Board"});
         dlg.accept();
     });
-    window.changeBoard(&zero, "file");
+    window.boardController()->changeBoard(&zero, "file");
     TEST_ASSERT(window.boardPanel()->currentProfile().name() == zero.name(), "Change Board makes it the project's board");
     TEST_ASSERT(window.projectModel()->boardProfile().name() == zero.name(), "In the project too");
     TEST_ASSERT(window.compilationController()->latestBinary().isEmpty(), "The program for the old board is gone");
@@ -1574,7 +1583,7 @@ TEST(ChangeBoard)
             dlg.accept();
             asked = !user.shown().isEmpty();
         });
-        window.changeBoard();
+        window.boardController()->changeBoard();
         TEST_ASSERT(unchanged && !asked, "Apply and Close on the project's own board asks nothing");
     }
 

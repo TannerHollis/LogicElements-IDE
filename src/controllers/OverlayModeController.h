@@ -3,35 +3,39 @@
 #include <QtCore/QObject>
 #include "../canvas/OverlayMode.h"
 
-class LogicElementsIDE;
+struct IdeActions;
+class NodeGraphicsScene;
+class NodePalettePanel;
+class QComboBox;
+class QLabel;
+class SheetController;
 
 /**
- * @brief Controller that manages IDE overlay modes (Normal, SER, Event Recorder Level 1-3),
- * toolbar combos, action states, and canvas scene layer synchronization.
+ * @brief The layer that every canvas shows: the circuit, or what the board records (SER, or a level of the event recorder).
+ * Keeps the menu, the toolbar and all canvases on the same one, and stops editing while it isn't the circuit.
  */
 class OverlayModeController : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit OverlayModeController(LogicElementsIDE* ui, QObject* parent = nullptr);
-    ~OverlayModeController() override = default;
+    OverlayModeController(SheetController* sheets, const IdeActions& actions, QComboBox* layerCombo, NodePalettePanel* palette,
+                          QLabel* statusLabel, QObject* parent = nullptr);
 
     OverlayMode currentOverlayMode() const { return m_currentOverlayMode; }
-    int currentEventRecLevel() const { return m_currentEventRecLevel; }
-
     void setOverlayMode(OverlayMode mode);
     void setEventRecorderLevel(int level);
-
-    void onOverlayModeComboChanged(int index);
-    void onEventRecLevelComboChanged(int index);
-
-signals:
-    void overlayModeChanged(OverlayMode mode);
-    void eventRecorderLevelChanged(int level);
+    /** For a new canvas */
+    void attach(NodeGraphicsScene* scene);
 
 private:
-    LogicElementsIDE* m_ui = nullptr;
+    static QString describe(OverlayMode mode);
+    void checkAction(OverlayMode mode);
+
+    SheetController* m_sheets;
+    const IdeActions& m_actions;
+    QComboBox* m_layerCombo;
+    NodePalettePanel* m_palette;
+    QLabel* m_statusLabel;
     OverlayMode m_currentOverlayMode = OverlayMode::Normal;
-    int m_currentEventRecLevel = 1;
 };

@@ -128,14 +128,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="LogicElementsIDE.cpp" />
-    <ClCompile Include="LogicElementsIDE_Config.cpp" />
     <ClCompile Include="LogicElementsIDE_Connections.cpp" />
-    <ClCompile Include="LogicElementsIDE_Hardware.cpp" />
-    <ClCompile Include="LogicElementsIDE_Help.cpp" />
-    <ClCompile Include="LogicElementsIDE_Modules.cpp" />
-    <ClCompile Include="LogicElementsIDE_Nodes.cpp" />
-    <ClCompile Include="LogicElementsIDE_Setup.cpp" />
-    <ClCompile Include="LogicElementsIDE_Views.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\boards\BoardChange.cpp" />
     <ClCompile Include="src\boards\BoardMatch.cpp" />
@@ -193,12 +186,15 @@
     <ClCompile Include="src\compiler\ModuleExpansion.cpp" />
     <ClCompile Include="src\compiler\RecordedLevel.cpp" />
     <ClCompile Include="src\compiler\SerProgram.cpp" />
+    <ClCompile Include="src\controllers\BoardController.cpp" />
     <ClCompile Include="src\controllers\CanvasActionController.cpp" />
     <ClCompile Include="src\controllers\CompareController.cpp" />
     <ClCompile Include="src\controllers\CompilationController.cpp" />
+    <ClCompile Include="src\controllers\CompilationController_Usage.cpp" />
     <ClCompile Include="src\controllers\DockLayoutManager.cpp" />
     <ClCompile Include="src\controllers\ExportController.cpp" />
     <ClCompile Include="src\controllers\HardwareController.cpp" />
+    <ClCompile Include="src\controllers\HardwareController_Status.cpp" />
     <ClCompile Include="src\controllers\HardwareController_Upload.cpp" />
     <ClCompile Include="src\controllers\HelpController.cpp" />
     <ClCompile Include="src\controllers\MenuActionManager.cpp" />
@@ -209,10 +205,12 @@
     <ClCompile Include="src\controllers\ModuleWorkspaceController.cpp" />
     <ClCompile Include="src\controllers\ModuleWorkspaceController_Library.cpp" />
     <ClCompile Include="src\controllers\OverlayModeController.cpp" />
+    <ClCompile Include="src\controllers\PlacementController.cpp" />
     <ClCompile Include="src\controllers\ProjectManager.cpp" />
     <ClCompile Include="src\controllers\ProjectManager_History.cpp" />
     <ClCompile Include="src\controllers\ProjectUndoController.cpp" />
     <ClCompile Include="src\controllers\SheetController.cpp" />
+    <ClCompile Include="src\controllers\SheetController_Modules.cpp" />
     <ClCompile Include="src\controllers\ToolBarManager.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Storage.cpp" />
@@ -254,14 +252,12 @@
     <ClCompile Include="src\models\NodeGraph.cpp" />
     <ClCompile Include="src\models\ProjectModel.cpp" />
     <ClCompile Include="src\models\ProjectModel_Serialization.cpp" />
-    <ClCompile Include="src\modules\ModuleCreationDialog.cpp" />
     <ClCompile Include="src\modules\ModuleDefinition.cpp" />
     <ClCompile Include="src\modules\ModuleDefinition_Serialization.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog_Ports.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog_Validation.cpp" />
     <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
-    <ClCompile Include="src\modules\ModuleEditorWindow.cpp" />
     <ClCompile Include="src\modules\ModuleForm.cpp" />
     <ClCompile Include="src\modules\ModuleManager.cpp" />
     <ClCompile Include="src\modules\ModuleNode.cpp" />
@@ -360,6 +356,7 @@
     <ClCompile Include="src\viewers\WaveformCanvas.cpp" />
     <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
     <ClCompile Include="src\widgets\Messages.cpp" />
+    <ClCompile Include="src\widgets\NewTabButton.cpp" />
     <ClCompile Include="src\widgets\Tables.cpp" />
     <ClCompile Include="src\widgets\TitleBar.cpp" />
     <ClCompile Include="stdafx.cpp">
@@ -390,6 +387,7 @@
     <QtMoc Include="src\comms\BoardComms.h" />
     <QtMoc Include="src\comms\EventRecordReader.h" />
     <QtMoc Include="src\comms\SerReader.h" />
+    <QtMoc Include="src\controllers\BoardController.h" />
     <QtMoc Include="src\controllers\CanvasActionController.h" />
     <QtMoc Include="src\controllers\CompareController.h" />
     <QtMoc Include="src\controllers\CompilationController.h" />
@@ -400,6 +398,7 @@
     <QtMoc Include="src\controllers\MenuActionManager.h" />
     <QtMoc Include="src\controllers\ModuleWorkspaceController.h" />
     <QtMoc Include="src\controllers\OverlayModeController.h" />
+    <QtMoc Include="src\controllers\PlacementController.h" />
     <QtMoc Include="src\controllers\ProjectManager.h" />
     <QtMoc Include="src\controllers\ProjectUndoController.h" />
     <QtMoc Include="src\controllers\SheetController.h" />
@@ -421,11 +420,9 @@
     <QtMoc Include="src\elements\PortNodes.h" />
     <QtMoc Include="src\models\NodeGraph.h" />
     <QtMoc Include="src\models\ProjectModel.h" />
-    <QtMoc Include="src\modules\ModuleCreationDialog.h" />
     <QtMoc Include="src\modules\ModuleDefinition.h" />
     <QtMoc Include="src\modules\ModuleDefinitionDialog.h" />
     <QtMoc Include="src\modules\ModuleEditChoiceDialog.h" />
-    <QtMoc Include="src\modules\ModuleEditorWindow.h" />
     <QtMoc Include="src\modules\ModuleManager.h" />
     <QtMoc Include="src\modules\ModuleNode.h" />
     <QtMoc Include="src\nodes\NodeBase.h" />
@@ -479,6 +476,7 @@
     <ClInclude Include="src\compiler\ModuleExpansion.h" />
     <ClInclude Include="src\compiler\RecordedLevel.h" />
     <ClInclude Include="src\compiler\SerProgram.h" />
+    <ClInclude Include="src\controllers\IdeActions.h" />
     <ClInclude Include="src\dialogs\HdlLanguage.h" />
     <ClInclude Include="src\elements\ElementSpec.h" />
     <ClInclude Include="src\elements\FilterDesign.h" />
@@ -508,10 +506,12 @@
     <ClInclude Include="src\utils\Logger.h" />
     <ClInclude Include="src\utils\LogLevel.h" />
     <ClInclude Include="src\utils\MarkdownRenderer.h" />
+    <ClInclude Include="src\utils\TestRun.h" />
     <ClInclude Include="src\variables\VariableEvaluator.h" />
     <ClInclude Include="src\variables\VariableParser.h" />
     <ClInclude Include="src\Version.h" />
     <ClInclude Include="src\widgets\Messages.h" />
+    <ClInclude Include="src\widgets\NewTabButton.h" />
     <ClInclude Include="src\widgets\Tables.h" />
     <ClInclude Include="stdafx.h" />
   </ItemGroup>

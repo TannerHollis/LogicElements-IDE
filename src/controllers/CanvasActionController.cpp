@@ -1,115 +1,106 @@
 #include "stdafx.h"
 #include "CanvasActionController.h"
+#include "IdeActions.h"
+#include "SheetController.h"
 #include "../canvas/NodeGraphicsView.h"
-#include "../canvas/NodeGraphicsScene.h"
+#include "../canvas/PerformanceBannerWidget.h"
+#include <QtGui/QAction>
 
-CanvasActionController::CanvasActionController(QObject* parent)
+CanvasActionController::CanvasActionController(QWidget* window, SheetController* sheets, const IdeActions& actions, QObject* parent)
     : QObject(parent)
+    , m_sheets(sheets)
+    , m_actions(actions)
+    , m_performanceBanner(new PerformanceBannerWidget(window))
 {
+    m_performanceBanner->setVisible(false);
 }
 
-void CanvasActionController::zoomIn(NodeGraphicsView* view)
+void CanvasActionController::attach(NodeGraphicsView* view)
 {
-    if (view) {
-        view->scale(1.2, 1.2);
+    connect(view, &NodeGraphicsView::lowFpsDetected, this, &CanvasActionController::onLowFpsDetected);
+    view->setHardwareAcceleration(AppSettings::hardwareAccelerationEnabled(), AppSettings::msaaSamples());
+    if (auto* scene = qobject_cast<NodeGraphicsScene*>(view->scene())) {
+        applyGridSettings(scene);
+        scene->setSnapToGrid(m_actions.snapToGrid->isChecked());
     }
 }
 
-void CanvasActionController::zoomOut(NodeGraphicsView* view)
+// --- The canvas in front
+
+void CanvasActionController::zoomIn()
 {
-    if (view) {
-        view->scale(1.0 / 1.2, 1.0 / 1.2);
-    }
+    if (NodeGraphicsView* view = m_sheets->currentView()) view->scale(1.2, 1.2);
 }
 
-void CanvasActionController::zoomFit(NodeGraphicsView* view, NodeGraphicsScene* scene)
+void CanvasActionController::zoomOut()
 {
-    if (view && scene) {
-        view->fitInView(scene->itemsBoundingRect(), Qt::KeepAspectRatio);
-    }
+    if (NodeGraphicsView* view = m_sheets->currentView()) view->scale(1.0 / 1.2, 1.0 / 1.2);
 }
 
-void CanvasActionController::setGridVisible(const QList<NodeGraphicsView*>& views, bool visible)
+void CanvasActionController::zoomFit()
 {
-    for (auto* v : views) {
-        if (v && v->scene()) {
-            if (auto* sc = qobject_cast<NodeGraphicsScene*>(v->scene())) {
-                sc->setGridVisible(visible);
-            }
-        }
-    }
+    NodeGraphicsView* view = m_sheets->currentView();
+    if (view && view->scene()) view->fitInView(view->scene()->itemsBoundingRect(), Qt::KeepAspectRatio);
 }
 
-void CanvasActionController::setSnapToGrid(const QList<NodeGraphicsView*>& views, bool snap)
+void CanvasActionController::align(NodeGraphicsScene::AlignType how)
 {
-    for (auto* v : views) {
-        if (v && v->scene()) {
-            if (auto* sc = qobject_cast<NodeGraphicsScene*>(v->scene())) {
-                sc->setSnapToGrid(snap);
-            }
-        }
-    }
+    if (NodeGraphicsScene* scene = m_sheets->currentScene()) scene->alignSelectedNodes(how);
 }
 
-void CanvasActionController::alignLeft(NodeGraphicsScene* scene)
+void CanvasActionController::distribute(NodeGraphicsScene::DistributeType how)
 {
-    if (scene) {
-        scene->alignSelectedNodes(NodeGraphicsScene::AlignType::Left);
-    }
+    if (NodeGraphicsScene* scene = m_sheets->currentScene()) scene->distributeSelectedNodes(how);
 }
 
-void CanvasActionController::alignRight(NodeGraphicsScene* scene)
+void CanvasActionController::snapSelectedToGrid()
 {
-    if (scene) {
-        scene->alignSelectedNodes(NodeGraphicsScene::AlignType::Right);
-    }
+    if (NodeGraphicsScene* scene = m_sheets->currentScene()) scene->snapSelectedNodesToGrid();
 }
 
-void CanvasActionController::alignTop(NodeGraphicsScene* scene)
+// --- Every canvas
+
+void CanvasActionController::applyGridVisible()
 {
-    if (scene) {
-        scene->alignSelectedNodes(NodeGraphicsScene::AlignType::Top);
-    }
+    for (NodeGraphicsScene* scene : m_sheets->scenes()) scene->setGridVisible(m_actions.showGrid->isChecked());
 }
 
-void CanvasActionController::alignBottom(NodeGraphicsScene* scene)
+void CanvasActionController::applySnapToGrid()
 {
-    if (scene) {
-        scene->alignSelectedNodes(NodeGraphicsScene::AlignType::Bottom);
-    }
+    for (NodeGraphicsScene* scene : m_sheets->scenes()) scene->setSnapToGrid(m_actions.snapToGrid->isChecked());
 }
 
-void CanvasActionController::alignCenterH(NodeGraphicsScene* scene)
+void CanvasActionController::setGridStyle(AppSettings::GridStyle style)
 {
-    if (scene) {
-        scene->alignSelectedNodes(NodeGraphicsScene::AlignType::CenterHorizontal);
-    }
+    AppSettings::setGridStyle(style);
+    applyGridSettings();
+    m_actions.gridLines->setChecked(style == AppSettings::GridStyle::Lines);
+    m_actions.gridPoints->setChecked(style == AppSettings::GridStyle::Points);
+    m_actions.gridBoth->setChecked(style == AppSettings::GridStyle::LinesAndPoints);
 }
 
-void CanvasActionController::alignCenterV(NodeGraphicsScene* scene)
+void CanvasActionController::applyGridSettings()
 {
-    if (scene) {
-        scene->alignSelectedNodes(NodeGraphicsScene::AlignType::CenterVertical);
-    }
+    for (NodeGraphicsScene* scene : m_sheets->scenes()) applyGridSettings(scene);
 }
 
-void CanvasActionController::distributeH(NodeGraphicsScene* scene)
+void CanvasActionController::applyGridSettings(NodeGraphicsScene* scene) const
 {
-    if (scene) {
-        scene->distributeSelectedNodes(NodeGraphicsScene::DistributeType::Horizontal);
-    }
+    scene->setGridStyle(AppSettings::gridStyle());
+    scene->setGridSize(AppSettings::gridStepSize());
+    scene->setGridVisible(m_actions.showGrid->isChecked());
 }
 
-void CanvasActionController::distributeV(NodeGraphicsScene* scene)
+void CanvasActionController::applyHardwareAcceleration()
 {
-    if (scene) {
-        scene->distributeSelectedNodes(NodeGraphicsScene::DistributeType::Vertical);
-    }
+    const bool enabled = AppSettings::hardwareAccelerationEnabled();
+    if (enabled) m_performanceBanner->hideBanner();
+    for (NodeGraphicsView* view : m_sheets->views()) view->setHardwareAcceleration(enabled, AppSettings::msaaSamples());
 }
 
-void CanvasActionController::snapSelectedToGrid(NodeGraphicsScene* scene)
+void CanvasActionController::onLowFpsDetected(double fps)
 {
-    if (scene) {
-        scene->snapSelectedNodesToGrid();
-    }
+    // Strictly only when hardware acceleration is disabled
+    if (AppSettings::hardwareAccelerationEnabled() || AppSettings::suppressLowFpsPrompt() || !AppSettings::lowFpsPromptEnabled()) return;
+    m_performanceBanner->showBanner(fps);
 }

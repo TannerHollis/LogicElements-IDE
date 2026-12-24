@@ -76,14 +76,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="LogicElementsIDE.cpp" />
-    <ClCompile Include="LogicElementsIDE_Config.cpp" />
     <ClCompile Include="LogicElementsIDE_Connections.cpp" />
-    <ClCompile Include="LogicElementsIDE_Hardware.cpp" />
-    <ClCompile Include="LogicElementsIDE_Help.cpp" />
-    <ClCompile Include="LogicElementsIDE_Modules.cpp" />
-    <ClCompile Include="LogicElementsIDE_Nodes.cpp" />
-    <ClCompile Include="LogicElementsIDE_Setup.cpp" />
-    <ClCompile Include="LogicElementsIDE_Views.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\boards\BoardChange.cpp">
       <Filter>boards</Filter>
@@ -253,6 +246,9 @@
     <ClCompile Include="src\compiler\SerProgram.cpp">
       <Filter>compiler</Filter>
     </ClCompile>
+    <ClCompile Include="src\controllers\BoardController.cpp">
+      <Filter>controllers</Filter>
+    </ClCompile>
     <ClCompile Include="src\controllers\CanvasActionController.cpp">
       <Filter>controllers</Filter>
     </ClCompile>
@@ -262,6 +258,9 @@
     <ClCompile Include="src\controllers\CompilationController.cpp">
       <Filter>controllers</Filter>
     </ClCompile>
+    <ClCompile Include="src\controllers\CompilationController_Usage.cpp">
+      <Filter>controllers</Filter>
+    </ClCompile>
     <ClCompile Include="src\controllers\DockLayoutManager.cpp">
       <Filter>controllers</Filter>
     </ClCompile>
@@ -269,6 +268,9 @@
       <Filter>controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\HardwareController.cpp">
+      <Filter>controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\HardwareController_Status.cpp">
       <Filter>controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\HardwareController_Upload.cpp">
@@ -301,6 +303,9 @@
     <ClCompile Include="src\controllers\OverlayModeController.cpp">
       <Filter>controllers</Filter>
     </ClCompile>
+    <ClCompile Include="src\controllers\PlacementController.cpp">
+      <Filter>controllers</Filter>
+    </ClCompile>
     <ClCompile Include="src\controllers\ProjectManager.cpp">
       <Filter>controllers</Filter>
     </ClCompile>
@@ -311,6 +316,9 @@
       <Filter>controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\SheetController.cpp">
+      <Filter>controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\SheetController_Modules.cpp">
       <Filter>controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\ToolBarManager.cpp">
@@ -436,9 +444,6 @@
     <ClCompile Include="src\models\ProjectModel_Serialization.cpp">
       <Filter>models</Filter>
     </ClCompile>
-    <ClCompile Include="src\modules\ModuleCreationDialog.cpp">
-      <Filter>modules</Filter>
-    </ClCompile>
     <ClCompile Include="src\modules\ModuleDefinition.cpp">
       <Filter>modules</Filter>
     </ClCompile>
@@ -455,9 +460,6 @@
       <Filter>modules</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp">
-      <Filter>modules</Filter>
-    </ClCompile>
-    <ClCompile Include="src\modules\ModuleEditorWindow.cpp">
       <Filter>modules</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleForm.cpp">
@@ -754,6 +756,9 @@
     <ClCompile Include="src\widgets\Messages.cpp">
       <Filter>widgets</Filter>
     </ClCompile>
+    <ClCompile Include="src\widgets\NewTabButton.cpp">
+      <Filter>widgets</Filter>
+    </ClCompile>
     <ClCompile Include="src\widgets\Tables.cpp">
       <Filter>widgets</Filter>
     </ClCompile>
@@ -830,6 +835,9 @@
     <QtMoc Include="src\comms\SerReader.h">
       <Filter>comms</Filter>
     </QtMoc>
+    <QtMoc Include="src\controllers\BoardController.h">
+      <Filter>controllers</Filter>
+    </QtMoc>
     <QtMoc Include="src\controllers\CanvasActionController.h">
       <Filter>controllers</Filter>
     </QtMoc>
@@ -858,6 +866,9 @@
       <Filter>controllers</Filter>
     </QtMoc>
     <QtMoc Include="src\controllers\OverlayModeController.h">
+      <Filter>controllers</Filter>
+    </QtMoc>
+    <QtMoc Include="src\controllers\PlacementController.h">
       <Filter>controllers</Filter>
     </QtMoc>
     <QtMoc Include="src\controllers\ProjectManager.h">
@@ -923,9 +934,6 @@
     <QtMoc Include="src\models\ProjectModel.h">
       <Filter>models</Filter>
     </QtMoc>
-    <QtMoc Include="src\modules\ModuleCreationDialog.h">
-      <Filter>modules</Filter>
-    </QtMoc>
     <QtMoc Include="src\modules\ModuleDefinition.h">
       <Filter>modules</Filter>
     </QtMoc>
@@ -933,9 +941,6 @@
       <Filter>modules</Filter>
     </QtMoc>
     <QtMoc Include="src\modules\ModuleEditChoiceDialog.h">
-      <Filter>modules</Filter>
-    </QtMoc>
-    <QtMoc Include="src\modules\ModuleEditorWindow.h">
       <Filter>modules</Filter>
     </QtMoc>
     <QtMoc Include="src\modules\ModuleManager.h">
@@ -1093,6 +1098,9 @@
     <ClInclude Include="src\compiler\SerProgram.h">
       <Filter>compiler</Filter>
     </ClInclude>
+    <ClInclude Include="src\controllers\IdeActions.h">
+      <Filter>controllers</Filter>
+    </ClInclude>
     <ClInclude Include="src\dialogs\HdlLanguage.h">
       <Filter>dialogs</Filter>
     </ClInclude>
@@ -1180,6 +1188,9 @@
     <ClInclude Include="src\utils\MarkdownRenderer.h">
       <Filter>utils</Filter>
     </ClInclude>
+    <ClInclude Include="src\utils\TestRun.h">
+      <Filter>utils</Filter>
+    </ClInclude>
     <ClInclude Include="src\variables\VariableEvaluator.h">
       <Filter>variables</Filter>
     </ClInclude>
@@ -1188,6 +1199,9 @@
     </ClInclude>
     <ClInclude Include="src\Version.h" />
     <ClInclude Include="src\widgets\Messages.h">
+      <Filter>widgets</Filter>
+    </ClInclude>
+    <ClInclude Include="src\widgets\NewTabButton.h">
       <Filter>widgets</Filter>
     </ClInclude>
     <ClInclude Include="src\widgets\Tables.h">

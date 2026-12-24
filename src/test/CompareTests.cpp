@@ -10,6 +10,9 @@
 #include "../nodes/NodeBase.h"
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
+#include <QtGui/QAction>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <QtCore/QJsonArray>
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QFile>

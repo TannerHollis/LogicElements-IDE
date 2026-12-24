@@ -1,54 +1,98 @@
 #pragma once
 
+#include <QtCore/QList>
 #include <QtCore/QObject>
 #include <QtCore/QPoint>
+#include <QtCore/QPointer>
 #include <QtCore/QString>
-#include <functional>
+#include <QtGui/QColor>
+#include "DockLayoutManager.h"
 
-class QTabWidget;
-class QWidget;
-class ProjectModel;
-class ConsolePanel;
-class VariablePanel;
 class ModuleDefinition;
-class LogicElementsIDE;
+class NodeGraph;
+class NodeGraphicsScene;
+class NodeGraphicsView;
+class ProjectModel;
+class QTabWidget;
+class QToolButton;
+class QWidget;
 
+/**
+ * @brief Owns the tabs in the middle of the main window, with the sheets of the project and the open modules,
+ * and knows which one is in front.
+ */
 class SheetController : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit SheetController(QWidget* parentWidget = nullptr, QObject* parent = nullptr);
-    ~SheetController() override = default;
+    SheetController(QWidget* window, ProjectModel* project, const IdePanels& panels, QObject* parent = nullptr);
 
-    void setContext(QTabWidget* tabWidget,
-                    ProjectModel* projectModel,
-                    ConsolePanel* consolePanel,
-                    VariablePanel* variablePanel,
-                    std::function<void()> updateAddTabButtonPos = nullptr);
+    QTabWidget* tabWidget() const { return m_tabWidget; }
+    NodeGraphicsView* currentView() const;
+    NodeGraphicsScene* currentScene() const;
+    /** Of the sheets and the open modules */
+    QList<NodeGraphicsView*> views() const;
+    QList<NodeGraphicsScene*> scenes() const;
+    static NodeGraphicsView* viewIn(QWidget* page);
 
-    void closeModuleTab(int index);
+    void createSheet();
+    /** Opens a tab for each sheet of the project, and returns false if it has none */
+    bool openProjectSheets();
+    void makeCurrent(int index);
+    /** Closes everything without asking, because another project comes */
+    void closeAll();
+    void closeSheet(int index);
     void closeOtherTabs(int keepIndex);
     void closeTabsToRight(int fromIndex);
     void renameTab(int index);
-    void duplicateTab(int index, LogicElementsIDE* ui);
-    void updateModuleEditorOverlay(QWidget* tabContainer, ModuleDefinition* module = nullptr);
-    void updateAllModuleEditorOverlays();
-    void exitModuleEditMode();
+    void duplicateTab(int index);
+    void syncProjectModel();
 
-    void showTabBarContextMenu(const QPoint& pos,
-                               std::function<void()> onNewPage,
-                               std::function<void(int)> onDuplicate);
+    static bool isModuleTab(const QWidget* page);
+    /** The tab where this module is open, or -1 */
+    int moduleTab(const QString& moduleId) const;
+    void openModuleTab(QWidget* page, const QString& name);
+    void closeModuleTab(int index);
+    void exitModuleEditMode();
+    void updateModuleEditorOverlay(QWidget* page, ModuleDefinition* module = nullptr);
+    void updateAllModuleEditorOverlays();
+
+    /** Connects the scene of a new tab with its graph, and tells the other controllers about it */
+    void bind(NodeGraphicsView* view, NodeGraph* graph);
+    void applyTheme(const QColor& canvasBg);
 
 signals:
-    void tabRenamed(int index, const QString& oldName, const QString& newName);
-    void tabClosed(int index, const QString& name);
+    /** A sheet or a module got a canvas. It is filled, but no tab shows it yet */
+    void canvasCreated(NodeGraphicsView* view, NodeGraph* graph);
+    void currentSceneChanged(NodeGraphicsScene* scene);
+    /** A sheet was copied. Nothing has counted its elements yet */
+    void sheetDuplicated();
+    void moduleOpenRequested(ModuleDefinition* module);
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-    QWidget* m_parentWidget = nullptr;
+    void createTabs();
+    void showTabBarContextMenu(const QPoint& pos);
+    void updateAddTabButtonPosition();
+    void onCurrentChanged(int index);
+    void setCurrentView(NodeGraphicsView* view);
+    void updateVariableContext(int index);
+    NodeGraphicsView* createSheetView(NodeGraph* graph);
+    void showNewSheet(NodeGraph* graph);
+    void renameModule(int index, const QString& newName);
+    void renameSheet(int index, const QString& oldName, const QString& newName);
+    void duplicateModule(ModuleDefinition* module);
+    void duplicateSheet(NodeGraph* graph);
+    static NodeGraph* graphOf(const QWidget* page);
+
+    QWidget* m_window;
+    ProjectModel* m_projectModel;
+    IdePanels m_panels;
     QTabWidget* m_tabWidget = nullptr;
-    ProjectModel* m_projectModel = nullptr;
-    ConsolePanel* m_consolePanel = nullptr;
-    VariablePanel* m_variablePanel = nullptr;
-    std::function<void()> m_updateAddTabButtonPos;
+    QToolButton* m_addTabButton = nullptr;
+    QPointer<NodeGraphicsView> m_currentView;
+    QPointer<NodeGraphicsScene> m_currentScene;
 };

@@ -29,11 +29,19 @@
 #include "../panels/PropertiesPanel.h"
 #include "../serialization/JsonSerializer.h"
 #include "../styles/ThemeManager.h"
+#include "../controllers/DockLayoutManager.h"
 #include "SimulatedBoard.h"
 #include "TestSupport.h"
 #include "le_binary.h"
 #include "le_loader.h"
 #include "le_opcode_defs.h"
+#include "../panels/ConsolePanel.h"
+#include <QtWidgets/QPushButton>
+#include <QtWidgets/QLineEdit>
+#include <QtWidgets/QLabel>
+#include <QtCore/QByteArray>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <cmath>
 #include <iostream>
 #include <memory>
@@ -1016,7 +1024,7 @@ TEST(CompileErrorLoggingToConsole)
         LogicElementsIDE mainWindow;
         TEST_ASSERT(mainWindow.consolePanel() != nullptr, "LogicElementsIDE consolePanel() is valid");
         TEST_ASSERT(mainWindow.currentScene() != nullptr, "LogicElementsIDE currentScene() is valid");
-        TEST_ASSERT(mainWindow.consoleDock() != nullptr, "LogicElementsIDE consoleDock() is valid");
+        TEST_ASSERT(mainWindow.dockLayoutManager()->consoleDock() != nullptr, "LogicElementsIDE consoleDock() is valid");
 
         // Clear initial startup logs
         mainWindow.consolePanel()->clear();
@@ -1045,7 +1053,7 @@ TEST(CompileErrorLoggingToConsole)
         TEST_ASSERT(log.contains("Duplicate Output Error") || log.contains("%DOUT0") || log.contains("conflict"),
                     "System Log contains detailed compiler error explanation");
         TEST_ASSERT(log.contains("Circuit Scope:"), "System Log contains circuit scope details");
-        TEST_ASSERT(!mainWindow.consoleDock()->isHidden(), "System Log dock is not hidden on compilation failure");
+        TEST_ASSERT(!mainWindow.dockLayoutManager()->consoleDock()->isHidden(), "System Log dock is not hidden on compilation failure");
 
         // 3. Test compilation recovery & success
         mainWindow.consolePanel()->clear();

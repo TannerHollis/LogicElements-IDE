@@ -1,4 +1,7 @@
 #include "stdafx.h"
+#include "../controllers/PlacementController.h"
+#include "../controllers/ModuleWorkspaceController.h"
+#include "src/controllers/HardwareController.h"
 #include "GuideScreenshots.h"
 #include "SimulatedBoard.h"
 #include "../dialogs/BoardWindow.h"
@@ -36,6 +39,18 @@
 #include "../models/RecordingConfig.h"
 #include "../controllers/CompareController.h"
 #include "../dialogs/CompareWindow.h"
+#include "../controllers/DockLayoutManager.h"
+#include "../controllers/BoardController.h"
+#include "../controllers/OverlayModeController.h"
+#include "../comms/BoardComms.h"
+#include "../boards/BoardPanel.h"
+#include "../panels/PropertiesPanel.h"
+#include "../panels/ConsolePanel.h"
+#include "../panels/VariablePanel.h"
+#include "../models/ProjectModel.h"
+#include <QtWidgets/QLineEdit>
+#include <QtWidgets/QWidget>
+#include <QtCore/QTimer>
 #include <cmath>
 #include <iostream>
 #include <QtCore/QJsonArray>
@@ -193,7 +208,7 @@ void Sheet::save(Camera& camera, const char* name, const QImage& picture)
 
 void freshSheet(LogicElementsIDE& window, const char* name)
 {
-    window.createNewGraph();
+    window.sheetController()->createSheet();
     window.tabWidget()->setTabText(window.tabWidget()->currentIndex(), name);
     if (auto* graph = window.projectModel()->currentGraph()) graph->setName(name);
     settle(80);
@@ -335,56 +350,56 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         if (relay) relay->setSelected(true);
         window.consolePanel()->clear(); // it names a folder of this computer
         window.consolePanel()->logInfo("Project opened: Line_Terminal_Protection.lep");
-        window.consoleDock()->setMinimumHeight(150);
-        window.resizeDocks({window.consoleDock()}, {150}, Qt::Vertical);
+        window.dockLayoutManager()->consoleDock()->setMinimumHeight(150);
+        window.resizeDocks({window.dockLayoutManager()->consoleDock()}, {150}, Qt::Vertical);
         settle(400);
         fit();
         if (relay) relay->setSelected(true);
         settle(200);
         camera.shoot(&window, "window");
-        window.consoleDock()->hide();
-        window.disasmDock()->hide();
-        window.terminalDock()->hide();
+        window.dockLayoutManager()->consoleDock()->hide();
+        window.dockLayoutManager()->disasmDock()->hide();
+        window.dockLayoutManager()->terminalDock()->hide();
 
-        window.propertiesDock()->setMinimumWidth(430);
+        window.dockLayoutManager()->propertiesDock()->setMinimumWidth(430);
         settle(300);
-        camera.shoot(window.rightTabWidget(), "inspector");
+        camera.shoot(window.dockLayoutManager()->rightTabWidget(), "inspector");
         window.consolePanel()->clear();
         window.compileCircuit();
         settle(300);
-        window.consoleDock()->show();
-        window.consoleDock()->raise();
-        window.consoleDock()->setMinimumHeight(190);
+        window.dockLayoutManager()->consoleDock()->show();
+        window.dockLayoutManager()->consoleDock()->raise();
+        window.dockLayoutManager()->consoleDock()->setMinimumHeight(190);
         settle(300);
         camera.shoot(window.consolePanel(), "compile-log");
-        window.disasmDock()->show();
-        window.disasmDock()->raise();
-        window.disasmDock()->setMinimumHeight(440);
+        window.dockLayoutManager()->disasmDock()->show();
+        window.dockLayoutManager()->disasmDock()->raise();
+        window.dockLayoutManager()->disasmDock()->setMinimumHeight(440);
         settle(300);
-        camera.shoot(window.disasmDock()->widget(), "disassembly");
-        window.consoleDock()->hide();
-        window.disasmDock()->hide();
-        window.terminalDock()->hide();
-        window.showBoardPanel();
+        camera.shoot(window.dockLayoutManager()->disasmDock()->widget(), "disassembly");
+        window.dockLayoutManager()->consoleDock()->hide();
+        window.dockLayoutManager()->disasmDock()->hide();
+        window.dockLayoutManager()->terminalDock()->hide();
+        window.dockLayoutManager()->showBoardPanel();
         window.resize(1360, 860); // the whole panel, down to Read Live Timing
         settle(400);
-        camera.shoot(window.rightTabWidget(), "target-board");
+        camera.shoot(window.dockLayoutManager()->rightTabWidget(), "target-board");
         window.resize(1360, 800);
         {
             // Connect & Upload, with a board on the cable that isn't the project's
             SimulatedBoard board(*window.comms());
             QCoreApplication::processEvents();
             board.exchange();
-            BoardWindow* boardWindow = window.boardWindow();
+            BoardWindow* boardWindow = window.hardwareController()->boardWindow();
             boardWindow->resize(560, 600);
-            window.updateBoardWindow();
+            window.hardwareController()->updateBoardWindow();
             showHidden(*boardWindow);
             settle(300);
             camera.shoot(boardWindow, "connect-upload");
             boardWindow->hide();
             window.comms()->disconnectFromPort();
         }
-        window.updateBoardWindow();
+        window.hardwareController()->updateBoardWindow();
         {
             ProjectSettingsDialog settings(window.projectModel(), window.projectModel()->boardProfile(), &window);
             settings.resize(980, 640);
@@ -404,7 +419,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         {
             // Changing the board of the example: what doesn't fit, and the question before it changes
             ProjectSettingsDialog settings(window.projectModel(), window.boardPanel()->currentProfile(), &window);
-            settings.setReviewer([&window](const BoardProfile& to) { return window.reviewBoardChange(to); });
+            settings.setReviewer([&window](const BoardProfile& to) { return window.boardController()->reviewBoardChange(to); });
             BoardProfile nucleo = BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo");
             settings.proposeBoard(nucleo, "file");
             settings.resize(980, 760);
@@ -474,16 +489,16 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         showHidden(window);
         window.setMaximized(false);
         window.resize(1360, 800);
-        window.consoleDock()->hide();
-        window.disasmDock()->hide();
-        window.terminalDock()->hide();
+        window.dockLayoutManager()->consoleDock()->hide();
+        window.dockLayoutManager()->disasmDock()->hide();
+        window.dockLayoutManager()->terminalDock()->hide();
         settle();
 
-        if (auto* search = window.nodePaletteDock()->findChild<QLineEdit*>()) {
-            window.nodePaletteDock()->setMinimumWidth(300);
+        if (auto* search = window.dockLayoutManager()->nodePaletteDock()->findChild<QLineEdit*>()) {
+            window.dockLayoutManager()->nodePaletteDock()->setMinimumWidth(300);
             search->setText("timer");
             settle(200);
-            camera.shoot(window.nodePaletteDock()->widget(), "catalog");
+            camera.shoot(window.dockLayoutManager()->nodePaletteDock()->widget(), "catalog");
             search->clear();
         } else camera.fail("catalog");
 
@@ -498,22 +513,22 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             window.consolePanel()->clear();
             window.compileCircuit();
             settle();
-            window.consoleDock()->show();
-            window.consoleDock()->setMinimumHeight(190);
-            window.consoleDock()->raise();
+            window.dockLayoutManager()->consoleDock()->show();
+            window.dockLayoutManager()->consoleDock()->setMinimumHeight(190);
+            window.dockLayoutManager()->consoleDock()->raise();
             settle(300);
             camera.shoot(window.consolePanel(), "first-log");
-            window.consoleDock()->hide();
-            window.disasmDock()->hide();
-            window.terminalDock()->hide();
+            window.dockLayoutManager()->consoleDock()->hide();
+            window.dockLayoutManager()->disasmDock()->hide();
+            window.dockLayoutManager()->terminalDock()->hide();
 
             s.start->setSerEnabled(true);
             s.start->setSerTrigger("rising");
             s.motor->setSerEnabled(true);
             s.motor->setSerTrigger("both");
-            window.setOverlayMode(OverlayMode::SER);
+            window.overlayModeController()->setOverlayMode(OverlayMode::SER);
             sheet.shoot(camera, "overlay-ser");
-            window.setOverlayMode(OverlayMode::Normal);
+            window.overlayModeController()->setOverlayMode(OverlayMode::Normal);
         }
         {
             freshSheet(window, "Types");
@@ -553,7 +568,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             sheet.wire(a, 0, g, 0);
             sheet.wire(b, 0, g, 1);
             for (NodeBase* n : {a, b, g}) n->setSelected(true);
-            window.createRegionFromSelection({}, "Safety chain");
+            window.placementController()->createRegionFromSelection({}, "Safety chain");
             sheet.shoot(camera, "region");
         }
         {
@@ -592,8 +607,8 @@ int captureGuideFigures(const QString& folder, const QString& theme)
                 v->setDescription(r.note);
                 vm->registerVariable(v);
             }
-            window.propertiesDock()->setMinimumWidth(620);
-            window.showVariablePanel();
+            window.dockLayoutManager()->propertiesDock()->setMinimumWidth(620);
+            window.dockLayoutManager()->showVariablePanel();
             window.variablePanel()->refreshVariables();
             if (auto* table = window.variablePanel()->findChild<QTableWidget*>()) {
                 const int widths[] = {105, 82, 220, 60};
@@ -601,17 +616,17 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             }
             settle(400);
             camera.shoot(window.variablePanel(), "variables");
-            window.propertiesDock()->setMinimumWidth(420);
-            window.resizeDocks({window.propertiesDock()}, {420}, Qt::Horizontal);
+            window.dockLayoutManager()->propertiesDock()->setMinimumWidth(420);
+            window.resizeDocks({window.dockLayoutManager()->propertiesDock()}, {420}, Qt::Horizontal);
 
             freshSheet(window, "Relay");
             Sheet sheet(window);
             auto* relay = sheet.add("OVERCURRENT_51", {0, 0}, {{"pickup", "@PICKUP_A"}});
             if (relay) relay->setSelected(true);
-            window.showPropertiesPanel();
+            window.dockLayoutManager()->showPropertiesPanel();
             window.propertiesPanel()->setNode(relay);
             settle(400);
-            camera.shoot(window.rightTabWidget(), "bound-property");
+            camera.shoot(window.dockLayoutManager()->rightTabWidget(), "bound-property");
         }
         {
             freshSheet(window, "Line 1");
@@ -639,8 +654,8 @@ int captureGuideFigures(const QString& folder, const QString& theme)
                 made.moduleNode->setSelected(true);
                 window.propertiesPanel()->setNode(made.moduleNode);
                 settle(300);
-                camera.shoot(window.rightTabWidget(), "module-instance");
-                window.openModuleEditor(made.moduleDefinition, made.moduleNode);
+                camera.shoot(window.dockLayoutManager()->rightTabWidget(), "module-instance");
+                window.moduleWorkspaceController()->openModuleEditor(made.moduleDefinition);
                 settle(400);
                 camera.shoot(&window, "module-editor");
                 window.tabWidget()->setCurrentIndex(0);
@@ -806,8 +821,8 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         }
         window.setMaximized(false);
         window.resize(1360, 800);
-        window.propertiesDock()->setMinimumWidth(760);
-        window.showVariablePanel();
+        window.dockLayoutManager()->propertiesDock()->setMinimumWidth(760);
+        window.dockLayoutManager()->showVariablePanel();
         window.variablePanel()->scopeCombo()->setCurrentIndex(2); // only this sheet
         if (auto* table = window.variablePanel()->findChild<QTableWidget*>()) {
             const int widths[] = {105, 82, 130, 70};
@@ -820,7 +835,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         ModuleDefinition* phasors = nullptr;
         for (ModuleDefinition* module : window.projectModel()->modules()) if (module->moduleName() == "ThreePhase") phasors = module;
         if (phasors) {
-            window.openModuleEditor(phasors, nullptr);
+            window.moduleWorkspaceController()->openModuleEditor(phasors);
             settle(400);
             Sheet(window).shoot(camera, "feeder-phasors");
         } else camera.fail("feeder-phasors");
@@ -865,7 +880,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         ModuleDefinition* differential = nullptr;
         for (ModuleDefinition* module : window.projectModel()->modules()) if (module->moduleName() == "Differential") differential = module;
         if (differential) {
-            window.openModuleEditor(differential, nullptr);
+            window.moduleWorkspaceController()->openModuleEditor(differential);
             settle(400);
             Sheet(window).shoot(camera, "transformer-differential");
         } else camera.fail("transformer-differential");

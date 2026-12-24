@@ -1,5 +1,6 @@
 // Projects: saving, opening, undo, statistics, and the wizard for new ones
 #include "stdafx.h"
+#include "../controllers/ModuleWorkspaceController.h"
 #include "../../LogicElementsIDE.h"
 #include "../boards/BoardPanel.h"
 #include "../boards/BoardProfile.h"
@@ -30,7 +31,18 @@
 #include "../settings/AppSettings.h"
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
+#include "../controllers/MenuActionManager.h"
+#include "../controllers/IdeActions.h"
+#include "../controllers/ProjectUndoController.h"
+#include "../panels/ConsolePanel.h"
+#include "../controllers/SheetController.h"
 #include "TestSupport.h"
+#include "../controllers/BoardController.h"
+#include <QtGui/QUndoStack>
+#include <QtCore/QTimer>
+#include <QtCore/QByteArray>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 
 namespace LogicElements {
 
@@ -220,8 +232,8 @@ TEST(IndependentFileLocations)
 
     // 6. Verify LogicElementsIDE instance methods delegate properly
     LogicElementsIDE win;
-    TEST_ASSERT(win.getLastOpenLocation() == testOpenDir, "LogicElementsIDE::getLastOpenLocation matches AppSettings");
-    TEST_ASSERT(win.getLastSaveLocation() == testSaveDir, "LogicElementsIDE::getLastSaveLocation matches AppSettings");
+    TEST_ASSERT(AppSettings::lastOpenLocation() == testOpenDir, "LogicElementsIDE::getLastOpenLocation matches AppSettings");
+    TEST_ASSERT(AppSettings::lastSaveLocation() == testSaveDir, "LogicElementsIDE::getLastSaveLocation matches AppSettings");
 
     // 7. Cleanup and restore previous settings
     QDir(testOpenDir).removeRecursively();
@@ -700,24 +712,24 @@ TEST(AutosaveAndApplicationOptions)
     // 4. LogicElementsIDE Integration, Action, and Autosave Execution
     {
         LogicElementsIDE mainWin;
-        TEST_ASSERT(mainWin.optionsAction() != nullptr, "mainWin has optionsAction");
-        TEST_ASSERT(mainWin.optionsAction()->text().contains("Options"), "optionsAction text contains Options");
-        TEST_ASSERT(mainWin.autosaveTimer() != nullptr, "mainWin initialized autosaveTimer");
-        TEST_ASSERT(mainWin.autosaveTimer()->isActive(), "autosaveTimer is active by default");
+        TEST_ASSERT(mainWin.actions().options != nullptr, "mainWin has optionsAction");
+        TEST_ASSERT(mainWin.actions().options->text().contains("Options"), "optionsAction text contains Options");
+        TEST_ASSERT(mainWin.projectManager()->autosaveTimer() != nullptr, "mainWin initialized autosaveTimer");
+        TEST_ASSERT(mainWin.projectManager()->autosaveTimer()->isActive(), "autosaveTimer is active by default");
 
         // Verify timer interval matches AppSettings
         int expectedIntervalMs = AppSettings::autosaveIntervalMinutes() * 60 * 1000;
-        TEST_ASSERT(mainWin.autosaveTimer()->interval() == expectedIntervalMs, "autosaveTimer interval matches 5 minutes in ms");
+        TEST_ASSERT(mainWin.projectManager()->autosaveTimer()->interval() == expectedIntervalMs, "autosaveTimer interval matches 5 minutes in ms");
 
         // Verify disabling autosave stops the timer
         AppSettings::setAutosaveEnabled(false);
-        mainWin.setupAutosaveTimer();
-        TEST_ASSERT(!mainWin.autosaveTimer()->isActive(), "autosaveTimer stopped when autosave disabled");
+        mainWin.projectManager()->applyAutosaveSettings();
+        TEST_ASSERT(!mainWin.projectManager()->autosaveTimer()->isActive(), "autosaveTimer stopped when autosave disabled");
 
         // Re-enable
         AppSettings::setAutosaveEnabled(true);
-        mainWin.setupAutosaveTimer();
-        TEST_ASSERT(mainWin.autosaveTimer()->isActive(), "autosaveTimer restarted when autosave re-enabled");
+        mainWin.projectManager()->applyAutosaveSettings();
+        TEST_ASSERT(mainWin.projectManager()->autosaveTimer()->isActive(), "autosaveTimer restarted when autosave re-enabled");
 
         // Populate a test node so performAutosave has content
         ProjectModel* pm = mainWin.findChild<ProjectModel*>();
@@ -727,7 +739,7 @@ TEST(AutosaveAndApplicationOptions)
 
             // Execute performAutosave
             AppSettings::clearAllAutosaves();
-            mainWin.performAutosave();
+            mainWin.projectManager()->performAutosave();
 
             TEST_ASSERT(AppSettings::autosavesCount() >= 1, "performAutosave created an autosave file in /autosaves");
 
@@ -818,22 +830,22 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
     // 4. LogicElementsIDE Undo / Redo Execution and State Tracking
     {
         LogicElementsIDE ui;
-        TEST_ASSERT(ui.undoStack() != nullptr, "LogicElementsIDE initializes QUndoStack");
-        TEST_ASSERT(ui.undoStack()->undoLimit() == 100, "QUndoStack limit matches AppSettings default (100)");
-        TEST_ASSERT(!ui.undoStack()->canUndo(), "Initial project state cannot undo");
-        TEST_ASSERT(!ui.undoStack()->canRedo(), "Initial project state cannot redo");
-        TEST_ASSERT(ui.undoAction() != nullptr && !ui.undoAction()->isEnabled(), "m_undoAction is initially disabled");
-        TEST_ASSERT(ui.redoAction() != nullptr && !ui.redoAction()->isEnabled(), "m_redoAction is initially disabled");
+        TEST_ASSERT(ui.projectUndoController()->undoStack() != nullptr, "LogicElementsIDE initializes QUndoStack");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoLimit() == 100, "QUndoStack limit matches AppSettings default (100)");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canUndo(), "Initial project state cannot undo");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "Initial project state cannot redo");
+        TEST_ASSERT(ui.actions().undo != nullptr && !ui.actions().undo->isEnabled(), "m_undoAction is initially disabled");
+        TEST_ASSERT(ui.actions().redo != nullptr && !ui.actions().redo->isEnabled(), "m_redoAction is initially disabled");
 
         // Action 1: Add AND gate node
         NodeGraphicsScene* scene = ui.currentScene();
         TEST_ASSERT(scene != nullptr, "currentScene exists");
         emit scene->nodeRequested("AND", QPointF(100, 100));
 
-        TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo after adding node");
-        TEST_ASSERT(!ui.undoStack()->canRedo(), "QUndoStack cannot redo right after new action");
-        TEST_ASSERT(ui.undoAction()->isEnabled(), "m_undoAction is enabled after adding node");
-        TEST_ASSERT(ui.undoStack()->undoText().contains("AND"), "Undo text contains action description");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo after adding node");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack cannot redo right after new action");
+        TEST_ASSERT(ui.actions().undo->isEnabled(), "m_undoAction is enabled after adding node");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoText().contains("AND"), "Undo text contains action description");
 
         // Check node exists in scene
         QList<NodeBase*> nodesAfterAdd;
@@ -844,11 +856,11 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
         int nodeCountBeforeUndo = nodesAfterAdd.size();
 
         // Perform Undo
-        ui.undoAction()->trigger();
-        TEST_ASSERT(!ui.undoStack()->canUndo(), "QUndoStack canUndo is false after undoing sole action");
-        TEST_ASSERT(ui.undoStack()->canRedo(), "QUndoStack canRedo is true after undo");
-        TEST_ASSERT(!ui.undoAction()->isEnabled(), "m_undoAction is disabled after undoing sole action");
-        TEST_ASSERT(ui.redoAction()->isEnabled(), "m_redoAction is enabled after undo");
+        ui.actions().undo->trigger();
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo is false after undoing sole action");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack canRedo is true after undo");
+        TEST_ASSERT(!ui.actions().undo->isEnabled(), "m_undoAction is disabled after undoing sole action");
+        TEST_ASSERT(ui.actions().redo->isEnabled(), "m_redoAction is enabled after undo");
 
         QList<NodeBase*> nodesAfterUndo;
         for (QGraphicsItem* it : ui.currentScene()->items()) {
@@ -857,10 +869,10 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
         TEST_ASSERT(nodesAfterUndo.size() == nodeCountBeforeUndo - 1, "Node was removed by undo");
 
         // Perform Redo
-        ui.redoAction()->trigger();
-        TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo is true after redo");
-        TEST_ASSERT(!ui.undoStack()->canRedo(), "QUndoStack canRedo is false after redoing latest action");
-        TEST_ASSERT(ui.undoAction()->isEnabled(), "m_undoAction is enabled after redo");
+        ui.actions().redo->trigger();
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo is true after redo");
+        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack canRedo is false after redoing latest action");
+        TEST_ASSERT(ui.actions().undo->isEnabled(), "m_undoAction is enabled after redo");
 
         QList<NodeBase*> nodesAfterRedo;
         for (QGraphicsItem* it : ui.currentScene()->items()) {
@@ -870,7 +882,7 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
 
         // Action 2: Add second node (OR gate)
         emit ui.currentScene()->nodeRequested("OR", QPointF(300, 200));
-        TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack has multiple undo commands");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack has multiple undo commands");
 
         // Action 3: Align selected nodes
         for (QGraphicsItem* it : ui.currentScene()->items()) {
@@ -878,19 +890,19 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
                 n->setSelected(true);
             }
         }
-        ui.alignLeftAction()->trigger();
-        TEST_ASSERT(ui.undoStack()->canUndo(), "QUndoStack canUndo after align left");
-        TEST_ASSERT(ui.undoStack()->undoText().contains("Align"), "Undo text reflects alignment");
+        ui.actions().alignLeft->trigger();
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo after align left");
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoText().contains("Align"), "Undo text reflects alignment");
 
         // Undo alignment
-        ui.undoAction()->trigger();
-        TEST_ASSERT(ui.undoStack()->canRedo(), "Can redo alignment");
+        ui.actions().undo->trigger();
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->canRedo(), "Can redo alignment");
 
         // Test configuring undo limit up to 1000 on active UI
         AppSettings::setUndoLimit(1000);
-        ui.undoStack()->clear();
-        ui.undoStack()->setUndoLimit(AppSettings::undoLimit());
-        TEST_ASSERT(ui.undoStack()->undoLimit() == 1000, "QUndoStack supports 1000 action capacity limit");
+        ui.projectUndoController()->undoStack()->clear();
+        ui.projectUndoController()->undoStack()->setUndoLimit(AppSettings::undoLimit());
+        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoLimit() == 1000, "QUndoStack supports 1000 action capacity limit");
         AppSettings::setUndoLimit(100);
     }
 
@@ -984,24 +996,24 @@ TEST(LogicElementsIDEConfig)
     TEST_ASSERT(ui.exportController() != nullptr, "LogicElementsIDE exportController is non-null");
 
     // Autosave orchestration
-    ui.setupAutosaveTimer();
-    TEST_ASSERT(ui.autosaveTimer() != nullptr, "setupAutosaveTimer initialized QTimer instance");
-    TEST_ASSERT(ui.autosaveTimer()->isActive(), "Autosave timer is active after setupAutosaveTimer");
+    ui.projectManager()->applyAutosaveSettings();
+    TEST_ASSERT(ui.projectManager()->autosaveTimer() != nullptr, "setupAutosaveTimer initialized QTimer instance");
+    TEST_ASSERT(ui.projectManager()->autosaveTimer()->isActive(), "Autosave timer is active after setupAutosaveTimer");
 
     // Recent projects management
-    ui.clearRecentProjects();
-    TEST_ASSERT(ui.recentProjects().isEmpty(), "clearRecentProjects cleared recent projects list");
-    ui.addRecentProject("C:/FakePath/Project1.leproj");
-    ui.addRecentProject("C:/FakePath/Project2.leproj");
-    TEST_ASSERT(ui.recentProjects().size() == 2, "addRecentProject added 2 project paths");
-    TEST_ASSERT(ui.recentProjects().first().contains("Project2.leproj"), "Most recent project is at index 0");
+    ui.projectManager()->clearRecentProjects();
+    TEST_ASSERT(ui.projectManager()->recentProjects().isEmpty(), "clearRecentProjects cleared recent projects list");
+    ui.projectManager()->addRecentProject("C:/FakePath/Project1.leproj");
+    ui.projectManager()->addRecentProject("C:/FakePath/Project2.leproj");
+    TEST_ASSERT(ui.projectManager()->recentProjects().size() == 2, "addRecentProject added 2 project paths");
+    TEST_ASSERT(ui.projectManager()->recentProjects().first().contains("Project2.leproj"), "Most recent project is at index 0");
 
-    ui.updateRecentProjectsMenu();
-    TEST_ASSERT(ui.recentProjectsMenu() != nullptr, "recentProjectsMenu is non-null");
-    TEST_ASSERT(!ui.recentProjectsMenu()->actions().isEmpty(), "updateRecentProjectsMenu populated menu actions");
+    ui.projectManager()->updateRecentProjectsMenu();
+    TEST_ASSERT(ui.menuActionManager()->recentProjectsMenu() != nullptr, "recentProjectsMenu is non-null");
+    TEST_ASSERT(!ui.menuActionManager()->recentProjectsMenu()->actions().isEmpty(), "updateRecentProjectsMenu populated menu actions");
 
-    ui.clearRecentProjects();
-    TEST_ASSERT(ui.recentProjects().isEmpty(), "clearRecentProjects cleared recent list again");
+    ui.projectManager()->clearRecentProjects();
+    TEST_ASSERT(ui.projectManager()->recentProjects().isEmpty(), "clearRecentProjects cleared recent list again");
 }
 
 /** Recent projects MRU management, persistent settings, autosave timer, and locations */
@@ -1029,17 +1041,16 @@ TEST(ProjectManagerHistory)
 
     // Location settings persistence (requires existing directory on disk)
     QString testDir = QDir::cleanPath(QDir::tempPath());
-    pm.setLastOpenLocation(testDir);
-    TEST_ASSERT(QDir::cleanPath(pm.lastOpenLocation()) == testDir, "setLastOpenLocation persisted open location");
+    AppSettings::setLastOpenLocation(testDir);
+    TEST_ASSERT(QDir::cleanPath(AppSettings::lastOpenLocation()) == testDir, "setLastOpenLocation persisted open location");
 
-    pm.setLastSaveLocation(testDir);
-    TEST_ASSERT(QDir::cleanPath(pm.lastSaveLocation()) == testDir, "setLastSaveLocation persisted save location");
+    AppSettings::setLastSaveLocation(testDir);
+    TEST_ASSERT(QDir::cleanPath(AppSettings::lastSaveLocation()) == testDir, "setLastSaveLocation persisted save location");
 
     // Autosave timer configuration
-    QTimer autoTimer;
-    pm.setupAutosaveTimer(&autoTimer);
+    pm.applyAutosaveSettings();
     // Timer runs if autosave enabled in settings or stays stopped if disabled
-    TEST_ASSERT(autoTimer.interval() >= 0, "setupAutosaveTimer configured timer interval");
+    TEST_ASSERT(pm.autosaveTimer()->interval() >= 0, "setupAutosaveTimer configured timer interval");
 }
 
 TEST(ExampleProject)
@@ -1068,7 +1079,7 @@ TEST(SavedStatistics)
     CompileStats compiled;
     {
         LogicElementsIDE window;
-        window.useBoard(nucleo);
+        window.boardController()->useBoard(nucleo);
         BoardPanel* panel = window.boardPanel();
         TEST_ASSERT(panel->statisticsLabel()->text().contains("Estimate"), "Before a compile, the meters are an estimate: " + panel->statisticsLabel()->text());
         auto* in = new DigitalInputNode;
@@ -1092,28 +1103,28 @@ TEST(SavedStatistics)
         in->setPos(in->pos() + QPointF(200, 80));
         in->setSelected(true);
         out->setZValue(out->zValue() + 5);
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(!panel->statisticsOutdated(), "Moving and selecting don't make the numbers out of date");
 
         // What the program does is
         in->setAddress("%DIN1");
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(panel->statisticsOutdated(), "Another address makes them out of date");
         TEST_ASSERT(panel->meterGroup()->title().endsWith(" *") && panel->timingGroup()->title().endsWith(" *"),
                     "The two groups get a *: " + panel->meterGroup()->title());
         TEST_ASSERT(panel->statisticsLabel()->text().startsWith("*"), "And the line says why");
         TEST_ASSERT(panel->statistics().programBytes == compiled.programBytes, "The numbers stay those of the compile");
         in->setAddress("%DIN0");
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(!panel->statisticsOutdated(), "Undoing the change makes them current again");
 
         auto* extra = new DigitalOutputNode;
         extra->setAddress("%DOUT1");
         window.currentScene()->addNode(extra);
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(panel->statisticsOutdated(), "A new element makes them out of date");
         window.currentScene()->removeNode(extra);
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(!panel->statisticsOutdated(), "Taking it away again doesn't");
 
         window.projectModel()->setProjectFilePath(path);
@@ -1144,7 +1155,7 @@ TEST(SavedStatistics)
         TEST_ASSERT(in != nullptr, "The input is there");
         if (in) {
             static_cast<DigitalInputNode*>(in)->setAddress("%DIN2");
-            window.syncCircuitUsage();
+            window.compilationController()->syncCircuitUsage();
             TEST_ASSERT(panel->statisticsOutdated(), "A change after opening makes them out of date");
         }
 
@@ -1159,10 +1170,10 @@ TEST(SavedStatistics)
         panel->showStatistics(back, false);
         TEST_ASSERT(panel->timingSourceLabel()->text().startsWith("Measured"), "And says it was measured");
 
-        window.projectManager()->clearResults();
+        window.compilationController()->clearResults();
         TEST_ASSERT(!window.projectModel()->compileStats().valid && !panel->meterGroup()->title().endsWith("*"),
                     "Clearing the results forgets them");
-        window.syncCircuitUsage();
+        window.compilationController()->syncCircuitUsage();
         TEST_ASSERT(panel->statisticsLabel()->text().contains("Estimate"), "And the meters are an estimate again");
     }
     TEST_ASSERT(!CompileStats::fromJson(QJsonObject{}).valid, "A project without statistics has none");
@@ -1172,7 +1183,7 @@ TEST(SavedStatistics)
 TEST(OutdatedStatistics)
 {
     LogicElementsIDE window;
-    window.useBoard(BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo"));
+    window.boardController()->useBoard(BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo"));
     ProjectModel* project = window.projectModel();
     BoardPanel* panel = window.boardPanel();
 
@@ -1235,7 +1246,7 @@ TEST(OutdatedStatistics)
 
     const CompileResult compiled = window.compilationController()->compileCircuit();
     TEST_ASSERT(compiled.success, "A sheet with a module compiles: " + compiled.errorMessage);
-    const auto outdated = [&] { window.syncCircuitUsage(); return panel->statisticsOutdated(); };
+    const auto outdated = [&] { window.compilationController()->syncCircuitUsage(); return panel->statisticsOutdated(); };
     TEST_ASSERT(!outdated(), "After a compile the numbers are current");
 
     // What the instance hands in
@@ -1352,7 +1363,7 @@ TEST(UnsavedChanges)
     for (int i = 0; i < window.tabWidget()->count(); ++i) window.tabWidget()->setCurrentIndex(i);
     if (!project->modules().isEmpty()) {
         const int tabs = window.tabWidget()->count();
-        window.openModuleEditor(project->modules().first());
+        window.moduleWorkspaceController()->openModuleEditor(project->modules().first());
         settle(100);
         TEST_ASSERT(window.tabWidget()->count() == tabs + 1 && !project->isModified(), "Nor opening a module");
         emit window.tabWidget()->tabCloseRequested(window.tabWidget()->currentIndex());
@@ -1381,7 +1392,7 @@ TEST(UnsavedChanges)
     click(view, middle, middle + QPointF(60, 40));
     TEST_ASSERT(node->pos() != before, "The mouse moves an element");
     changed("Moving an element is a change to save");
-    QMetaObject::invokeMethod(&window, "undo");
+    window.projectUndoController()->undo();
     changed("Undoing it too");
     NodeGraph* sheet = project->graphs().at(page); // undo has made the sheets anew
     node = sheet->nodes().first();
@@ -1541,6 +1552,82 @@ TEST(NewProjectWizard)
     const QStringList after = window.projectManager()->recentProjects();
     TEST_ASSERT(after.value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is a recent project");
     TEST_ASSERT(after.mid(1) == recent.mid(0, after.size() - 1), "The example isn't, just from being used");
+}
+
+/** The parts of the window, each owning what it does */
+TEST(WindowParts)
+{
+    LogicElementsIDE window;
+    NodeGraph* graph = window.projectModel()->graphs().first();
+    graph->addNode(NodeFactory::instance()->createNode("AND"));
+
+    // Options can be applied many times, and a tick still saves once
+    AppSettings::setAutosaveEnabled(true);
+    for (int i = 0; i < 3; ++i) window.projectManager()->applyAutosaveSettings();
+    window.consolePanel()->clear();
+    window.projectManager()->autosaveTimer()->setSingleShot(true);
+    window.projectManager()->autosaveTimer()->start(1);
+    QElapsedTimer waited;
+    waited.start();
+    while (waited.elapsed() < 200) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    TEST_ASSERT(window.consolePanel()->toPlainText().count("Autosaved project to") == 1, "One tick saves once");
+    AppSettings::clearAllAutosaves();
+
+    // The header that is exported is of the program that is there, also after the upload compiled it
+    auto* in = new DigitalInputNode;
+    in->setAddress("%DIN0");
+    window.currentScene()->addNode(in);
+    auto* out = new DigitalOutputNode;
+    out->setAddress("%DOUT0");
+    window.currentScene()->addNode(out);
+    window.compileCircuit();
+    auto* more = new DigitalOutputNode;
+    more->setAddress("%DOUT1");
+    window.currentScene()->addNode(more);
+    window.compilationController()->compileCircuit();
+    QTemporaryDir dir;
+    const QString path = dir.filePath("program.h");
+    TEST_ASSERT(window.exportController()->exportCHeader(path), "The header is exported");
+    QFile file(path);
+    TEST_ASSERT(file.open(QIODevice::ReadOnly) && file.readAll() == window.compilationController()->latestCHeader().toUtf8(), "And is that of the last compile");
+
+    // A program from a file takes the place of the compiled one
+    const QByteArray program = window.compilationController()->latestBinary();
+    QFile binary(dir.filePath("program.lebin"));
+    TEST_ASSERT(binary.open(QIODevice::WriteOnly) && binary.write(program) == program.size(), "The program is saved");
+    binary.close();
+    window.compilationController()->clearResults();
+    window.exportController()->importBinaryProgram(binary.fileName());
+    TEST_ASSERT(!program.isEmpty() && window.compilationController()->latestBinary() == program, "An imported program is the current one");
+}
+
+/** Opening a recent project asks about the changes of the open one first */
+TEST(OpenRecentAsks)
+{
+    LogicElementsIDE window;
+    const QStringList before = window.projectManager()->recentProjects();
+    QTemporaryDir dir;
+    const QString path = dir.filePath("Recent.lep");
+    window.projectModel()->setProjectFilePath(path);
+    window.projectModel()->setNewProject(false);
+    TEST_ASSERT(window.projectManager()->saveProject(), "A project is saved");
+    window.projectManager()->addRecentProject(path);
+    window.sheetController()->createSheet();
+    window.projectModel()->setModified(true);
+    const int sheets = window.projectModel()->graphs().size();
+
+    const auto openRecent = [&window](const QString& answer) {
+        TestAnswers user({answer});
+        window.menuActionManager()->recentProjectsMenu()->actions().first()->trigger();
+        return user.asked();
+    };
+    TEST_ASSERT(openRecent("Cancel").contains("unsaved changes"), "It asks about the changes");
+    TEST_ASSERT(window.projectModel()->isModified() && window.projectModel()->graphs().size() == sheets, "Cancel keeps the project as it is");
+    openRecent("Discard");
+    TEST_ASSERT(!window.projectModel()->isModified() && window.projectModel()->graphs().size() == sheets - 1, "Discard opens the other one");
+
+    window.projectManager()->clearRecentProjects();
+    for (int i = before.size() - 1; i >= 0; --i) window.projectManager()->addRecentProject(before.at(i));
 }
 
 } // namespace LogicElements

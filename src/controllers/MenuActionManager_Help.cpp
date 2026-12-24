@@ -1,23 +1,28 @@
 #include "stdafx.h"
 #include "MenuActionManager.h"
-#include "../../LogicElementsIDE.h"
+#include "../widgets/TitleBar.h"
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QMenu>
 #include <QtGui/QAction>
 
-void MenuActionManager::setupHelpMenuActions()
+void MenuActionManager::setupHelpMenu()
 {
-    QMenu* helpMenu = m_ui->menuBar()->addMenu("&Help");
-    helpMenu->addAction("User Manual and Getting Started Guide", QKeySequence(Qt::Key_F1), m_ui, &LogicElementsIDE::openUserManual);
-    helpMenu->addAction("Element Reference Guide", m_ui, &LogicElementsIDE::openDocumentation);
-    helpMenu->addSeparator();
-    helpMenu->addAction("DSP & Electrical Protection Guide", m_ui, &LogicElementsIDE::openDspProtectionGuide);
-    helpMenu->addAction("Hierarchical Modules & Variables Guide", m_ui, &LogicElementsIDE::openModulesGuide);
-    helpMenu->addAction("Compiler & VM Architecture Guide", m_ui, &LogicElementsIDE::openCompilerGuide);
-    helpMenu->addAction("Target Microcontroller Platforms & Hardware", m_ui, &LogicElementsIDE::openPlatformGuide);
-    helpMenu->addAction("Custom Peripheral Nodes Guide", m_ui, &LogicElementsIDE::openCustomNodesGuide);
-    helpMenu->addAction("Board Profiles & Communications Guide", m_ui, &LogicElementsIDE::openBoardProfilesGuide);
-    helpMenu->addSeparator();
-    helpMenu->addAction("Open Documentation Folder...", m_ui, &LogicElementsIDE::openDocsFolder);
-    helpMenu->addAction("About LogicElements...", m_ui, &LogicElementsIDE::openAboutDialog);
+    IdeActions& a = m_actions;
+    a.userManual = add("User Manual and Getting Started Guide", QString(), QKeySequence(Qt::Key_F1));
+    a.elementReference = add("Element Reference Guide");
+    a.dspGuide = add("DSP & Electrical Protection Guide");
+    a.modulesGuide = add("Hierarchical Modules & Variables Guide");
+    a.compilerGuide = add("Compiler & VM Architecture Guide");
+    a.platformGuide = add("Target Microcontroller Platforms & Hardware");
+    a.customNodesGuide = add("Custom Peripheral Nodes Guide");
+    a.boardProfilesGuide = add("Board Profiles & Communications Guide");
+    a.docsFolder = add("Open Documentation Folder...");
+    a.about = add("About LogicElements...");
+
+    QMenu* menu = m_window->menuBar()->addMenu("&Help");
+    menu->addActions({a.userManual, a.elementReference});
+    menu->addSeparator();
+    menu->addActions({a.dspGuide, a.modulesGuide, a.compilerGuide, a.platformGuide, a.customNodesGuide, a.boardProfilesGuide});
+    menu->addSeparator();
+    menu->addActions({a.docsFolder, a.about});
 }

@@ -10,7 +10,6 @@
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
 #include "../clipboard/ClipboardManager.h"
-#include "../modules/ModuleCreationDialog.h"
 #include "../modules/ModuleManager.h"
 #include "../modules/ModuleNode.h"
 #include "../modules/ModuleDefinition.h"

@@ -1,74 +1,45 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
-#include "src/canvas/NodeGraphicsView.h"
-#include "src/canvas/NodeGraphicsScene.h"
-#include "src/canvas/SceneGraphBinder.h"
-#include "src/canvas/ConnectionManager.h"
-#include "src/panels/ProjectTreePanel.h"
-#include "src/panels/NodePalettePanel.h"
-#include "src/panels/PropertiesPanel.h"
-#include "src/panels/ConsolePanel.h"
-#include "src/utils/HelpManager.h"
-#include "src/modules/ModuleEditorWindow.h"
-#include "src/modules/ModuleDefinition.h"
-#include "src/modules/ModuleNode.h"
-#include "src/modules/ModuleEditChoiceDialog.h"
-#include "src/modules/ModuleDefinitionDialog.h"
-#include "src/modules/ModuleManager.h"
-#include "src/modules/ModuleCreationDialog.h"
-#include "src/elements/PortNodes.h"
-#include "src/models/ProjectModel.h"
-#include "src/models/NodeGraph.h"
-#include "src/serialization/JsonSerializer.h"
-#include "src/nodes/NodeFactory.h"
-#include "src/nodes/NodeBase.h"
-#include "src/nodes/NodePin.h"
-#include "src/nodes/NodeConnection.h"
-#include "src/elements/LogicNodes.h"
-#include "src/nodes/CustomNodeDefinition.h"
-#include "src/boards/ProjectSettingsDialog.h"
-#include "src/panels/VariablePanel.h"
-#include "src/variables/VariableManager.h"
-#include "src/viewers/SerViewerDialog.h"
-#include "src/viewers/EventViewerDialog.h"
-#include "src/viewers/InteractiveDisassemblyViewer.h"
-#include "src/dialogs/ApplicationOptionsDialog.h"
-#include "src/dialogs/LowFpsPromptDialog.h"
+#include "ui_LogicElementsIDE.h"
+#include "src/boards/BoardPanel.h"
 #include "src/canvas/PerformanceBannerWidget.h"
-#include "src/utils/GpuUtils.h"
-#include "src/styles/ThemeManager.h"
-#include "src/controllers/CompilationController.h"
-#include "src/controllers/HardwareController.h"
-#include "src/controllers/ProjectManager.h"
-#include "src/controllers/CompareController.h"
-#include "src/controllers/ExportController.h"
-#include "src/controllers/SheetController.h"
-#include "src/controllers/HelpController.h"
+#include "src/comms/BoardComms.h"
+#include "src/controllers/BoardController.h"
 #include "src/controllers/CanvasActionController.h"
-#include "src/controllers/ProjectUndoController.h"
-#include "src/controllers/OverlayModeController.h"
+#include "src/controllers/CompareController.h"
+#include "src/controllers/CompilationController.h"
+#include "src/controllers/ExportController.h"
+#include "src/controllers/HardwareController.h"
+#include "src/controllers/HelpController.h"
 #include "src/controllers/ModuleWorkspaceController.h"
-#include "src/controllers/DockLayoutManager.h"
-#include "src/controllers/MenuActionManager.h"
+#include "src/controllers/OverlayModeController.h"
+#include "src/controllers/PlacementController.h"
+#include "src/controllers/ProjectManager.h"
+#include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/ToolBarManager.h"
+#include "src/dialogs/ApplicationOptionsDialog.h"
+#include "src/models/ProjectModel.h"
+#include "src/modules/ModuleManager.h"
+#include "src/panels/ConsolePanel.h"
+#include "src/panels/PropertiesPanel.h"
+#include "src/serialization/JsonSerializer.h"
 #include "src/settings/AppSettings.h"
-#include "src/canvas/OverlayMode.h"
-#include <iostream>
-#include <QtWidgets/QApplication>
-#include <QtWidgets/QMenuBar>
-#include <QtWidgets/QToolBar>
-#include <QtWidgets/QStatusBar>
-#include <QtWidgets/QLabel>
-#include <QtWidgets/QFileDialog>
-#include <QtWidgets/QSplitter>
-#include <QtWidgets/QInputDialog>
-#include <QtWidgets/QToolButton>
-#include <QtGui/QPainter>
-#include <QtGui/QEnterEvent>
+#include "src/styles/ThemeManager.h"
+#include "src/utils/TestRun.h"
+#include "src/variables/VariableManager.h"
+#include "src/viewers/EventViewerDialog.h"
+#include "src/viewers/SerViewerDialog.h"
+#include <QtCore/QFile>
 #include <QtCore/QSettings>
-#include <QtCore/QStandardPaths>
-#include <QtCore/QTimer>
+#include <QtGui/QCloseEvent>
+#include <QtGui/QIcon>
+#include <QtGui/QKeyEvent>
+#include <QtGui/QResizeEvent>
+#include <QtWidgets/QTabWidget>
+#include <QtWidgets/QVBoxLayout>
 
+using LogicElements::EventViewerDialog;
+using LogicElements::SerViewerDialog;
 
 bool LogicElementsIDE::s_autoLoadLastProject = true;
 
@@ -77,256 +48,113 @@ void LogicElementsIDE::setAutoLoadLastProject(bool enable)
     s_autoLoadLastProject = enable;
 }
 
-bool LogicElementsIDE::autoLoadLastProject()
-{
-    return s_autoLoadLastProject;
-}
-
-LogicElementsIDE::LogicElementsIDE(QWidget *parent)
+LogicElementsIDE::LogicElementsIDE(QWidget* parent)
     : IdeWindow(parent)
-    , m_tabWidget(nullptr)
-    , m_currentView(nullptr)
-    , m_currentScene(nullptr)
-    , m_projectTreeDock(nullptr)
-    , m_nodePaletteDock(nullptr)
-    , m_propertiesDock(nullptr)
-    , m_consoleDock(nullptr)
-    , m_moduleDock(nullptr)
-    , m_boardDock(nullptr)
-    , m_disasmDock(nullptr)
-    , m_terminalDock(nullptr)
-    , m_projectTreePanel(nullptr)
-    , m_nodePalettePanel(nullptr)
-    , m_propertiesPanel(nullptr)
-    , m_consolePanel(nullptr)
-    , m_modulePanel(nullptr)
-    , m_boardPanel(nullptr)
-    , m_variablePanel(nullptr)
-    , m_rightTabWidget(nullptr)
-    , m_addTabButton(nullptr)
-    , m_disasmText(nullptr)
-    , m_terminalOutput(nullptr)
-    , m_terminalInput(nullptr)
-    , m_hardwareToolBar(nullptr)
-    , m_portCombo(nullptr)
-    , m_refreshPortsBtn(nullptr)
-    , m_connectBtn(nullptr)
-    , m_queryBoardBtn(nullptr)
-    , m_compileBtn(nullptr)
-    , m_slotCombo(nullptr)
-    , m_uploadBtn(nullptr)
-    , m_runBtn(nullptr)
-    , m_stopBtn(nullptr)
-    , m_resetBtn(nullptr)
-    , m_monitorAction(nullptr)
-    , m_uploadProgressBar(nullptr)
-    , m_currentOverlayMode(OverlayMode::Normal)
-    , m_layerModeCombo(nullptr)
-    , m_layerActionGroup(nullptr)
-    , m_layerNormalAction(nullptr)
-    , m_layerEventRec1Action(nullptr)
-    , m_layerEventRec2Action(nullptr)
-    , m_layerEventRec3Action(nullptr)
-    , m_statusLabel(nullptr)
-    , m_coordinateLabel(nullptr)
-    , m_boardStatusLabel(nullptr)
-    , m_projectModel(nullptr)
-    , m_serializer(nullptr)
-    , m_comms(nullptr)
-    , m_compiler(nullptr)
-    , m_recentProjectsMenu(nullptr)
+    , m_projectModel(new ProjectModel(this))
+    , m_serializer(new JsonSerializer(this))
+    , m_comms(std::make_unique<BoardComms>())
 {
-    ui.setupUi(this);
-    
+    Ui::LogicElementsIDEClass().setupUi(this);
     setWindowTitle("LogicElements IDE");
     setWindowIcon(QIcon(":/LogicElementsIDE/resources/icons/app_icon.svg"));
     resize(1400, 900);
-    
-    // Core models & engines
-    m_projectModel = new ProjectModel(this);
-    m_serializer = new JsonSerializer(this);
-    m_comms = new BoardComms(this);
-    m_compiler = new CircuitCompiler();
-    m_compilationController = new CompilationController(this);
-    m_circuitTimer = new QTimer(this);
-    m_circuitTimer->setSingleShot(true);
-    m_circuitTimer->setInterval(400); // a pause in typing: the check takes up to 0.1 s in a large project
-    connect(m_circuitTimer, &QTimer::timeout, this, &LogicElementsIDE::syncCircuitUsage);
-    m_hardwareController = new HardwareController(this, this);
-    m_projectManager = new ProjectManager(this, this);
-    m_exportController = new ExportController(this, this);
-    m_compareController = new CompareController(this);
-    m_sheetController = new SheetController(this, this);
-    m_helpController = new HelpController(this, this);
-    m_canvasActionController = new CanvasActionController(this);
-    m_projectUndoController = new ProjectUndoController(this, this);
-    m_undoStack = m_projectUndoController->undoStack();
-    m_overlayModeController = new OverlayModeController(this, this);
-    m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
-    m_dockLayoutManager = new DockLayoutManager(this, this);
-    m_menuActionManager = new MenuActionManager(this, this);
-    m_toolBarManager = new ToolBarManager(this, this);
+
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
     m_projectModel->variables()->loadVariables();
 
-    createActions();
-    setupToolBar();
-    setupHardwareToolBar();
-    setupDockWidgets();
-    setupPanelsMenu();
-    setupStatusBar();
-    setupConnections();
+    createParts();
+    setupCentralWidget();
+    connectSheets();
+    connectProject();
+    connectPalette();
+    connectVariables();
+    connectActions();
+    connectToolBars();
+    m_docks->restoreWindowStateAndGeometry();
 
-    m_compilationController->setContext(
-        m_tabWidget,
-        m_projectModel,
-        m_boardPanel,
-        m_consolePanel,
-        m_disasmText,
-        m_disasmDock,
-        m_consoleDock,
-        m_statusLabel,
-        m_compiler);
-
-    m_hardwareController->setContext(
-        m_comms,
-        m_boardPanel,
-        m_consolePanel,
-        m_compilationController,
-        m_portCombo,
-        m_slotCombo,
-        m_connectBtn,
-        m_queryBoardBtn,
-        m_uploadBtn,
-        m_runBtn,
-        m_stopBtn,
-        m_resetBtn,
-        m_monitorAction,
-        m_uploadProgressBar,
-        m_boardStatusLabel,
-        m_statusLabel,
-        m_terminalOutput,
-        m_terminalInput);
-
-    
-    m_projectManager->setContext(m_projectModel, m_serializer, m_consolePanel, m_recentProjectsMenu);
-
-    m_exportController->setContext(
-        m_projectModel,
-        m_boardPanel,
-        m_consolePanel,
-        m_serializer,
-        m_disasmText,
-        m_disasmDock,
-        m_statusLabel);
-    connect(m_exportController, &ExportController::binaryImported, this, [this](const QByteArray& data) {
-        m_latestBinary = data;
-    });
-
-    m_sheetController->setContext(m_tabWidget, m_projectModel, m_consolePanel, m_variablePanel, [this]() {
-        updateAddTabButtonPosition();
-    });
-
-    restoreWindowStateAndGeometry();
-    updateRecentProjectsMenu();
-
-    bool projectLoaded = false;
-    bool isTestRun = qApp && (qApp->arguments().contains("--test") || qApp->arguments().contains("-t") || qApp->arguments().contains("--self-test"));
-    if (s_autoLoadLastProject && !isTestRun) {
-        QSettings settings("LogicElements", "LogicElementsIDE");
-        QString lastProject = settings.value("lastProject").toString();
-        if (!lastProject.isEmpty() && QFile::exists(lastProject)) {
-            projectLoaded = openProjectFile(lastProject);
-        }
-    }
-
-    if (!projectLoaded) {
+    if (!openLastProject()) {
         m_startedEmpty = true;
-        createNewGraph();
+        m_sheets->createSheet();
         m_projectModel->setModified(false);
     }
+    m_undo->reset();
+    ThemeManager::instance()->applyTheme(AppSettings::currentThemeId(), this);
+    m_boards->syncCustomNodes(boardPanel()->currentProfile());
+    m_hardware->refreshPorts();
+}
 
-    if (m_projectUndoController) {
-        m_projectUndoController->reset();
-    }
+void LogicElementsIDE::createParts()
+{
+    m_menus = std::make_unique<MenuActionManager>(this);
+    m_toolBars = std::make_unique<ToolBarManager>(this, actions());
+    m_docks = std::make_unique<DockLayoutManager>(this, actions(), m_projectModel);
+    QLabel* status = m_toolBars->statusLabel();
 
-    applyDarkTheme();
-    syncCustomNodesFromProfile(m_boardPanel->currentProfile());
-    onRefreshPortsClicked();
-    updateAddTabButtonPosition();
+    m_sheets = std::make_unique<SheetController>(this, m_projectModel, panels());
+    m_canvas = std::make_unique<CanvasActionController>(this, m_sheets.get(), actions());
+    m_overlay = std::make_unique<OverlayModeController>(m_sheets.get(), actions(), m_toolBars->layerCombo(), panels().palette, status);
+    m_undo = std::make_unique<ProjectUndoController>(m_projectModel, m_serializer, m_sheets.get(), panels().properties);
+    m_menus->followUndoStack(m_undo->undoStack());
+
+    m_compilation = std::make_unique<CompilationController>(m_projectModel, m_sheets.get(), m_docks.get(), status);
+    m_hardware = std::make_unique<HardwareController>(this, m_comms.get(), m_projectModel, panels(), m_compilation.get(), m_sheets.get(), m_toolBars.get());
+    m_boards = std::make_unique<BoardController>(this, m_projectModel, panels(), m_sheets.get(), m_comms.get(), m_compilation.get(), m_hardware.get());
+
+    m_modules = std::make_unique<ModuleWorkspaceController>(this, m_projectModel, m_serializer, m_sheets.get(), panels(), m_undo.get(), m_compilation.get(), status);
+    m_placement = std::make_unique<PlacementController>(this, m_projectModel, m_sheets.get(), panels(), m_undo.get(), m_compilation.get(), m_modules.get());
+
+    m_projects = std::make_unique<ProjectManager>(this, m_projectModel, m_serializer, panels(), m_sheets.get(), m_undo.get(), m_boards.get(),
+                                                  m_compilation.get(), m_menus->recentProjectsMenu());
+    m_exports = std::make_unique<ExportController>(this, m_projectModel, m_serializer, panels(), m_sheets.get(), m_compilation.get(), m_docks->disasmDock(), status);
+    m_compare = std::make_unique<CompareController>(this, m_projectModel, boardPanel(), m_undo.get(), m_modules.get());
+    m_help = std::make_unique<HelpController>(this);
+}
+
+void LogicElementsIDE::setupCentralWidget()
+{
+    auto* center = new QWidget(this);
+    auto* layout = new QVBoxLayout(center);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(m_canvas->performanceBanner());
+    layout->addWidget(tabWidget(), 1);
+    setCentralWidget(center);
+}
+
+bool LogicElementsIDE::openLastProject()
+{
+    if (!s_autoLoadLastProject || isTestRun()) return false;
+    const QString last = QSettings("LogicElements", "LogicElementsIDE").value("lastProject").toString();
+    return !last.isEmpty() && QFile::exists(last) && openProjectFile(last);
 }
 
 LogicElementsIDE::~LogicElementsIDE()
 {
-    if (m_serViewer) {
-        delete m_serViewer;
-        m_serViewer = nullptr;
-    }
-    if (m_eventViewer) {
-        delete m_eventViewer;
-        m_eventViewer = nullptr;
-    }
-    if (m_comms) {
-        m_comms->disconnect(this);
-        m_comms->setLiveMonitoringEnabled(false);
-        if (m_comms->isConnected()) {
-            m_comms->disconnectFromPort();
-        }
-        delete m_comms;
-        m_comms = nullptr;
-    }
-    if (m_projectUndoController) {
-        m_projectUndoController->reset();
-    }
-    m_undoAction = nullptr;
-    m_redoAction = nullptr;
-    delete m_compiler;
-    m_compiler = nullptr;
-}
-
-bool LogicElementsIDE::maybeSave()
-{
-    return m_projectManager ? m_projectManager->maybeSave() : true;
+    m_serViewer.reset();
+    m_eventViewer.reset();
+    m_hardware->shutDown();
+    m_undo->reset();
 }
 
 void LogicElementsIDE::closeEvent(QCloseEvent* event)
 {
-    if (!maybeSave()) {
+    if (!m_projects->maybeSave()) {
         event->ignore();
         return;
     }
-    saveWindowStateAndGeometry();
-    if (m_serViewer && m_serViewer->isVisible()) {
-        m_serViewer->close();
-    }
-    if (m_eventViewer && m_eventViewer->isVisible()) {
-        m_eventViewer->close();
-    }
-    if (m_comms) {
-        m_comms->disconnect(this);
-        m_comms->setLiveMonitoringEnabled(false);
-        if (m_comms->isConnected()) {
-            m_comms->disconnectFromPort();
-        }
-    }
+    m_docks->saveWindowStateAndGeometry();
+    if (m_serViewer && m_serViewer->isVisible()) m_serViewer->close();
+    if (m_eventViewer && m_eventViewer->isVisible()) m_eventViewer->close();
+    m_hardware->shutDown();
     IdeWindow::closeEvent(event);
 }
 
 void LogicElementsIDE::resizeEvent(QResizeEvent* event)
 {
     IdeWindow::resizeEvent(event);
-    static bool inResize = false;
-    if (inResize) return;
-    inResize = true;
-    if (m_propertiesDock && !m_propertiesDock->isFloating() && m_propertiesDock->isVisible()) {
-        auto* inspDock = dynamic_cast<InspectorDockWidget*>(m_propertiesDock);
-        if (inspDock && inspDock->userWidth() >= 180) {
-            resizeDocks({m_propertiesDock}, {inspDock->userWidth()}, Qt::Horizontal);
-        }
-    }
-    inResize = false;
+    if (m_docks) m_docks->keepInspectorWidth(); // the constructor resizes before it makes the docks
 }
 
 void LogicElementsIDE::keyPressEvent(QKeyEvent* event)
@@ -339,173 +167,78 @@ void LogicElementsIDE::keyPressEvent(QKeyEvent* event)
     IdeWindow::keyPressEvent(event);
 }
 
-bool LogicElementsIDE::eventFilter(QObject* watched, QEvent* event)
+bool LogicElementsIDE::openProjectFile(const QString& filePath)
 {
-    if (m_tabWidget && watched == m_tabWidget->tabBar()) {
-        if (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest ||
-            event->type() == QEvent::Show || event->type() == QEvent::Move ||
-            event->type() == QEvent::ChildAdded || event->type() == QEvent::ChildRemoved) {
-            updateAddTabButtonPosition();
-            QTimer::singleShot(0, this, &LogicElementsIDE::updateAddTabButtonPosition);
-        }
-    }
-    if (watched && (event->type() == QEvent::Resize || event->type() == QEvent::Paint ||
-                    event->type() == QEvent::LayoutRequest || event->type() == QEvent::Move)) {
-        if (auto* overlay = watched->findChild<QLabel*>("moduleScopeOverlay")) {
-            if (overlay->pos() != QPoint(16, 16)) {
-                overlay->move(16, 16);
-            }
-            overlay->raise();
-        }
-    }
-    return IdeWindow::eventFilter(watched, event);
+    return m_projects->openProjectFile(filePath);
 }
 
-void LogicElementsIDE::updateAddTabButtonPosition()
+void LogicElementsIDE::compileCircuit()
 {
-    if (!m_tabWidget || !m_addTabButton) return;
-    QTabBar* bar = m_tabWidget->tabBar();
-    if (!bar) return;
-
-    int count = m_tabWidget->count();
-    const int btnWidth = 20;
-    const int btnHeight = 20;
-
-    int y = 0;
-    if (count > 0) {
-        QRect lastRect = bar->tabRect(count - 1);
-        y = lastRect.top() + qMax(0, (lastRect.height() - btnHeight) / 2);
-        int x = lastRect.right() + 4;
-
-        if (x + btnWidth <= bar->width()) {
-            m_addTabButton->move(x, y);
-        } else {
-            m_addTabButton->move(qMax(0, bar->width() - btnWidth - 4), y);
-        }
-    } else {
-        y = qMax(0, (bar->height() - btnHeight) / 2);
-        m_addTabButton->move(6, y);
-    }
-
-    m_addTabButton->show();
-    m_addTabButton->raise();
+    m_compilation->compileCircuit();
 }
 
-// Note: Help guide launchers, contextual documentation routing, and About dialog handling
-// (openUserManual, openDocumentation, openModulesGuide, openDspProtectionGuide, openCompilerGuide,
-// openPlatformGuide, openCustomNodesGuide, openBoardProfilesGuide, openDocsFolder, openAboutDialog)
-// have been decomposed into LogicElementsIDE_Help.cpp.
-
-void LogicElementsIDE::createNewGraph()
-{
-    QString graphName = QString("Circuit %1").arg(m_projectModel->graphs().size() + 1);
-    NodeGraph* graph = new NodeGraph(graphName, m_projectModel);
-    m_projectModel->addGraph(graph);
-    m_projectModel->setCurrentGraph(graph);
-
-    NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(graph, this);
-    int tabIndex = m_tabWidget->addTab(view, graphName);
-    m_tabWidget->setCurrentIndex(tabIndex);
-    updateAddTabButtonPosition();
-
-    m_currentView = view;
-    m_currentScene = view ? qobject_cast<NodeGraphicsScene*>(view->scene()) : nullptr;
-    if (m_nodePalettePanel && m_currentScene) {
-        m_nodePalettePanel->setScene(m_currentScene);
-    }
-
-    m_consolePanel->logInfo(QString("Created circuit tab: %1").arg(graphName));
-}
-
-void LogicElementsIDE::openGraph(const QString& graphName)
-{
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        if (m_tabWidget->tabText(i) == graphName) {
-            m_tabWidget->setCurrentIndex(i);
-            return;
-        }
-    }
-}
-
-// Note: syncCircuitUsage() is implemented in LogicElementsIDE_Views.cpp.
-
-void LogicElementsIDE::syncProjectModelFromScenes()
-{
-    SceneGraphBinder::syncProjectModelFromScenes(m_tabWidget, m_projectModel);
-}
-
-void LogicElementsIDE::saveWindowStateAndGeometry()
-{
-    if (m_dockLayoutManager) {
-        m_dockLayoutManager->saveWindowStateAndGeometry();
-    }
-}
-
-void LogicElementsIDE::restoreWindowStateAndGeometry()
-{
-    if (m_dockLayoutManager) {
-        m_dockLayoutManager->restoreWindowStateAndGeometry();
-    }
-}
-
-QJsonObject LogicElementsIDE::captureProjectSnapshot()
-{
-    return m_projectUndoController ? m_projectUndoController->captureProjectSnapshot() : QJsonObject();
-}
-
-void LogicElementsIDE::restoreProjectSnapshot(const QJsonObject& snapshot)
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->restoreProjectSnapshot(snapshot);
-    }
-}
-
-void LogicElementsIDE::recordUndoPreState()
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->recordUndoPreState();
-    }
-}
-
-void LogicElementsIDE::commitUndoPostState(const QString& actionName)
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->commitUndoPostState(actionName);
-    }
-}
-
-void LogicElementsIDE::undo()
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->undo();
-    }
-}
-
-void LogicElementsIDE::redo()
-{
-    if (m_projectUndoController) {
-        m_projectUndoController->redo();
-    }
-}
-
-void LogicElementsIDE::updateWindowTitle()
+void LogicElementsIDE::onProjectChanged()
 {
     setWindowTitle(QString("LogicElements IDE - %1").arg(m_projectModel->projectName()));
+    if (m_serViewer) m_serViewer->setProjectModel(m_projectModel);
+    if (m_eventViewer) m_eventViewer->setProjectModel(m_projectModel);
 }
 
-void LogicElementsIDE::applyDarkTheme()
+void LogicElementsIDE::openApplicationOptions(int initialTab)
 {
-    QString themeId = AppSettings::currentThemeId();
-    ThemeManager::instance()->applyTheme(themeId, this);
+    ApplicationOptionsDialog dlg(this);
+    if (initialTab >= 0 && initialTab < dlg.tabWidget()->count()) dlg.tabWidget()->setCurrentIndex(initialTab);
+    connect(&dlg, &ApplicationOptionsDialog::optionsApplied, this, [this] {
+        applyOptions();
+        consolePanel()->logInfo("Application options updated.");
+    });
+    if (dlg.exec() == QDialog::Accepted) applyOptions();
 }
 
-// Note: Project options, settings dialog, board configuration loading, autosave timer,
-// and export/import pipeline dispatch are implemented in LogicElementsIDE_Config.cpp.
+void LogicElementsIDE::applyOptions()
+{
+    m_projects->applyAutosaveSettings();
+    m_canvas->applyHardwareAcceleration();
+    m_canvas->applyGridSettings();
+    m_undo->applyUndoLimit();
+}
 
-// Note: Canvas navigation, alignment, tag navigation, and overlay modes are implemented in LogicElementsIDE_Views.cpp.
+void LogicElementsIDE::openDocumentation()
+{
+    m_help->openContextualDoc(propertiesPanel()->currentNode(), currentScene() ? currentScene()->selectedItems() : QList<QGraphicsItem*>());
+}
 
-// Note: Circuit compilation, firmware flashing, telemetry, live monitoring, and SIL are implemented in LogicElementsIDE_Hardware.cpp.
+static void bringToFront(QWidget* viewer)
+{
+    viewer->show();
+    viewer->raise();
+    viewer->activateWindow();
+}
 
-// Note: Subcircuit extraction, module instances, overlays, and module tabs are implemented in LogicElementsIDE_Modules.cpp.
+void LogicElementsIDE::openSerViewer()
+{
+    if (m_serViewer) {
+        m_serViewer->setBoardComms(m_comms.get()); // brings its status up to date
+    } else {
+        m_serViewer = std::make_unique<SerViewerDialog>(this, m_comms.get(), m_projectModel);
+        m_serViewer->setNameSource([this](bool compile) {
+            if (compile) compileCircuit();
+            return m_compilation->serPrograms();
+        });
+    }
+    bringToFront(m_serViewer.get());
+}
 
-// Note: Node canvas placement, pin alias sync, and custom node registration are implemented in LogicElementsIDE_Nodes.cpp.
+void LogicElementsIDE::openEventViewer()
+{
+    if (m_eventViewer) {
+        m_eventViewer->setBoardComms(m_comms.get()); // brings its status up to date
+    } else {
+        m_eventViewer = std::make_unique<EventViewerDialog>(this, m_comms.get(), m_projectModel);
+        m_eventViewer->setNameSource([this](bool compile) {
+            if (compile) compileCircuit();
+            return m_compilation->recordedLevels();
+        });
+    }
+    bringToFront(m_eventViewer.get());
+}

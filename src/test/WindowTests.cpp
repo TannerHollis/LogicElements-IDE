@@ -30,7 +30,26 @@
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
 #include "../widgets/TitleBar.h"
+#include "../controllers/IdeActions.h"
+#include "../controllers/ToolBarManager.h"
+#include "../dialogs/BoardWindow.h"
+#include "../controllers/HardwareController.h"
+#include "../controllers/ProjectUndoController.h"
 #include "TestSupport.h"
+#include "../controllers/ProjectManager.h"
+#include "../controllers/CanvasActionController.h"
+#include "../controllers/OverlayModeController.h"
+#include <QtWidgets/QTabWidget>
+#include <QtWidgets/QMenuBar>
+#include <QtWidgets/QComboBox>
+#include <QtWidgets/QToolButton>
+#include <QtWidgets/QMenu>
+#include <QtWidgets/QWidget>
+#include <QtGui/QAction>
+#include <QtGui/QUndoStack>
+#include <QtGui/QUndoCommand>
+#include <QtCore/QByteArray>
+#include <QtCore/QStringList>
 #include <algorithm>
 
 namespace LogicElements {
@@ -121,20 +140,20 @@ TEST(WindowGeometryAndRecentProjects)
     LogicElementsIDE w;
 
     // 1. Check recent projects menu
-    QMenu* recentMenu = w.recentProjectsMenu();
+    QMenu* recentMenu = w.menuActionManager()->recentProjectsMenu();
     TEST_ASSERT(recentMenu != nullptr, "LogicElementsIDE recentProjectsMenu() is not null");
     TEST_ASSERT(recentMenu->title().contains("Recent"), "Recent projects menu has Recent in title");
 
     // Clear initial state for test predictability
-    w.clearRecentProjects();
-    TEST_ASSERT(w.recentProjects().isEmpty(), "Recent projects list is empty after clear");
+    w.projectManager()->clearRecentProjects();
+    TEST_ASSERT(w.projectManager()->recentProjects().isEmpty(), "Recent projects list is empty after clear");
 
     // 2. Add recent projects and check deduplication and order (MRU)
-    w.addRecentProject("C:/test_path/projA.lep");
-    w.addRecentProject("C:/test_path/projB.lep");
-    w.addRecentProject("C:/test_path/projA.lep"); // Should bump projA to front
+    w.projectManager()->addRecentProject("C:/test_path/projA.lep");
+    w.projectManager()->addRecentProject("C:/test_path/projB.lep");
+    w.projectManager()->addRecentProject("C:/test_path/projA.lep"); // Should bump projA to front
 
-    QStringList recents = w.recentProjects();
+    QStringList recents = w.projectManager()->recentProjects();
     TEST_ASSERT(recents.size() == 2, "Recent projects list size is 2 after adding with duplicate");
     if (recents.size() >= 2) {
         TEST_ASSERT(recents.first().endsWith("projA.lep"), "Most recent project is projA");
@@ -143,16 +162,16 @@ TEST(WindowGeometryAndRecentProjects)
 
     // 3. Test capping to 10 entries
     for (int i = 0; i < 15; ++i) {
-        w.addRecentProject(QString("C:/test_path/proj_%1.lep").arg(i));
+        w.projectManager()->addRecentProject(QString("C:/test_path/proj_%1.lep").arg(i));
     }
-    recents = w.recentProjects();
+    recents = w.projectManager()->recentProjects();
     TEST_ASSERT(recents.size() == 10, "Recent projects list capped at 10 items");
     if (!recents.isEmpty()) {
         TEST_ASSERT(recents.first().endsWith("proj_14.lep"), "MRU item is proj_14");
     }
 
     // 4. Test menu action generation
-    w.updateRecentProjectsMenu();
+    w.projectManager()->updateRecentProjectsMenu();
     QList<QAction*> actions = recentMenu->actions();
     TEST_ASSERT(!actions.isEmpty(), "Recent projects menu has actions");
     bool foundClear = false;
@@ -166,15 +185,15 @@ TEST(WindowGeometryAndRecentProjects)
 
     // 5. Test window state and geometry save/restore
     w.resize(1234, 768);
-    w.saveWindowStateAndGeometry();
+    w.dockLayoutManager()->saveWindowStateAndGeometry();
 
     QSettings settings("LogicElements", "LogicElementsIDE");
     TEST_ASSERT(settings.contains("geometry"), "QSettings contains geometry key");
     TEST_ASSERT(settings.contains("windowState"), "QSettings contains windowState key");
 
     // Clear recent projects to leave clean state
-    w.clearRecentProjects();
-    TEST_ASSERT(w.recentProjects().isEmpty(), "Recent projects cleared cleanly after test");
+    w.projectManager()->clearRecentProjects();
+    TEST_ASSERT(w.projectManager()->recentProjects().isEmpty(), "Recent projects cleared cleanly after test");
 }
 
 /** New Tab Button Formatting & Geometry */
@@ -193,7 +212,8 @@ TEST(NewTabButtonFormattingAndPositioning)
     // Check positioning relative to tabs
     if (tabWidget && tabWidget->tabBar() && tabWidget->count() > 0) {
         tabWidget->tabBar()->resize(800, 30);
-        mainWin.updateAddTabButtonPosition();
+        QEvent layout(QEvent::LayoutRequest); // the button follows the tab bar
+        QApplication::sendEvent(tabWidget->tabBar(), &layout);
         QRect lastTabRect = tabWidget->tabBar()->tabRect(tabWidget->count() - 1);
         int expectedX = lastTabRect.right() + 4;
         TEST_ASSERT(addBtn->x() == expectedX, "newTabButton X is positioned 4px after last tab");
@@ -374,36 +394,36 @@ TEST(ThemeColorsRegionsToolbarStateAndFixes)
     // 2. Hardware Toolbar Disconnected vs Connected Button States
     {
         LogicElementsIDE win;
-        TEST_ASSERT(win.queryBoardButton() != nullptr, "LogicElementsIDE has queryBoardButton");
-        TEST_ASSERT(win.slotCombo() != nullptr, "LogicElementsIDE has slotCombo");
-        TEST_ASSERT(win.uploadButton() != nullptr, "LogicElementsIDE has uploadButton");
-        TEST_ASSERT(win.runButton() != nullptr, "LogicElementsIDE has runButton");
-        TEST_ASSERT(win.stopButton() != nullptr, "LogicElementsIDE has stopButton");
-        TEST_ASSERT(win.resetButton() != nullptr, "LogicElementsIDE has resetButton");
-        TEST_ASSERT(win.monitorAction() != nullptr, "LogicElementsIDE has monitorAction");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->readBoardButton() != nullptr, "LogicElementsIDE has queryBoardButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->slotCombo() != nullptr, "LogicElementsIDE has slotCombo");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->uploadButton() != nullptr, "LogicElementsIDE has uploadButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->runButton() != nullptr, "LogicElementsIDE has runButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->stopButton() != nullptr, "LogicElementsIDE has stopButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->resetButton() != nullptr, "LogicElementsIDE has resetButton");
+        TEST_ASSERT(win.toolBarManager()->monitorAction() != nullptr, "LogicElementsIDE has monitorAction");
 
         // Initially disconnected: board actions disabled, compile/connect enabled
-        win.updateHardwareToolbarState(false);
-        TEST_ASSERT(!win.queryBoardButton()->isEnabled(), "queryBoardButton disabled when disconnected");
-        TEST_ASSERT(!win.slotCombo()->isEnabled(), "slotCombo disabled when disconnected");
-        TEST_ASSERT(!win.uploadButton()->isEnabled(), "uploadButton disabled when disconnected");
-        TEST_ASSERT(!win.runButton()->isEnabled(), "runButton disabled when disconnected");
-        TEST_ASSERT(!win.stopButton()->isEnabled(), "stopButton disabled when disconnected");
-        TEST_ASSERT(!win.resetButton()->isEnabled(), "resetButton disabled when disconnected");
-        TEST_ASSERT(!win.monitorAction()->isEnabled(), "monitorAction disabled when disconnected");
-        TEST_ASSERT(win.compileButton()->isEnabled(), "compileButton remains enabled when disconnected");
+        win.hardwareController()->updateHardwareToolbarState(false);
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->readBoardButton()->isEnabled(), "queryBoardButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->slotCombo()->isEnabled(), "slotCombo disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->uploadButton()->isEnabled(), "uploadButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->runButton()->isEnabled(), "runButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->stopButton()->isEnabled(), "stopButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->resetButton()->isEnabled(), "resetButton disabled when disconnected");
+        TEST_ASSERT(!win.toolBarManager()->monitorAction()->isEnabled(), "monitorAction disabled when disconnected");
+        TEST_ASSERT(win.toolBarManager()->compileButton()->isEnabled(), "compileButton remains enabled when disconnected");
 
         // Connected: board actions enabled
-        win.updateHardwareToolbarState(true);
-        TEST_ASSERT(win.queryBoardButton()->isEnabled(), "queryBoardButton enabled when connected");
-        TEST_ASSERT(win.slotCombo()->isEnabled(), "slotCombo enabled when connected");
-        TEST_ASSERT(win.uploadButton()->isEnabled(), "uploadButton enabled when connected");
-        TEST_ASSERT(win.runButton()->isEnabled(), "runButton enabled when connected");
-        TEST_ASSERT(win.stopButton()->isEnabled(), "stopButton enabled when connected");
-        TEST_ASSERT(win.resetButton()->isEnabled(), "resetButton enabled when connected");
-        TEST_ASSERT(win.monitorAction()->isEnabled(), "monitorAction enabled when connected");
+        win.hardwareController()->updateHardwareToolbarState(true);
+        TEST_ASSERT(win.hardwareController()->boardWindow()->readBoardButton()->isEnabled(), "queryBoardButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->slotCombo()->isEnabled(), "slotCombo enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->uploadButton()->isEnabled(), "uploadButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->runButton()->isEnabled(), "runButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->stopButton()->isEnabled(), "stopButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->resetButton()->isEnabled(), "resetButton enabled when connected");
+        TEST_ASSERT(win.toolBarManager()->monitorAction()->isEnabled(), "monitorAction enabled when connected");
 
-        win.updateHardwareToolbarState(false);
+        win.hardwareController()->updateHardwareToolbarState(false);
     }
 
     // 3. RegionNode creation, top-left subtitle, hollow shape, serialization, and compiler skip
@@ -565,20 +585,20 @@ TEST(ApplicationOptionsDialogTheme)
 TEST(LogicElementsIDEViews)
 {
     LogicElementsIDE mainWindow;
-    QList<NodeGraphicsView*> views = mainWindow.allGraphicsViews();
+    QList<NodeGraphicsView*> views = mainWindow.sheetController()->views();
     TEST_ASSERT(!views.isEmpty(), "LogicElementsIDE allGraphicsViews returns active view list");
     TEST_ASSERT(views.first() != nullptr, "Primary NodeGraphicsView is non-null");
 
     TEST_ASSERT(mainWindow.currentScene() != nullptr, "LogicElementsIDE currentScene is valid");
 
-    mainWindow.setGridStyle(AppSettings::GridStyle::Lines);
+    mainWindow.canvasActionController()->setGridStyle(AppSettings::GridStyle::Lines);
     TEST_ASSERT(mainWindow.currentScene()->gridStyle() == AppSettings::GridStyle::Lines, "Grid style set to Lines");
 
-    mainWindow.setGridStyle(AppSettings::GridStyle::Points);
+    mainWindow.canvasActionController()->setGridStyle(AppSettings::GridStyle::Points);
     TEST_ASSERT(mainWindow.currentScene()->gridStyle() == AppSettings::GridStyle::Points, "Grid style switched to Points");
 
-    mainWindow.setOverlayMode(OverlayMode::Normal);
-    mainWindow.setEventRecorderLevel(2);
+    mainWindow.overlayModeController()->setOverlayMode(OverlayMode::Normal);
+    mainWindow.overlayModeController()->setEventRecorderLevel(2);
     TEST_ASSERT(true, "LogicElementsIDE overlay and event recorder level methods executed cleanly");
 }
 
@@ -677,12 +697,11 @@ TEST(ApplicationOptionsDialogStorage)
 /** Microcontroller target menus, compilation, upload, SIL simulation, PLC start/stop, and Help actions */
 TEST(MenuActionManagerMicrocontroller)
 {
-    LogicElementsIDE dummyUi;
+    IdeWindow dummyUi;
     MenuActionManager mam(&dummyUi);
-    mam.setupMicrocontrollerMenuActions();
 
     QMenuBar* mb = dummyUi.menuBar();
-    TEST_ASSERT(mb != nullptr, "LogicElementsIDE menuBar exists");
+    TEST_ASSERT(mb != nullptr, "The window has a menu bar");
 
     // Find Microcontroller menu
     QMenu* mcMenu = nullptr;
@@ -717,8 +736,7 @@ TEST(MenuActionManagerMicrocontroller)
         TEST_ASSERT(hasResetPlc, "Microcontroller menu has Reset PLC action");
     }
 
-    // Setup Help Menu
-    mam.setupHelpMenuActions();
+    // Help Menu
     QMenu* helpMenu = nullptr;
     for (QAction* act : mb->actions()) {
         if (act->menu() && act->text().contains("Help")) {
@@ -794,39 +812,38 @@ TEST(ThemeManagerPresets)
 /** View menu actions, zoom commands, grid controls, overlay mode action groups, dedicated viewers, and docking panels */
 TEST(MenuActionManagerView)
 {
-    LogicElementsIDE dummyUi;
+    IdeWindow dummyUi;
     MenuActionManager mam(&dummyUi);
-    mam.setupViewMenuActions();
 
     // Zoom commands
-    TEST_ASSERT(dummyUi.zoomInAction() != nullptr, "zoomInAction exists");
-    TEST_ASSERT(dummyUi.zoomInAction()->shortcut() == QKeySequence::ZoomIn, "ZoomIn shortcut matches standard");
+    TEST_ASSERT(mam.actions().zoomIn != nullptr, "zoomInAction exists");
+    TEST_ASSERT(mam.actions().zoomIn->shortcut() == QKeySequence::ZoomIn, "ZoomIn shortcut matches standard");
 
     // Grid controls
-    TEST_ASSERT(dummyUi.toggleGridAction() != nullptr, "toggleGridAction exists");
-    TEST_ASSERT(dummyUi.toggleGridAction()->isCheckable(), "toggleGridAction is checkable");
-    TEST_ASSERT(dummyUi.toggleSnapAction() != nullptr, "toggleSnapAction exists");
-    TEST_ASSERT(dummyUi.toggleSnapAction()->isCheckable(), "toggleSnapAction is checkable");
+    TEST_ASSERT(mam.actions().showGrid != nullptr, "toggleGridAction exists");
+    TEST_ASSERT(mam.actions().showGrid->isCheckable(), "toggleGridAction is checkable");
+    TEST_ASSERT(mam.actions().snapToGrid != nullptr, "toggleSnapAction exists");
+    TEST_ASSERT(mam.actions().snapToGrid->isCheckable(), "toggleSnapAction is checkable");
 
     // Grid style actions
-    TEST_ASSERT(dummyUi.gridLinesAction() != nullptr, "gridLinesAction exists");
-    TEST_ASSERT(dummyUi.gridPointsAction() != nullptr, "gridPointsAction exists");
-    TEST_ASSERT(dummyUi.gridBothAction() != nullptr, "gridBothAction exists");
+    TEST_ASSERT(mam.actions().gridLines != nullptr, "gridLinesAction exists");
+    TEST_ASSERT(mam.actions().gridPoints != nullptr, "gridPointsAction exists");
+    TEST_ASSERT(mam.actions().gridBoth != nullptr, "gridBothAction exists");
 
     // View menu & Panels menu
-    TEST_ASSERT(dummyUi.viewMenu() != nullptr, "viewMenu constructed");
-    TEST_ASSERT(dummyUi.panelsMenu() != nullptr, "panelsMenu constructed");
+    TEST_ASSERT(mam.viewMenu() != nullptr, "viewMenu constructed");
+    TEST_ASSERT(mam.panelsMenu() != nullptr, "panelsMenu constructed");
 
     // Dock panels actions
-    TEST_ASSERT(dummyUi.propertiesDockAction() != nullptr, "propertiesDockAction exists");
-    TEST_ASSERT(dummyUi.propertiesDockAction()->shortcut() == QKeySequence(Qt::Key_F4), "Properties panel shortcut is F4");
-    TEST_ASSERT(dummyUi.nodePaletteDockAction() != nullptr, "nodePaletteDockAction exists");
-    TEST_ASSERT(dummyUi.boardPanelAction() != nullptr, "boardPanelAction exists");
-    TEST_ASSERT(dummyUi.variablePanelAction() != nullptr, "variablePanelAction exists");
-    TEST_ASSERT(dummyUi.consoleDockAction() != nullptr, "consoleDockAction exists");
-    TEST_ASSERT(dummyUi.disasmDockAction() != nullptr, "disasmDockAction exists");
-    TEST_ASSERT(dummyUi.terminalDockAction() != nullptr, "terminalDockAction exists");
-    TEST_ASSERT(dummyUi.resetLayoutAction() != nullptr, "resetLayoutAction exists");
+    TEST_ASSERT(mam.actions().propertiesPanel != nullptr, "propertiesDockAction exists");
+    TEST_ASSERT(mam.actions().propertiesPanel->shortcut() == QKeySequence(Qt::Key_F4), "Properties panel shortcut is F4");
+    TEST_ASSERT(mam.actions().palettePanel != nullptr, "nodePaletteDockAction exists");
+    TEST_ASSERT(mam.actions().boardPanel != nullptr, "boardPanelAction exists");
+    TEST_ASSERT(mam.actions().variablePanel != nullptr, "variablePanelAction exists");
+    TEST_ASSERT(mam.actions().consolePanel != nullptr, "consoleDockAction exists");
+    TEST_ASSERT(mam.actions().disassemblyPanel != nullptr, "disasmDockAction exists");
+    TEST_ASSERT(mam.actions().terminalPanel != nullptr, "terminalDockAction exists");
+    TEST_ASSERT(mam.actions().resetLayout != nullptr, "resetLayoutAction exists");
 
     // View menu actions lookup for overlay & viewer actions
     bool foundNormal = false;
@@ -862,57 +879,57 @@ TEST(MenuActionManagerEdit)
     LogicElementsIDE ui;
 
     // Undo / Redo actions
-    TEST_ASSERT(ui.undoAction() != nullptr, "undoAction exists");
-    TEST_ASSERT(ui.undoAction()->shortcut() == QKeySequence::Undo, "Undo shortcut is Ctrl+Z");
-    TEST_ASSERT(!ui.undoAction()->isEnabled(), "Undo is disabled on empty stack");
+    TEST_ASSERT(ui.actions().undo != nullptr, "undoAction exists");
+    TEST_ASSERT(ui.actions().undo->shortcut() == QKeySequence::Undo, "Undo shortcut is Ctrl+Z");
+    TEST_ASSERT(!ui.actions().undo->isEnabled(), "Undo is disabled on empty stack");
 
-    TEST_ASSERT(ui.redoAction() != nullptr, "redoAction exists");
-    TEST_ASSERT(ui.redoAction()->shortcut() == QKeySequence::Redo, "Redo shortcut is Ctrl+Y");
-    TEST_ASSERT(!ui.redoAction()->isEnabled(), "Redo is disabled on empty stack");
+    TEST_ASSERT(ui.actions().redo != nullptr, "redoAction exists");
+    TEST_ASSERT(ui.actions().redo->shortcut() == QKeySequence::Redo, "Redo shortcut is Ctrl+Y");
+    TEST_ASSERT(!ui.actions().redo->isEnabled(), "Redo is disabled on empty stack");
 
     // Test QUndoStack dynamic text hook
-    TEST_ASSERT(ui.undoStack() != nullptr, "undoStack exists");
-    ui.undoStack()->push(new QUndoCommand("Add Inverter"));
-    TEST_ASSERT(ui.undoAction()->isEnabled(), "Undo is enabled after pushing command");
-    TEST_ASSERT(ui.undoAction()->text().contains("Add Inverter"), "Undo action text updated dynamically");
+    TEST_ASSERT(ui.projectUndoController()->undoStack() != nullptr, "undoStack exists");
+    ui.projectUndoController()->undoStack()->push(new QUndoCommand("Add Inverter"));
+    TEST_ASSERT(ui.actions().undo->isEnabled(), "Undo is enabled after pushing command");
+    TEST_ASSERT(ui.actions().undo->text().contains("Add Inverter"), "Undo action text updated dynamically");
 
-    ui.undoStack()->undo();
-    TEST_ASSERT(ui.redoAction()->isEnabled(), "Redo is enabled after undo");
-    TEST_ASSERT(ui.redoAction()->text().contains("Add Inverter"), "Redo action text updated dynamically");
+    ui.projectUndoController()->undoStack()->undo();
+    TEST_ASSERT(ui.actions().redo->isEnabled(), "Redo is enabled after undo");
+    TEST_ASSERT(ui.actions().redo->text().contains("Add Inverter"), "Redo action text updated dynamically");
 
     // Alignment actions suite
-    TEST_ASSERT(ui.alignLeftAction() != nullptr, "alignLeftAction exists");
-    TEST_ASSERT(ui.alignLeftAction()->shortcut() == QKeySequence("Ctrl+Alt+Left"), "AlignLeft shortcut is Ctrl+Alt+Left");
+    TEST_ASSERT(ui.actions().alignLeft != nullptr, "alignLeftAction exists");
+    TEST_ASSERT(ui.actions().alignLeft->shortcut() == QKeySequence("Ctrl+Alt+Left"), "AlignLeft shortcut is Ctrl+Alt+Left");
 
-    TEST_ASSERT(ui.alignRightAction() != nullptr, "alignRightAction exists");
-    TEST_ASSERT(ui.alignRightAction()->shortcut() == QKeySequence("Ctrl+Alt+Right"), "AlignRight shortcut is Ctrl+Alt+Right");
+    TEST_ASSERT(ui.actions().alignRight != nullptr, "alignRightAction exists");
+    TEST_ASSERT(ui.actions().alignRight->shortcut() == QKeySequence("Ctrl+Alt+Right"), "AlignRight shortcut is Ctrl+Alt+Right");
 
-    TEST_ASSERT(ui.alignTopAction() != nullptr, "alignTopAction exists");
-    TEST_ASSERT(ui.alignTopAction()->shortcut() == QKeySequence("Ctrl+Alt+Up"), "AlignTop shortcut is Ctrl+Alt+Up");
+    TEST_ASSERT(ui.actions().alignTop != nullptr, "alignTopAction exists");
+    TEST_ASSERT(ui.actions().alignTop->shortcut() == QKeySequence("Ctrl+Alt+Up"), "AlignTop shortcut is Ctrl+Alt+Up");
 
-    TEST_ASSERT(ui.alignBottomAction() != nullptr, "alignBottomAction exists");
-    TEST_ASSERT(ui.alignBottomAction()->shortcut() == QKeySequence("Ctrl+Alt+Down"), "AlignBottom shortcut is Ctrl+Alt+Down");
+    TEST_ASSERT(ui.actions().alignBottom != nullptr, "alignBottomAction exists");
+    TEST_ASSERT(ui.actions().alignBottom->shortcut() == QKeySequence("Ctrl+Alt+Down"), "AlignBottom shortcut is Ctrl+Alt+Down");
 
-    TEST_ASSERT(ui.alignCenterHAction() != nullptr, "alignCenterHAction exists");
-    TEST_ASSERT(ui.alignCenterHAction()->shortcut() == QKeySequence("Ctrl+Alt+H"), "AlignCenterH shortcut is Ctrl+Alt+H");
+    TEST_ASSERT(ui.actions().alignCenterH != nullptr, "alignCenterHAction exists");
+    TEST_ASSERT(ui.actions().alignCenterH->shortcut() == QKeySequence("Ctrl+Alt+H"), "AlignCenterH shortcut is Ctrl+Alt+H");
 
-    TEST_ASSERT(ui.alignCenterVAction() != nullptr, "alignCenterVAction exists");
-    TEST_ASSERT(ui.alignCenterVAction()->shortcut() == QKeySequence("Ctrl+Alt+V"), "AlignCenterV shortcut is Ctrl+Alt+V");
+    TEST_ASSERT(ui.actions().alignCenterV != nullptr, "alignCenterVAction exists");
+    TEST_ASSERT(ui.actions().alignCenterV->shortcut() == QKeySequence("Ctrl+Alt+V"), "AlignCenterV shortcut is Ctrl+Alt+V");
 
     // Distribution actions
-    TEST_ASSERT(ui.distributeHAction() != nullptr, "distributeHAction exists");
-    TEST_ASSERT(ui.distributeVAction() != nullptr, "distributeVAction exists");
+    TEST_ASSERT(ui.actions().distributeH != nullptr, "distributeHAction exists");
+    TEST_ASSERT(ui.actions().distributeV != nullptr, "distributeVAction exists");
 
     // Snap to grid
-    TEST_ASSERT(ui.snapSelectedAction() != nullptr, "snapSelectedAction exists");
-    TEST_ASSERT(ui.snapSelectedAction()->shortcut() == QKeySequence("Ctrl+Shift+G"), "SnapSelected shortcut is Ctrl+Shift+G");
+    TEST_ASSERT(ui.actions().snapSelected != nullptr, "snapSelectedAction exists");
+    TEST_ASSERT(ui.actions().snapSelected->shortcut() == QKeySequence("Ctrl+Shift+G"), "SnapSelected shortcut is Ctrl+Shift+G");
 
     // Connections & tab lifecycle
     TEST_ASSERT(ui.tabWidget() != nullptr, "TabWidget initialized in UI");
     TEST_ASSERT(ui.tabWidget()->count() >= 1, "Initial circuit tab created");
 
     // Test multi-sheet tab addition and selection
-    ui.createNewGraph();
+    ui.sheetController()->createSheet();
     TEST_ASSERT(ui.tabWidget()->count() >= 2, "Second circuit tab added");
     ui.tabWidget()->setCurrentIndex(1);
     TEST_ASSERT(ui.currentScene() != nullptr, "Current scene active for second tab");
@@ -978,16 +995,16 @@ TEST(MenuActionManagerHelp)
         TEST_ASSERT(foundAction, QString("Help menu contains action matching '%1'").arg(expectedText));
     }
 
-    // Verify HelpController integration and safe guide invocation in LogicElementsIDE_Help
+    // Verify HelpController integration and safe guide invocation
     TEST_ASSERT(ui.helpController() != nullptr, "HelpController exists on UI window");
-    ui.openUserManual();
-    ui.openModulesGuide();
-    ui.openDspProtectionGuide();
-    ui.openCompilerGuide();
-    ui.openPlatformGuide();
-    ui.openCustomNodesGuide();
-    ui.openBoardProfilesGuide();
-    TEST_ASSERT(true, "Help guide actions executed safely via LogicElementsIDE_Help");
+    ui.actions().userManual->trigger();
+    ui.actions().modulesGuide->trigger();
+    ui.actions().dspGuide->trigger();
+    ui.actions().compilerGuide->trigger();
+    ui.actions().platformGuide->trigger();
+    ui.actions().customNodesGuide->trigger();
+    ui.actions().boardProfilesGuide->trigger();
+    TEST_ASSERT(true, "Help guide actions executed safely via HelpController");
 }
 
 TEST(TitleBars)

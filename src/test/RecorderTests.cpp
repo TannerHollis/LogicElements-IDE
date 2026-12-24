@@ -1,5 +1,6 @@
 // Event recorder and sequence of events: settings, reading them from a board, and the viewers
 #include "stdafx.h"
+#include "../controllers/ModuleWorkspaceController.h"
 #include "../../LogicElementsIDE.h"
 #include "../boards/BoardProfile.h"
 #include "../boards/ProjectSettingsDialog.h"
@@ -28,6 +29,13 @@
 #include "../viewers/WaveformPlotWidget.h"
 #include "SimulatedBoard.h"
 #include "TestSupport.h"
+#include "../controllers/OverlayModeController.h"
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QWidget>
+#include <QtGui/QKeyEvent>
+#include <QtCore/QByteArray>
+#include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <memory>
 
 namespace LogicElements {
@@ -263,22 +271,22 @@ TEST(SerAndEventRecorderOverlayAndSettings)
     // 7. LogicElementsIDE Layer Mode and Overlay Controls
     {
         LogicElementsIDE mainWindow;
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::Normal, "Default mainWindow overlay mode is Normal");
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::Normal, "Default mainWindow overlay mode is Normal");
 
-        mainWindow.setOverlayMode(OverlayMode::SER);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::SER, "mainWindow switches to SER overlay mode");
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::SER);
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::SER, "mainWindow switches to SER overlay mode");
 
-        mainWindow.setOverlayMode(OverlayMode::EventRecorderLevel1);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::EventRecorderLevel1, "mainWindow switches to Event Recorder Level 1 overlay mode");
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel1);
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::EventRecorderLevel1, "mainWindow switches to Event Recorder Level 1 overlay mode");
 
-        mainWindow.setOverlayMode(OverlayMode::EventRecorderLevel2);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::EventRecorderLevel2, "mainWindow switches to Event Recorder Level 2 overlay mode");
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel2);
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::EventRecorderLevel2, "mainWindow switches to Event Recorder Level 2 overlay mode");
 
-        mainWindow.setOverlayMode(OverlayMode::EventRecorderLevel3);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::EventRecorderLevel3, "mainWindow switches to Event Recorder Level 3 overlay mode");
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel3);
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::EventRecorderLevel3, "mainWindow switches to Event Recorder Level 3 overlay mode");
 
-        mainWindow.setOverlayMode(OverlayMode::Normal);
-        TEST_ASSERT(mainWindow.currentOverlayMode() == OverlayMode::Normal, "mainWindow returns to Normal overlay mode");
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::Normal);
+        TEST_ASSERT(mainWindow.overlayModeController()->currentOverlayMode() == OverlayMode::Normal, "mainWindow returns to Normal overlay mode");
     }
 
     // 7b. Overlay Mode Propagation to Module Editor Tabs & Node Interaction
@@ -301,7 +309,7 @@ TEST(SerAndEventRecorderOverlayAndSettings)
         mg->addNode(modPortIn);
 
         // Open module editor tab
-        mainWindow.openModuleEditor(modDef);
+        mainWindow.moduleWorkspaceController()->openModuleEditor(modDef);
         TEST_ASSERT(mainWindow.tabWidget()->count() > 1, "Module editor tab opened");
 
         // Verify module tab view and scene exist
@@ -313,7 +321,7 @@ TEST(SerAndEventRecorderOverlayAndSettings)
         TEST_ASSERT(modScene != nullptr, "Module editor view has NodeGraphicsScene");
 
         // Verify switching overlay modes applies to module editor scene
-        mainWindow.setOverlayMode(OverlayMode::SER);
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::SER);
         TEST_ASSERT(modScene->overlayMode() == OverlayMode::SER, "Module scene switches to SER overlay mode via mainWindow.setOverlayMode");
 
         // Test clicking nodes in module scene in SER mode
@@ -325,19 +333,19 @@ TEST(SerAndEventRecorderOverlayAndSettings)
         modScene->onNodeClicked(modPortIn);
         TEST_ASSERT(modPortIn->isSerEnabled(), "Click enables boolean PortInput for SER in module editor");
 
-        mainWindow.setOverlayMode(OverlayMode::EventRecorderLevel1);
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel1);
         TEST_ASSERT(modScene->overlayMode() == OverlayMode::EventRecorderLevel1, "Module scene switches to EventRecorderLevel1 via mainWindow.setOverlayMode");
         TEST_ASSERT(!modBoolReg->isEventRecEnabledForLevel(1), "modBoolReg EventRec L1 initially disabled");
         modScene->onNodeClicked(modBoolReg);
         TEST_ASSERT(modBoolReg->isEventRecEnabledForLevel(1), "Click enables modBoolReg for Level 1 EventRec in module editor");
 
-        mainWindow.setOverlayMode(OverlayMode::EventRecorderLevel2);
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel2);
         TEST_ASSERT(modScene->overlayMode() == OverlayMode::EventRecorderLevel2, "Module scene switches to EventRecorderLevel2 via mainWindow.setOverlayMode");
 
-        mainWindow.setOverlayMode(OverlayMode::EventRecorderLevel3);
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::EventRecorderLevel3);
         TEST_ASSERT(modScene->overlayMode() == OverlayMode::EventRecorderLevel3, "Module scene switches to EventRecorderLevel3 via mainWindow.setOverlayMode");
 
-        mainWindow.setOverlayMode(OverlayMode::Normal);
+        mainWindow.overlayModeController()->setOverlayMode(OverlayMode::Normal);
         TEST_ASSERT(modScene->overlayMode() == OverlayMode::Normal, "Module scene returns to Normal overlay mode");
     }
 

@@ -23,7 +23,14 @@
 #include "../settings/AppSettings.h"
 #include "../utils/GpuUtils.h"
 #include "../utils/HelpManager.h"
+#include "../controllers/MenuActionManager.h"
+#include "../controllers/IdeActions.h"
+#include "../controllers/DockLayoutManager.h"
 #include "TestSupport.h"
+#include "../controllers/CanvasActionController.h"
+#include <QtWidgets/QWidget>
+#include <QtGui/QKeyEvent>
+#include <QtCore/QStringList>
 #include <QtOpenGLWidgets/QOpenGLWidget>
 #include <memory>
 
@@ -1247,22 +1254,22 @@ TEST(HardwareAccelerationAndLowFpsPrompt)
     // 8. Main Window Performance Banner Integration
     {
         LogicElementsIDE win;
-        TEST_ASSERT(win.performanceBanner() != nullptr, "LogicElementsIDE has performanceBanner widget embedded");
-        TEST_ASSERT(win.performanceBanner()->isHidden(), "Performance banner is initially hidden");
+        TEST_ASSERT(win.canvasActionController()->performanceBanner() != nullptr, "LogicElementsIDE has performanceBanner widget embedded");
+        TEST_ASSERT(win.canvasActionController()->performanceBanner()->isHidden(), "Performance banner is initially hidden");
 
         // Simulate low FPS trigger
         AppSettings::setHardwareAccelerationEnabled(false);
         AppSettings::setSuppressLowFpsPrompt(false);
         AppSettings::setLowFpsPromptEnabled(true);
 
-        win.onLowFpsDetected(21.4);
-        TEST_ASSERT(!win.performanceBanner()->isHidden(), "Performance banner is displayed on low FPS detection");
-        TEST_ASSERT(win.performanceBanner()->messageLabel()->text().contains("21.4"), "Performance banner text reflects detected FPS");
+        win.canvasActionController()->onLowFpsDetected(21.4);
+        TEST_ASSERT(!win.canvasActionController()->performanceBanner()->isHidden(), "Performance banner is displayed on low FPS detection");
+        TEST_ASSERT(win.canvasActionController()->performanceBanner()->messageLabel()->text().contains("21.4"), "Performance banner text reflects detected FPS");
 
         // When HW acceleration is enabled, banner hides automatically
         AppSettings::setHardwareAccelerationEnabled(true);
-        win.applyHardwareAccelerationToAllViews();
-        TEST_ASSERT(win.performanceBanner()->isHidden(), "Enabling hardware acceleration automatically hides the performance banner");
+        win.canvasActionController()->applyHardwareAcceleration();
+        TEST_ASSERT(win.canvasActionController()->performanceBanner()->isHidden(), "Enabling hardware acceleration automatically hides the performance banner");
         AppSettings::setHardwareAccelerationEnabled(false);
     }
 
@@ -1378,27 +1385,27 @@ TEST(GridPointsAndLinesOptionsAndPropertiesUX)
         AppSettings::GridStyle origStyle = AppSettings::gridStyle();
 
         LogicElementsIDE win;
-        TEST_ASSERT(win.gridLinesAction() != nullptr, "LogicElementsIDE has gridLinesAction");
-        TEST_ASSERT(win.gridPointsAction() != nullptr, "LogicElementsIDE has gridPointsAction");
-        TEST_ASSERT(win.gridBothAction() != nullptr, "LogicElementsIDE has gridBothAction");
+        TEST_ASSERT(win.actions().gridLines != nullptr, "LogicElementsIDE has gridLinesAction");
+        TEST_ASSERT(win.actions().gridPoints != nullptr, "LogicElementsIDE has gridPointsAction");
+        TEST_ASSERT(win.actions().gridBoth != nullptr, "LogicElementsIDE has gridBothAction");
 
         // Test switching to Points via win.setGridStyle
-        win.setGridStyle(AppSettings::GridStyle::Points);
-        TEST_ASSERT(win.gridPointsAction()->isChecked(), "gridPointsAction is checked when style is Points");
-        TEST_ASSERT(!win.gridLinesAction()->isChecked(), "gridLinesAction is unchecked when style is Points");
-        TEST_ASSERT(!win.gridBothAction()->isChecked(), "gridBothAction is unchecked when style is Points");
+        win.canvasActionController()->setGridStyle(AppSettings::GridStyle::Points);
+        TEST_ASSERT(win.actions().gridPoints->isChecked(), "gridPointsAction is checked when style is Points");
+        TEST_ASSERT(!win.actions().gridLines->isChecked(), "gridLinesAction is unchecked when style is Points");
+        TEST_ASSERT(!win.actions().gridBoth->isChecked(), "gridBothAction is unchecked when style is Points");
         TEST_ASSERT(AppSettings::gridStyle() == AppSettings::GridStyle::Points, "AppSettings updated to Points");
 
         // Test switching to Lines & Points
-        win.setGridStyle(AppSettings::GridStyle::LinesAndPoints);
-        TEST_ASSERT(win.gridBothAction()->isChecked(), "gridBothAction is checked when style is LinesAndPoints");
-        TEST_ASSERT(!win.gridLinesAction()->isChecked(), "gridLinesAction is unchecked");
-        TEST_ASSERT(!win.gridPointsAction()->isChecked(), "gridPointsAction is unchecked");
+        win.canvasActionController()->setGridStyle(AppSettings::GridStyle::LinesAndPoints);
+        TEST_ASSERT(win.actions().gridBoth->isChecked(), "gridBothAction is checked when style is LinesAndPoints");
+        TEST_ASSERT(!win.actions().gridLines->isChecked(), "gridLinesAction is unchecked");
+        TEST_ASSERT(!win.actions().gridPoints->isChecked(), "gridPointsAction is unchecked");
         TEST_ASSERT(AppSettings::gridStyle() == AppSettings::GridStyle::LinesAndPoints, "AppSettings updated to LinesAndPoints");
 
         // Test switching back to Lines
-        win.setGridStyle(AppSettings::GridStyle::Lines);
-        TEST_ASSERT(win.gridLinesAction()->isChecked(), "gridLinesAction is checked when style is Lines");
+        win.canvasActionController()->setGridStyle(AppSettings::GridStyle::Lines);
+        TEST_ASSERT(win.actions().gridLines->isChecked(), "gridLinesAction is checked when style is Lines");
         TEST_ASSERT(AppSettings::gridStyle() == AppSettings::GridStyle::Lines, "AppSettings updated to Lines");
 
         // Restore
@@ -1441,46 +1448,46 @@ TEST(GridPointsAndLinesOptionsAndPropertiesUX)
     // 6. Verification of View Menu Dock Restoration & Panels Submenu
     {
         LogicElementsIDE win;
-        TEST_ASSERT(win.viewMenu() != nullptr, "View menu exists in LogicElementsIDE");
-        TEST_ASSERT(win.panelsMenu() != nullptr, "Panels submenu exists under View menu");
-        TEST_ASSERT(win.propertiesDock() != nullptr, "Properties dock exists");
-        TEST_ASSERT(win.nodePaletteDock() != nullptr, "Node palette dock exists");
-        TEST_ASSERT(win.consoleDock() != nullptr, "Console dock exists");
-        TEST_ASSERT(win.propertiesDockAction() != nullptr, "propertiesDockAction exists");
-        TEST_ASSERT(win.nodePaletteDockAction() != nullptr, "nodePaletteDockAction exists");
-        TEST_ASSERT(win.consoleDockAction() != nullptr, "consoleDockAction exists");
-        TEST_ASSERT(win.resetLayoutAction() != nullptr, "resetLayoutAction exists");
+        TEST_ASSERT(win.menuActionManager()->viewMenu() != nullptr, "View menu exists in LogicElementsIDE");
+        TEST_ASSERT(win.menuActionManager()->panelsMenu() != nullptr, "Panels submenu exists under View menu");
+        TEST_ASSERT(win.dockLayoutManager()->propertiesDock() != nullptr, "Properties dock exists");
+        TEST_ASSERT(win.dockLayoutManager()->nodePaletteDock() != nullptr, "Node palette dock exists");
+        TEST_ASSERT(win.dockLayoutManager()->consoleDock() != nullptr, "Console dock exists");
+        TEST_ASSERT(win.actions().propertiesPanel != nullptr, "propertiesDockAction exists");
+        TEST_ASSERT(win.actions().palettePanel != nullptr, "nodePaletteDockAction exists");
+        TEST_ASSERT(win.actions().consolePanel != nullptr, "consoleDockAction exists");
+        TEST_ASSERT(win.actions().resetLayout != nullptr, "resetLayoutAction exists");
 
         // Simulate user closing the properties dock
-        win.propertiesDock()->hide();
-        TEST_ASSERT(!win.propertiesDock()->isVisible(), "Properties dock successfully hidden (closed by user)");
-        TEST_ASSERT(!win.propertiesDockAction()->isChecked(), "propertiesDockAction is unchecked when dock is hidden");
+        win.dockLayoutManager()->propertiesDock()->hide();
+        TEST_ASSERT(!win.dockLayoutManager()->propertiesDock()->isVisible(), "Properties dock successfully hidden (closed by user)");
+        TEST_ASSERT(!win.actions().propertiesPanel->isChecked(), "propertiesDockAction is unchecked when dock is hidden");
 
         // Trigger action from View menu to bring it back
-        win.propertiesDockAction()->trigger();
-        TEST_ASSERT(!win.propertiesDock()->isHidden(), "Properties dock brought back visible via View menu action");
-        TEST_ASSERT(win.rightTabWidget() != nullptr && win.rightTabWidget()->currentWidget() == win.propertiesPanel(),
+        win.actions().propertiesPanel->trigger();
+        TEST_ASSERT(!win.dockLayoutManager()->propertiesDock()->isHidden(), "Properties dock brought back visible via View menu action");
+        TEST_ASSERT(win.dockLayoutManager()->rightTabWidget() != nullptr && win.dockLayoutManager()->rightTabWidget()->currentWidget() == win.propertiesPanel(),
                     "Right tab widget switched to Properties panel");
-        TEST_ASSERT(win.propertiesDockAction()->isChecked(), "propertiesDockAction is checked when visible");
+        TEST_ASSERT(win.actions().propertiesPanel->isChecked(), "propertiesDockAction is checked when visible");
 
         // Test restoring when on another tab
-        win.showBoardPanel();
-        TEST_ASSERT(win.rightTabWidget()->currentWidget() == win.boardPanel(), "Switched to BoardPanel");
-        win.showPropertiesPanel();
-        TEST_ASSERT(win.rightTabWidget()->currentWidget() == win.propertiesPanel(), "showPropertiesPanel switches tab to Properties");
+        win.dockLayoutManager()->showBoardPanel();
+        TEST_ASSERT(win.dockLayoutManager()->rightTabWidget()->currentWidget() == win.boardPanel(), "Switched to BoardPanel");
+        win.dockLayoutManager()->showPropertiesPanel();
+        TEST_ASSERT(win.dockLayoutManager()->rightTabWidget()->currentWidget() == win.propertiesPanel(), "showPropertiesPanel switches tab to Properties");
 
         // Test hide and restore via resetDockLayout
-        win.propertiesDock()->hide();
-        win.nodePaletteDock()->hide();
-        win.consoleDock()->hide();
-        TEST_ASSERT(!win.propertiesDock()->isVisible(), "Properties dock hidden");
-        TEST_ASSERT(!win.nodePaletteDock()->isVisible(), "Palette dock hidden");
-        TEST_ASSERT(!win.consoleDock()->isVisible(), "Console dock hidden");
+        win.dockLayoutManager()->propertiesDock()->hide();
+        win.dockLayoutManager()->nodePaletteDock()->hide();
+        win.dockLayoutManager()->consoleDock()->hide();
+        TEST_ASSERT(!win.dockLayoutManager()->propertiesDock()->isVisible(), "Properties dock hidden");
+        TEST_ASSERT(!win.dockLayoutManager()->nodePaletteDock()->isVisible(), "Palette dock hidden");
+        TEST_ASSERT(!win.dockLayoutManager()->consoleDock()->isVisible(), "Console dock hidden");
 
-        win.resetDockLayout();
-        TEST_ASSERT(!win.propertiesDock()->isHidden(), "Properties dock restored by Reset Layout");
-        TEST_ASSERT(!win.nodePaletteDock()->isHidden(), "Palette dock restored by Reset Layout");
-        TEST_ASSERT(!win.consoleDock()->isHidden(), "Console dock restored by Reset Layout");
+        win.dockLayoutManager()->resetDockLayout();
+        TEST_ASSERT(!win.dockLayoutManager()->propertiesDock()->isHidden(), "Properties dock restored by Reset Layout");
+        TEST_ASSERT(!win.dockLayoutManager()->nodePaletteDock()->isHidden(), "Palette dock restored by Reset Layout");
+        TEST_ASSERT(!win.dockLayoutManager()->consoleDock()->isHidden(), "Console dock restored by Reset Layout");
     }
 
     // 7. Verification of No Emojis in App UI and Docs

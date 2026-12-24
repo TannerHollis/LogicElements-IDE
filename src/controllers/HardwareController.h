@@ -1,65 +1,58 @@
 #pragma once
 
+#include <QtCore/QByteArray>
 #include <QtCore/QObject>
 #include <QtCore/QString>
-#include <QtCore/QByteArray>
-#include "../boards/BoardProfile.h"
+#include <memory>
+#include "DockLayoutManager.h"
 #include "../boards/BoardMatch.h"
+#include "../boards/BoardProfile.h"
+#include "../dialogs/BoardWindow.h"
 
-class QWidget;
-class QComboBox;
-class QPushButton;
-class QProgressBar;
-class QLabel;
-class QAction;
-class QTextEdit;
-class QLineEdit;
 class BoardComms;
-class BoardPanel;
-class ConsolePanel;
 class CompilationController;
-class NodeGraphicsScene;
+class ProjectModel;
+class QWidget;
+class SheetController;
+class ToolBarManager;
+struct CompileResult;
+struct CompileStats;
+struct LiveTimingReport;
 
+/**
+ * @brief The board on the cable: connects, uploads, starts and stops it, shows its values, and says what it answers
+ * in Connect & Upload, the toolbar, the status bar and the console.
+ */
 class HardwareController : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit HardwareController(QWidget* window, QObject* parent = nullptr);
-    ~HardwareController() override = default;
+    explicit HardwareController(QWidget* window, BoardComms* comms = nullptr, ProjectModel* project = nullptr, const IdePanels& panels = {},
+                                CompilationController* compilation = nullptr, SheetController* sheets = nullptr,
+                                ToolBarManager* toolBars = nullptr, QObject* parent = nullptr);
+    ~HardwareController() override;
 
-    void setContext(BoardComms* comms,
-                    BoardPanel* boardPanel,
-                    ConsolePanel* consolePanel,
-                    CompilationController* compilationController,
-                    QComboBox* portCombo,
-                    QComboBox* slotCombo,
-                    QPushButton* connectBtn,
-                    QPushButton* queryBoardBtn,
-                    QPushButton* uploadBtn,
-                    QPushButton* runBtn,
-                    QPushButton* stopBtn,
-                    QPushButton* resetBtn,
-                    QAction* monitorAction,
-                    QProgressBar* uploadProgressBar,
-                    QLabel* boardStatusLabel,
-                    QLabel* statusLabel,
-                    QTextEdit* terminalOutput,
-                    QLineEdit* terminalInput);
-
-    void setCurrentScene(NodeGraphicsScene* scene) { m_currentScene = scene; }
-
+    /** Connect & Upload */
+    BoardWindow* boardWindow() const { return m_boardWindow.get(); }
+    void openBoardWindow();
+    /** What Connect & Upload and the toolbar say about the board, the program and the slots */
+    void updateBoardWindow();
     void updateHardwareToolbarState(bool connected);
     /** Project's board, and what is on the cable, in the status bar. */
     void updateBoardStatus();
-    /** The choice in the toolbar, where -1 leaves it to the IDE */
+    /** The choice in Connect & Upload, where -1 leaves it to the IDE */
     int resolveTargetSlot(int requestedSlot) const;
     bool isTargetSlotRunning(int requestedSlot) const;
+
+    /** Ends the connection for good, because the IDE closes. Nothing is shown any more */
+    void shutDown();
 
 public slots:
     void refreshPorts();
     void connectOrDisconnect();
     void queryBoard();
+    void queryTiming();
     void runPLC();
     void stopPLC();
     void resetPLC();
@@ -68,7 +61,14 @@ public slots:
     void toggleLiveMonitoring(bool enabled);
     void sendTerminalCommand();
     void uploadCircuit();
+    /** Asks, then lets the board start the program in another slot */
+    void startSlot(int slot);
     void runSilSimulation();
+
+private:
+    void connectBoardWindow();
+    void connectComms();
+    void connectPanels();
 
     void onCommsConnecting(const QString& port);
     void onNoAnswer(const QString& port);
@@ -79,34 +79,31 @@ public slots:
     void onUploadProgress(int percent, const QString& message);
     void onPulseRefused();
     void onUploadFinished(bool success, const QString& message);
+    void onSlotActivated(bool success, const QString& message);
+    void onTimingReport(const LiveTimingReport& report);
     void onProcessImageUpdated(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs);
     void onCliOutputReceived(const QString& text);
 
-private:
+    void offerSlots(const BoardProfile& board);
+    BoardWindow::State boardWindowState() const;
+    static QStringList shortages(const CompileStats& program, const BoardLimits& board);
+    static QString boardButtonText(const BoardWindow::State& state);
     BoardMatch checkProgram(const CompileResult& program) const;
     enum class UploadChoice { Cancel, Store, StoreAndRun };
     bool confirmPulse(const QString& output, float seconds) const;
     UploadChoice askHowToUpload(const CompileResult& program, int slot, const QStringList& differences);
 
-    QWidget* m_parentWindow = nullptr;
-    BoardComms* m_comms = nullptr;
-    BoardPanel* m_boardPanel = nullptr;
-    ConsolePanel* m_consolePanel = nullptr;
-    CompilationController* m_compilationController = nullptr;
-    NodeGraphicsScene* m_currentScene = nullptr;
+    bool isConnected() const;
+    void logInfo(const QString& message) const;
+    void logWarning(const QString& message) const;
+    void logError(const QString& message) const;
 
-    QComboBox* m_portCombo = nullptr;
-    QComboBox* m_slotCombo = nullptr;
-    QPushButton* m_connectBtn = nullptr;
-    QPushButton* m_queryBoardBtn = nullptr;
-    QPushButton* m_uploadBtn = nullptr;
-    QPushButton* m_runBtn = nullptr;
-    QPushButton* m_stopBtn = nullptr;
-    QPushButton* m_resetBtn = nullptr;
-    QAction* m_monitorAction = nullptr;
-    QProgressBar* m_uploadProgressBar = nullptr;
-    QLabel* m_boardStatusLabel = nullptr;
-    QLabel* m_statusLabel = nullptr;
-    QTextEdit* m_terminalOutput = nullptr;
-    QLineEdit* m_terminalInput = nullptr;
+    QWidget* m_parentWindow;
+    BoardComms* m_comms;
+    ProjectModel* m_projectModel;
+    IdePanels m_panels;
+    CompilationController* m_compilation;
+    SheetController* m_sheets;
+    ToolBarManager* m_toolBars;
+    std::unique_ptr<BoardWindow> m_boardWindow;
 };

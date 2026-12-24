@@ -1,246 +1,129 @@
 #include "stdafx.h"
 #include "MenuActionManager.h"
-#include "../../LogicElementsIDE.h"
-#include "../styles/ThemeManager.h"
 #include "../settings/AppSettings.h"
-#include "../canvas/OverlayMode.h"
+#include "../widgets/TitleBar.h"
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QMenu>
 #include <QtGui/QAction>
 #include <QtGui/QActionGroup>
 
-void MenuActionManager::setupViewMenuActions()
+void MenuActionManager::setupViewMenu()
 {
-    m_ui->m_zoomInAction = new QAction("Zoom &In", m_ui);
-    m_ui->m_zoomInAction->setIcon(themedIcon("zoom_in"));
-    m_ui->m_zoomInAction->setShortcut(QKeySequence::ZoomIn);
-    m_ui->m_zoomInAction->setToolTip("Zoom In (Ctrl++)");
-    connect(m_ui->m_zoomInAction, &QAction::triggered, m_ui, &LogicElementsIDE::zoomIn);
-    
-    m_ui->m_zoomOutAction = new QAction("Zoom &Out", m_ui);
-    m_ui->m_zoomOutAction->setIcon(themedIcon("zoom_out"));
-    m_ui->m_zoomOutAction->setShortcut(QKeySequence::ZoomOut);
-    m_ui->m_zoomOutAction->setToolTip("Zoom Out (Ctrl+-)");
-    connect(m_ui->m_zoomOutAction, &QAction::triggered, m_ui, &LogicElementsIDE::zoomOut);
-    
-    m_ui->m_zoomFitAction = new QAction("Zoom to &Fit", m_ui);
-    m_ui->m_zoomFitAction->setIcon(themedIcon("zoom_fit"));
-    m_ui->m_zoomFitAction->setToolTip("Fit Circuit in View");
-    connect(m_ui->m_zoomFitAction, &QAction::triggered, m_ui, &LogicElementsIDE::zoomFit);
-    
-    m_ui->m_toggleGridAction = new QAction("Show &Grid", m_ui);
-    m_ui->m_toggleGridAction->setIcon(themedIcon("grid"));
-    m_ui->m_toggleGridAction->setCheckable(true);
-    m_ui->m_toggleGridAction->setChecked(true);
-    m_ui->m_toggleGridAction->setToolTip("Toggle Grid Visibility");
-    connect(m_ui->m_toggleGridAction, &QAction::triggered, m_ui, &LogicElementsIDE::toggleGrid);
-    
-    m_ui->m_toggleSnapAction = new QAction("&Snap to Grid", m_ui);
-    m_ui->m_toggleSnapAction->setIcon(themedIcon("snap"));
-    m_ui->m_toggleSnapAction->setCheckable(true);
-    m_ui->m_toggleSnapAction->setChecked(true);
-    m_ui->m_toggleSnapAction->setToolTip("Toggle Grid Snapping");
-    connect(m_ui->m_toggleSnapAction, &QAction::triggered, m_ui, &LogicElementsIDE::toggleSnapToGrid);
+    IdeActions& a = m_actions;
+    a.zoomIn = add("Zoom &In", "Zoom In (Ctrl++)", QKeySequence::ZoomIn, "zoom_in");
+    a.zoomOut = add("Zoom &Out", "Zoom Out (Ctrl+-)", QKeySequence::ZoomOut, "zoom_out");
+    a.zoomFit = add("Zoom to &Fit", "Fit Circuit in View", QKeySequence(), "zoom_fit");
+    createGridActions();
+    createLayerActions();
+    createViewerActions();
+    createPanelActions();
 
-    // Layer Overlay Actions
-    m_ui->m_layerActionGroup = new QActionGroup(m_ui);
-    m_ui->m_layerActionGroup->setExclusive(true);
+    m_viewMenu = m_window->menuBar()->addMenu("&View");
+    m_viewMenu->addActions({a.zoomIn, a.zoomOut, a.zoomFit});
+    m_viewMenu->addSeparator();
+    m_viewMenu->addAction(a.showGrid);
+    fillGridStyleMenu(m_viewMenu->addMenu("&Grid Style"));
+    m_viewMenu->addAction(a.snapToGrid);
+    m_viewMenu->addSeparator();
 
-    m_ui->m_layerNormalAction = new QAction("&Normal View", m_ui);
-    m_ui->m_layerNormalAction->setCheckable(true);
-    m_ui->m_layerNormalAction->setChecked(true);
-    m_ui->m_layerNormalAction->setActionGroup(m_ui->m_layerActionGroup);
-    m_ui->m_layerNormalAction->setToolTip("Standard schematic view with all elements rendered normally");
-    connect(m_ui->m_layerNormalAction, &QAction::triggered, m_ui, [this]() { m_ui->setOverlayMode(OverlayMode::Normal); });
+    m_panelsMenu = m_viewMenu->addMenu("&Panels");
+    fillPanelsMenu();
+    // The panels that are opened most are in the View menu too
+    m_viewMenu->addActions({a.propertiesPanel, a.palettePanel, a.consolePanel});
+    m_viewMenu->addSeparator();
 
-    m_ui->m_layerSerAction = new QAction("&SER Overlay (Sequence of Events)", m_ui);
-    m_ui->m_layerSerAction->setCheckable(true);
-    m_ui->m_layerSerAction->setActionGroup(m_ui->m_layerActionGroup);
-    m_ui->m_layerSerAction->setToolTip("Highlight all registers and I/O channels monitored by the Sequence of Events Recorder (SER)");
-    connect(m_ui->m_layerSerAction, &QAction::triggered, m_ui, [this]() { m_ui->setOverlayMode(OverlayMode::SER); });
+    fillLayerMenu(m_viewMenu->addMenu("&Layer Overlay"));
+    m_viewMenu->addSeparator();
+    m_viewMenu->addActions({a.openSer, a.openEvents});
+}
 
-    m_ui->m_layerEventRec1Action = new QAction("Event Recorder Level &1 (Fast)", m_ui);
-    m_ui->m_layerEventRec1Action->setCheckable(true);
-    m_ui->m_layerEventRec1Action->setActionGroup(m_ui->m_layerActionGroup);
-    m_ui->m_layerEventRec1Action->setToolTip("Highlight Event Recorder Level 1 channels");
-    connect(m_ui->m_layerEventRec1Action, &QAction::triggered, m_ui, [this]() { m_ui->setOverlayMode(OverlayMode::EventRecorderLevel1); });
-
-    m_ui->m_layerEventRec2Action = new QAction("Event Recorder Level &2 (Medium)", m_ui);
-    m_ui->m_layerEventRec2Action->setCheckable(true);
-    m_ui->m_layerEventRec2Action->setActionGroup(m_ui->m_layerActionGroup);
-    m_ui->m_layerEventRec2Action->setToolTip("Highlight Event Recorder Level 2 channels");
-    connect(m_ui->m_layerEventRec2Action, &QAction::triggered, m_ui, [this]() { m_ui->setOverlayMode(OverlayMode::EventRecorderLevel2); });
-
-    m_ui->m_layerEventRec3Action = new QAction("Event Recorder Level &3 (Slow)", m_ui);
-    m_ui->m_layerEventRec3Action->setCheckable(true);
-    m_ui->m_layerEventRec3Action->setActionGroup(m_ui->m_layerActionGroup);
-    m_ui->m_layerEventRec3Action->setToolTip("Highlight Event Recorder Level 3 channels");
-    connect(m_ui->m_layerEventRec3Action, &QAction::triggered, m_ui, [this]() { m_ui->setOverlayMode(OverlayMode::EventRecorderLevel3); });
-
-    m_ui->m_openSerAction = new QAction("Sequence of Events (&SER) Viewer...", m_ui);
-    m_ui->m_openSerAction->setShortcut(QKeySequence("Ctrl+Shift+S"));
-    m_ui->m_openSerAction->setToolTip("Open the Sequence of Events Recorder (SER) real-time grid viewer and session manager");
-    connect(m_ui->m_openSerAction, &QAction::triggered, m_ui, &LogicElementsIDE::openSerViewer);
-
-    m_ui->m_openEventViewerAction = new QAction("&Event Recorder (Oscillography) Viewer...", m_ui);
-    m_ui->m_openEventViewerAction->setShortcut(QKeySequence("Ctrl+Shift+E"));
-    m_ui->m_openEventViewerAction->setToolTip("Open the Event Recorder multi-level waveform viewer and session manager");
-    connect(m_ui->m_openEventViewerAction, &QAction::triggered, m_ui, &LogicElementsIDE::openEventViewer);
-
-    // View menu
-    QMenu* viewMenu = m_ui->menuBar()->addMenu("&View");
-    m_ui->m_viewMenu = viewMenu;
-    viewMenu->addAction(m_ui->m_zoomInAction);
-    viewMenu->addAction(m_ui->m_zoomOutAction);
-    viewMenu->addAction(m_ui->m_zoomFitAction);
-    viewMenu->addSeparator();
-    viewMenu->addAction(m_ui->m_toggleGridAction);
-
-    QMenu* gridStyleMenu = viewMenu->addMenu("&Grid Style");
-    m_ui->m_gridStyleActionGroup = new QActionGroup(m_ui);
-    m_ui->m_gridStyleActionGroup->setExclusive(true);
-
-    m_ui->m_gridLinesAction = gridStyleMenu->addAction("Grid &Lines", m_ui, [this]() {
-        m_ui->setGridStyle(AppSettings::GridStyle::Lines);
-    });
-    m_ui->m_gridLinesAction->setCheckable(true);
-    m_ui->m_gridStyleActionGroup->addAction(m_ui->m_gridLinesAction);
-
-    m_ui->m_gridPointsAction = gridStyleMenu->addAction("Grid &Points", m_ui, [this]() {
-        m_ui->setGridStyle(AppSettings::GridStyle::Points);
-    });
-    m_ui->m_gridPointsAction->setCheckable(true);
-    m_ui->m_gridStyleActionGroup->addAction(m_ui->m_gridPointsAction);
-
-    m_ui->m_gridBothAction = gridStyleMenu->addAction("&Lines && Points", m_ui, [this]() {
-        m_ui->setGridStyle(AppSettings::GridStyle::LinesAndPoints);
-    });
-    m_ui->m_gridBothAction->setCheckable(true);
-    m_ui->m_gridStyleActionGroup->addAction(m_ui->m_gridBothAction);
-
-    AppSettings::GridStyle curGridStyle = AppSettings::gridStyle();
-    if (curGridStyle == AppSettings::GridStyle::Points) {
-        m_ui->m_gridPointsAction->setChecked(true);
-    } else if (curGridStyle == AppSettings::GridStyle::LinesAndPoints) {
-        m_ui->m_gridBothAction->setChecked(true);
-    } else {
-        m_ui->gridLinesAction()->setChecked(true); // fallback or direct check
-        if (m_ui->m_gridLinesAction) m_ui->m_gridLinesAction->setChecked(true);
+void MenuActionManager::createGridActions()
+{
+    IdeActions& a = m_actions;
+    a.showGrid = add("Show &Grid", "Toggle Grid Visibility", QKeySequence(), "grid");
+    a.snapToGrid = add("&Snap to Grid", "Toggle Grid Snapping", QKeySequence(), "snap");
+    for (QAction* toggle : {a.showGrid, a.snapToGrid}) {
+        toggle->setCheckable(true);
+        toggle->setChecked(true);
     }
 
-    viewMenu->addAction(m_ui->m_toggleSnapAction);
-    viewMenu->addSeparator();
+    auto* styles = new QActionGroup(m_window);
+    styles->setExclusive(true);
+    a.gridLines = addCheckable("Grid &Lines", styles);
+    a.gridPoints = addCheckable("Grid &Points", styles);
+    a.gridBoth = addCheckable("&Lines && Points", styles);
+    switch (AppSettings::gridStyle()) {
+    case AppSettings::GridStyle::Points: a.gridPoints->setChecked(true); break;
+    case AppSettings::GridStyle::LinesAndPoints: a.gridBoth->setChecked(true); break;
+    default: a.gridLines->setChecked(true); break;
+    }
+}
 
-    // Panels Submenu & Tool Windows
-    m_ui->m_panelsMenu = viewMenu->addMenu("&Panels");
+void MenuActionManager::createLayerActions()
+{
+    IdeActions& a = m_actions;
+    auto* layers = new QActionGroup(m_window);
+    layers->setExclusive(true);
 
-    m_ui->m_propertiesDockAction = new QAction("&Properties Panel", m_ui);
-    m_ui->m_propertiesDockAction->setCheckable(true);
-    m_ui->m_propertiesDockAction->setShortcut(QKeySequence(Qt::Key_F4));
-    m_ui->m_propertiesDockAction->setStatusTip("Toggle or display the Properties Inspector panel (F4)");
-    connect(m_ui->m_propertiesDockAction, &QAction::triggered, m_ui, [this]() {
-        if (m_ui->m_propertiesDock && m_ui->m_propertiesDock->isVisible() && m_ui->m_rightTabWidget && m_ui->m_rightTabWidget->currentWidget() == m_ui->m_propertiesPanel) {
-            m_ui->m_propertiesDock->hide();
-        } else {
-            m_ui->showPropertiesPanel();
-        }
-    });
-    m_ui->m_panelsMenu->addAction(m_ui->m_propertiesDockAction);
+    a.layerNormal = addCheckable("&Normal View", layers);
+    a.layerNormal->setChecked(true);
+    a.layerNormal->setToolTip("Standard schematic view with all elements rendered normally");
+    a.layerSer = addCheckable("&SER Overlay (Sequence of Events)", layers);
+    a.layerSer->setToolTip("Highlight all registers and I/O channels monitored by the Sequence of Events Recorder (SER)");
+    a.layerEvents1 = addCheckable("Event Recorder Level &1 (Fast)", layers);
+    a.layerEvents1->setToolTip("Highlight Event Recorder Level 1 channels");
+    a.layerEvents2 = addCheckable("Event Recorder Level &2 (Medium)", layers);
+    a.layerEvents2->setToolTip("Highlight Event Recorder Level 2 channels");
+    a.layerEvents3 = addCheckable("Event Recorder Level &3 (Slow)", layers);
+    a.layerEvents3->setToolTip("Highlight Event Recorder Level 3 channels");
+}
 
-    m_ui->m_nodePaletteDockAction = new QAction("Logic &Elements Catalog", m_ui);
-    m_ui->m_nodePaletteDockAction->setCheckable(true);
-    m_ui->m_nodePaletteDockAction->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_C));
-    m_ui->m_nodePaletteDockAction->setStatusTip("Toggle the Logic Elements Catalog palette (Ctrl+Alt+C)");
-    connect(m_ui->m_nodePaletteDockAction, &QAction::triggered, m_ui, [this]() {
-        if (m_ui->m_nodePaletteDock) {
-            m_ui->m_nodePaletteDock->setVisible(!m_ui->m_nodePaletteDock->isVisible());
-            if (m_ui->m_nodePaletteDock->isVisible()) m_ui->m_nodePaletteDock->raise();
-        }
-    });
-    m_ui->m_panelsMenu->addAction(m_ui->m_nodePaletteDockAction);
+void MenuActionManager::createViewerActions()
+{
+    m_actions.openSer = add("Sequence of Events (&SER) Viewer...",
+                            "Open the Sequence of Events Recorder (SER) real-time grid viewer and session manager", QKeySequence("Ctrl+Shift+S"));
+    m_actions.openEvents = add("&Event Recorder (Oscillography) Viewer...",
+                               "Open the Event Recorder multi-level waveform viewer and session manager", QKeySequence("Ctrl+Shift+E"));
+}
 
-    m_ui->m_boardPanelAction = new QAction("&Target Hardware && Pins", m_ui);
-    m_ui->m_boardPanelAction->setCheckable(true);
-    m_ui->m_boardPanelAction->setStatusTip("Display the Target Board and Hardware Configuration panel");
-    connect(m_ui->m_boardPanelAction, &QAction::triggered, m_ui, [this]() {
-        if (m_ui->m_propertiesDock && m_ui->m_propertiesDock->isVisible() && m_ui->m_rightTabWidget && m_ui->m_rightTabWidget->currentWidget() == m_ui->m_boardPanel) {
-            m_ui->m_propertiesDock->hide();
-        } else {
-            m_ui->showBoardPanel();
-        }
-    });
-    m_ui->m_panelsMenu->addAction(m_ui->m_boardPanelAction);
+void MenuActionManager::createPanelActions()
+{
+    const auto panel = [this](const QString& text, const QString& statusTip, const QKeySequence& shortcut = QKeySequence()) {
+        QAction* action = addCheckable(text);
+        action->setStatusTip(statusTip);
+        if (!shortcut.isEmpty()) action->setShortcut(shortcut);
+        return action;
+    };
+    IdeActions& a = m_actions;
+    a.propertiesPanel = panel("&Properties Panel", "Toggle or display the Properties Inspector panel (F4)", QKeySequence(Qt::Key_F4));
+    a.palettePanel = panel("Logic &Elements Catalog", "Toggle the Logic Elements Catalog palette (Ctrl+Alt+C)", QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_C));
+    a.boardPanel = panel("&Target Hardware && Pins", "Display the Target Board and Hardware Configuration panel");
+    a.variablePanel = panel("Project &Variables", "Display the Project Variables and Binding panel");
+    a.consolePanel = panel("&System Log", "Toggle the System Log and Compilation Console (Ctrl+Alt+L)", QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_L));
+    a.disassemblyPanel = panel("&Disassembly (.lebin)", "Toggle the Bytecode Disassembly panel");
+    a.terminalPanel = panel("Interactive Microcontroller &CLI", "Toggle the Interactive Microcontroller CLI serial terminal");
+    a.resetLayout = add("&Reset Dock Layout to Default");
+    a.resetLayout->setStatusTip("Restore all dock panels and tool windows to their default arrangement");
+}
 
-    m_ui->m_variablePanelAction = new QAction("Project &Variables", m_ui);
-    m_ui->m_variablePanelAction->setCheckable(true);
-    m_ui->m_variablePanelAction->setStatusTip("Display the Project Variables and Binding panel");
-    connect(m_ui->m_variablePanelAction, &QAction::triggered, m_ui, [this]() {
-        if (m_ui->m_propertiesDock && m_ui->m_propertiesDock->isVisible() && m_ui->m_rightTabWidget && m_ui->m_rightTabWidget->currentWidget() == m_ui->m_variablePanel) {
-            m_ui->m_propertiesDock->hide();
-        } else {
-            m_ui->showVariablePanel();
-        }
-    });
-    m_ui->m_panelsMenu->addAction(m_ui->m_variablePanelAction);
+void MenuActionManager::fillGridStyleMenu(QMenu* menu)
+{
+    menu->addActions({m_actions.gridLines, m_actions.gridPoints, m_actions.gridBoth});
+}
 
-    m_ui->m_panelsMenu->addSeparator();
+void MenuActionManager::fillPanelsMenu()
+{
+    const IdeActions& a = m_actions;
+    m_panelsMenu->addActions({a.propertiesPanel, a.palettePanel, a.boardPanel, a.variablePanel});
+    m_panelsMenu->addSeparator();
+    m_panelsMenu->addActions({a.consolePanel, a.disassemblyPanel, a.terminalPanel});
+    m_panelsMenu->addSeparator();
+    m_panelsMenu->addAction(a.resetLayout);
+}
 
-    m_ui->m_consoleDockAction = new QAction("&System Log", m_ui);
-    m_ui->m_consoleDockAction->setCheckable(true);
-    m_ui->m_consoleDockAction->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_L));
-    m_ui->m_consoleDockAction->setStatusTip("Toggle the System Log and Compilation Console (Ctrl+Alt+L)");
-    connect(m_ui->m_consoleDockAction, &QAction::triggered, m_ui, [this]() {
-        if (m_ui->m_consoleDock) {
-            m_ui->m_consoleDock->setVisible(!m_ui->m_consoleDock->isVisible());
-            if (m_ui->m_consoleDock->isVisible()) m_ui->m_consoleDock->raise();
-        }
-    });
-    m_ui->m_panelsMenu->addAction(m_ui->m_consoleDockAction);
-
-    m_ui->m_disasmDockAction = new QAction("&Disassembly (.lebin)", m_ui);
-    m_ui->m_disasmDockAction->setCheckable(true);
-    m_ui->m_disasmDockAction->setStatusTip("Toggle the Bytecode Disassembly panel");
-    connect(m_ui->m_disasmDockAction, &QAction::triggered, m_ui, [this]() {
-        if (m_ui->m_disasmDock) {
-            m_ui->m_disasmDock->setVisible(!m_ui->m_disasmDock->isVisible());
-            if (m_ui->m_disasmDock->isVisible()) m_ui->m_disasmDock->raise();
-        }
-    });
-    m_ui->m_panelsMenu->addAction(m_ui->m_disasmDockAction);
-
-    m_ui->m_terminalDockAction = new QAction("Interactive Microcontroller &CLI", m_ui);
-    m_ui->m_terminalDockAction->setCheckable(true);
-    m_ui->m_terminalDockAction->setStatusTip("Toggle the Interactive Microcontroller CLI serial terminal");
-    connect(m_ui->m_terminalDockAction, &QAction::triggered, m_ui, [this]() {
-        if (m_ui->m_terminalDock) {
-            m_ui->m_terminalDock->setVisible(!m_ui->m_terminalDock->isVisible());
-            if (m_ui->m_terminalDock->isVisible()) m_ui->m_terminalDock->raise();
-        }
-    });
-    m_ui->m_panelsMenu->addAction(m_ui->m_terminalDockAction);
-
-    m_ui->m_panelsMenu->addSeparator();
-
-    m_ui->m_resetLayoutAction = new QAction("&Reset Dock Layout to Default", m_ui);
-    m_ui->m_resetLayoutAction->setStatusTip("Restore all dock panels and tool windows to their default arrangement");
-    connect(m_ui->m_resetLayoutAction, &QAction::triggered, m_ui, [this]() { m_ui->resetDockLayout(); });
-    m_ui->m_panelsMenu->addAction(m_ui->m_resetLayoutAction);
-
-    // Direct items on View menu for top-level access
-    viewMenu->addAction(m_ui->m_propertiesDockAction);
-    viewMenu->addAction(m_ui->m_nodePaletteDockAction);
-    viewMenu->addAction(m_ui->m_consoleDockAction);
-    viewMenu->addSeparator();
-
-    QMenu* layerMenu = viewMenu->addMenu("&Layer Overlay");
-    layerMenu->addAction(m_ui->m_layerNormalAction);
-    layerMenu->addAction(m_ui->m_layerSerAction);
-    layerMenu->addSeparator();
-    layerMenu->addAction(m_ui->m_layerEventRec1Action);
-    layerMenu->addAction(m_ui->m_layerEventRec2Action);
-    layerMenu->addAction(m_ui->m_layerEventRec3Action);
-
-    viewMenu->addSeparator();
-    viewMenu->addAction(m_ui->m_openSerAction);
-    viewMenu->addAction(m_ui->m_openEventViewerAction);
+void MenuActionManager::fillLayerMenu(QMenu* menu)
+{
+    menu->addActions({m_actions.layerNormal, m_actions.layerSer});
+    menu->addSeparator();
+    menu->addActions({m_actions.layerEvents1, m_actions.layerEvents2, m_actions.layerEvents3});
 }
