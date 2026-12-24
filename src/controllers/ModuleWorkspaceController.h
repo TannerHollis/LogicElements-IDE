@@ -56,7 +56,6 @@ private:
     void makeUnique(ModuleNode* node);
     QString askUniqueName(const QString& baseName);
 
-    NodeGraph* graphOf(ModuleDefinition* module);
     QWidget* createEditorPage(ModuleDefinition* module, NodeGraph* graph);
     void keepInterface(ModuleDefinition* module, NodeGraph* graph);
     bool showIn(NodeGraphicsView* view, NodeBase* target);

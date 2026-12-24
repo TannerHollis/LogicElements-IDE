@@ -210,16 +210,16 @@ A board can be set up to accept only programs that carry the right signature. Si
 
 Multi-rate scanning, on the same page, lets slow logic run less often than fast logic. Two divisors say how much less: at a base rate of 960 Hz, a divisor of 48 gives 20 Hz, and 480 gives 2 Hz.
 
-# Scripts and AI agents {#cli}
+# Scripts {#cli}
 
-`LogicElements-CLI`, next to the program, answers questions about a project without opening a window. It never changes a project, and it can't reach a board.
+`LogicElements-CLI`, next to the program, reads and edits a project without opening a window. It can't reach a board. An AI agent can use it too. {p:agents}
 
 ```
 LogicElements-CLI summary Feeder.lep
 LogicElements-CLI elements Feeder.lep --type TON
 ```
 
-| Command | Shows |
+| Command | What it does |
 |---|---|
 | `summary` | Sheets, modules, the board, and the latest history |
 | `elements` | Elements with their settings and wires |
@@ -229,6 +229,8 @@ LogicElements-CLI elements Feeder.lep --type TON
 | `compile` | Errors, warnings, and the memory it takes |
 | `compare` | What differs from another project, or from an earlier state |
 | `history` | Who did what, and when |
+| `edit` | Adds, sets, wires, and removes: elements, variables, sheets, and modules |
+| `undo` | Takes back your last edit |
 
 `LogicElements-CLI elements --help` lists the options of a command. `--json` writes JSON for scripts. The exit code is 0 if it worked, 1 if it failed or the project doesn't compile, and 2 for a wrong option.
 
@@ -236,7 +238,35 @@ Long lists stop after a while and say how to go on. `compile --output Feeder.leb
 
 ===
 
-## An AI agent that reads your project
+## Editing
+
+`edit` takes a list of operations in a file. It does all of them, or none if one can't be done:
+
+```
+[
+  {"do": "set_variable",
+   "sheet": "Trip & Breaker Failure",
+   "name": "RETRIP_MS", "value": "BFD_MS / 2"},
+  {"do": "add", "type": "TON", "name": "62RT",
+   "sheet": "Trip & Breaker Failure",
+   "settings": {"preset_ms": "@RETRIP_MS"},
+   "inputs": {"IN": "Does current flow?.failing"}}
+]
+```
+
+```
+LogicElements-CLI edit Feeder.lep
+  --what "Add a retrip timer" --operations retrip.json
+```
+
+Type the command on one line.
+
+- The answer lists what changed, and says whether the project compiles now.
+- It is one step in the **History** tab, where you can go back. {p:history}
+- `--try` shows the changes and saves nothing.
+- `edit --help` lists all operations.
+
+# AI agents {#agents}
 
 With `mcp`, the same commands are tools for an AI agent that supports the Model Context Protocol. Most agents have a settings file for such servers, with entries like this one:
 
@@ -251,10 +281,15 @@ With `mcp`, the same commands are tools for an AI agent that supports the Model 
 }
 ```
 
-Use the full path of the program on your computer. Then ask, for example: *Read C:/Relays/Feeder.lep. Which settings decide when 51A trips?*
+Use the full path of the program on your computer. Then ask, for example: *Read C:/Relays/Feeder.lep. Which settings decide when 51A trips?* Or: *Add a retrip timer to the breaker failure logic.*
 
-- It reads files, so save the project first. It doesn't see what is only open in the IDE.
-- It can't edit, upload, or switch an output. Do that yourself in the IDE.
-- An agent can be wrong. Check what it says before you change a setting.
+===
+
+## Working together
+
+- It works on files, so save the project first. The IDE notices when an agent has changed the open project, and offers to open the new version.
+- **Check each edit before you use it.** An agent can be wrong. The **History** tab shows its edits under its name, and **Compare With...** what they changed.
+- It can't upload, or switch an output. Do that yourself in the IDE.
+- With `"args": ["mcp", "--read-only"]` it can't edit either.
 
 > What the agent reads goes to whoever runs it. The notes and names in a project from somebody else are also text that it reads, and could try to mislead it.

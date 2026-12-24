@@ -183,6 +183,14 @@ QJsonObject ProjectHistory::toJson() const
             {"changes", QString::fromLatin1(packed.toBase64())}, {"check", QString::fromLatin1(checkOf(state(), packed))}};
 }
 
+ProjectHistory ProjectHistory::ofFile(const QJsonObject& file, QString* error)
+{
+    const QJsonObject state = stateOf(file);
+    ProjectHistory history = file.contains("history") ? fromJson(file["history"].toObject(), state, error) : ProjectHistory(state);
+    if (history.m_marks.isEmpty()) history.addMark(QDateTime::fromString(file["created"].toString(), Qt::ISODate), {}); // it was saved then
+    return history;
+}
+
 ProjectHistory ProjectHistory::fromJson(const QJsonObject& saved, const QJsonObject& state, QString* error)
 {
     const auto fail = [&](const QString& why) {

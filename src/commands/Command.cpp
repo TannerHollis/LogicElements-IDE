@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "Command.h"
+#include "EditOperations.h"
+#include "../settings/AppSettings.h"
 #include <algorithm>
 
 using Kind = CommandParameter::Kind;
@@ -11,6 +13,8 @@ const QList<Command>& commands()
     static const CommandParameter module{"module", Kind::Text, "Only inside this module"};
     static const CommandParameter limit{"limit", Kind::Number, "The most entries to list"};
     static const CommandParameter offset{"offset", Kind::Number, "How many entries to skip, to go on with a list"};
+
+    static const CommandParameter author{"author", Kind::Text, "Who does this, for the history. Without it, the name in the options of the IDE"};
 
     static const QList<Command> all{
         {"summary",
@@ -44,7 +48,7 @@ const QList<Command>& commands()
          "Nothing is sent to a board. The project file stays as it is.",
          {project, {"output", Kind::Text, "Path of a .lebin file to write the program to. Without it, no file is written"}},
          compileProject,
-         false},
+         "It only writes the file that you name."},
         {"compare",
          "Lists what differs between two projects, or between a project now and an earlier state in its history.\n"
          "Differences that don't change what the relay does, such as names, notes, and positions, are only counted.",
@@ -56,6 +60,22 @@ const QList<Command>& commands()
          "The number of a state is what compare takes.",
          {project, {"saves", Kind::Switch, "Only the saves"}, limit, offset},
          listHistory},
+        {"edit",
+         "Changes a project: elements, wires, settings, variables, sheets, and modules.\n"
+         "All operations are done in order, or none if one can't be. Together they are one step in the history, which people can look at and undo in the IDE. "
+         "The answer has the new elements, all that changed, and whether the project compiles now. It is saved even if it doesn't compile. "
+         "Look at the elements that you change first, and at the types that you add.",
+         {project, {"what", Kind::Text, "What this does, in a few words for the history, such as Add a breaker failure timer", true},
+          {"operations", Kind::List, "The operations, each with do and its fields", true, EditOperations::schema()},
+          {"try", Kind::Switch, "Only show what it would change, and save nothing"}, author},
+         editProject,
+         "It changes the project file."},
+        {"undo",
+         "Takes back your last edit of a project.\n"
+         "Only if it is the last step in the history: it doesn't undo what somebody else did.",
+         {project, author},
+         undoEdit,
+         "It changes the project file."},
     };
     return all;
 }
@@ -84,10 +104,22 @@ CommandResult Command::call(const QJsonObject& given) const
         }
         if (known->kind == Kind::Text && !it->isString()) throw CommandError(QString("\"%1\" has to be a text.").arg(it.key()));
         if (known->kind == Kind::Switch && !it->isBool()) throw CommandError(QString("\"%1\" has to be true or false.").arg(it.key()));
+        if (known->kind == Kind::List) {
+            const QJsonArray items = it->toArray();
+            const bool areObjects = std::all_of(items.begin(), items.end(), [](const QJsonValue& item) { return item.isObject(); });
+            if (items.isEmpty() || !areObjects) throw CommandError(QString("\"%1\" has to be a list of objects.").arg(it.key()));
+        }
         if (known->kind == Kind::Number && (!it->isDouble() || it->toInt(-1) < 0)) throw CommandError(QString("\"%1\" has to be a whole number, 0 or more.").arg(it.key()));
     }
     for (const CommandParameter& each : parameters) {
+        if (each.required && each.kind == Kind::List && given.contains(each.name)) continue; // it isn't empty
         if (each.required && given[each.name].toString().trimmed().isEmpty()) throw CommandError(QString("\"%1\" is missing: %2.").arg(each.name, each.help));
     }
     return run(given);
+}
+
+QString authorOf(const QJsonObject& given)
+{
+    const QString author = given["author"].toString().trimmed();
+    return author.isEmpty() ? AppSettings::userName() : author;
 }

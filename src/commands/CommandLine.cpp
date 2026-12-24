@@ -1,7 +1,9 @@
 #include "stdafx.h"
 #include "CommandLine.h"
 #include "Command.h"
+#include "EditOperations.h"
 #include "../Version.h"
+#include "../serialization/JsonSerializer.h"
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <algorithm>
@@ -21,10 +23,10 @@ public:
 QString overview()
 {
     QString text = "LogicElements-CLI " LOGICELEMENTS_IDE_VERSION "\n"
-                   "Reads projects of LogicElements IDE. It changes no project, and doesn't connect to a board.\n\n"
+                   "Reads and edits projects of LogicElements IDE. It doesn't connect to a board.\n\n"
                    "  LogicElements-CLI <command> <project.lep> [options]\n\n";
     for (const Command& command : commands()) text += QString("  %1 %2\n").arg(command.name, -10).arg(command.help.section('\n', 0, 0));
-    text += QString("  %1 %2\n\n").arg("mcp", -10).arg("Offers the commands to an AI agent, as an MCP server on the standard input and output.");
+    text += QString("  %1 %2\n\n").arg("mcp", -10).arg("Offers the commands to an AI agent, as an MCP server on the standard input and output. With --read-only, without edit and undo.");
     return text + "  --json     Write JSON, for scripts\n"
                   "  --help     Show this, or the options of a command\n"
                   "  --version  Show the version\n";
@@ -35,15 +37,26 @@ QString helpFor(const Command& command)
     QString usage = "LogicElements-CLI " + command.name, options;
     for (const CommandParameter& parameter : command.parameters) {
         if (parameter.required) usage += " <" + parameter.name + ">";
-        const QString value = parameter.kind == Kind::Text ? " <text>" : parameter.kind == Kind::Number ? " <number>" : "";
+        const QString value = parameter.kind == Kind::Text ? " <text>" : parameter.kind == Kind::Number ? " <number>" : parameter.kind == Kind::List ? " <file.json>" : "";
         options += QString("  %1 %2\n").arg("--" + parameter.name + value, -18).arg(parameter.help);
     }
-    return QString("%1\n\n  %2 [options]\n\n%3  %4 Write JSON, for scripts\n").arg(command.help, usage, options).arg("--json", -18);
+    const bool hasOperations = command.parameter("operations");
+    const QString operations = "\nThe operations are a list in JSON, in a file or as it is:\n\n"
+                               "  [{\"do\": \"add\", \"type\": \"TON\", \"sheet\": \"Main\", \"name\": \"Delay\", \"settings\": {\"preset_ms\": 500}}]\n\n" + EditOperations::help();
+    return QString("%1\n\n  %2 [options]\n\n%3  %4 Write JSON, for scripts\n").arg(command.help, usage, options).arg("--json", -18) + (hasOperations ? operations : QString());
 }
 
 QJsonValue valueOf(const CommandParameter& parameter, const QString& text)
 {
     if (parameter.kind == Kind::Text) return text;
+    if (parameter.kind == Kind::List) {
+        QString error;
+        const bool isJson = text.trimmed().startsWith('[');
+        QJsonParseError parsing{};
+        const QJsonDocument list = isJson ? QJsonDocument::fromJson(text.toUtf8(), &parsing) : JsonSerializer::readFile(text, &error);
+        if (!list.isArray()) throw CommandError(QString("%1 can't be read as a list in JSON: %2.").arg(isJson ? "This" : text, isJson ? parsing.errorString() : error.isEmpty() ? "it is something else" : error));
+        return list.array();
+    }
     bool isNumber = false;
     const int number = text.toInt(&isNumber);
     if (!isNumber) throw UsageError(QString("--%1 needs a whole number, not \"%2\".").arg(parameter.name, text));
@@ -116,8 +129,8 @@ QString heading(QString key)
 /** JSON sorts its keys by name. This is the order in which people want them */
 QStringList inOrder(const QStringList& keys)
 {
-    static const QStringList first{"compiles", "state", "address", "key", "name", "left", "right", "group", "what", "setting", "type", "id", "value", "expression", "time", "author", "file", "summary", "description", "sheet", "module", "label", "default", "unit", "min", "max", "choices"};
-    static const QStringList last{"help", "used_by", "details", "sheets", "modules", "variables", "elements", "pins", "settings", "differences", "states", "latest_history", "not_shown", "total", "note"};
+    static const QStringList first{"saved", "undone", "compiles", "errors", "state", "address", "key", "name", "left", "right", "group", "what", "setting", "type", "id", "value", "expression", "time", "author", "file", "summary", "description", "sheet", "module", "label", "default", "unit", "min", "max", "choices"};
+    static const QStringList last{"help", "used_by", "added", "changes", "details", "sheets", "modules", "variables", "elements", "pins", "settings", "differences", "states", "latest_history", "not_shown", "total", "note"};
     QStringList ordered;
     for (const QString& key : first) if (keys.contains(key)) ordered << key;
     for (const QString& key : keys) if (!first.contains(key) && !last.contains(key)) ordered << key;

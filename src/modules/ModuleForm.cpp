@@ -135,19 +135,6 @@ void applyPins(const QList<ModuleForm::Pin>& pins, NodeGraph& graph, QGraphicsSc
     }
 }
 
-/** The sheet of the module, which is only loaded when something needs it */
-NodeGraph* graphOf(ModuleDefinition& module)
-{
-    if (NodeGraph* graph = module.graph()) return graph;
-    auto* graph = new NodeGraph(module.moduleName(), &module);
-    if (!module.internalGraph().isEmpty()) {
-        JsonSerializer serializer;
-        serializer.deserializeGraph(graph, module.internalGraph());
-    }
-    module.setGraph(graph);
-    return graph;
-}
-
 QGraphicsScene* openSceneOf(const NodeGraph& graph)
 {
     for (const NodeBase* node : graph.nodes()) {
@@ -179,7 +166,7 @@ void applyModuleForm(const ModuleForm& form, ModuleDefinition& module)
     module.setDescription(form.description);
     applyParameters(form.parameters, module);
 
-    NodeGraph* graph = graphOf(module);
+    NodeGraph* graph = JsonSerializer::graphOf(module);
     QGraphicsScene* openScene = openSceneOf(*graph);
     applyPins<PortInputNode>(form.inputs, *graph, openScene, kInputX);
     applyPins<PortOutputNode>(form.outputs, *graph, openScene, kOutputX);

@@ -680,9 +680,9 @@ Under **File → Options → Theme & Appearance**:
 
 # 14. The Command Line & AI Agents
 
-`LogicElements-CLI` (`LogicElements-CLI.exe` on Windows) is next to the program. It reads project files for scripts, automated checks, and AI agents, and opens no window. It never changes a project or your settings, and it can't connect to a board.
+`LogicElements-CLI` (`LogicElements-CLI.exe` on Windows) is next to the program. It reads and edits project files for scripts, automated checks, and AI agents, and opens no window. It can't connect to a board.
 
-| Command | What it shows | Its options |
+| Command | What it does | Its options |
 | :--- | :--- | :--- |
 | `summary <project>` | Sheets, modules, board, counts, and the latest history | |
 | `elements <project>` | Elements with their settings and wires | `--name`, `--type`, `--sheet`, `--module`, `--limit`, `--offset` |
@@ -692,6 +692,8 @@ Under **File → Options → Theme & Appearance**:
 | `compile <project>` | Errors, warnings, and what the program takes of the board | `--output` writes the program to a `.lebin` file |
 | `compare <project>` | What differs from another project, or from an earlier state of the same one | `--other`, `--state`, `--all`, `--limit`, `--offset` |
 | `history <project>` | What was done, when, and by whom | `--saves`, `--limit`, `--offset` |
+| `edit <project>` | Changes elements, wires, settings, variables, sheets, and modules | `--what`, `--operations`, `--try`, `--author` |
+| `undo <project>` | Takes back your last edit | `--author` |
 
 - `--json` writes JSON. Errors go to the standard error output.
 - The exit code is 0 if it worked, 1 if it failed or the project doesn't compile, and 2 if the call was wrong.
@@ -704,6 +706,32 @@ For example, a script can stop when a project doesn't compile:
 LogicElements-CLI compile Feeder.lep
 if ($LASTEXITCODE) { throw "Feeder.lep doesn't compile" }
 ```
+
+### Editing a Project
+
+`edit` takes a list of operations, in a file or as text. This one adds a timer with its time in a variable:
+
+```json
+[
+  {"do": "set_variable", "sheet": "Trip & Breaker Failure", "name": "RETRIP_MS", "value": "BFD_MS / 2"},
+  {"do": "add", "type": "TON", "sheet": "Trip & Breaker Failure", "name": "62RT",
+   "settings": {"preset_ms": "@RETRIP_MS"}, "inputs": {"IN": "Does current flow?.failing"}}
+]
+```
+
+```powershell
+LogicElements-CLI edit Feeder.lep --what "Add a retrip timer" --operations retrip.json
+```
+
+- The operations are `add`, `set`, `move`, `remove`, `connect`, `disconnect`, `add_sheet`, `rename_sheet`, `remove_sheet`, `set_variable`, `remove_variable`, `name_pin`, and `add_module`. `edit --help` lists their fields.
+- It does all of them, or none if one can't be done. The message then says which one, and why.
+- The answer lists what changed, and says whether the project compiles now. It saves a project that doesn't compile too, so that you can go on in steps.
+- Together they are one step in the history, with the text of `--what` and your name from the options. `--author` gives another name.
+- `--try` shows what would change, and saves nothing.
+- `undo` takes back the last step, but only if it is by the same author. The **History** tab can go back to any step.
+- An element without `x` and `y` gets a free place next to what it reads.
+
+When the IDE has the project open, it notices the change and asks whether to open the new version. If you have changes that you haven't saved, it asks when you save: you can save yours under another name, and compare the two.
 
 ### AI Agents
 
@@ -720,7 +748,7 @@ if ($LASTEXITCODE) { throw "Feeder.lep doesn't compile" }
 }
 ```
 
-It reads the saved file, not what is open in the IDE. Editing, uploading, and switching outputs aren't among the tools, so an agent can't do them with it. What it reads goes to whoever runs the agent. The notes, names, and code in a project are written by its author. If that is somebody you don't trust, they could try to mislead the agent.
+It works on the saved file, not on what is open in the IDE. Its edits are in the history under the name of the agent, such as "claude-code (AI agent)". An agent can be wrong, so check each edit before you use the project. With `"args": ["mcp", "--read-only"]` it can't edit. Uploading and switching outputs aren't among the tools at all. What it reads goes to whoever runs the agent. The notes, names, and code in a project are written by its author. If that is somebody you don't trust, they could try to mislead the agent.
 
 ---
 

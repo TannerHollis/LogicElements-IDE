@@ -102,7 +102,7 @@ QJsonObject elementEntry(const OpenedProject& project, const ProjectPlace& place
         }
     }
     QJsonObject entry{{"name", project.nameOf(element, place)}, {"id", project.idOf(element)}, {"type", element.nodeType()},
-                      {"sheet", element.sheet}, {"inputs", inputs}, {"outputs", outputs}, {"settings", settingsOf(element, whole)}};
+                      {"sheet", element.sheet}, {"at", QJsonArray{element.position.x(), element.position.y()}}, {"inputs", inputs}, {"outputs", outputs}, {"settings", settingsOf(element, whole)}};
     if (place.module) entry["module"] = place.module->name;
     if (element.isModule()) {
         const SnapshotModule* module = project.snapshot().module(element.instanceOf);
@@ -308,29 +308,8 @@ CommandResult listHistory(const QJsonObject& given)
     return {result};
 }
 
-CommandResult compareProjects(const QJsonObject& given)
+QJsonObject differencesOf(const ProjectComparison& comparison, bool all, const QJsonObject& given)
 {
-    const OpenedProject project(given["project"].toString());
-    if (given.contains("other") == given.contains("state")) throw CommandError("Give either other, the path of a second project, or state, a number from the history.");
-
-    ProjectSnapshot left = project.snapshot(), right;
-    if (given.contains("other")) {
-        right = OpenedProject(given["other"].toString()).snapshot();
-    } else {
-        const ProjectHistory history = project.history();
-        const QList<HistoryPlace> timeline = history.timeline();
-        const int number = given["state"].toInt();
-        if (number < 1 || number > timeline.size()) throw CommandError(QString("The history has the states 1 to %1.").arg(timeline.size()));
-        // As in the History tab: what was before is on the left
-        right = left;
-        right.name = "now";
-        left = ProjectSnapshot::fromJson(history.stateAt(timeline[number - 1]));
-        if (!left.isValid()) throw CommandError(QString("State %1 of the history can't be read.").arg(number));
-        left.name = QString("state %1").arg(number);
-    }
-
-    const ProjectComparison comparison(left, right);
-    const bool all = given["all"].toBool();
     QJsonArray differences;
     for (const DifferenceGroup& group : comparison.groups(all)) {
         for (const Difference& difference : group.items) {
@@ -349,7 +328,37 @@ CommandResult compareProjects(const QJsonObject& given)
             differences.append(filled(entry));
         }
     }
-    QJsonObject result = partOf(differences, "differences", given, 50, {});
+    return partOf(differences, "differences", given, 50, {});
+}
+
+CommandResult compareProjects(const QJsonObject& given)
+{
+    const OpenedProject project(given["project"].toString());
+    if (given.contains("other") == given.contains("state")) throw CommandError("Give either other, the path of a second project, or state, a number from the history.");
+
+    ProjectSnapshot left = project.snapshot(), right;
+    if (given.contains("other")) {
+        right = OpenedProject(given["other"].toString()).snapshot();
+        if (left.name == right.name && left.file != right.file) { // a copy
+            left.name = left.file;
+            right.name = right.file;
+        }
+    } else {
+        const ProjectHistory history = project.history();
+        const QList<HistoryPlace> timeline = history.timeline();
+        const int number = given["state"].toInt();
+        if (number < 1 || number > timeline.size()) throw CommandError(QString("The history has the states 1 to %1.").arg(timeline.size()));
+        // As in the History tab: what was before is on the left
+        right = left;
+        right.name = "now";
+        left = ProjectSnapshot::fromJson(history.stateAt(timeline[number - 1]));
+        if (!left.isValid()) throw CommandError(QString("State %1 of the history can't be read.").arg(number));
+        left.name = QString("state %1").arg(number);
+    }
+
+    const ProjectComparison comparison(left, right);
+    const bool all = given["all"].toBool();
+    QJsonObject result = differencesOf(comparison, all, given);
     result["left"] = comparison.leftName();
     result["right"] = comparison.rightName();
     if (const int others = comparison.count(true) - comparison.count(false); !all && others > 0) result["not_shown"] = QString("%1 more in names, notes, and positions, which don't change the relay. Set all to see them.").arg(others);

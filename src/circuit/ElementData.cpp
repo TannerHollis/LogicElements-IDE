@@ -2,6 +2,7 @@
 #include "ElementData.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
+#include <QtCore/QSet>
 
 QVariant ElementData::valueOfVariable(const QString& name) const
 {
@@ -163,4 +164,22 @@ bool ElementData::isComparator() const
 {
     QString t = m_nodeType.toUpper();
     return t.startsWith("CMP_") || t == "CMP" || t == "COMPARE";
+}
+
+QString ElementData::label() const
+{
+    for (const char* key : {"alias", "tag_name", "port_name"}) {
+        const QString name = getRawProperty(key).toString().trimmed();
+        if (!name.isEmpty()) return name;
+    }
+    if (isNote()) return getRawProperty("subtitle").toString().trimmed();
+    const QString address = getRawProperty("address").toString().trimmed();
+    if (!address.isEmpty()) return address;
+    return title().trimmed().isEmpty() ? nodeType() : title().trimmed();
+}
+
+bool ElementData::isBoardPin() const
+{
+    static const QSet<QString> types{"DigitalInput", "DigitalOutput", "AnalogInput", "AnalogOutput"};
+    return types.contains(m_nodeType);
 }

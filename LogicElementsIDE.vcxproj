@@ -44,6 +44,7 @@
     <ClCompile Include="src\test\CompareTests.cpp" />
     <ClCompile Include="src\test\CompilerTests.cpp" />
     <ClCompile Include="src\test\DocScreenshots.cpp" />
+    <ClCompile Include="src\test\EditTests.cpp" />
     <ClCompile Include="src\test\ElementTests.cpp" />
     <ClCompile Include="src\test\GuideScreenshots.cpp" />
     <ClCompile Include="src\test\HdlTests.cpp" />

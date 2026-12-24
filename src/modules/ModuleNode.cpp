@@ -136,9 +136,8 @@ void ModuleNode::setParameterOverride(const QString& paramName, const QVariant& 
 void ModuleNode::clearParameterOverride(const QString& paramName)
 {
     clearPropertyVariable(paramName);
-    if (m_instanceOverrides.contains(paramName)) {
-        m_instanceOverrides.remove(paramName);
-    }
+    m_instanceOverrides.remove(paramName);
+    m_properties.remove(paramName); // the inspector writes it here too
     emit propertyChanged(paramName, getParameterValue(paramName));
     update();
 }
@@ -309,7 +308,7 @@ void ModuleNode::syncPinsFromDefinition()
 {
     if (!m_definition) return;
 
-    updateTitle();
+    if (title() != alias()) updateTitle(); // one that was opened from a file has only its alias, and other pins don't change that
     if (matches(m_inputPins, m_definition->inputPins()) && matches(m_outputPins, m_definition->outputPins())) return;
 
     syncPins(PinType::Input);

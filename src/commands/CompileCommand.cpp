@@ -56,6 +56,21 @@ QJsonObject usedOf(const CompileResult& compiled, const BoardLimits& limits)
     return used;
 }
 
+CompileResult compile(const OpenedProject& opened)
+{
+    ProjectModel project;
+    opened.openIn(project);
+    return CircuitCompiler().compile(&project, project.boardProfile(), project.optLevel());
+}
+
+QJsonObject answerOf(const CompileResult& compiled)
+{
+    QJsonObject result{{"compiles", compiled.success}};
+    if (!compiled.warnings.isEmpty()) result["warnings"] = QJsonArray::fromStringList(compiled.warnings);
+    if (!compiled.success) result["errors"] = linesOf(compiled.errorMessage);
+    return result;
+}
+
 /** Only a file that can't be a project, or anything else than a program */
 void checkOutput(const QString& path)
 {
@@ -65,28 +80,19 @@ void checkOutput(const QString& path)
 
 } // namespace
 
+QJsonObject whetherItCompiles(const OpenedProject& project) { return answerOf(compile(project)); }
+
 CommandResult compileProject(const QJsonObject& given)
 {
     const QString output = given["output"].toString().trimmed();
     if (!output.isEmpty()) checkOutput(output);
     const OpenedProject opened(given["project"].toString());
 
-    // One project after the other can be compiled, and the custom elements of one aren't those of the next
-    NodeFactory* factory = NodeFactory::instance();
-    for (const CustomNodeDefinition& old : factory->getRegisteredCustomNodes()) factory->unregisterCustomNode(old.typeId);
-    ProjectModel project;
-    if (!JsonSerializer().deserializeProject(&project, QJsonDocument(opened.file()))) throw CommandError(QString("%1 can't be opened.").arg(opened.snapshot().file));
-
-    const BoardProfile board = project.boardProfile();
-    NodeDefaultConfigurator::nameBoardPins(&project, board); // as opening it in the IDE does
-    const CompileResult compiled = CircuitCompiler().compile(&project, board, project.optLevel());
-
-    QJsonObject result{{"compiles", compiled.success}, {"board", board.name()}};
-    if (!compiled.warnings.isEmpty()) result["warnings"] = QJsonArray::fromStringList(compiled.warnings);
-    if (!compiled.success) {
-        result["errors"] = linesOf(compiled.errorMessage);
-        return {result, false};
-    }
+    const CompileResult compiled = compile(opened);
+    const BoardProfile& board = opened.snapshot().board;
+    QJsonObject result = answerOf(compiled);
+    result["board"] = board.name();
+    if (!compiled.success) return {result, false};
     result["program"] = programOf(compiled);
     result["timing"] = timingOf(compiled);
     result["used"] = usedOf(compiled, board.limits());

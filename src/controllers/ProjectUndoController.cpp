@@ -178,11 +178,9 @@ void ProjectUndoController::reset()
 
 void ProjectUndoController::open(const QJsonObject& file)
 {
-    const QJsonObject state = ProjectHistory::stateOf(file);
     QString error;
-    m_history = file.contains("history") ? ProjectHistory::fromJson(file["history"].toObject(), state, &error) : ProjectHistory(state);
+    m_history = ProjectHistory::ofFile(file, &error);
     if (!error.isEmpty()) emit historyLost(error);
-    if (m_history.marks().isEmpty()) m_history.addMark(QDateTime::fromString(file["created"].toString(), Qt::ISODate), {}); // it was saved then
     m_history.settle(captureState());
     m_isRecording = false;
     emit historyChanged();

@@ -19,16 +19,10 @@ public:
 
     QVariant getProperty(const QString& name, const QVariant& defaultValue = QVariant()) const override;
 
-    /** The name that people gave it, or else what it stands for: the name of its tag or port, its address, its title */
-    QString label() const;
     bool isTag() const { return m_nodeType.endsWith("Tag"); }
     bool receives() const { return getProperty("direction").toString().compare("send", Qt::CaseInsensitive) != 0; }
     bool isModule() const { return m_nodeType == "Module"; }
-    /** An input or output of the board. Its name is the one that the project or the board gives the pin */
-    bool isBoardPin() const;
     void takePinName(const QMap<QString, QString>& pinNames);
-    /** A region with its note: nothing for the relay */
-    bool isNote() const { return m_nodeType == "REGION"; }
 
     QString sheet;
     QString instanceOf;        // id of its module

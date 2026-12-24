@@ -57,7 +57,7 @@ const QJsonObject parsed(const QByteArray& line) { return QJsonDocument::fromJso
 
 const QJsonObject ask(const QString& method, const QJsonObject& params = {}, const QJsonValue& id = 1)
 {
-    return parsed(McpServer::answer(QJsonDocument(QJsonObject{{"jsonrpc", "2.0"}, {"id", id}, {"method", method}, {"params", params}}).toJson(QJsonDocument::Compact)));
+    return parsed(McpServer().answer(QJsonDocument(QJsonObject{{"jsonrpc", "2.0"}, {"id", id}, {"method", method}, {"params", params}}).toJson(QJsonDocument::Compact)));
 }
 
 /** The parameters of a request of the revision without a start, which names its version each time */
@@ -292,7 +292,7 @@ TEST(McpMessages)
         TEST_ASSERT(started["result"]["protocolVersion"].toString() == version && started["result"]["capabilities"].toObject().contains("tools"), QString("It speaks %1").arg(version));
     }
     TEST_ASSERT(ask("initialize", {{"protocolVersion", "2099-01-01"}})["result"]["protocolVersion"].toString() == "2025-11-25", "For an unknown version, it offers its latest");
-    TEST_ASSERT(McpServer::answer(R"({"jsonrpc":"2.0","method":"notifications/initialized"})").isEmpty(), "A notification gets no answer");
+    TEST_ASSERT(McpServer().answer(R"({"jsonrpc":"2.0","method":"notifications/initialized"})").isEmpty(), "A notification gets no answer");
     TEST_ASSERT(ask("ping", {}, "a")["result"].isObject() && ask("ping", {}, "a")["id"].toString() == "a", "Ping, with the same id");
     TEST_ASSERT(!ask("tools/list")["result"].toObject().contains("resultType"), "Older clients get what they know");
 
@@ -300,7 +300,8 @@ TEST(McpMessages)
     TEST_ASSERT(tools.size() == commands().size(), "Each command is a tool");
     for (const QJsonValue& tool : tools) {
         const QString name = tool["name"].toString();
-        TEST_ASSERT(tool["inputSchema"]["type"].toString() == "object" && tool["annotations"]["readOnlyHint"].toBool() == (name != "compile"), name + " says what it takes, and that it only reads");
+        const bool writes = name == "compile" || name == "edit" || name == "undo";
+        TEST_ASSERT(tool["inputSchema"]["type"].toString() == "object" && tool["annotations"]["readOnlyHint"].toBool() != writes, name + " says what it takes, and whether it only reads");
     }
     const QJsonObject elements = firstWhere(tools, "name", "elements")["inputSchema"].toObject();
     TEST_ASSERT(elements["required"].toArray() == QJsonArray{"project"} && elements["properties"]["limit"]["type"].toString() == "integer", "With types");
@@ -332,12 +333,12 @@ TEST(McpMalformedMessages)
         {R"({"jsonrpc":"2.0","id":{},"method":"ping"})", -32600}, {R"({"jsonrpc":"2.0","id":1,"method":7})", -32600},
         {R"({"jsonrpc":"2.0","id":1,"method":"ping","params":[1]})", -32602}, {R"({"jsonrpc":"2.0","id":1,"method":"resources/list"})", -32601}};
     for (const auto& [message, code] : wrong) {
-        const QByteArray answer = McpServer::answer(message);
+        const QByteArray answer = McpServer().answer(message);
         TEST_ASSERT(!answer.contains('\n') && (code == 0 ? answer.contains("-32600") : errorOf(parsed(answer)) == code), QString("%1: %2").arg(QString::fromLatin1(message), QString::fromUtf8(answer)));
     }
-    TEST_ASSERT(McpServer::answer("").isEmpty() && McpServer::answer("  \r").isEmpty(), "An empty line is nothing");
-    TEST_ASSERT(McpServer::answer(R"({"jsonrpc":"2.0","id":1,"result":{}})").isEmpty(), "Nor is an answer to a question that it never asked");
-    const QJsonArray several = QJsonDocument::fromJson(McpServer::answer(R"([{"jsonrpc":"2.0","id":1,"method":"ping"},{"jsonrpc":"2.0","method":"notifications/x"},{"jsonrpc":"2.0","id":2,"method":"ping"}])")).array();
+    TEST_ASSERT(McpServer().answer("").isEmpty() && McpServer().answer("  \r").isEmpty(), "An empty line is nothing");
+    TEST_ASSERT(McpServer().answer(R"({"jsonrpc":"2.0","id":1,"result":{}})").isEmpty(), "Nor is an answer to a question that it never asked");
+    const QJsonArray several = QJsonDocument::fromJson(McpServer().answer(R"([{"jsonrpc":"2.0","id":1,"method":"ping"},{"jsonrpc":"2.0","method":"notifications/x"},{"jsonrpc":"2.0","id":2,"method":"ping"}])")).array();
     TEST_ASSERT(several.size() == 2 && several[1]["id"].toInt() == 2, "Several at once");
 }
 

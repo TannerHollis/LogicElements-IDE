@@ -29,7 +29,7 @@ void showMessage(QtMsgType type, const QMessageLogContext&, const QString& messa
     if (type != QtDebugMsg && type != QtInfoMsg) std::fprintf(stderr, "%s\n", message.toUtf8().constData());
 }
 
-int serve()
+int serve(bool onlyRead)
 {
     // Whatever writes to the standard output by mistake would break the protocol, so it goes to the errors instead
     std::FILE* answers = fdopen(dup(fileno(stdout)), "wb");
@@ -48,7 +48,7 @@ int serve()
         std::fwrite(line.constData(), 1, size_t(line.size()), answers);
         std::fflush(answers);
     };
-    return McpServer::run(readLine, write);
+    return McpServer(onlyRead).run(readLine, write);
 }
 
 void print(const QString& text, std::FILE* to)
@@ -71,7 +71,7 @@ int main(int argc, char* argv[])
     AppSettings::useReadOnly();
 
     const QStringList arguments = QApplication::arguments().mid(1);
-    if (arguments == QStringList{"mcp"}) return serve();
+    if (arguments == QStringList{"mcp"} || arguments == QStringList{"mcp", "--read-only"}) return serve(arguments.size() == 2);
 
 #ifdef _WIN32
     const UINT codePage = GetConsoleOutputCP();

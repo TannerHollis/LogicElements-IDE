@@ -78,12 +78,6 @@ QVariant SnapshotElement::getProperty(const QString& name, const QVariant& defau
     return raw.isValid() ? raw : defaultValue;
 }
 
-bool SnapshotElement::isBoardPin() const
-{
-    static const QSet<QString> types{"DigitalInput", "DigitalOutput", "AnalogInput", "AnalogOutput"};
-    return types.contains(m_nodeType);
-}
-
 void SnapshotElement::takePinName(const QMap<QString, QString>& pinNames)
 {
     if (!m_properties.contains("address") && m_properties.contains("channel")) {
@@ -92,18 +86,6 @@ void SnapshotElement::takePinName(const QMap<QString, QString>& pinNames)
     const QString address = m_properties.value("address").toString();
     m_properties["alias"] = pinNames.value(address);
     m_title = label();
-}
-
-QString SnapshotElement::label() const
-{
-    for (const char* key : {"alias", "tag_name", "port_name"}) {
-        const QString name = getRawProperty(key).toString().trimmed();
-        if (!name.isEmpty()) return name;
-    }
-    if (isNote()) return getRawProperty("subtitle").toString().trimmed();
-    const QString address = getRawProperty("address").toString().trimmed();
-    if (!address.isEmpty()) return address;
-    return title().trimmed().isEmpty() ? nodeType() : title().trimmed();
 }
 
 void SnapshotCircuit::add(const QJsonObject& graph, const QString& sheet)

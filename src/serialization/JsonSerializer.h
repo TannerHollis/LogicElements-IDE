@@ -12,6 +12,7 @@ class ProjectModel;
 class NodeGraph;
 class BoardProfile;
 class VariableManager;
+class ModuleDefinition;
 
 class JsonSerializer : public QObject
 {
@@ -29,6 +30,9 @@ public:
     QJsonObject serializeGraph(const NodeGraph* graph) const;
     bool deserializeGraph(NodeGraph* graph, const QJsonObject& object);
     
+    /** The sheet of a module, which is only JSON until something needs its elements */
+    static NodeGraph* graphOf(ModuleDefinition& module);
+
     // Node serialization
     QJsonObject serializeNode(const NodeBase* node) const;
     /** An element from a file. Its pins can depend on settings that name variables, so it needs those of its page */

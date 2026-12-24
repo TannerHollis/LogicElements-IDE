@@ -427,11 +427,17 @@ In the file it is the key `history`. The names and times are readable JSON. The 
 |---|---|
 | `Command` | The list. `Command::call()` checks what was given before it runs the function |
 | `OpenedProject` | A project file as a `ProjectSnapshot`, with short ids and names that tell elements apart. `partOf()` cuts long lists and says what is missing |
-| `ProjectCommands`, `TypeCommand`, `CompileCommand` | The functions. Only `compile` makes elements, since the compiler needs them |
+| `ProjectCommands`, `TypeCommand`, `CompileCommand` | The functions that read. They work on the snapshot. Only `compile` opens the project, since the compiler needs it |
+| `EditCommand` | `edit` and `undo`: one edit is one step of the `ProjectHistory` |
+| `EditOperations` | The table of operations. Each has its fields, its help, and a function |
+| `EditedProject` | A project that is opened as the IDE opens it, to change it. Finds elements and pins by name, wires them, and saves |
+| `ElementSettings` | Checks and gives settings, from the same `SettingSpec` as the inspector |
 | `CommandLine` | The arguments, the exit codes, and the JSON as text for people |
-| `McpServer` | The same list as tools of the Model Context Protocol. A message in, an answer out, without a state in between |
+| `McpServer` | The same list as tools of the Model Context Protocol. A message in, an answer out. It remembers only the name of the client, which is the author of its edits |
 
-A new command needs its function and its entry in the list. The help, the tool with its schema, and the checks follow from that.
+A new command needs its function and its entry in the list. The help, the tool with its schema, and the checks follow from that. The same goes for an operation of `edit` and its table. A new element or a new setting needs nothing here.
+
+An edit is refused if it leaves a setting without its variable. It is written only if the file is still the one that was read. The IDE does the same the other way round: `ProjectManager` remembers the file that it opened, and asks before it replaces one that something else has changed.
 
 - **Nothing of the user changes.** `AppSettings::useReadOnly()` comes first in `main`, so settings, folders, and modules stay as they are. `compile` only writes to a path that ends in `.lebin`. There is no command that opens a serial port.
 - **Nothing else gets into the answers.** As an MCP server, the program gives the standard output a new place and points the old one to the errors. A stray `printf` can't break the protocol.
@@ -456,7 +462,7 @@ src/nodes/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
-| **`NodeBase_Properties.cpp`** | Changes the settings, their variables (`@VAR`) and the marks for the recorders, which `ElementData` reads; number of gate inputs, and switching between operators. | `setProperty`, `setPropertyVariable`, `clearPropertyVariable`, `setSerEnabled`, `setEventRecLevelsMask`, `switchOperation`, `setGateInputCount`, `setArithmeticDataType` |
+| **`NodeBase_Properties.cpp`** | Changes the settings, their variables (`@VAR`) and the marks for the recorders, which `ElementData` reads; number of gate inputs, and switching between operators. | `setProperty`, `setPropertyVariable`, `clearPropertyVariable`, `makeTitle`, `setSerEnabled`, `setEventRecLevelsMask`, `switchOperation`, `setGateInputCount`, `setArithmeticDataType` |
 | **`NodeBase_Paint.cpp`** | The node's body and title, the faint symbol its description names (`ElementSymbol`: a gate, clock, wave and so on, or a short text such as `+`), SER badge overlays, and Event Recorder monitoring badges. | `paint`, `drawSymbol` |
 | **`NodeBase_ContextMenu.cpp`** | The menu of an element. `fillContextMenu` fills it without opening it, so that a test can read it, from one function for each part: aligning and spacing, switching the operation, the recorders. | `fillContextMenu`, `contextMenuEvent` |
 
@@ -596,7 +602,7 @@ src/serialization/
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`JsonSerializer.cpp`** | Project file I/O (`.leproj`), schema validation, embedded hardware profiles, pin alias mappings, variable table persistence, event recorder & SER session definitions, and `.lebin` JSON export. | `serializeProject`, `deserializeProject`, `saveProjectToFile`, `loadProjectFromFile`, `validateProjectJson`, `exportLogicElementsJson` |
-| **`JsonSerializer_Graph.cpp`** | Sheet scene graph serialization, node type factory resolution, dynamic pin arity restoration, connection routing pairs, property variable binding restoration, and module subcircuit referencing. | `serializeGraph`, `deserializeGraph`, `serializeNodes`, `deserializeNodes`, `serializeNode`, `deserializeNode`, `serializeConnections`, `deserializeConnections` |
+| **`JsonSerializer_Graph.cpp`** | Sheet scene graph serialization, node type factory resolution, dynamic pin arity restoration, connection routing pairs, property variable binding restoration, and module subcircuit referencing. | `graphOf`, `serializeGraph`, `deserializeGraph`, `serializeNodes`, `deserializeNodes`, `serializeNode`, `deserializeNode`, `serializeConnections`, `deserializeConnections` |
 
 ---
 
@@ -1105,7 +1111,7 @@ src/serialization/
 | File | What is in it |
 | :--- | :--- |
 | `ProjectManager.cpp` | New (with its wizard), open, save, and the question about unsaved changes |
-| `ProjectManager_History.cpp` | The recent projects with their menu, and the autosave, whose timer follows the options through `applyAutosaveSettings()` |
+| `ProjectManager_History.cpp` | The recent projects with their menu, and the autosave, whose timer follows the options through `applyAutosaveSettings()`, and changes that something else makes to the open file |
 
 ---
 

@@ -36,7 +36,7 @@ void ConstantNode::updateTitle()
             varName = varName.mid(1).trimmed();
         }
         if (!varName.isEmpty()) {
-            setTitle(varName);
+            makeTitle(varName);
             return;
         }
     }
@@ -47,7 +47,7 @@ void ConstantNode::updateTitle()
         if ((s.startsWith('@') || s.startsWith('$')) && s.length() > 1) {
             QString varName = s.mid(1).trimmed();
             if (!varName.isEmpty()) {
-                setTitle(varName);
+                makeTitle(varName);
                 return;
             }
         }
@@ -65,7 +65,7 @@ void ConstantNode::updateTitle()
             QString s = rawVal.toString().trimmed().toLower();
             b = (s == "true" || s == "1" || s == "1.0" || s == "high");
         }
-        setTitle(b ? "TRUE" : "FALSE");
+        makeTitle(b ? "TRUE" : "FALSE");
     } else if (dt == DataType::Integer) {
         bool ok = false;
         int i = rawVal.toInt(&ok);
@@ -74,7 +74,7 @@ void ConstantNode::updateTitle()
             i = s.toInt(&ok);
         }
         if (!ok) i = rawVal.toBool() ? 1 : 0;
-        setTitle(QString::number(i));
+        makeTitle(QString::number(i));
     } else {
         // Float
         bool ok = false;
@@ -85,9 +85,9 @@ void ConstantNode::updateTitle()
         }
         if (!ok) d = rawVal.toBool() ? 1.0 : 0.0;
         if (std::floor(d) == d) {
-            setTitle(QString::number(d, 'f', 1));
+            makeTitle(QString::number(d, 'f', 1));
         } else {
-            setTitle(QString::number(d, 'g', 6));
+            makeTitle(QString::number(d, 'g', 6));
         }
     }
 }

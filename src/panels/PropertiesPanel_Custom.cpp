@@ -7,6 +7,7 @@
 #include "../elements/CustomNode.h"
 #include "../elements/CodeBlockNode.h"
 #include "../elements/ElementSpec.h"
+#include "../elements/ProjectSettings.h"
 #include "../elements/LogicNodes.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
@@ -17,65 +18,6 @@
 // The rows of elements that the project defines, such as modules and custom nodes, whose settings are known only here
 
 namespace {
-
-/** A setting of a custom node, as its definition describes it */
-SettingSpec customSetting(const CustomPropertyDef& property)
-{
-    const QString type = property.type.toLower();
-    SettingSpec s;
-    s.key = property.key;
-    s.label = property.label.isEmpty() ? property.key : property.label;
-    s.low = property.minVal;
-    s.high = property.maxVal;
-    if (type == "bool" || type == "boolean") {
-        s.kind = SettingSpec::Kind::Check;
-    } else if (type == "int" || type == "integer" || type == "float" || type == "double") {
-        s.decimals = type.startsWith("int") ? 0 : 3;
-        s.value = 0.0;
-        if (!property.unit.isEmpty()) s.suffix = " " + property.unit;
-    } else if (type == "enum" && !property.enumOptions.isEmpty()) {
-        s.kind = SettingSpec::Kind::Word;
-        s.choices = property.enumOptions;
-        s.bindable = false;
-    } else {
-        s.kind = SettingSpec::Kind::Text;
-    }
-    return s;
-}
-
-/** A parameter of a module, whose value belongs to the instance */
-SettingSpec parameterSetting(const VariableDefinition& parameter)
-{
-    const QString name = parameter.name();
-    SettingSpec s;
-    s.key = s.label = name;
-    switch (parameter.dataType()) {
-    case DataType::Boolean:
-        s.kind = SettingSpec::Kind::Check;
-        break;
-    case DataType::Integer:
-        s.decimals = 0;
-        s.low = -1e9;
-        s.high = 1e9;
-        break;
-    case DataType::Float:
-        s.decimals = 4;
-        s.low = -1e12;
-        s.high = 1e12;
-        break;
-    default:
-        s.kind = SettingSpec::Kind::Text;
-        break;
-    }
-    s.tip = QString("Parameter: %1\nType: %2\nDefault: %3").arg(name, dataTypeToString(parameter.dataType()), parameter.defaultValue().toString());
-    if (!parameter.description().isEmpty()) s.tip += QString("\nDescription: %1").arg(parameter.description());
-    s.get = [name, standard = parameter.defaultValue()](const NodeBase& node) { return static_cast<const ModuleNode&>(node).instanceOverrides().value(name, standard); };
-    s.set = [name](NodeBase& node, const QVariant& value) {
-        static_cast<ModuleNode&>(node).setParameterOverride(name, value);
-        node.setProperty(name, value);
-    };
-    return s;
-}
 
 /** The width or height of a module, which can't be less than its pins and title need */
 SettingSpec moduleSize(const QString& key, const QString& label, double least, std::function<QVariant(const NodeBase&)> get, std::function<void(NodeBase&, const QVariant&)> set)

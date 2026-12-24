@@ -51,6 +51,19 @@ bool JsonSerializer::deserializeGraph(NodeGraph* graph, const QJsonObject& objec
     return true;
 }
 
+NodeGraph* JsonSerializer::graphOf(ModuleDefinition& module)
+{
+    if (NodeGraph* graph = module.graph()) return graph;
+    auto* graph = new NodeGraph(module.moduleName(), &module);
+    if (!module.internalGraph().isEmpty()) {
+        JsonSerializer serializer;
+        serializer.m_currentProject = qobject_cast<ProjectModel*>(module.parent()); // a module inside it has its pins from there
+        serializer.deserializeGraph(graph, module.internalGraph());
+    }
+    module.setGraph(graph);
+    return graph;
+}
+
 QJsonObject JsonSerializer::serializeNode(const NodeBase* node) const
 {
     if (!node) {

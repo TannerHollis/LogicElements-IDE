@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QtCore/QByteArray>
+#include <QtCore/QDateTime>
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QStringList>
@@ -40,8 +42,12 @@ public:
     bool createProject(const NewProjectSpec& spec);
     void openProject();
     bool openProjectFile(const QString& fileName);
+    /** Asks first if something else has changed the file since it was opened */
     bool saveProject();
     bool saveProjectAs();
+    /** Asks whether to open the file again if something else has changed it, such as an AI agent. Not while the project
+     *  has unsaved changes: then it is saveProject() that asks */
+    void lookForOtherChanges();
     /** Asks for the name of a copy that doesn't tell what was done before. The open project stays as it is */
     void saveWithoutHistory();
     bool saveCopyWithoutHistory(const QString& fileName);
@@ -70,6 +76,10 @@ private:
     /** Tells the user if it fails */
     bool write(const QString& fileName, const QJsonObject& file);
     bool hasContent() const;
+    /** The open file as it is now, to see later whether something else changes it */
+    void rememberFile(const QString& fileName);
+    bool isChangedByOthers() const;
+    void openAgain();
     void logInfo(const QString& message) const;
     void logWarning(const QString& message) const;
     void logError(const QString& message) const;
@@ -84,4 +94,8 @@ private:
     CompilationController* m_compilation;
     QMenu* m_recentProjectsMenu;
     QTimer* m_autosaveTimer;
+    QString m_filePath;       ///< The file that these are of
+    QDateTime m_fileTime;
+    QByteArray m_fileCheck;
+    QByteArray m_declined;    ///< Of a changed file that the user didn't want to open
 };
