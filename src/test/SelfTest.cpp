@@ -10665,6 +10665,8 @@ static void testFeederRelayVariables()
 
     const CompileResult whole = compileFeeder(project);
     TEST_ASSERT(whole.success && whole.warnings.isEmpty(), "The feeder relay compiles without warnings: " + whole.errorMessage + whole.warnings.join("; "));
+    TEST_ASSERT(whole.memory.total() <= project.boardProfile().workspaceBytes(),
+                QString("The feeder relay fits in the memory of its board: %1 of %2 bytes").arg(whole.memory.total()).arg(project.boardProfile().workspaceBytes()));
     const QJsonObject sent = QJsonDocument::fromJson(whole.jsonCircuit.toUtf8()).object()["variables"].toObject();
     TEST_ASSERT(sent.contains("E51P") && sent.contains("_79OI1") && !sent.contains("ENABLED") && !sent.contains("CURVE_A"),
                 "Only variables of the project and its sheets are for the whole circuit");
@@ -10816,6 +10818,8 @@ static void testTransformerRelay()
 
     const CompileResult whole = compileFeeder(project);
     TEST_ASSERT(whole.success && whole.warnings.isEmpty(), "The transformer relay compiles without warnings: " + whole.errorMessage + whole.warnings.join("; "));
+    TEST_ASSERT(whole.memory.total() <= project.boardProfile().workspaceBytes(),
+                QString("The transformer relay fits in the memory of its board: %1 of %2 bytes").arg(whole.memory.total()).arg(project.boardProfile().workspaceBytes()));
     TEST_ASSERT(whole.memory.eventRecorder > 0 && whole.memory.ser > 0, "It records events and their sequence");
 
     // Each switch and site value reaches the program, also through the parameters of a module
