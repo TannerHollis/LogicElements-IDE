@@ -23,6 +23,135 @@
 #include "le_process_image.h"
 #include "../models/RecordingConfig.h"
 
+namespace {
+
+CompileResult failed(const QString& message)
+{
+    CompileResult result;
+    result.errorMessage = message;
+    return result;
+}
+
+CircuitCompiler::Options optionsOf(const ProjectModel& project, int optLevel)
+{
+    CircuitCompiler::Options opts;
+    opts.optLevel = optLevel;
+    opts.emitChunkedContainer = project.emitChunkedContainer();
+    opts.simplifyBoolean = project.simplifyBoolean();
+    opts.fuseInstructions = project.fuseInstructions();
+    opts.enableMultiRate = project.enableMultiRate();
+    opts.rateMedDiv = project.rateMedDiv();
+    opts.rateSlowDiv = project.rateSlowDiv();
+    opts.signBinary = project.signBinary();
+    opts.ed25519SecretKeyHex = project.ed25519SecretKeyHex();
+    return opts;
+}
+
+/** The aliases without those of pins that only the project's former board has */
+QMap<QString, QString> aliasesOn(const BoardProfile& board, QMap<QString, QString> aliases)
+{
+    for (const QString& address : aliases.keys()) {
+        PinKind kind;
+        int index = 0;
+        if (BoardProfile::parsePinAddress(address, &kind, &index) && !board.hasPin(address)) aliases.remove(address);
+    }
+    return aliases;
+}
+
+/** The board with the custom elements of the circuit, which it may not describe itself */
+QString boardJsonFor(const Circuit& circuit, const BoardProfile& board)
+{
+    QJsonObject json = board.toJson();
+    QJsonArray customNodes = json.value("custom_nodes").toArray();
+    QSet<QString> described;
+    for (const auto& node : customNodes) described.insert(node.toObject().value("type_id").toString());
+    const auto describe = [&](const CustomNodeDefinition& node) {
+        if (described.contains(node.typeId)) return;
+        customNodes.append(node.toJson());
+        described.insert(node.typeId);
+    };
+    for (const CircuitElement& element : circuit.elements) {
+        const QString type = element.nodeType();
+        if (element.custom) describe(*element.custom);
+        else if (board.hasCustomNode(type)) describe(*board.findCustomNode(type));
+        else if (NodeFactory::instance()->isCustomNodeType(type)) describe(NodeFactory::instance()->getCustomNodeDefinition(type));
+    }
+    if (!customNodes.isEmpty()) json["custom_nodes"] = customNodes;
+    return QString::fromUtf8(QJsonDocument(json).toJson(QJsonDocument::Compact));
+}
+
+le_compiler_options_t libraryOptions(int optLevel, const CircuitCompiler::Options* options)
+{
+    le_compiler_options_t library = le_compiler_options_init(static_cast<le_opt_level_t>(optLevel));
+    if (options) {
+        library.emit_chunked_container = options->emitChunkedContainer ? 1 : 0;
+        library.simplify_boolean = options->simplifyBoolean ? 1 : 0;
+        library.fuse_instructions = options->fuseInstructions ? 1 : 0;
+        library.enable_multi_rate = options->enableMultiRate ? 1 : 0;
+        library.rate_med_div = options->rateMedDiv > 0 ? options->rateMedDiv : 48;
+        library.rate_slow_div = options->rateSlowDiv > 0 ? options->rateSlowDiv : 480;
+    }
+    return library;
+}
+
+/** Signs the program with this key of 64 bytes, if both are there. Otherwise the result stays unsigned. */
+void sign(CompileResult& result, const QString& secretKeyHex)
+{
+    const QByteArray key = QByteArray::fromHex(secretKeyHex.trimmed().toLatin1());
+    if (key.size() != 64 || result.binaryData.isEmpty()) return;
+
+    QByteArray signedProgram(result.binaryData.size() + 512, '\0');
+    size_t size = 0;
+    const int rc = le_compiler_sign_container(reinterpret_cast<const uint8_t*>(result.binaryData.constData()), static_cast<size_t>(result.binaryData.size()),
+                                              reinterpret_cast<const uint8_t*>(key.constData()), reinterpret_cast<uint8_t*>(signedProgram.data()),
+                                              static_cast<size_t>(signedProgram.size()), &size);
+    if (rc != 0 || size == 0) return;
+    signedProgram.resize(static_cast<int>(size));
+    result.binaryData = signedProgram;
+    result.isSigned = true;
+    result.signatureHex = QString::fromLatin1(key.mid(32).toHex()); // the second half of the key is the public one
+}
+
+/** The numbers that the library reports, one by one */
+void readStatistics(const le_compile_result_t& res, CompileResult& result)
+{
+    result.instructionCount = res.instruction_count;
+    result.dinCount = res.din_count;
+    result.doutCount = res.dout_count;
+    result.ainCount = res.ain_count;
+    result.aoutCount = res.aout_count;
+    result.boolRegCount = res.bool_reg_count;
+    result.floatCount = res.float_count;
+    result.complexCount = res.complex_count;
+    result.intCount = res.int_count;
+    result.timerCount = 0;
+    result.counterCount = 0;
+    result.aliasCount = res.alias_count;
+    result.crc32 = res.crc32;
+    result.userBoolCount = res.user_bool_count;
+    result.tempBoolCount = res.temp_bool_count;
+    result.userFloatCount = res.user_float_count;
+    result.tempFloatCount = res.temp_float_count;
+    result.userComplexCount = res.user_complex_count;
+    result.tempComplexCount = res.temp_complex_count;
+    result.userIntCount = res.user_int_count;
+    result.tempIntCount = res.temp_int_count;
+    result.eliminatedInstructions = res.eliminated_instructions;
+    result.eliminatedRegisters = res.eliminated_registers;
+
+    result.abstractCycles = res.abstract_cycles;
+    result.estimatedExecUs = res.estimated_exec_us;
+    result.keptRoomBytes = static_cast<int>(res.kept_room_bytes);
+    result.keptValuesBytes = static_cast<int>(res.kept_values_bytes);
+    result.keptChangesBytes = static_cast<int>(res.kept_changes_bytes);
+    result.keptRecordsBytes = static_cast<int>(res.kept_records_bytes);
+    result.keepsValues = res.keeps_values != 0;
+    result.keepsChanges = res.keeps_changes != 0;
+    result.keepsRecords = res.keeps_records != 0;
+}
+
+} // namespace
+
 bool CircuitCompiler::generateEd25519Keypair(QString& outPublicKeyHex, QString& outSecretKeyHex, const QByteArray& seed32)
 {
     QByteArray seed = seed32;
@@ -60,14 +189,10 @@ quint32 CircuitCompiler::computeCrc32(const quint8* data, size_t length)
     return ~crc;
 }
 
-
 CompileResult CircuitCompiler::compile(const ProjectModel* project, const BoardProfile& board, int optLevel)
 {
     if (!project) {
-        CompileResult res;
-        res.success = false;
-        res.errorMessage = "Project model is null.";
-        return res;
+        return failed("Project model is null.");
     }
 
     QList<NodeBase*> allNodes;
@@ -79,107 +204,36 @@ CompileResult CircuitCompiler::compile(const ProjectModel* project, const BoardP
         }
     }
 
-    Options opts;
-    opts.optLevel = optLevel;
-    opts.emitChunkedContainer = project->emitChunkedContainer();
-    opts.simplifyBoolean = project->simplifyBoolean();
-    opts.fuseInstructions = project->fuseInstructions();
-    opts.enableMultiRate = project->enableMultiRate();
-    opts.rateMedDiv = project->rateMedDiv();
-    opts.rateSlowDiv = project->rateSlowDiv();
-    opts.signBinary = project->signBinary();
-    opts.ed25519SecretKeyHex = project->ed25519SecretKeyHex();
-
+    const Options opts = optionsOf(*project, optLevel);
     return compile(allNodes, allConnections, board, optLevel, project->pinAliases(), {}, project->scanRateHz(), project->safetyMarginPct(), project->eventRecorderConfig(), project->serConfig(), project, &opts);
 }
 
 CompileResult CircuitCompiler::compile(const NodeGraph* graph, const BoardProfile& board, int optLevel, int scanRateHz, int safetyMarginPct)
 {
     if (!graph) {
-        CompileResult res;
-        res.success = false;
-        res.errorMessage = "Node graph is null.";
-        return res;
+        return failed("Node graph is null.");
     }
     return compile(graph->nodes(), graph->connections(), board, optLevel, {}, {}, scanRateHz, safetyMarginPct);
 }
 
 CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections, const BoardProfile& board, int optLevel, const QMap<QString, QString>& allAliases, const QMap<QString, QVariant>& variables, int scanRateHz, int safetyMarginPct, const EventRecorderConfig& eventRecCfg, const SerConfig& serCfg, const ProjectModel* project, const Options* customOptions)
 {
-    // The project keeps names for pins that only its former board has
-    QMap<QString, QString> aliases = allAliases;
-    for (const QString& address : allAliases.keys()) {
-        PinKind kind;
-        int index = 0;
-        if (BoardProfile::parsePinAddress(address, &kind, &index) && !board.hasPin(address)) aliases.remove(address);
-    }
+    const QMap<QString, QString> aliases = aliasesOn(board, allAliases);
 
     // From here on the circuit is plain data
     Circuit circuit = circuitOf(nodes, connections);
     QString problem;
-    bool ready = validateScopeAliases(circuit, "Project", aliases, problem);
-    if (ready && !expandModules(circuit, moduleCircuitsOf(nodes, project), aliases, problem)) {
-        ready = false;
-        if (!problem.startsWith("Duplicate Alias Error")) problem.prepend("Module elaboration failed: ");
+    if (!validateScopeAliases(circuit, "Project", aliases, problem)) return failed(problem);
+    if (!expandModules(circuit, moduleCircuitsOf(nodes, project), aliases, problem)) {
+        return failed(problem.startsWith("Duplicate Alias Error") ? problem : "Module elaboration failed: " + problem);
     }
-    if (!ready) {
-        CompileResult res;
-        res.success = false;
-        res.errorMessage = problem;
-        return res;
-    }
-
     const QString unsupported = unsupportedElements(circuit);
-    if (!unsupported.isEmpty()) {
-        CompileResult res;
-        res.success = false;
-        res.errorMessage = unsupported;
-        return res;
-    }
+    if (!unsupported.isEmpty()) return failed(unsupported);
 
-    QString circuitJson = graphToJson(circuit, board, "LogicElements_Project", aliases, variables, scanRateHz, safetyMarginPct, eventRecCfg, serCfg);
-
-    QJsonObject boardJsonObj = board.toJson();
-    QJsonArray customNodesArr = boardJsonObj.value("custom_nodes").toArray();
-    QSet<QString> existingCustomTypes;
-    for (const auto& cnVal : customNodesArr) {
-        existingCustomTypes.insert(cnVal.toObject().value("type_id").toString());
-    }
-    for (const CircuitElement& element : circuit.elements) {
-        const CustomNodeDefinition* customDef = nullptr;
-        CustomNodeDefinition localDef;
-        if (element.custom) {
-            customDef = element.custom.get();
-        } else if (board.hasCustomNode(element.nodeType())) {
-            customDef = board.findCustomNode(element.nodeType());
-        } else if (NodeFactory::instance()->isCustomNodeType(element.nodeType())) {
-            localDef = NodeFactory::instance()->getCustomNodeDefinition(element.nodeType());
-            customDef = &localDef;
-        }
-        if (customDef && !existingCustomTypes.contains(customDef->typeId)) {
-            customNodesArr.append(customDef->toJson());
-            existingCustomTypes.insert(customDef->typeId);
-        }
-    }
-    if (!customNodesArr.isEmpty()) {
-        boardJsonObj["custom_nodes"] = customNodesArr;
-    }
-    QString boardJson = QString::fromUtf8(QJsonDocument(boardJsonObj).toJson(QJsonDocument::Compact));
-
-    Options localOpts;
-    const Options* optsToUse = customOptions;
-    if (!optsToUse && project) {
-        localOpts.optLevel = optLevel;
-        localOpts.emitChunkedContainer = project->emitChunkedContainer();
-        localOpts.simplifyBoolean = project->simplifyBoolean();
-        localOpts.fuseInstructions = project->fuseInstructions();
-        localOpts.enableMultiRate = project->enableMultiRate();
-        localOpts.rateMedDiv = project->rateMedDiv();
-        localOpts.rateSlowDiv = project->rateSlowDiv();
-        localOpts.signBinary = project->signBinary();
-        localOpts.ed25519SecretKeyHex = project->ed25519SecretKeyHex();
-        optsToUse = &localOpts;
-    }
+    const QString circuitJson = graphToJson(circuit, board, "LogicElements_Project", aliases, variables, scanRateHz, safetyMarginPct, eventRecCfg, serCfg);
+    const QString boardJson = boardJsonFor(circuit, board);
+    const Options ofProject = project ? optionsOf(*project, optLevel) : Options();
+    const Options* optsToUse = customOptions ? customOptions : project ? &ofProject : nullptr;
 
     CompileResult result = compileJson(circuitJson, boardJson, optLevel, optsToUse);
     result.recordedLevels = recordedLevels(circuit, eventRecCfg, aliases);
@@ -196,16 +250,7 @@ CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QSt
     QByteArray cBytes = withCompilerNames(circuitJson.toUtf8());
     QByteArray bBytes = withCompilerNames(boardProfileJson.toUtf8());
 
-    le_compiler_options_t options = le_compiler_options_init(static_cast<le_opt_level_t>(optLevel));
-    if (customOptions) {
-        options.emit_chunked_container = customOptions->emitChunkedContainer ? 1 : 0;
-        options.simplify_boolean = customOptions->simplifyBoolean ? 1 : 0;
-        options.fuse_instructions = customOptions->fuseInstructions ? 1 : 0;
-        options.enable_multi_rate = customOptions->enableMultiRate ? 1 : 0;
-        options.rate_med_div = customOptions->rateMedDiv > 0 ? customOptions->rateMedDiv : 48;
-        options.rate_slow_div = customOptions->rateSlowDiv > 0 ? customOptions->rateSlowDiv : 480;
-    }
-
+    const le_compiler_options_t options = libraryOptions(optLevel, customOptions);
     int rc = le_compile_json_ex(
         cBytes.constData(),
         bBytes.isEmpty() ? nullptr : bBytes.constData(),
@@ -239,71 +284,20 @@ CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QSt
         result.isChunkedContainer = (magic == 0x4C454232); // ASCII "LEB2"
     }
 
-    if (customOptions && customOptions->signBinary && !customOptions->ed25519SecretKeyHex.trimmed().isEmpty() && result.binaryData.size() > 0) {
-        QByteArray sk = QByteArray::fromHex(customOptions->ed25519SecretKeyHex.trimmed().toLatin1());
-        if (sk.size() == 64) {
-            QByteArray signedBuf;
-            signedBuf.resize(result.binaryData.size() + 512);
-            size_t outSize = 0;
-            int sRc = le_compiler_sign_container(
-                reinterpret_cast<const uint8_t*>(result.binaryData.constData()),
-                static_cast<size_t>(result.binaryData.size()),
-                reinterpret_cast<const uint8_t*>(sk.constData()),
-                reinterpret_cast<uint8_t*>(signedBuf.data()),
-                static_cast<size_t>(signedBuf.size()),
-                &outSize
-            );
-            if (sRc == 0 && outSize > 0) {
-                signedBuf.resize(static_cast<int>(outSize));
-                result.binaryData = signedBuf;
-                result.isSigned = true;
-                if (sk.size() >= 32) {
-                    result.signatureHex = QString::fromLatin1(QByteArray(reinterpret_cast<const char*>(sk.constData() + 32), 32).toHex());
-                }
-                result.disassemblyText = disassemble(result.binaryData, res.user_bool_count, res.user_float_count, res.user_int_count, boardProfileJson);
-            }
+    if (customOptions && customOptions->signBinary) {
+        sign(result, customOptions->ed25519SecretKeyHex);
+        if (result.isSigned) {
+            result.disassemblyText = disassemble(result.binaryData, res.user_bool_count, res.user_float_count, res.user_int_count, boardProfileJson);
         }
     }
 
     if (customOptions && customOptions->enableMultiRate) {
         result.multiRateEnabled = true;
-        result.rateMedDiv = customOptions->rateMedDiv > 0 ? customOptions->rateMedDiv : 48;
-        result.rateSlowDiv = customOptions->rateSlowDiv > 0 ? customOptions->rateSlowDiv : 480;
+        result.rateMedDiv = options.rate_med_div;
+        result.rateSlowDiv = options.rate_slow_div;
     }
 
-    result.instructionCount = res.instruction_count;
-    result.dinCount = res.din_count;
-    result.doutCount = res.dout_count;
-    result.ainCount = res.ain_count;
-    result.aoutCount = res.aout_count;
-    result.boolRegCount = res.bool_reg_count;
-    result.floatCount = res.float_count;
-    result.complexCount = res.complex_count;
-    result.intCount = res.int_count;
-    result.timerCount = 0;
-    result.counterCount = 0;
-    result.aliasCount = res.alias_count;
-    result.crc32 = res.crc32;
-    result.userBoolCount = res.user_bool_count;
-    result.tempBoolCount = res.temp_bool_count;
-    result.userFloatCount = res.user_float_count;
-    result.tempFloatCount = res.temp_float_count;
-    result.userComplexCount = res.user_complex_count;
-    result.tempComplexCount = res.temp_complex_count;
-    result.userIntCount = res.user_int_count;
-    result.tempIntCount = res.temp_int_count;
-    result.eliminatedInstructions = res.eliminated_instructions;
-    result.eliminatedRegisters = res.eliminated_registers;
-
-    result.abstractCycles = res.abstract_cycles;
-    result.estimatedExecUs = res.estimated_exec_us;
-    result.keptRoomBytes = static_cast<int>(res.kept_room_bytes);
-    result.keptValuesBytes = static_cast<int>(res.kept_values_bytes);
-    result.keptChangesBytes = static_cast<int>(res.kept_changes_bytes);
-    result.keptRecordsBytes = static_cast<int>(res.kept_records_bytes);
-    result.keepsValues = res.keeps_values != 0;
-    result.keepsChanges = res.keeps_changes != 0;
-    result.keepsRecords = res.keeps_records != 0;
+    readStatistics(res, result);
     QJsonDocument cDoc = QJsonDocument::fromJson(cBytes);
     if (!cDoc.isNull() && cDoc.isObject()) {
         result.scanRateHz = cDoc.object().value("scan_rate_hz").toInt(0);
