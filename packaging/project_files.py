@@ -1,4 +1,4 @@
-"""Lists the source files in LogicElementsIDE.vcxproj and its .filters, with the folders of src as the folders in Visual Studio.
+"""Lists the source files in the .vcxproj files and their .filters, with the folders of src as the folders in Visual Studio.
 
     python packaging/project_files.py            write the lists, after adding, moving, or deleting files
     python packaging/project_files.py --check    only say what is out of date, and fail if anything is
@@ -16,10 +16,13 @@ from collections import Counter
 from pathlib import Path, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parent.parent
-PROJECT = ROOT / "LogicElementsIDE.vcxproj"
-FILTERS = ROOT / "LogicElementsIDE.vcxproj.filters"
-# The same as in CMakeLists.txt, and in the target CheckSourceList of the project. Other files here are only somebody's trials.
-PLACES = ("main.cpp", "stdafx.*", "LogicElementsIDE*.*", "src/**/*.*")
+# The files of each project, and those that it leaves to another one. The same as in CMakeLists.txt, and as ProjectSources in
+# the projects. Other files here are only somebody's trials.
+PROJECTS = {
+    "LogicElementsCore": (("stdafx.*", "src/**/*.*"), "src/test/**/*.*"),
+    "LogicElementsIDE": (("main.cpp", "stdafx.*", "LogicElementsIDE*.*", "src/test/**/*.*"), None),
+    "LogicElementsCLI": (("stdafx.*", "LogicElementsCLI*.*"), None),
+}
 TAGS = {".cpp": "ClCompile", ".h": "ClInclude", ".ui": "QtUic", ".qrc": "QtRcc", ".rc": "ResourceCompile"}
 ORDER = ("ClCompile", "QtMoc", "ClInclude", "QtUic", "QtRcc", "ResourceCompile")
 FILE = re.compile(rf'<({"|".join(ORDER)}) Include="([^"]+)"\s*(?:/>|>(.*?)</\1>)', re.S)
@@ -33,9 +36,9 @@ def tag_of(file: Path) -> str:
     return TAGS[file.suffix]
 
 
-def files_on_disk() -> list[tuple[str, str]]:
+def files_on_disk(places: tuple[str, ...], elsewhere: str | None) -> list[tuple[str, str]]:
     """The tag and the path of each file, in the order of the lists."""
-    found = {f for place in PLACES for f in ROOT.glob(place) if f.suffix in TAGS}
+    found = {f for place in places for f in ROOT.glob(place) if f.suffix in TAGS} - set(ROOT.glob(elsewhere) if elsewhere else ())
     names = Counter(f.name.lower() for f in found)
     if same := sorted(str(f.relative_to(ROOT)) for f in found if names[f.name.lower()] > 1):
         sys.exit("Files need different names, because Visual Studio puts all object files in one folder:\n  " + "\n  ".join(same))
@@ -57,11 +60,11 @@ def groups(files: list[tuple[str, str]], inside: dict[str, str]) -> str:
                    for tag in ORDER if any(t == tag for t, _ in files))
 
 
-def new_project(text: str, files: list[tuple[str, str]]) -> str:
+def new_project(name: str, text: str, files: list[tuple[str, str]]) -> str:
     settings = {path: inside for _, path, inside in FILE.findall(text)}  # of a single file, such as stdafx.cpp
     old = [g for g in GROUP.finditer(text) if FILE.search(g[0])]
     if not old:
-        sys.exit(f"There is no list of files in {PROJECT.name}.")
+        sys.exit(f"There is no list of files in {name}.")
     for group in reversed(old):
         text = text[:group.start()] + text[group.end():]
     return text[:old[0].start()] + groups(files, settings) + text[old[0].start():]
@@ -97,23 +100,25 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="change nothing, and fail if a list is out of date")
     check = parser.parse_args().check
 
-    files = files_on_disk()
-    outdated = False
-    for target in (PROJECT, FILTERS):
-        raw = target.read_bytes().decode("utf-8-sig")
-        old = raw.replace("\r\n", "\n")
-        new = new_project(old, files) if target == PROJECT else new_filters(files)
-        changes = differences(old, new)
-        if changes:
-            outdated = True
-            print(f"{target.name}:", *changes, sep="\n")
-        if not check and new != old:
-            target.write_bytes(new.replace("\n", "\r\n" if "\r\n" in raw else "\n").encode("utf-8"))
-            print(f"{target.name} is written.")
+    outdated, count = False, 0
+    for name, (places, elsewhere) in PROJECTS.items():
+        files = files_on_disk(places, elsewhere)
+        count += len(files)
+        for target in (ROOT / f"{name}.vcxproj", ROOT / f"{name}.vcxproj.filters"):
+            raw = target.read_bytes().decode("utf-8-sig") if target.exists() else "\r\n"
+            old = raw.replace("\r\n", "\n")
+            new = new_project(target.name, old, files) if target.suffix == ".vcxproj" else new_filters(files)
+            changes = differences(old, new)
+            if changes:
+                outdated = True
+                print(f"{target.name}:", *changes, sep="\n")
+            if not check and new != old:
+                target.write_bytes(new.replace("\n", "\r\n" if "\r\n" in raw else "\n").encode("utf-8"))
+                print(f"{target.name} is written.")
     if check and outdated:
         sys.exit("Run: python packaging/project_files.py")
     if not outdated:
-        print(f"{len(files)} files, all listed.")
+        print(f"{count} files, all listed.")
 
 
 if __name__ == "__main__":

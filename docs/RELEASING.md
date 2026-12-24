@@ -21,7 +21,7 @@ The draft is marked as a pre-release. If the tag and `src/Version.h` differ, or 
 
 | File | What it holds |
 | --- | --- |
-| `LogicElements-IDE-<version>-windows-x64.zip` | The program, `le.exe`, Qt, the runtime of Visual C++, the documentation, the example, and the licenses |
+| `LogicElements-IDE-<version>-windows-x64.zip` | The program, `LogicElements-CLI.exe`, `le.exe`, Qt, the runtime of Visual C++, the documentation, the example, and the licenses |
 | `LogicElements-IDE-<version>-source.zip` | This repository and LogicElements next to each other, at the commits of the program |
 | `SHA256SUMS.txt` | Checksums of both |
 

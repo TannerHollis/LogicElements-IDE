@@ -11,6 +11,10 @@ public:
     /** What belongs to this computer, such as the window and the recent projects. With LOGICELEMENTS_USER_DIR, as in
         the tests, it is a file in that folder, so that the user's own stays as it is */
     static QSettings ofThisComputer();
+    /** From now on, this program changes no setting, module, or folder of the user. It still reads them */
+    static void useReadOnly();
+    static bool isReadOnly();
+    static void makeFolder(const QString& path);
     static QString defaultUserDataDirectory();
 
     /** Copies a folder of user data, without replacing files. The program was called LogicElementsUI, and then LogicElementsStudio. */

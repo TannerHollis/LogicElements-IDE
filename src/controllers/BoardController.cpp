@@ -7,7 +7,7 @@
 #include "../boards/ProjectSettingsDialog.h"
 #include "../canvas/NodeGraphicsView.h"
 #include "../comms/BoardComms.h"
-#include "../elements/LogicNodes.h"
+#include "../elements/BoardPinNodes.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectInfo.h"
 #include "../models/ProjectModel.h"
@@ -45,25 +45,6 @@ BoardController::BoardController(QWidget* window, ProjectModel* project, const I
     connect(m_comms, &BoardComms::customNodesReceived, this, &BoardController::onCustomNodesReceived);
 }
 
-/** Of the sheets and the modules that are open or were */
-static QList<NodeGraph*> graphsOf(const ProjectModel* project)
-{
-    QList<NodeGraph*> graphs = project->graphs();
-    for (const ModuleDefinition* module : project->modules()) graphs.append(module ? module->graph() : nullptr);
-    graphs.removeAll(nullptr);
-    return graphs;
-}
-
-/** Calls the action with the element if it is a pin of the board */
-template <typename Action>
-static void withPin(NodeBase* node, Action action)
-{
-    if (auto* in = qobject_cast<DigitalInputNode*>(node)) action(in);
-    else if (auto* out = qobject_cast<DigitalOutputNode*>(node)) action(out);
-    else if (auto* analogIn = qobject_cast<AnalogInputNode*>(node)) action(analogIn);
-    else if (auto* analogOut = qobject_cast<AnalogOutputNode*>(node)) action(analogOut);
-}
-
 void BoardController::useBoard(BoardProfile board)
 {
     board.applyOverrides(m_projectModel->pinAliases(), m_projectModel->pinDebounceOverrides());
@@ -86,14 +67,7 @@ void BoardController::useBoardOfProject()
 
 void BoardController::synchronizeAllNodeAliases(const BoardProfile& board)
 {
-    for (const NodeGraph* graph : graphsOf(m_projectModel)) {
-        for (NodeBase* node : graph->nodes()) {
-            withPin(node, [&](auto* pin) {
-                pin->setAlias(NodeDefaultConfigurator::getEffectiveAlias(pin->address(), board, m_projectModel));
-                pin->update();
-            });
-        }
-    }
+    NodeDefaultConfigurator::nameBoardPins(m_projectModel, board);
     repaintSheets();
 }
 
@@ -113,7 +87,7 @@ BoardChange BoardController::reviewBoardChange(const BoardProfile& to)
 
     QMap<QString, int> missingPins;
     QMap<QString, int> missingElements;
-    for (const NodeGraph* graph : graphsOf(m_projectModel)) {
+    for (const NodeGraph* graph : m_projectModel->allGraphs()) {
         for (NodeBase* node : graph->nodes()) {
             withPin(node, [&](const auto* pin) {
                 if (!pin->address().isEmpty() && !to.hasPin(pin->address())) missingPins[pin->address()]++;

@@ -419,6 +419,26 @@ In the file it is the key `history`. The names and times are readable JSON. The 
 
 `CompareWindow` shows them, and `CompareController` opens it and jumps to the elements. A new setting of an element needs nothing here: it is compared as soon as its `ElementSpec` has it.
 
+### Commands for Scripts and AI Agents (`src/commands`)
+
+`LogicElements-CLI` is a program of its own, because the IDE has no usable standard output on Windows. `commands()` in `Command.cpp` is the list of what it can do. Each entry has a name, a help text, its parameters with their types, and a function that takes and returns JSON.
+
+| File | What it does |
+|---|---|
+| `Command` | The list. `Command::call()` checks what was given before it runs the function |
+| `OpenedProject` | A project file as a `ProjectSnapshot`, with short ids and names that tell elements apart. `partOf()` cuts long lists and says what is missing |
+| `ProjectCommands`, `TypeCommand`, `CompileCommand` | The functions. Only `compile` makes elements, since the compiler needs them |
+| `CommandLine` | The arguments, the exit codes, and the JSON as text for people |
+| `McpServer` | The same list as tools of the Model Context Protocol. A message in, an answer out, without a state in between |
+
+A new command needs its function and its entry in the list. The help, the tool with its schema, and the checks follow from that.
+
+- **Nothing of the user changes.** `AppSettings::useReadOnly()` comes first in `main`, so settings, folders, and modules stay as they are. `compile` only writes to a path that ends in `.lebin`. There is no command that opens a serial port.
+- **Nothing else gets into the answers.** As an MCP server, the program gives the standard output a new place and points the old one to the errors. A stray `printf` can't break the protocol.
+- **Two generations of clients.** Revisions up to 2025-11-25 start with `initialize`. From 2026-07-28 on, each request names its version. `McpServer` tells them apart by that.
+
+Both programs are linked with `LogicElementsCore`, a static library with everything in `src` but the tests. So each file is compiled once.
+
 ---
 
 ### Node Graphics Architecture (`NodeBase`)

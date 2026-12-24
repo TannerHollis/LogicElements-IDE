@@ -111,6 +111,8 @@ public:
     void removeGraph(const QString& graphName);
     NodeGraph* getGraph(const QString& graphName) const;
     QList<NodeGraph*> graphs() const { return m_graphs; }
+    /** The sheets, and the insides of the modules that are open or were */
+    QList<NodeGraph*> allGraphs() const;
     QStringList graphNames() const;
 
     // Module management

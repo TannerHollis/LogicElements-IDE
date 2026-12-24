@@ -179,6 +179,14 @@ NodeGraph* ProjectModel::getGraph(const QString& graphName) const
     return nullptr;
 }
 
+QList<NodeGraph*> ProjectModel::allGraphs() const
+{
+    QList<NodeGraph*> graphs = m_graphs;
+    for (const ModuleDefinition* module : m_modules) graphs.append(module ? module->graph() : nullptr);
+    graphs.removeAll(nullptr);
+    return graphs;
+}
+
 QStringList ProjectModel::graphNames() const
 {
     QStringList names;

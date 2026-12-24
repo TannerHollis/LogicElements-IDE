@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ProjectSnapshot.h"
+#include "../dialogs/HdlLanguage.h"
 #include "../elements/ElementSpec.h"
 #include "../variables/VariableEvaluator.h"
 #include <QtCore/QCoreApplication>
@@ -8,10 +9,20 @@
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
+#include <QtCore/QRegularExpression>
 
 static QString tr(const char* text) { return QCoreApplication::translate("ProjectSnapshot", text); }
 
 // --- Elements -------------------------------------------------------------------------------------------------------
+
+QStringList codeWords(const QString& code)
+{
+    QStringList words;
+    for (const Hdl::Token& token : Hdl::tokenize(code)) {
+        if (!token.isComment()) words << token.text;
+    }
+    return words;
+}
 
 /** The type as a node has it now, for one that an older project calls otherwise */
 static QString typeNow(const QString& type)
@@ -221,6 +232,11 @@ const SnapshotModule* ProjectSnapshot::module(const QString& id) const
 }
 
 // --- Variables ------------------------------------------------------------------------------------------------------
+
+bool SnapshotVariable::names(const QString& variable) const
+{
+    return QRegularExpression("(?<![A-Za-z0-9_])" + QRegularExpression::escape(variable) + "(?![A-Za-z0-9_])", QRegularExpression::CaseInsensitiveOption).match(expression).hasMatch();
+}
 
 /** What two variables have in common if one can use the other: project, or the same sheet or module */
 static bool canSee(const SnapshotVariable& variable, const QString& sheet, const QString& moduleId)

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{0B8D9B0E-8E0A-4C3E-9A55-7F0C6E2F4A19}</ProjectGuid>
+    <Keyword>QtVS_v304</Keyword>
+    <ProjectOutput>Application</ProjectOutput>
+    <ProjectSubSystem>Console</ProjectSubSystem>
+    <ProjectSources>stdafx.*;LogicElementsCLI*.cpp;LogicElementsCLI*.h;LogicElementsCLI*.ui;LogicElementsCLI*.qrc;LogicElementsCLI*.rc</ProjectSources>
+  </PropertyGroup>
+  <Import Project="packaging\msvc.props" />
+  <PropertyGroup>
+    <TargetName>LogicElements-CLI</TargetName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="LogicElementsCLI.cpp" />
+    <ClCompile Include="stdafx.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="stdafx.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="LogicElementsCLI.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="LogicElementsCore.vcxproj">
+      <Project>{6E0F6C55-3C0B-4B53-9C1C-52B7C2A1D1E7}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="packaging\msvc.targets" />
+</Project>

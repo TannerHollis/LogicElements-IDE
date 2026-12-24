@@ -51,7 +51,7 @@ def compiler_runtime() -> Path:
 
 
 def add_program(folder: Path, build: Path, qt: Path) -> None:
-    for name in ("LogicElements-IDE.exe", "le.exe", "le_compiler.dll"):
+    for name in ("LogicElements-IDE.exe", "LogicElements-CLI.exe", "le.exe", "le_compiler.dll"):
         shutil.copy2(build / name, folder)
     # The program has no use for the network, and Windows has the compilers for shaders
     run(qt / "bin" / "windeployqt.exe", "--release", "--no-translations", "--no-compiler-runtime", "--no-system-d3d-compiler", "--no-system-dxc-compiler",

@@ -234,14 +234,14 @@ QString BoardProfile::userConfigsDirectory()
         dir = defaultConfigsDirectory();
         AppSettings::setValue("boardConfigsDir", dir);
     }
-    QDir().mkpath(dir);
+    AppSettings::makeFolder(dir);
     return dir;
 }
 
 void BoardProfile::setUserConfigsDirectory(const QString& path)
 {
     AppSettings::setValue("boardConfigsDir", path);
-    QDir().mkpath(path);
+    AppSettings::makeFolder(path);
 }
 
 QMap<QString, BoardProfile> BoardProfile::loadUserConfigs(const QString& dirPath)
@@ -308,7 +308,7 @@ bool BoardProfile::findByName(const QString& name, BoardProfile& found)
 bool BoardProfile::saveUserConfig(const BoardProfile& profile, const QString& fileName, const QString& dirPath)
 {
     QString dir = dirPath.isEmpty() ? userConfigsDirectory() : dirPath;
-    QDir().mkpath(dir);
+    AppSettings::makeFolder(dir);
     QString fname = fileName;
     if (fname.isEmpty()) {
         fname = profile.name().trimmed();

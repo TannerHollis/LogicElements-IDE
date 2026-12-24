@@ -108,7 +108,7 @@ QStringList ModuleManager::getModuleIds() const
 
 bool ModuleManager::saveModule(ModuleDefinition* module)
 {
-    if (!module || !validateModule(module)) {
+    if (!module || !validateModule(module) || AppSettings::isReadOnly()) {
         return false;
     }
     
@@ -206,17 +206,7 @@ QString ModuleManager::getModulesDirectory() const
 
 bool ModuleManager::ensureModulesDirectory() const
 {
-    QString modulesDir = getModulesDirectory();
-    QDir dir(modulesDir);
-    
-    if (!dir.exists()) {
-        if (!dir.mkpath(modulesDir)) {
-            qWarning() << "Failed to create modules directory:" << modulesDir;
-            return false;
-        }
-    }
-    
-    return true;
+    return QDir(getModulesDirectory()).exists(); // asking where it is makes it
 }
 
 void ModuleManager::loadAllModules()

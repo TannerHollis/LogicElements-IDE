@@ -27,7 +27,7 @@ Build LogicElements first. Then open a developer PowerShell in this repository, 
 msbuild LogicElementsIDE.vcxproj -p:Configuration=Release -p:Platform=x64 -m
 ```
 
-The program is in `x64\Release`. You can also open `LogicElementsIDE.sln` in Visual Studio.
+The program is in `x64\Release`, with `LogicElements-CLI.exe` next to it. You can also open `LogicElementsIDE.sln` in Visual Studio.
 
 CMake works too. It needs neither the Qt extension nor the v145 toolset, and builds LogicElements along with the program. The [releases](RELEASING.md) are made this way:
 
@@ -38,7 +38,15 @@ cmake --build build/cmake --config Release --target LogicElements-IDE --parallel
 
 ### Add, move, or delete a source file
 
-CMake finds the files in `src` by itself. `LogicElementsIDE.vcxproj` and its `.filters` file list them, so bring the lists up to date afterwards:
+There are three projects. What they have in common is in `packaging/msvc.props` and `packaging/msvc.targets`:
+
+| Project | What is in it |
+| --- | --- |
+| `LogicElementsCore` | A static library with everything in `src`, except the tests |
+| `LogicElementsIDE` | The window, and the tests |
+| `LogicElementsCLI` | The [command line](USER_MANUAL.md#14-the-command-line--ai-agents) |
+
+CMake finds the files in `src` by itself. The `.vcxproj` files and their `.filters` list them, so bring the lists up to date afterwards:
 
 ```powershell
 python packaging/project_files.py

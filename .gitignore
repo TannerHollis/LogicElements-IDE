@@ -5,6 +5,8 @@ Debug/
 Release/
 build/
 LogicElementsIDE/
+LogicElementsCore/
+LogicElementsCLI/
 LogicElementsStudio/
 LogicElementsUI/
 *.obj

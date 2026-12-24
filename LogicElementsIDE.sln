@@ -5,6 +5,10 @@ VisualStudioVersion = 17.14.36518.9 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LogicElementsIDE", "LogicElementsIDE.vcxproj", "{C0957813-C95A-41B8-8861-9C904AF9BB8A}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LogicElementsCore", "LogicElementsCore.vcxproj", "{6E0F6C55-3C0B-4B53-9C1C-52B7C2A1D1E7}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LogicElementsCLI", "LogicElementsCLI.vcxproj", "{0B8D9B0E-8E0A-4C3E-9A55-7F0C6E2F4A19}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -15,6 +19,14 @@ Global
 		{C0957813-C95A-41B8-8861-9C904AF9BB8A}.Debug|x64.Build.0 = Debug|x64
 		{C0957813-C95A-41B8-8861-9C904AF9BB8A}.Release|x64.ActiveCfg = Release|x64
 		{C0957813-C95A-41B8-8861-9C904AF9BB8A}.Release|x64.Build.0 = Release|x64
+		{6E0F6C55-3C0B-4B53-9C1C-52B7C2A1D1E7}.Debug|x64.ActiveCfg = Debug|x64
+		{6E0F6C55-3C0B-4B53-9C1C-52B7C2A1D1E7}.Debug|x64.Build.0 = Debug|x64
+		{6E0F6C55-3C0B-4B53-9C1C-52B7C2A1D1E7}.Release|x64.ActiveCfg = Release|x64
+		{6E0F6C55-3C0B-4B53-9C1C-52B7C2A1D1E7}.Release|x64.Build.0 = Release|x64
+		{0B8D9B0E-8E0A-4C3E-9A55-7F0C6E2F4A19}.Debug|x64.ActiveCfg = Debug|x64
+		{0B8D9B0E-8E0A-4C3E-9A55-7F0C6E2F4A19}.Debug|x64.Build.0 = Debug|x64
+		{0B8D9B0E-8E0A-4C3E-9A55-7F0C6E2F4A19}.Release|x64.ActiveCfg = Release|x64
+		{0B8D9B0E-8E0A-4C3E-9A55-7F0C6E2F4A19}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

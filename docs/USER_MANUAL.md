@@ -57,7 +57,8 @@ Whether you are designing a microsecond-deterministic motor interlock, a sensor 
 13. [Application Preferences & Customization](#13-application-preferences--customization)
     - [Hardware Accelerated Rendering & GPU Selection](#hardware-accelerated-rendering--gpu-selection)
     - [Color Themes & Visual Presets](#color-themes--visual-presets)
-14. [Troubleshooting, Common Traps & FAQ](#14-troubleshooting-common-traps--faq)
+14. [The Command Line & AI Agents](#14-the-command-line--ai-agents)
+15. [Troubleshooting, Common Traps & FAQ](#15-troubleshooting-common-traps--faq)
 
 ---
 
@@ -677,7 +678,53 @@ Under **File → Options → Theme & Appearance**:
 
 ---
 
-# 14. Troubleshooting, Common Traps & FAQ
+# 14. The Command Line & AI Agents
+
+`LogicElements-CLI` (`LogicElements-CLI.exe` on Windows) is next to the program. It reads project files for scripts, automated checks, and AI agents, and opens no window. It never changes a project or your settings, and it can't connect to a board.
+
+| Command | What it shows | Its options |
+| :--- | :--- | :--- |
+| `summary <project>` | Sheets, modules, board, counts, and the latest history | |
+| `elements <project>` | Elements with their settings and wires | `--name`, `--type`, `--sheet`, `--module`, `--limit`, `--offset` |
+| `variables <project>` | Variables, their values, and what uses them | `--name`, `--limit`, `--offset` |
+| `pins <project>` | The inputs and outputs in use | `--all` also lists the free ones |
+| `types` | The types of elements, or one of them with its pins and settings | `--type`, `--search`, `--project` |
+| `compile <project>` | Errors, warnings, and what the program takes of the board | `--output` writes the program to a `.lebin` file |
+| `compare <project>` | What differs from another project, or from an earlier state of the same one | `--other`, `--state`, `--all`, `--limit`, `--offset` |
+| `history <project>` | What was done, when, and by whom | `--saves`, `--limit`, `--offset` |
+
+- `--json` writes JSON. Errors go to the standard error output.
+- The exit code is 0 if it worked, 1 if it failed or the project doesn't compile, and 2 if the call was wrong.
+- A list has a limit. If it leaves something out, it says how much, and how to get the rest.
+- `compile` gives the same program as **Compile** in the IDE right after opening the file.
+
+For example, a script can stop when a project doesn't compile:
+
+```powershell
+LogicElements-CLI compile Feeder.lep
+if ($LASTEXITCODE) { throw "Feeder.lep doesn't compile" }
+```
+
+### AI Agents
+
+`LogicElements-CLI mcp` offers the same commands to an AI agent through the [Model Context Protocol](https://modelcontextprotocol.io), on the standard input and output. The agent starts it by itself, once you add it to the agent's settings. The names there differ a little between agents:
+
+```json
+{
+  "mcpServers": {
+    "logicelements": {
+      "command": "C:/LogicElements-IDE/LogicElements-CLI.exe",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+It reads the saved file, not what is open in the IDE. Editing, uploading, and switching outputs aren't among the tools, so an agent can't do them with it. What it reads goes to whoever runs the agent. The notes, names, and code in a project are written by its author. If that is somebody you don't trust, they could try to mislead the agent.
+
+---
+
+# 15. Troubleshooting, Common Traps & FAQ
 
 ### Q: Why won't my wire connect between two pins?
 **A**: Terminal pins enforce strict data types. You cannot connect a 32-bit Float output directly into a 1-bit Boolean input without an explicit comparison (`CMP_GT`, `CMP_EQ`) or conversion block (`FLOAT_TO_BOOL`).
