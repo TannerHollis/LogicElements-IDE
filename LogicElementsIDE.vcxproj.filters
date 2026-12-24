@@ -748,6 +748,8 @@
     <ClCompile Include="src\widgets\Tables.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\VariableOrder.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
@@ -796,6 +798,8 @@
     <ClInclude Include="src\widgets\Tables.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\panels\VariableOrder.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\boards\BoardChange.h">
       <Filter>Boards</Filter>
