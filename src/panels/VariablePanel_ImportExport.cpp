@@ -3,8 +3,8 @@
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
 #include "../settings/AppSettings.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QFile>
 #include <QtCore/QTextStream>
 #include <QtCore/QDir>
@@ -51,14 +51,14 @@ void VariablePanel::onImportVariables()
             }
             manager->saveVariables();
             refreshVariables();
-            QMessageBox::information(this, "Import Variables", "Variables imported successfully.");
+            Messages::inform(this, "Import Variables", "Variables imported successfully.");
         }
     } else {
         if (manager && manager->importVariables(fileName)) {
-            QMessageBox::information(this, "Import Variables", "Variables imported successfully.");
+            Messages::inform(this, "Import Variables", "Variables imported successfully.");
             refreshVariables();
         } else {
-            QMessageBox::warning(this, "Import Variables", "Failed to import variables.");
+            Messages::warn(this, "Import Variables", "Failed to import variables.");
         }
     }
 }
@@ -85,13 +85,13 @@ void VariablePanel::onExportVariables()
                 }
             }
             file.close();
-            QMessageBox::information(this, "Export Variables", "Variables exported successfully.");
+            Messages::inform(this, "Export Variables", "Variables exported successfully.");
         }
     } else {
         if (manager && manager->exportVariables(fileName)) {
-            QMessageBox::information(this, "Export Variables", "Variables exported successfully.");
+            Messages::inform(this, "Export Variables", "Variables exported successfully.");
         } else {
-            QMessageBox::warning(this, "Export Variables", "Failed to export variables.");
+            Messages::warn(this, "Export Variables", "Failed to export variables.");
         }
     }
 }

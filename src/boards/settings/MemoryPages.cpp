@@ -5,13 +5,13 @@
 #include "../../elements/LogicNodes.h"
 #include "../../variables/VariableManager.h"
 #include "../../variables/VariableDefinition.h"
+#include "../../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QComboBox>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QUuid>
 
 // =============================================================================
@@ -311,15 +311,7 @@ void VariablesPage::onRemoveVariableClicked()
     QString varId = item->data(Qt::UserRole).toString();
     QString varName = item->text();
 
-    if (isVisible()) {
-        int ret = QMessageBox::question(
-            this, "Remove Variable",
-            QString("Are you sure you want to remove variable '%1'?").arg(varName),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-        if (ret != QMessageBox::Yes) {
-            return;
-        }
-    }
+    if (!Messages::askYesNo(this, "Remove Variable", QString("Are you sure you want to remove variable '%1'?").arg(varName), "Yes")) return;
 
     VariableManager::instance()->unregisterVariable(varId);
     VariableManager::instance()->saveVariables();

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CustomNodeEditorDialog.h"
 #include "le_opcode_defs.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
@@ -9,7 +10,6 @@
 #include <QtWidgets/QDialogButtonBox>
 #include <QtWidgets/QColorDialog>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 
 CustomNodeEditorDialog::CustomNodeEditorDialog(const CustomNodeDefinition& def, QWidget* parent)
     : QDialog(parent)
@@ -341,7 +341,7 @@ void CustomNodeEditorDialog::accept()
 {
     saveToDefinition();
     if (!m_definition.isValid()) {
-        QMessageBox::warning(this, "Validation Error", m_definition.validationErrors().join("\n"));
+        Messages::warn(this, "Validation Error", m_definition.validationErrors().join("\n"));
         return;
     }
     QDialog::accept();
@@ -417,7 +417,7 @@ void CustomNodeEditorDialog::onImportJson()
             m_definition = d;
             loadFromDefinition();
         } else {
-            QMessageBox::warning(this, "Import Failed", "Failed to parse valid custom node definition from JSON.");
+            Messages::warn(this, "Import Failed", "Failed to parse valid custom node definition from JSON.");
         }
     }
 }
@@ -426,13 +426,13 @@ void CustomNodeEditorDialog::onExportJson()
 {
     saveToDefinition();
     if (!m_definition.isValid()) {
-        QMessageBox::warning(this, "Validation Error", m_definition.validationErrors().join("\n"));
+        Messages::warn(this, "Validation Error", m_definition.validationErrors().join("\n"));
         return;
     }
     QString file = QFileDialog::getSaveFileName(this, "Export Custom Node Definition", QString("%1.json").arg(m_definition.typeId), "Node JSON (*.json)");
     if (!file.isEmpty()) {
         if (m_definition.saveToFile(file)) {
-            QMessageBox::information(this, "Export Complete", QString("Exported node definition to:\n%1").arg(file));
+            Messages::inform(this, "Export Complete", QString("Exported node definition to:\n%1").arg(file));
         }
     }
 }

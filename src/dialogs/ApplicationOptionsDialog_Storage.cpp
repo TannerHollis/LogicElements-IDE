@@ -1,13 +1,13 @@
 #include "stdafx.h"
 #include "ApplicationOptionsDialog.h"
 #include "../settings/AppSettings.h"
+#include "../widgets/Messages.h"
 #include <QtGui/QDesktopServices>
 #include <QtCore/QUrl>
 #include <QtCore/QDir>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QGroupBox>
 #include <QtWidgets/QLabel>
@@ -133,9 +133,9 @@ void ApplicationOptionsDialog::onPurgeAutosaves()
     int pruned = AppSettings::pruneAutosaves(m_autosaveMaxCountSpin->value());
     refreshStorageStats();
     if (pruned > 0) {
-        QMessageBox::information(this, "Purge Autosaves", QString("Purged %1 older autosave file(s).").arg(pruned));
+        Messages::inform(this, "Purge Autosaves", QString("Purged %1 older autosave file(s).").arg(pruned));
     } else {
-        QMessageBox::information(this, "Purge Autosaves", "No autosave files exceeded the current retention limit.");
+        Messages::inform(this, "Purge Autosaves", "No autosave files exceeded the current retention limit.");
     }
 }
 
@@ -143,24 +143,22 @@ void ApplicationOptionsDialog::onClearAllAutosaves()
 {
     int currentCount = AppSettings::autosavesCount();
     if (currentCount == 0) {
-        QMessageBox::information(this, "Clear Autosaves", "The autosaves folder is already empty.");
+        Messages::inform(this, "Clear Autosaves", "The autosaves folder is already empty.");
         return;
     }
 
-    QMessageBox::StandardButton reply = QMessageBox::warning(
+    const bool confirmed = Messages::askYesCancel(
         this,
         "Clear All Autosaves",
         QString("Are you sure you want to delete all %1 autosave file(s) in:\n%2\n\nThis cannot be undone.")
             .arg(currentCount)
-            .arg(AppSettings::autosavesDirectory()),
-        QMessageBox::Yes | QMessageBox::Cancel,
-        QMessageBox::Cancel
+            .arg(AppSettings::autosavesDirectory())
     );
 
-    if (reply == QMessageBox::Yes) {
+    if (confirmed) {
         AppSettings::clearAllAutosaves();
         refreshStorageStats();
-        QMessageBox::information(this, "Clear Autosaves", "All autosave files have been deleted.");
+        Messages::inform(this, "Clear Autosaves", "All autosave files have been deleted.");
     }
 }
 

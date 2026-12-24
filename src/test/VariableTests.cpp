@@ -351,7 +351,13 @@ TEST(VariableEditingInRightTabAndProjectSettings)
 
         // Test removing variable
         vt->selectRow(newRow);
-        dlg.onRemoveVariableClicked();
+        {
+            TestAnswers user({"No", "Yes"});
+            dlg.onRemoveVariableClicked();
+            TEST_ASSERT(user.asked().contains("'test_auto_drain'") && vm->getVariableByName("test_auto_drain"), "It asks first, and No keeps it");
+            TEST_ASSERT(user.shown().first().defaultButton == "Yes", "Yes is the default");
+            dlg.onRemoveVariableClicked();
+        }
         TEST_ASSERT(vm->getVariableByName("test_auto_drain") == nullptr, "onRemoveVariableClicked() removed variable from VariableManager");
     }
 

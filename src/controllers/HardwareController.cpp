@@ -9,6 +9,7 @@
 #include "../nodes/NodePin.h"
 #include "../styles/ThemeManager.h"
 #include "le_addr.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QPushButton>
@@ -16,7 +17,6 @@
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QTextEdit>
 #include <QtWidgets/QLineEdit>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QApplication>
 #include <QtGui/QAction>
 #include <QtGui/QTextCursor>
@@ -108,7 +108,7 @@ void HardwareController::connectOrDisconnect()
         if (!m_portCombo) return;
         const QString port = m_portCombo->currentData().toString();
         if (port.isEmpty()) {
-            if (m_parentWindow) QMessageBox::information(m_parentWindow, "Connect", "No serial port available.");
+            if (m_parentWindow) Messages::inform(m_parentWindow, "Connect", "No serial port available.");
             return;
         }
         m_comms->connectToPort(port, 115200);
@@ -163,20 +163,18 @@ void HardwareController::pulseOutput(const QString& address, float seconds)
 
 bool HardwareController::confirmPulse(const QString& output, float seconds) const
 {
-    QMessageBox box(m_parentWindow);
-    box.setObjectName("pulseDialog");
-    box.setWindowTitle(tr("Pulse"));
-    box.setIcon(QMessageBox::Warning);
-    box.setText(tr("Turn on %1 of the board for %2 s?").arg(output).arg(seconds));
-    box.setInformativeText(tr("The output goes on at once, whatever the running program says, and past every interlock in it. "
-                              "Make sure that whatever it switches may move or trip.") + "\n\n" +
-                           tr("Stopping the program ends the pulse."));
-    QPushButton* pulse = box.addButton(tr("Pulse"), QMessageBox::AcceptRole);
-    QPushButton* cancel = box.addButton(QMessageBox::Cancel);
-    box.setDefaultButton(cancel);
-    box.setEscapeButton(cancel);
-    box.exec();
-    return box.clickedButton() == pulse;
+    const QString pulse = tr("Pulse");
+    Messages::Message question;
+    question.name = "pulseDialog";
+    question.icon = Messages::Icon::Warning;
+    question.title = tr("Pulse");
+    question.text = tr("Turn on %1 of the board for %2 s?").arg(output).arg(seconds);
+    question.details = tr("The output goes on at once, whatever the running program says, and past every interlock in it. "
+                          "Make sure that whatever it switches may move or trip.") + "\n\n" +
+                       tr("Stopping the program ends the pulse.");
+    question.buttons = {pulse, "Cancel"};
+    question.defaultButton = "Cancel";
+    return Messages::ask(m_parentWindow, question) == pulse;
 }
 
 void HardwareController::onPulseRefused()
@@ -196,7 +194,7 @@ void HardwareController::toggleLiveMonitoring(bool enabled)
 {
     if (!m_comms) return;
     if (enabled && !m_comms->isConnected()) {
-        if (m_parentWindow) QMessageBox::information(m_parentWindow, "Telemetry", "Connect to microcontroller first to stream live telemetry.");
+        if (m_parentWindow) Messages::inform(m_parentWindow, "Telemetry", "Connect to microcontroller first to stream live telemetry.");
         if (m_monitorAction) m_monitorAction->setChecked(false);
         return;
     }
@@ -259,8 +257,8 @@ void HardwareController::onNoAnswer(const QString& port)
     const QString message = tr("Nothing on %1 answered as a LogicElements board.").arg(port);
     if (m_consolePanel) m_consolePanel->logError(message);
     if (m_parentWindow && m_parentWindow->isVisible()) {
-        QMessageBox::warning(m_parentWindow, tr("Connect"),
-                             message + tr("\n\nCheck that this is the right port, that the board has power, and that it has the LogicElements firmware."));
+        Messages::warn(m_parentWindow, tr("Connect"),
+                       message + tr("\n\nCheck that this is the right port, that the board has power, and that it has the LogicElements firmware."));
     }
 }
 
@@ -382,9 +380,9 @@ void HardwareController::onUploadFinished(bool success, const QString& message)
     }
     if (m_parentWindow && m_parentWindow->isVisible()) {
         if (success) {
-            QMessageBox::information(m_parentWindow, "Upload Complete", message);
+            Messages::inform(m_parentWindow, "Upload Complete", message);
         } else {
-            QMessageBox::critical(m_parentWindow, "Upload Error", message);
+            Messages::error(m_parentWindow, "Upload Error", message);
         }
     }
 }

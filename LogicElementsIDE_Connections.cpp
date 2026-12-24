@@ -24,6 +24,7 @@
 #include "src/variables/VariableManager.h"
 #include "src/variables/VariableDefinition.h"
 #include "src/utils/LogLevel.h"
+#include "src/widgets/Messages.h"
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QLabel>
@@ -34,7 +35,6 @@
 #include <QtWidgets/QTextEdit>
 #include <QtWidgets/QToolButton>
 #include <QtWidgets/QSplitter>
-#include <QtWidgets/QMessageBox>
 #include <QtGui/QPainter>
 #include <QtGui/QEnterEvent>
 #include <QtGui/QActionGroup>
@@ -186,7 +186,7 @@ void LogicElementsIDE::setupConnections()
         } else {
             m_consolePanel->logError(QString("[SLOT ERROR] %1").arg(msg));
             if (isVisible()) {
-                QMessageBox::critical(this, "Slot Activation Error", msg);
+                Messages::error(this, "Slot Activation Error", msg);
             }
         }
     });

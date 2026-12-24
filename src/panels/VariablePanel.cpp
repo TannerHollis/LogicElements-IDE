@@ -6,7 +6,6 @@
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
 #include "../styles/ThemeManager.h"
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QApplication>
 #include <QtGui/QClipboard>

@@ -2,8 +2,8 @@
 #include "BoardPanel.h"
 #include "../styles/ThemeManager.h"
 #include "BudgetProgressBar.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QInputDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QMenu>
 #include <QtCore/QDir>
 #include <QtCore/QRegularExpression>
@@ -174,11 +174,11 @@ void BoardPanel::onSaveDiscoveredClicked()
 
     if (BoardProfile::saveUserConfig(toSave, fileName)) {
         emit userConfigSaved(name.trimmed(), QDir(BoardProfile::userConfigsDirectory()).filePath(fileName));
-        QMessageBox::information(
+        Messages::inform(
             this, "Saved Board Config",
             QString("Saved '%1' to your configs. To use it in this project, click Use in Project.").arg(name.trimmed()));
     } else {
-        QMessageBox::warning(this, "Save Failed", "Failed to write board configuration file.");
+        Messages::warn(this, "Save Failed", "Failed to write board configuration file.");
     }
 }
 

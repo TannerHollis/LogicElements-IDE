@@ -318,6 +318,7 @@
     <ClCompile Include="src\boards\BoardChange.cpp" />
     <ClCompile Include="src\models\CompileStats.cpp" />
     <ClCompile Include="src\dialogs\BoardWindow.cpp" />
+    <ClCompile Include="src\widgets\Messages.cpp" />
     <ClCompile Include="src\controllers\CompareController.cpp" />
     <ClCompile Include="src\dialogs\CompareWindow.cpp" />
     <ClCompile Include="src\compare\ComparisonReport.cpp" />
@@ -329,6 +330,7 @@
     <QtMoc Include="src\dialogs\NewProjectWizard.h" />
     <ClInclude Include="src\boards\BoardMatch.h" />
     <ClInclude Include="src\boards\BoardChange.h" />
+    <ClInclude Include="src\widgets\Messages.h" />
     <ClInclude Include="src\compare\ComparisonReport.h" />
     <ClInclude Include="src\compare\ProjectComparison.h" />
     <ClInclude Include="src\compare\ElementMatching.h" />

@@ -966,23 +966,13 @@ TEST(ConnectAndUpload)
     TEST_ASSERT(!comms.isConnected() && !comms.isUploading(), "Nothing is left open");
 }
 
-// Clicks the button with this text in the message box of this name, while the block runs
+// Answers the message box of this name while the block runs, and returns what it asked
 static QString answerBox(const QString& name, const QString& button, const std::function<void()>& block)
 {
-    QString asked;
-    QTimer poll;
-    QObject::connect(&poll, &QTimer::timeout, [&] {
-        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
-        if (!box || box->objectName() != name) return;
-        asked = box->text() + "\n" + box->informativeText();
-        for (QAbstractButton* b : box->buttons()) {
-            if (b->text() == button || (button == "Cancel" && box->buttonRole(b) == QMessageBox::RejectRole)) { b->click(); return; }
-        }
-    });
-    poll.start(20);
+    TestAnswers user({button});
     block();
-    poll.stop();
-    return asked;
+    TEST_ASSERT(user.shown().isEmpty() || (user.shown().size() == 1 && user.shown().first().name == name), "It asks nothing else than " + name);
+    return user.asked();
 }
 
 /** The Pulse button turns on an output of the board */
@@ -1066,19 +1056,7 @@ TEST(ConnectingKeepsTheProject)
         auto* out = new DigitalOutputNode;
         out->setAddress("%DOUT0");
         window.currentScene()->addNode(out);
-        QString asked;
-        QTimer poll;
-        QObject::connect(&poll, &QTimer::timeout, [&] {
-            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
-            if (!box || box->objectName() != "uploadDialog") return;
-            asked = box->text() + "\n" + box->informativeText();
-            for (QAbstractButton* button : box->buttons()) {
-                if (box->buttonRole(button) == QMessageBox::RejectRole) button->click();
-            }
-        });
-        poll.start(20);
-        QMetaObject::invokeMethod(&window, "uploadCircuit");
-        poll.stop();
+        const QString asked = answerBox("uploadDialog", "Cancel", [&window] { QMetaObject::invokeMethod(&window, "uploadCircuit"); });
         TEST_ASSERT(asked.contains("Upload") && asked.contains("slot"), "The upload asked first: " + asked);
         TEST_ASSERT(asked.contains("wrong board"), "And says that the board may not be the project's");
         TEST_ASSERT(!window.comms()->isUploading(), "Cancel sends nothing");
