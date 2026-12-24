@@ -82,16 +82,17 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE self-tests
 
-`LogicElements-IDE --test` runs 263 tests with about 6,450 checks. They are in `src/test`, one file per area:
+`LogicElements-IDE --test` runs 273 tests with about 6,540 checks. They are in `src/test`, one file per area:
 
 | File | What it covers |
 | :--- | :--- |
 | `BoardTests.cpp` | Board profiles and their files, pins with the names of the board or the project, limits and features, custom elements, project settings, whether the connected board is the one of the project, and changing the board |
 | `CanvasTests.cpp` | Drawing and replacing wires, selecting, deleting, copying and pasting, several sheets, tags, alignment, the grid, zoom, and hardware acceleration |
-| `CommandTests.cpp` | The command line and the MCP server: the same elements, values, and program as in the IDE for both relays, limits, wrong calls, broken messages, and the built program itself. No command changes a project or a setting |
+| `CommandTests.cpp` | The command line and the MCP server: the same elements, values, and program as in the IDE for both relays, limits, wrong calls, broken messages, and the built program itself. Commands that read change no project and no setting |
 | `CommsTests.cpp` | Packets and their checksum, uploading and its errors, slots, the process image, pulses, closing the connection, the simulation, and the **Connect & Upload** window, against a simulated board with the real runtime |
 | `CompareTests.cpp` | Comparing two projects: values, wires, variables, modules, code, and matching without ids; the window, corrections, and the PDF and CSV |
 | `CompilerTests.cpp` | The circuit as plain data, registers and their reuse, constants, feedback, names, scan times, safe outputs, kept values, signing, and the limits and memory of the library |
+| `EditTests.cpp` | The commands that change a project: every type and setting, wires, names, modules inside each other, what is refused, undo, the name of the agent, and a file that changes while the IDE has it open |
 | `ElementTests.cpp` | Every element compiles with all pins wired; descriptions, pins, defaults, and settings; what filters, counters, scaling, and complex numbers do on the real runtime |
 | `HdlTests.cpp` | The HDL language, its formatter, checking, highlighting, completion, search, and the ports of a block |
 | `HelpTests.cpp` | Tooltips and help pages of every element, Markdown and its diagrams, and searching the documentation |

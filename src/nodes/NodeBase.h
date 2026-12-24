@@ -58,6 +58,9 @@ public:
     void setBorderColor(const QColor& color);
     
     virtual void setTitle(const QString& title);
+    /** A title that the element makes of its settings, such as "TON [500ms]". It stays without effect on one that was
+     *  given a name */
+    void makeTitle(const QString& title);
     
     // Identification & Alias capabilities
     virtual bool isAliasable() const { return false; }
@@ -167,6 +170,7 @@ protected:
     // Layout
     NodeGraph* m_graph = nullptr;
     QPointer<VariableManager> m_variables;
+    QString m_madeTitle;
     qreal m_titleHeight;
     qreal m_pinSpacing;
     

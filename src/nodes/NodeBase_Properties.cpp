@@ -8,6 +8,7 @@
 #include "../styles/ThemeManager.h"
 #include "../utils/HelpManager.h"
 #include "../variables/VariableManager.h"
+#include <QtCore/QRegularExpression>
 #include <QtCore/QVariant>
 
 // ============================================================================
@@ -34,6 +35,17 @@ void NodeBase::setProperty(const QString& name, const QVariant& value)
 {
     storeProperty(name, value);
     emit propertyChanged(name, value);
+}
+
+void NodeBase::makeTitle(const QString& title)
+{
+    // With other numbers it is still one that was made: a variable can have changed since then
+    static const QRegularExpression numbers("-?[0-9.]+(e[-+]?[0-9]+)?");
+    const auto isLike = [this](QString other) { return QString(m_title).remove(numbers) == other.remove(numbers); };
+    const ElementSpec* spec = ElementSpecs::find(m_nodeType);
+    const bool isNamed = !m_title.isEmpty() && m_title != m_nodeType && !isLike(m_madeTitle) && !(spec && m_title == spec->title);
+    m_madeTitle = title;
+    if (!isNamed) setTitle(title);
 }
 
 void NodeBase::setPropertyVariable(const QString& propertyName, const QString& variableName)

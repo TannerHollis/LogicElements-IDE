@@ -5,6 +5,9 @@
 #include <QtCore/QHash>
 #include <QtCore/QJsonArray>
 
+class ProjectComparison;
+class ProjectModel;
+
 /** The sheets of a project, or the inside of one of its modules */
 struct ProjectPlace
 {
@@ -18,6 +21,8 @@ class OpenedProject
 public:
     /** Throws a CommandError if it can't be read */
     explicit OpenedProject(const QString& path);
+    /** One that isn't in a file yet */
+    OpenedProject(const QJsonObject& project, const QString& fileName);
     OpenedProject(const OpenedProject&) = delete;
     OpenedProject& operator=(const OpenedProject&) = delete;
 
@@ -25,6 +30,8 @@ public:
     const ProjectSnapshot& snapshot() const { return m_snapshot; }
     /** Throws a CommandError if it can't be read */
     ProjectHistory history() const;
+    /** Opens it as the IDE does, in a project that is empty. Throws a CommandError if it can't */
+    void openIn(ProjectModel& project) const;
     /** The sheets, and then each module */
     QList<ProjectPlace> places() const;
 
@@ -34,6 +41,7 @@ public:
     QString nameOf(const SnapshotElement& element, const ProjectPlace& place) const;
 
 private:
+    void nameElements();
     static QString nameKey(const SnapshotElement& element, const SnapshotModule* module);
 
     QJsonObject m_file;
@@ -44,3 +52,7 @@ private:
 
 /** The part of a list that limit and offset ask for, with a note about the rest: how many there are, and how to go on */
 QJsonObject partOf(const QJsonArray& list, const QString& key, const QJsonObject& given, int usualLimit, const QString& narrower);
+/** The lines of a comparison. all: also what doesn't change the relay. given can have limit and offset */
+QJsonObject differencesOf(const ProjectComparison& comparison, bool all, const QJsonObject& given);
+/** Whether it compiles, with the errors and warnings */
+QJsonObject whetherItCompiles(const OpenedProject& project);

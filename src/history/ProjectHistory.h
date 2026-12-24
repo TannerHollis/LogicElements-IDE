@@ -54,6 +54,9 @@ public:
     /** From a project file, whose state is given. If the two don't fit, error says why and the history is empty */
     static ProjectHistory fromJson(const QJsonObject& saved, const QJsonObject& state, QString* error = nullptr);
     QJsonObject toJson() const;
+    /** The history of a project that a file has, as it is opened to work on. It starts with a mark for the save. If the
+     *  file has none, or one that can't be used, which error says, it starts here */
+    static ProjectHistory ofFile(const QJsonObject& file, QString* error = nullptr);
 
     /** The present one */
     const QJsonObject& state() const { return m_states.state(); }

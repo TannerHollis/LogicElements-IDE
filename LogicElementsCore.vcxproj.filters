@@ -201,6 +201,18 @@
     <ClCompile Include="src\commands\CompileCommand.cpp">
       <Filter>commands</Filter>
     </ClCompile>
+    <ClCompile Include="src\commands\EditCommand.cpp">
+      <Filter>commands</Filter>
+    </ClCompile>
+    <ClCompile Include="src\commands\EditedProject.cpp">
+      <Filter>commands</Filter>
+    </ClCompile>
+    <ClCompile Include="src\commands\EditOperations.cpp">
+      <Filter>commands</Filter>
+    </ClCompile>
+    <ClCompile Include="src\commands\ElementSettings.cpp">
+      <Filter>commands</Filter>
+    </ClCompile>
     <ClCompile Include="src\commands\McpServer.cpp">
       <Filter>commands</Filter>
     </ClCompile>
@@ -451,6 +463,9 @@
       <Filter>elements</Filter>
     </ClCompile>
     <ClCompile Include="src\elements\PortNodes.cpp">
+      <Filter>elements</Filter>
+    </ClCompile>
+    <ClCompile Include="src\elements\ProjectSettings.cpp">
       <Filter>elements</Filter>
     </ClCompile>
     <ClCompile Include="src\history\JsonDifference.cpp">
@@ -1043,6 +1058,15 @@
     <ClInclude Include="src\commands\CommandLine.h">
       <Filter>commands</Filter>
     </ClInclude>
+    <ClInclude Include="src\commands\EditedProject.h">
+      <Filter>commands</Filter>
+    </ClInclude>
+    <ClInclude Include="src\commands\EditOperations.h">
+      <Filter>commands</Filter>
+    </ClInclude>
+    <ClInclude Include="src\commands\ElementSettings.h">
+      <Filter>commands</Filter>
+    </ClInclude>
     <ClInclude Include="src\commands\McpServer.h">
       <Filter>commands</Filter>
     </ClInclude>
@@ -1098,6 +1122,9 @@
       <Filter>elements</Filter>
     </ClInclude>
     <ClInclude Include="src\elements\FilterDesign.h">
+      <Filter>elements</Filter>
+    </ClInclude>
+    <ClInclude Include="src\elements\ProjectSettings.h">
       <Filter>elements</Filter>
     </ClInclude>
     <ClInclude Include="src\history\JsonDifference.h">

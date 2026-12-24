@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "OpenedProject.h"
 #include "Command.h"
+#include "../models/ProjectModel.h"
+#include "../nodes/NodeDefaultConfigurator.h"
+#include "../nodes/NodeFactory.h"
 #include "../serialization/JsonSerializer.h"
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
@@ -16,7 +19,19 @@ OpenedProject::OpenedProject(const QString& path)
     if (!m_snapshot.isValid()) throw CommandError(QString("%1 isn't a project file: %2.").arg(info.fileName(), error));
     m_snapshot.file = info.fileName();
     if (m_snapshot.name.isEmpty()) m_snapshot.name = info.completeBaseName();
+    nameElements();
+}
 
+OpenedProject::OpenedProject(const QJsonObject& project, const QString& fileName)
+    : m_file(project)
+    , m_snapshot(ProjectSnapshot::fromJson(project))
+{
+    m_snapshot.file = fileName;
+    nameElements();
+}
+
+void OpenedProject::nameElements()
+{
     static const QRegularExpression uuid("^\\{?([0-9a-fA-F]{8})-[0-9a-fA-F-]{27}\\}?$");
     QHash<QString, int> sameStart;
     const auto shortened = [](const QString& id) { return uuid.match(id).captured(1).toLower(); };
@@ -32,6 +47,15 @@ OpenedProject::OpenedProject(const QString& path)
             m_ids[element.nodeId()] = !id.isEmpty() && sameStart.value(id) == 1 ? id : element.nodeId();
         }
     }
+}
+
+void OpenedProject::openIn(ProjectModel& project) const
+{
+    // One project after the other can be opened, and the custom elements of one aren't those of the next
+    NodeFactory* factory = NodeFactory::instance();
+    for (const CustomNodeDefinition& old : factory->getRegisteredCustomNodes()) factory->unregisterCustomNode(old.typeId);
+    if (!JsonSerializer().deserializeProject(&project, QJsonDocument(m_file))) throw CommandError(QString("%1 can't be opened.").arg(m_snapshot.file));
+    NodeDefaultConfigurator::nameBoardPins(&project, project.boardProfile());
 }
 
 ProjectHistory OpenedProject::history() const

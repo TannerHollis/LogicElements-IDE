@@ -27,6 +27,13 @@ public:
     /** Its name for the compiler: its id, or its title if it has none */
     QString compilerName() const { return m_nodeId.isEmpty() ? m_title : m_nodeId; }
 
+    /** The name that people gave it, or else what it stands for: the name of its tag or port, its address, its title */
+    QString label() const;
+    /** An input or output of the board. Its name is the one that the project or the board gives the pin */
+    bool isBoardPin() const;
+    /** A region with its note: nothing for the relay */
+    bool isNote() const { return m_nodeType == "REGION"; }
+
     // Families of types that can switch among each other
     bool isBooleanGate() const;
     bool isArithmeticOp() const;

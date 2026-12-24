@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QtCore/QJsonArray>
 #include <QtCore/QJsonObject>
 #include <QtCore/QList>
 #include <QtCore/QString>
@@ -10,12 +11,13 @@
 /** Something that a command takes */
 struct CommandParameter
 {
-    enum class Kind { Text, Number, Switch };
+    enum class Kind { Text, Number, Switch, List };
 
     QString name;
     Kind kind = Kind::Text;
     QString help;
     bool required = false;
+    QJsonObject items{}; ///< Of a list: what each of them is, as a JSON Schema
 };
 
 struct CommandResult
@@ -42,7 +44,7 @@ struct Command
     QString help;               ///< The first line is short enough for a list
     QList<CommandParameter> parameters; ///< In the order in which the command line takes them without their names
     std::function<CommandResult(const QJsonObject&)> run;
-    bool onlyReads = true;      ///< false: it can write a file that the caller names
+    QString writes;             ///< What it writes, as a sentence. Empty: it only reads
 
     const CommandParameter* parameter(const QString& name) const;
     /** Checks what was given, and runs it. Throws a CommandError */
@@ -51,6 +53,9 @@ struct Command
 
 const QList<Command>& commands();
 const Command* findCommand(const QString& name);
+/** Who changes a project, for its history: the "author" that was given, or else the user of this computer. The MCP server
+ *  gives the name of the agent, which can't choose another one */
+QString authorOf(const QJsonObject& given);
 
 // What they do. Each throws a CommandError
 CommandResult summarize(const QJsonObject& given);
@@ -61,3 +66,5 @@ CommandResult listHistory(const QJsonObject& given);
 CommandResult compareProjects(const QJsonObject& given);
 CommandResult describeTypes(const QJsonObject& given);
 CommandResult compileProject(const QJsonObject& given);
+CommandResult editProject(const QJsonObject& given);
+CommandResult undoEdit(const QJsonObject& given);

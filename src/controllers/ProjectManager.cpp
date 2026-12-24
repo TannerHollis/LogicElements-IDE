@@ -25,6 +25,7 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QSettings>
 #include <QtCore/QTimer>
+#include <QtGui/QGuiApplication>
 #include <QtWidgets/QFileDialog>
 
 ProjectManager::ProjectManager(QWidget* window, ProjectModel* project, JsonSerializer* serializer, const IdePanels& panels, SheetController* sheets,
@@ -44,6 +45,10 @@ ProjectManager::ProjectManager(QWidget* window, ProjectModel* project, JsonSeria
     connect(m_autosaveTimer, &QTimer::timeout, this, &ProjectManager::performAutosave);
     applyAutosaveSettings();
     updateRecentProjectsMenu();
+    if (!m_window) return;
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive) QTimer::singleShot(0, this, &ProjectManager::lookForOtherChanges);
+    });
 }
 
 void ProjectManager::logInfo(const QString& message) const { if (m_panels.console) m_panels.console->logInfo(message); }
@@ -181,6 +186,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
     m_projectModel->setNewProject(false);
     showOpenedProject(file.object());
     addRecentProject(fileName);
+    rememberFile(fileName);
     m_projectModel->setModified(false); // last, because making the sheets and setting the board count as changes
     return true;
 }
@@ -227,6 +233,7 @@ bool ProjectManager::writeTo(const QString& fileName)
     file["history"] = history.toJson();
     if (!write(fileName, file)) return false;
     m_undo->saved(history);
+    rememberFile(fileName);
     m_projectModel->setProjectFilePath(fileName);
     m_projectModel->setNewProject(false);
     m_projectModel->setModified(false);
@@ -240,6 +247,17 @@ bool ProjectManager::saveProject()
 {
     if (!m_window) return false;
     if (m_projectModel->isNewProject()) return saveProjectAs();
+    if (isChangedByOthers()) {
+        const QString again = tr("Open the New Version"), other = tr("Save As..."), replace = tr("Replace It");
+        const QString choice = Messages::ask(m_window, {Messages::Icon::Warning, tr("Save Project"),
+                                                        tr("Something else has changed %1 since you opened it, such as an AI agent or another computer.").arg(QFileInfo(m_filePath).fileName()),
+                                                        {again, other, replace, "Cancel"}, other,
+                                                        tr("Replacing it loses those changes. Opening the new version loses yours since the last save. "
+                                                           "Save yours under another name to keep both, and compare them with File > Compare With.")});
+        if (choice == again) openAgain();
+        if (choice == other) return saveProjectAs();
+        if (choice != replace) return false;
+    }
     collectForSaving();
     return writeTo(m_projectModel->projectFilePath());
 }
@@ -274,4 +292,4 @@ bool ProjectManager::saveCopyWithoutHistory(const QString& fileName)
     return true;
 }
 
-// The recent projects and the autosave are in ProjectManager_History.cpp.
+// The recent projects, the autosave, and changes that something else makes to the file are in ProjectManager_History.cpp.

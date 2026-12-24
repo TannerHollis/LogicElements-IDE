@@ -190,6 +190,12 @@ ElementDocInfo toDoc(const ElementSpec& spec)
 
 } // namespace ElementSpecs
 
+void SettingSpec::apply(NodeBase& node, const QVariant& value) const
+{
+    if (set) set(node, value);
+    else node.setProperty(key, value);
+}
+
 SpecNode::SpecNode(const ElementSpec& spec, QGraphicsItem* parent)
     : NodeBase(spec.nodeType.isEmpty() ? spec.type : spec.nodeType, parent)
 {
@@ -208,6 +214,6 @@ void SpecNode::setProperty(const QString& name, const QVariant& value)
 {
     NodeBase::setProperty(name, value);
     const ElementSpec* now = spec();
-    if (now && now->titleOf && now->titleFrom.contains(name)) setTitle(now->titleOf(*this));
+    if (now && now->titleOf && now->titleFrom.contains(name)) makeTitle(now->titleOf(*this));
     if (now && now->pinsOf && now->pinsFrom.contains(name)) matchPins();
 }

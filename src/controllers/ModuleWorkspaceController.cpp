@@ -216,16 +216,6 @@ void ModuleWorkspaceController::announce(const QString& message)
 
 // Note: saveModuleToMyModules and deleteMyModule are implemented in ModuleWorkspaceController_Library.cpp.
 
-/** A module that was only loaded has its elements as JSON. Opening it makes them */
-NodeGraph* ModuleWorkspaceController::graphOf(ModuleDefinition* module)
-{
-    if (module->graph()) return module->graph();
-    auto* graph = new NodeGraph(module->moduleName(), module);
-    if (!module->internalGraph().isEmpty()) m_serializer->deserializeGraph(graph, module->internalGraph());
-    module->setGraph(graph);
-    return graph;
-}
-
 /** The interface of the module follows its ports */
 void ModuleWorkspaceController::keepInterface(ModuleDefinition* module, NodeGraph* graph)
 {
@@ -269,7 +259,7 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module)
     }
 
     const bool modified = m_projectModel->isModified();
-    QWidget* page = createEditorPage(module, graphOf(module));
+    QWidget* page = createEditorPage(module, JsonSerializer::graphOf(*module));
     m_sheets->openModuleTab(page, module->moduleName());
     m_projectModel->setModified(modified); // making its graph counts as a change, opening it doesn't
     m_sheets->updateModuleEditorOverlay(page, module);

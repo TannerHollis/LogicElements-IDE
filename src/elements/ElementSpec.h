@@ -94,6 +94,8 @@ struct SettingSpec
      *  node. Empty: the property */
     std::function<QVariant(const NodeBase&)> get;
     std::function<void(NodeBase&, const QVariant&)> set;
+    /** Gives it to an element, with set if there is one */
+    void apply(NodeBase& node, const QVariant& value) const;
 
     /** Reads and sets it with two functions of the node's class */
     template <class GetNode, class Got, class SetNode, class Given>

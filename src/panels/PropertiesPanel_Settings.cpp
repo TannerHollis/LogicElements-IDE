@@ -54,8 +54,7 @@ void PropertiesPanel::addSettingRow(NodeBase* node, const SettingSpec& setting)
 void PropertiesPanel::applySetting(NodeBase* node, const SettingSpec& setting, const QVariant& value)
 {
     if (m_updating) return;
-    if (setting.set) setting.set(*node, value);
-    else node->setProperty(setting.key, value);
+    setting.apply(*node, value);
     notifyNodeChanged(setting.key, value);
     if (setting.names && m_headerTitleLabel) {
         const QString name = valueNow(*node, setting).toString(); // a register trims its name
