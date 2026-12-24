@@ -9,6 +9,7 @@
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../panels/ConsolePanel.h"
+#include "../panels/NodePalettePanel.h"
 #include "../panels/VariablePanel.h"
 #include "../serialization/JsonSerializer.h"
 #include "../variables/VariableManager.h"
@@ -218,7 +219,7 @@ void SheetController::duplicateTab(int index)
     if (index < 0 || index >= m_tabWidget->count()) return;
     const QWidget* page = m_tabWidget->widget(index);
     if (isModuleTab(page)) {
-        if (auto* module = reinterpret_cast<ModuleDefinition*>(page->property("moduleDef").value<quintptr>())) duplicateModule(module);
+        if (ModuleDefinition* module = m_projectModel->getModule(page->property("moduleId").toString())) duplicateModule(module);
         return;
     }
     NodeGraph* graph = graphOf(page);
@@ -228,9 +229,12 @@ void SheetController::duplicateTab(int index)
 
 void SheetController::duplicateModule(ModuleDefinition* module)
 {
-    const QString newName = module->moduleName() + " (Copy)";
+    const QString baseName = module->moduleName() + " (Copy)";
+    QString newName = baseName;
+    for (int i = 2; m_projectModel->getModuleByName(newName); ++i) newName = QString("%1 %2").arg(baseName).arg(i);
     ModuleDefinition* copy = module->clone(newName);
     m_projectModel->addModule(copy);
+    m_panels.palette->populateNodeTree();
     emit moduleOpenRequested(copy);
     m_panels.console->logInfo(QString("Duplicated module '%1' as '%2'").arg(module->moduleName(), newName));
 }

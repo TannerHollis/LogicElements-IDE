@@ -28,6 +28,8 @@
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
 #include "../controllers/IdeActions.h"
+#include "../controllers/ModuleWorkspaceController.h"
+#include "../controllers/ProjectUndoController.h"
 #include "TestSupport.h"
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QTabBar>
@@ -35,6 +37,7 @@
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QWidget>
 #include <QtGui/QAction>
+#include <QtGui/QUndoStack>
 #include <QtCore/QJsonObject>
 #include <QtCore/QStringList>
 #include <algorithm>
@@ -1986,6 +1989,25 @@ TEST(ModuleExpansion)
     Circuit round = circuitOf(circle->nodes(), circle->connections());
     TEST_ASSERT(expandModules(round, moduleCircuitsOf(circle->nodes(), &project), {}, error) && driverOf(round, "alone__gate", "A").isEmpty(), "A circle of ports ends");
     variables->clearVariables();
+}
+
+/** Duplicate Module, in the menu of its tab */
+TEST(DuplicateModuleTab)
+{
+    LogicElementsIDE window;
+    ProjectModel* project = window.projectModel();
+    auto* module = new ModuleDefinition("mod-duplicate", "Interlock", project);
+    project->addModule(module);
+    window.moduleWorkspaceController()->openModuleEditor(module);
+    const int tab = window.sheetController()->moduleTab("mod-duplicate");
+    TEST_ASSERT(tab >= 0, "The module is open");
+
+    window.sheetController()->duplicateTab(tab);
+    ModuleDefinition* copy = project->getModuleByName("Interlock (Copy)");
+    TEST_ASSERT(copy && copy->moduleId() != module->moduleId(), "The project has a copy of it");
+    TEST_ASSERT(copy && window.tabWidget()->currentIndex() == window.sheetController()->moduleTab(copy->moduleId()), "Which opens");
+    window.sheetController()->duplicateTab(tab);
+    TEST_ASSERT(project->getModuleByName("Interlock (Copy) 2") != nullptr, "The next copy has a name of its own");
 }
 
 } // namespace LogicElements
