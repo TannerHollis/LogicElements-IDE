@@ -87,6 +87,7 @@ QJsonObject ProjectUndoController::captureProjectSnapshot()
     m_ui->syncProjectModelFromScenes();
     if (!m_ui->m_projectModel || !m_ui->m_serializer) return QJsonObject();
     QJsonObject snapshot = m_ui->m_serializer->serializeProject(m_ui->m_projectModel).object();
+    snapshot.remove("created"); // the time of writing. A click that lasts into the next second isn't a change
     if (m_ui->m_tabWidget) {
         snapshot["__activeTabIndex"] = m_ui->m_tabWidget->currentIndex();
         snapshot["__activeTabName"] = m_ui->m_tabWidget->tabText(m_ui->m_tabWidget->currentIndex());
