@@ -18,6 +18,13 @@
 #include "src/controllers/CanvasActionController.h"
 #include "src/controllers/OverlayModeController.h"
 #include <QtWidgets/QLabel>
+#include <QtCore/QTimer>
+
+void LogicElementsIDE::watchCircuit(NodeGraph* graph)
+{
+    // To the timer and not to the window, because a graph also changes while the window is being deleted
+    if (graph) connect(graph, &NodeGraph::graphChanged, m_circuitTimer, qOverload<>(&QTimer::start), Qt::UniqueConnection);
+}
 
 void LogicElementsIDE::syncCircuitUsage()
 {

@@ -415,6 +415,8 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     connect(scene, &NodeGraphicsScene::beforeStateModified, m_ui, &LogicElementsIDE::recordUndoPreState);
     connect(scene, &NodeGraphicsScene::stateModified, m_ui, &LogicElementsIDE::commitUndoPostState);
 
+    m_ui->watchCircuit(modGraph);
+
     // Add tab to main tab widget
     int newTabIndex = m_ui->m_tabWidget->addTab(tabContainer, module->moduleName());
     m_ui->m_tabWidget->setCurrentIndex(newTabIndex);

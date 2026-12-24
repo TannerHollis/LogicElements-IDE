@@ -19685,6 +19685,141 @@ static void testSavedStatistics()
     TEST_ASSERT(!CompileStats::fromJson(QJsonObject{}).valid, "A project without statistics has none");
 }
 
+static void testOutdatedStatistics()
+{
+    logMessage("\n=== What makes the statistics of a compile out of date ===");
+    LogicElementsIDE window;
+    window.useBoard(BoardProfile::builtinProfiles().value("STM32F401RE-Nucleo"));
+    ProjectModel* project = window.projectModel();
+    BoardPanel* panel = window.boardPanel();
+
+    // A timer in a module, whose time a formula makes from the parameters
+    auto* module = new ModuleDefinition("MOD_STATS", "Delay", project);
+    VariableDefinition* wait = module->addParameter("WAIT", DataType::Float, 100.0);
+    module->addParameter("EXTRA", DataType::Float, 100.0);
+    VariableDefinition* total = module->addModuleVariable("TOTAL", DataType::Float, 0.0, QString(), "WAIT + EXTRA");
+    auto* inside = new NodeGraph("Delay", module);
+    const auto add = [](NodeGraph* graph, NodeBase* node, const QString& id) {
+        node->setNodeId(id);
+        graph->addNode(node);
+        return node;
+    };
+    auto* in = new PortInputNode();
+    in->setPortName("A");
+    auto* out = new PortOutputNode();
+    out->setPortName("Q");
+    add(inside, in, "in");
+    add(inside, out, "out");
+    NodeBase* timer = add(inside, specNode("TON"), "timer");
+    timer->setPropertyVariable("preset_ms", "TOTAL");
+    inside->addConnection(new NodeConnection(in->outputPins().first(), timer->getPinByName("IN", PinType::Input)));
+    inside->addConnection(new NodeConnection(timer->getPinByName("Q", PinType::Output), out->inputPins().first()));
+    module->setGraph(inside);
+    project->addModule(module);
+
+    auto* spare = new ModuleDefinition("MOD_SPARE", "Spare", project);
+    auto* spareGraph = new NodeGraph("Spare", spare);
+    NodeBase* spareTimer = add(spareGraph, specNode("TON"), "spare_timer");
+    spare->addModuleVariable("SPARE", DataType::Float, 0.0, QString(), "3 + 4");
+    spare->setGraph(spareGraph);
+    project->addModule(spare);
+
+    // On the sheet as the window puts it there: in the graph, and in its scene
+    NodeGraph* sheet = project->currentGraph();
+    const auto place = [&](NodeBase* node, const QString& id) {
+        add(sheet, node, id);
+        window.currentScene()->addNode(node);
+        return node;
+    };
+    const auto wire = [&](NodePin* from, NodePin* to) {
+        auto* connection = new NodeConnection(from, to);
+        sheet->addConnection(connection);
+        window.currentScene()->addConnection(connection);
+    };
+    auto* button = new DigitalInputNode();
+    button->setAddress("%DIN0");
+    place(button, "Button");
+    auto* lamp = new DigitalOutputNode();
+    lamp->setAddress("%DOUT0");
+    place(lamp, "Lamp");
+    auto* spareLamp = new DigitalOutputNode();
+    spareLamp->setAddress("%DOUT1");
+    place(spareLamp, "Lamp2");
+    auto* instance = new ModuleNode(module);
+    place(instance, "delay");
+    wire(button->outputPins().first(), instance->getPinByName("A", PinType::Input));
+    wire(instance->getPinByName("Q", PinType::Output), lamp->inputPins().first());
+
+    const CompileResult compiled = window.compilationController()->compileCircuit();
+    TEST_ASSERT(compiled.success, "A sheet with a module compiles: " + compiled.errorMessage);
+    const auto outdated = [&] { window.syncCircuitUsage(); return panel->statisticsOutdated(); };
+    TEST_ASSERT(!outdated(), "After a compile the numbers are current");
+
+    // What the instance hands in
+    instance->setParameterOverride("WAIT", 250.0);
+    TEST_ASSERT(outdated(), "Another value for a parameter of an instance makes them out of date");
+    instance->clearParameterOverride("WAIT");
+    TEST_ASSERT(!outdated(), "Taking it back makes them current");
+
+    // What the module says for all its instances
+    wait->setDefaultValue(300.0);
+    TEST_ASSERT(outdated(), "So does another default of the module");
+    wait->setDefaultValue(100.0);
+    const QString formula = total->expression();
+    total->setExpression("WAIT + EXTRA + 5");
+    TEST_ASSERT(outdated(), "Another formula in the module");
+    total->setExpression(formula);
+    timer->setPropertyVariable("preset_ms", "WAIT");
+    TEST_ASSERT(outdated(), "And another variable for a setting inside");
+    timer->setPropertyVariable("preset_ms", "TOTAL");
+    TEST_ASSERT(!outdated(), "With all of it undone they are current");
+
+    // What isn't in the program doesn't count
+    spareTimer->setProperty("preset_ms", 1234);
+    TEST_ASSERT(!outdated(), "A module that no sheet uses doesn't matter");
+    window.currentScene()->items().first()->setZValue(50);
+    instance->setZValue(60);
+    TEST_ASSERT(!outdated(), "Nor does the order in which the elements are drawn");
+
+    // The window finds out by itself, soon after the change
+    const auto soon = [&](bool expected) {
+        QElapsedTimer clock;
+        clock.start();
+        while (panel->statisticsOutdated() != expected && clock.elapsed() < 2000) QApplication::processEvents(QEventLoop::AllEvents, 20);
+        return panel->statisticsOutdated() == expected;
+    };
+    const auto settle = [](int ms) {
+        QElapsedTimer clock;
+        clock.start();
+        while (clock.elapsed() < ms) QApplication::processEvents(QEventLoop::AllEvents, 20);
+    };
+    settle(500); // the Variables panel works out the new variables later, which fills the Properties panel again
+    window.propertiesPanel()->setNode(instance);
+    QPointer<QDoubleSpinBox> field;
+    for (QDoubleSpinBox* box : window.propertiesPanel()->findChildren<QDoubleSpinBox*>())
+        if (box->toolTip().startsWith("Parameter: WAIT")) field = box;
+    TEST_ASSERT(field != nullptr, "The parameter is in the Properties panel");
+    if (field) field->setValue(400.0);
+    TEST_ASSERT(soon(true), "Typing another value there marks the numbers");
+    TEST_ASSERT(field != nullptr, "And leaves the field as it is, for more typing");
+    if (field) field->setValue(100.0);
+    TEST_ASSERT(soon(false), "Typing the old one takes the mark away");
+    wire(button->outputPins().first(), spareLamp->inputPins().first());
+    TEST_ASSERT(soon(true), "Drawing a wire marks them");
+    window.compileCircuit();
+    TEST_ASSERT(!outdated(), "Compiling again makes them current");
+
+    window.variablePanel()->setActiveContext(QString(), module->moduleId(), module->moduleName());
+    QTableWidgetItem* formulaCell = nullptr;
+    for (QTableWidget* table : window.variablePanel()->findChildren<QTableWidget*>())
+        for (int row = 0; row < table->rowCount(); ++row)
+            if (table->item(row, 0) && table->item(row, 0)->text() == "TOTAL") formulaCell = table->item(row, 2);
+    TEST_ASSERT(formulaCell != nullptr, "The formula is in the Variables panel");
+    if (formulaCell) formulaCell->setText("WAIT + EXTRA + 7");
+    TEST_ASSERT(soon(true), "Typing another formula there marks them");
+    VariableManager::instance()->clearVariables();
+}
+
 static void testChangeBoard()
 {
     logMessage("\n=== Changing the board of a project ===");
@@ -20289,6 +20424,9 @@ int runSelfTests()
     int suite = 0;
     auto runSafe = [&suite](const char* name, void (*fn)()) {
         if (suite++ % s_parts != s_part) return;
+        // Without the variables of the test before, which is another one in each part. A window loads the saved ones
+        VariableManager::instance()->clearVariables();
+        VariableManager::instance()->saveVariables();
         try {
             fn();
         } catch (const std::exception& ex) {
@@ -20427,6 +20565,7 @@ int runSelfTests()
     runSafe("testNewProjectWizard", testNewProjectWizard);
     runSafe("testChangeBoard", testChangeBoard);
     runSafe("testSavedStatistics", testSavedStatistics);
+    runSafe("testOutdatedStatistics", testOutdatedStatistics);
     runSafe("testBoardWindow", testBoardWindow);
     runSafe("testExampleProject", testExampleProject);
 

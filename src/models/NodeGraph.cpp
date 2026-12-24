@@ -84,6 +84,7 @@ void NodeGraph::addNode(NodeBase* node)
 
     node->setGraph(this);
     m_nodes.append(node);
+    connect(node, &NodeBase::propertyChanged, this, &NodeGraph::graphChanged);
     connect(node, &QObject::destroyed, this, [this, node]() {
         removeNode(node);
     });
@@ -116,6 +117,7 @@ void NodeGraph::setNodes(const QList<NodeBase*>& nodes)
                 }
             }
             m_nodes.append(node);
+            connect(node, &NodeBase::propertyChanged, this, &NodeGraph::graphChanged);
             connect(node, &QObject::destroyed, this, [this, node]() {
                 removeNode(node);
             });

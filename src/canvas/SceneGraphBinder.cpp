@@ -43,6 +43,7 @@ NodeGraphicsView* SceneGraphBinder::createViewForGraph(NodeGraph* graph, LogicEl
         c->updatePath();
     }
 
+    ui->watchCircuit(graph);
     QObject::connect(scene, &NodeGraphicsScene::nodeRequested, ui, [ui](const QString& nodeType, const QPointF& position) {
         ui->createNodeAtPosition(nodeType, position);
     });

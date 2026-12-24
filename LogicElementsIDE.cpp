@@ -148,6 +148,10 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     m_comms = new BoardComms(this);
     m_compiler = new CircuitCompiler();
     m_compilationController = new CompilationController(this);
+    m_circuitTimer = new QTimer(this);
+    m_circuitTimer->setSingleShot(true);
+    m_circuitTimer->setInterval(400); // a pause in typing: the check takes up to 0.1 s in a large project
+    connect(m_circuitTimer, &QTimer::timeout, this, &LogicElementsIDE::syncCircuitUsage);
     m_hardwareController = new HardwareController(this, this);
     m_projectManager = new ProjectManager(this, this);
     m_exportController = new ExportController(this, this);

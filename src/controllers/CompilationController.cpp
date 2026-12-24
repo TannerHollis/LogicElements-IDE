@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "../circuit/CanvasCircuit.h"
+#include "../compiler/ModuleExpansion.h"
 #include "../elements/ElementSpec.h"
 #include "CompilationController.h"
 #include "../canvas/NodeGraphicsScene.h"
@@ -10,8 +11,6 @@
 #include "../models/ProjectModel.h"
 #include "../boards/BoardPanel.h"
 #include "../boards/BoardChange.h"
-#include "../models/NodeGraph.h"
-#include "../modules/ModuleDefinition.h"
 #include <QtCore/QCryptographicHash>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
@@ -20,6 +19,30 @@
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QDockWidget>
+#include <algorithm>
+#include <numeric>
+
+namespace {
+
+/** The same circuit, with its elements in the order of their names */
+Circuit sortedByName(const Circuit& circuit)
+{
+    QList<int> order(circuit.elements.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&circuit](int a, int b) { return circuit.elements.at(a).compilerName() < circuit.elements.at(b).compilerName(); });
+
+    Circuit sorted;
+    QList<int> places(order.size()); // the new place of each element
+    for (const int place : std::as_const(order)) {
+        places[place] = static_cast<int>(sorted.elements.size());
+        sorted.elements.append(circuit.elements.at(place));
+    }
+    for (const CircuitWire& wire : circuit.wires)
+        sorted.wires.append(CircuitWire{{places.at(wire.from.element), wire.from.pin}, {places.at(wire.to.element), wire.to.pin}});
+    return sorted;
+}
+
+} // namespace
 
 CompilationController::CompilationController(QObject* parent)
     : QObject(parent)
@@ -302,23 +325,30 @@ QStringList CompilationController::checkBoard(const BoardProfile& board) const
 
 QString CompilationController::fingerprint() const
 {
-    // What the compiler gets: elements, their settings, and the nets, but not where they are on the sheet
+    // What the compiler gets: the sheets with their modules expanded, but not where things are drawn
     QList<NodeBase*> nodes;
     QList<NodeConnection*> connections;
     collectSheets(nodes, connections);
     const BoardProfile board = m_boardPanel ? m_boardPanel->currentProfile() : BoardProfile();
+    const QMap<QString, QString> aliases = m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>{};
+
+    // The order of the elements names the copies in a module, and a click on the sheet can change it
+    Circuit circuit = sortedByName(circuitOf(nodes, connections));
+    ModuleCircuits modules = moduleCircuitsOf(nodes, m_projectModel);
+    for (ModuleCircuit& module : modules) module.circuit = sortedByName(module.circuit);
+    const Circuit sheets = circuit;
+    QString problem;
+    if (!expandModules(circuit, modules, aliases, problem)) circuit = sheets; // the problem says which circuit it is then
+
     QCryptographicHash hash(QCryptographicHash::Sha1);
-    QSet<QString> types;
-    const auto add = [&](const QList<NodeBase*>& n, const QList<NodeConnection*>& c) {
-        if (n.isEmpty()) return;
-        for (NodeBase* node : n) if (node) types.insert(node->nodeType());
-        const QString json = CircuitCompiler::graphToJson(circuitOf(n, c), board, QString(),
-                                                          m_projectModel ? m_projectModel->pinAliases() : QMap<QString, QString>{}, {},
+    hash.addData(problem.toUtf8());
+    if (!circuit.elements.isEmpty()) {
+        const QString json = CircuitCompiler::graphToJson(circuit, board, QString(), aliases, {},
                                                           m_projectModel ? m_projectModel->scanRateHz() : 0,
                                                           m_projectModel ? m_projectModel->safetyMarginPct() : 150,
                                                           m_projectModel ? m_projectModel->eventRecorderConfig() : EventRecorderConfig{},
                                                           m_projectModel ? m_projectModel->serConfig() : SerConfig{});
-        // The sheets list their elements in drawing order, which a click can change: sort the lists
+        // The wires have no names to sort them by, so sort the lists as text
         QJsonObject root = QJsonDocument::fromJson(json.toUtf8()).object();
         for (auto it = root.begin(); it != root.end(); ++it) {
             if (!it.value().isArray()) continue;
@@ -329,16 +359,11 @@ QString CompilationController::fingerprint() const
             it.value() = items.join('\n');
         }
         hash.addData(QJsonDocument(root).toJson(QJsonDocument::Compact));
-    };
-    add(nodes, connections);
-    if (m_projectModel) {
-        for (ModuleDefinition* module : m_projectModel->modules()) {
-            if (!module || !module->graph()) continue;
-            hash.addData(module->moduleId().toUtf8());
-            add(module->graph()->nodes(), module->graph()->connections());
-        }
-        hash.addData(QByteArray::number(m_projectModel->optLevel()));
     }
+    if (m_projectModel) hash.addData(QByteArray::number(m_projectModel->optLevel()));
+
+    QSet<QString> types;
+    for (const CircuitElement& element : std::as_const(circuit.elements)) types.insert(element.nodeType());
     // The board, with only the custom elements that the circuit uses: the others don't change the program
     QJsonObject id = QJsonDocument::fromJson(BoardChange::identity(board)).object();
     id.remove("custom");
