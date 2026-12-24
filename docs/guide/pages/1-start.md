@@ -124,6 +124,38 @@ autosaves/     backups
 settings.ini   options
 ```
 
+# Comparing two projects {#compare figure}
+
+**File > Compare With** lists what differs between the open project and another file. Neither project changes.
+
+1. Open one project. Unsaved changes count too.
+2. Choose **File > Compare With** and pick the other file.
+3. Click a line to jump to the element.
+4. After a change, click **Compare Again**.
+
+The list has what affects the relay. Check **Names, notes, and positions too** for the rest.
+
+## Which element is which
+
+Elements belong together by their id, as in a copy of a project, or else by name, address, and wires. To correct that:
+
+- **Separate**: the two elements of a line aren't the same.
+- **Pair**: two are. Select one from each project, the second with [[Ctrl]].
+
+## To keep it
+
+**Export** saves the list as a PDF report, or as a CSV table for Excel.
+
+===
+
+![The feeder relay beside a changed copy. The line of `_51P1P` is open](compare.png)
+
+| A difference in | Is shown |
+|---|---|
+| A variable | Once. Open the line for the settings that use it |
+| A module | Once, under its name |
+| A code block | With the lines that differ |
+
 # An example: a feeder relay {#feeder figure}
 
 `Feeder_Relay.lep`, in the `examples` folder, protects a 12.47 kV distribution feeder and recloses it. It is made to be changed: nearly every number in it is a variable. {p:variables}

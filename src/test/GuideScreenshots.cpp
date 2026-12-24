@@ -34,8 +34,16 @@
 #include "../settings/AppSettings.h"
 #include "../canvas/OverlayMode.h"
 #include "../models/RecordingConfig.h"
+#include "../controllers/CompareController.h"
+#include "../dialogs/CompareWindow.h"
 #include <cmath>
 #include <iostream>
+#include <QtCore/QJsonArray>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QTemporaryDir>
+#include <QtCore/QFile>
+#include <QtWidgets/QTreeWidget>
 
 namespace LogicElements {
 
@@ -220,6 +228,77 @@ void writeElementList(const QString& folder)
     }
     QFile file(QDir(folder).filePath("elements.json"));
     if (file.open(QIODevice::WriteOnly)) file.write(QJsonDocument(all).toJson());
+}
+
+/// The project of a second feeder: the example with other settings, one register less, and one wire moved.
+bool writeSecondFeeder(const QString& example, const QString& path)
+{
+    QFile in(example);
+    if (!in.open(QIODevice::ReadOnly)) return false;
+    QJsonObject root = QJsonDocument::fromJson(in.readAll()).object();
+
+    QJsonObject project = root["project"].toObject();
+    project["name"] = "Feeder 2";
+    root["project"] = project;
+    root["pin_debounces"] = QJsonObject{{"%DIN0", 5}};
+
+    int changed = 0;
+    QJsonArray variables = root["variables"].toArray();
+    for (qsizetype i = 0; i < variables.size(); ++i) {
+        QJsonObject variable = variables[i].toObject();
+        const QString name = variable["name"].toString();
+        if (name == "_51P1P") variable["defaultValue"] = 6.2;
+        else if (name == "_51P1C") variable["defaultValue"] = 3;
+        else continue;
+        variables[i] = variable;
+        ++changed;
+    }
+    root["variables"] = variables;
+
+    QJsonArray graphs = root["graphs"].toArray();
+    bool isGone = false;
+    for (qsizetype g = 0; g < graphs.size(); ++g) {
+        QJsonObject graph = graphs[g].toObject();
+        QJsonArray nodes = graph["nodes"].toArray(), wires = graph["connections"].toArray();
+        QString trip, failure; // the output that trips the breaker, and the one that trips those behind it
+        for (qsizetype i = nodes.size() - 1; i >= 0; --i) {
+            QJsonObject node = nodes[i].toObject(), settings = node["properties"].toObject();
+            const QString id = node["id"].toString();
+            if (settings.value("address") == "%DOUT0") trip = id;
+            if (settings.value("address") == "%DOUT2") failure = id;
+            if (node["type"] == "RECLOSE_79") {
+                settings["permit_timeout"] = 5;
+                node["properties"] = settings;
+                nodes[i] = node;
+                ++changed;
+            } else if (node["type"] == "BoolRegister" && !isGone) {
+                for (qsizetype w = wires.size() - 1; w >= 0; --w) {
+                    if (wires.at(w)["toNodeId"] == id || wires.at(w)["fromNodeId"] == id) wires.removeAt(w);
+                }
+                nodes.removeAt(i);
+                isGone = true;
+                ++changed;
+            }
+        }
+        QJsonObject source;
+        for (const QJsonValue& wire : wires) {
+            if (!trip.isEmpty() && wire["toNodeId"] == trip) source = wire.toObject();
+        }
+        for (qsizetype w = 0; w < wires.size(); ++w) {
+            QJsonObject wire = wires[w].toObject();
+            if (source.isEmpty() || wire["toNodeId"] != failure) continue;
+            wire["fromNodeId"] = source["fromNodeId"];
+            wire["fromPinName"] = source["fromPinName"];
+            wires[w] = wire;
+            ++changed;
+        }
+        graph["nodes"] = nodes;
+        graph["connections"] = wires;
+        graphs[g] = graph;
+    }
+    root["graphs"] = graphs;
+    QFile out(path);
+    return changed == 5 && out.open(QIODevice::WriteOnly) && out.write(QJsonDocument(root).toJson()) > 0;
 }
 
 } // namespace
@@ -745,6 +824,33 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             settle(400);
             Sheet(window).shoot(camera, "feeder-phasors");
         } else camera.fail("feeder-phasors");
+        window.projectModel()->setModified(false);
+        window.hide();
+    }
+
+    { // The feeder relay beside the one of another feeder
+        LogicElementsIDE window;
+        showHidden(window);
+        const QString example = QFileInfo("examples/Feeder_Relay.lep").absoluteFilePath();
+        QTemporaryDir folder;
+        const QString other = folder.filePath("Feeder_2.lep");
+        if (!window.openProjectFile(example) || !writeSecondFeeder(example, other) || !window.compareController()->compareWithFile(other, false)) {
+            camera.fail("compare");
+        } else {
+            CompareWindow* compare = window.compareController()->window();
+            compare->resize(980, 560);
+            showHidden(*compare);
+            QTreeWidget* tree = compare->tree();
+            for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+                if ((*it)->childCount() > 0 && (*it)->text(0) == "_51P1P") (*it)->setExpanded(true);
+            }
+            settle(300);
+            camera.shoot(compare, "compare");
+            const QString report = QDir(folder.path()).filePath("report.pdf");
+            if (!compare->saveReport(report)) camera.fail("compare report");
+            else if (qEnvironmentVariableIsSet("LE_KEEP_REPORT")) QFile::copy(report, QDir(g_folder).filePath("compare-report.pdf"));
+            compare->hide();
+        }
         window.projectModel()->setModified(false);
         window.hide();
     }

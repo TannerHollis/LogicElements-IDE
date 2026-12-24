@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "MenuActionManager.h"
 #include "../../LogicElementsIDE.h"
+#include "CompareController.h"
 #include "ProjectUndoController.h"
 #include "../styles/ThemeManager.h"
 #include <QtWidgets/QMenuBar>
@@ -93,6 +94,11 @@ void MenuActionManager::setupFileMenuActions()
     fileMenu->addAction(m_ui->m_saveAsAction);
     fileMenu->addAction(m_ui->m_loadBoardConfigAction);
     fileMenu->addAction(m_ui->m_projectSettingsAction);
+    fileMenu->addSeparator();
+    QAction* compare = fileMenu->addAction("&Compare With...");
+    compare->setObjectName("compareAction");
+    compare->setToolTip("List what differs between the open project and another project file");
+    connect(compare, &QAction::triggered, m_ui, [this] { m_ui->compareController()->chooseFile(); });
     fileMenu->addSeparator();
     fileMenu->addAction(m_ui->m_importCustomNodesAction);
     fileMenu->addAction(m_ui->m_exportCustomNodesAction);

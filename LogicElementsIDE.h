@@ -65,6 +65,7 @@ class BoardWindow;
 class HardwareController;
 class ProjectManager;
 class ExportController;
+class CompareController;
 class SheetController;
 class HelpController;
 class CanvasActionController;
@@ -157,6 +158,7 @@ public:
     /** After each change of this graph the project has to be saved, and soon after it syncCircuitUsage() runs. A burst of changes counts as one */
     void watchCircuit(NodeGraph* graph);
     ExportController* exportController() const { return m_exportController; }
+    CompareController* compareController() const { return m_compareController; }
     SheetController* sheetController() const { return m_sheetController; }
     HelpController* helpController() const { return m_helpController; }
     CanvasActionController* canvasActionController() const { return m_canvasActionController; }
@@ -185,6 +187,7 @@ public:
     void showConsolePanel();
     void showDisasmPanel();
     void openModuleEditor(ModuleDefinition* module, ModuleNode* originInstance = nullptr);
+    void navigateToNode(NodeBase* targetNode);
     void createNewGraph();
     void showTerminalPanel();
     void resetDockLayout();
@@ -332,7 +335,6 @@ private slots:
     void snapSelectedToGrid();
 
     // Tag and Node Navigation
-    void navigateToNode(NodeBase* targetNode);
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -509,6 +511,7 @@ private:
     HardwareController* m_hardwareController = nullptr;
     ProjectManager* m_projectManager = nullptr;
     ExportController* m_exportController = nullptr;
+    CompareController* m_compareController = nullptr;
     SheetController* m_sheetController = nullptr;
     HelpController* m_helpController = nullptr;
     CanvasActionController* m_canvasActionController = nullptr;

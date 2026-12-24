@@ -318,12 +318,25 @@
     <ClCompile Include="src\boards\BoardChange.cpp" />
     <ClCompile Include="src\models\CompileStats.cpp" />
     <ClCompile Include="src\dialogs\BoardWindow.cpp" />
+    <ClCompile Include="src\controllers\CompareController.cpp" />
+    <ClCompile Include="src\dialogs\CompareWindow.cpp" />
+    <ClCompile Include="src\compare\ComparisonReport.cpp" />
+    <ClCompile Include="src\test\CompareTests.cpp" />
+    <ClCompile Include="src\compare\ProjectComparison.cpp" />
+    <ClCompile Include="src\compare\ElementMatching.cpp" />
+    <ClCompile Include="src\compare\ProjectSnapshot.cpp" />
     <ClCompile Include="src\dialogs\NewProjectWizard.cpp" />
     <QtMoc Include="src\dialogs\NewProjectWizard.h" />
     <ClInclude Include="src\boards\BoardMatch.h" />
     <ClInclude Include="src\boards\BoardChange.h" />
+    <ClInclude Include="src\compare\ComparisonReport.h" />
+    <ClInclude Include="src\compare\ProjectComparison.h" />
+    <ClInclude Include="src\compare\ElementMatching.h" />
+    <ClInclude Include="src\compare\ProjectSnapshot.h" />
     <ClInclude Include="src\models\CompileStats.h" />
     <QtMoc Include="src\dialogs\BoardWindow.h" />
+    <QtMoc Include="src\controllers\CompareController.h" />
+    <QtMoc Include="src\dialogs\CompareWindow.h" />
     <!-- Custom Nodes System -->
     <ClCompile Include="src\nodes\CustomNodeDefinition.cpp" />
     <ClInclude Include="src\nodes\CustomNodeDefinition.h" />
