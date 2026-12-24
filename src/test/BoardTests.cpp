@@ -4,6 +4,7 @@
 #include "../boards/BoardMatch.h"
 #include "../boards/BoardPanel.h"
 #include "../boards/BoardProfile.h"
+#include "../boards/CustomNodeEditorDialog.h"
 #include "../boards/ProjectSettingsDialog.h"
 #include "../boards/settings/IoPinPages.h"
 #include "../boards/settings/TargetBoardPage.h"
@@ -24,7 +25,6 @@
 #include "../panels/PropertiesPanel.h"
 #include "../serialization/JsonSerializer.h"
 #include "../styles/ThemeManager.h"
-#include "../widgets/TitleBar.h"
 #include "TestSupport.h"
 #include "le_binary.h"
 #include "le_loader.h"
@@ -1468,30 +1468,6 @@ TEST(BoardMatch)
     TEST_ASSERT(custom.problems.isEmpty() && custom.differences.size() == 1, "A board that doesn't list it is a difference");
 }
 
-// Clicks a button of the confirmation that a board change asks for, as soon as it shows
-static void answerBoardChange(QObject* until, const QString& button, bool* asked = nullptr, bool* framed = nullptr)
-{
-    auto* timer = new QTimer;
-    QObject::connect(until, &QObject::destroyed, timer, &QObject::deleteLater); // asked and framed die with it
-    QObject::connect(timer, &QTimer::timeout, [timer, button, asked, framed] {
-        for (QWidget* top : QApplication::topLevelWidgets()) {
-            auto* box = qobject_cast<QMessageBox*>(top);
-            if (!box || box->objectName() != "changeBoardDialog" || !box->isVisible()) continue;
-            if (asked) *asked = true;
-            if (framed) *framed = box->layout() && qobject_cast<TitleBar*>(box->layout()->menuBar());
-            for (QAbstractButton* b : box->buttons()) {
-                if (b->text() == button || box->buttonRole(b) == (button == "Cancel" ? QMessageBox::RejectRole : QMessageBox::InvalidRole)) {
-                    b->click();
-                    timer->deleteLater();
-                    return;
-                }
-            }
-        }
-    });
-    timer->start(20);
-    QTimer::singleShot(5000, timer, &QObject::deleteLater);
-}
-
 // Does this to the dialog of a board change once it is open, and closes it if that didn't
 static void whenBoardDialogOpens(LogicElementsIDE& window, std::function<void(ProjectSettingsDialog&)> action)
 {
@@ -1549,10 +1525,11 @@ TEST(ChangeBoard)
         TEST_ASSERT(window.boardPanel()->currentProfile().name() == nucleo.name(), "Closing it changes nothing");
     }
     {
-        bool asked = false, stillOpen = false, framed = false;
+        bool asked = false, stillOpen = false;
         whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
-            answerBoardChange(&dlg, "Cancel", &asked);
+            TestAnswers user({"Cancel"});
             dlg.accept();
+            asked = user.shown().size() == 1 && user.shown().first().name == "changeBoardDialog";
             stillOpen = window.changeBoardDialog() != nullptr && dlg.isVisible();
         });
         window.changeBoard(&zero, "file");
@@ -1564,8 +1541,9 @@ TEST(ChangeBoard)
     {
         bool asked = false;
         whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
-            answerBoardChange(&dlg, "Change Board", &asked);
+            TestAnswers user({"Change Board"});
             dlg.accept();
+            asked = !user.shown().isEmpty();
         });
         window.changeBoard();
         TEST_ASSERT(!asked, "Project Settings without another board doesn't ask");
@@ -1575,7 +1553,7 @@ TEST(ChangeBoard)
     window.consolePanel()->clear();
     window.projectModel()->setModified(false);
     whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
-        answerBoardChange(&dlg, "Change Board");
+        TestAnswers user({"Change Board"});
         dlg.accept();
     });
     window.changeBoard(&zero, "file");
@@ -1590,10 +1568,11 @@ TEST(ChangeBoard)
     {
         bool asked = false, unchanged = false;
         whenBoardDialogOpens(window, [&](ProjectSettingsDialog& dlg) {
-            answerBoardChange(&dlg, "Cancel", &asked);
+            TestAnswers user({"Cancel"});
             dlg.onApplyClicked();
             unchanged = !dlg.boardChanged();
             dlg.accept();
+            asked = !user.shown().isEmpty();
         });
         window.changeBoard();
         TEST_ASSERT(unchanged && !asked, "Apply and Close on the project's own board asks nothing");
@@ -1607,6 +1586,46 @@ TEST(ChangeBoard)
     emit window.boardPanel()->changeBoardRequested(nucleo);
     TEST_ASSERT(live, "Use in Project offers the board on the cable in Project Settings");
     TEST_ASSERT(window.boardPanel()->currentProfile().name() == zero.name(), "Without using it yet");
+}
+
+TEST(BoardProfileOlderConfigs)
+{
+    // The pins without "digital" and "analog", and the older names of the limits
+    const QJsonObject pin{{"alias", "Named"}, {"pin", 7}};
+    BoardProfile profile;
+    profile.loadFromJson(QJsonObject{
+        {"device", QJsonObject{{"name", "Older"}}},
+        {"pin_map", QJsonObject{{"inputs", QJsonObject{{"%DIN3", pin}}}, {"outputs", QJsonObject{{"%DOUT0", pin}}},
+                                {"analog", QJsonObject{{"%AIN1", pin}, {"%AOUT0", pin}}}}},
+        {"limits", QJsonObject{{"coils", 12}, {"float_registers", 34}, {"complex_regs", 5}}}});
+    TEST_ASSERT(profile.limits().digitalInputs == 4, "A pin that is described counts, with those below it");
+    TEST_ASSERT(profile.limits().digitalOutputs == 1 && profile.limits().analogInputs == 2 && profile.limits().analogOutputs == 1, "Of each kind");
+    TEST_ASSERT(profile.limits().boolRegs == 12 && profile.limits().floats == 34 && profile.limits().complexRegs == 5, "The older names of the limits still work");
+    TEST_ASSERT(profile.toJson() == [&] { BoardProfile again; again.loadFromJson(profile.toJson()); return again.toJson(); }(), "What it writes, it reads");
+}
+
+TEST(CustomNodeEditorKeepsPinTypes)
+{
+    CustomNodeDefinition node;
+    node.typeId = node.displayName = "Mixer";
+    node.category = "Board";
+    const QList<DataType> types = {DataType::Boolean, DataType::Float, DataType::Integer, DataType::Signal, DataType::Complex};
+    for (DataType type : types) {
+        CustomPinDef pin;
+        pin.name = "p" + QString::number(node.inputs.size());
+        pin.dataType = type;
+        pin.direction = PinType::Input;
+        node.inputs.append(pin);
+        pin.direction = PinType::Output;
+        node.outputs.append(pin);
+    }
+    CustomNodeEditorDialog dialog(node);
+    dialog.accept();
+    const CustomNodeDefinition saved = dialog.definition();
+    for (int i = 0; i < types.size(); ++i) {
+        TEST_ASSERT(saved.inputs.value(i).dataType == types[i] && saved.outputs.value(i).dataType == types[i],
+                    QString("A pin keeps its type when the element is saved: %1").arg(dataTypeToString(types[i])));
+    }
 }
 
 } // namespace LogicElements

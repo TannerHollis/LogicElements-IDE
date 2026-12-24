@@ -9,7 +9,7 @@
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 #include "../settings/AppSettings.h"
-#include <QtWidgets/QMessageBox>
+#include "../widgets/Messages.h"
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QStatusBar>
 #include <QtCore/QRegularExpression>
@@ -33,16 +33,14 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* modDef)
 
     bool isOverwriting = QFile::exists(targetFile) || (ModuleManager::instance()->getModuleByName(modDef->moduleName()) != nullptr);
     if (isOverwriting) {
-        QMessageBox::StandardButton reply = QMessageBox::question(
+        const bool overwrite = Messages::askYesNo(
             m_ui,
             "Overwrite Module",
             QString("A module named '%1' already exists in My Modules on your computer.\n\n"
                     "Do you want to overwrite it?")
-                .arg(modDef->moduleName()),
-            QMessageBox::Yes | QMessageBox::No,
-            QMessageBox::No
+                .arg(modDef->moduleName())
         );
-        if (reply != QMessageBox::Yes) return;
+        if (!overwrite) return;
     }
 
     // Inspect the module for any referenced variables from project / global settings
@@ -75,7 +73,7 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* modDef)
     }
 
     // Also inspect formulas in existing module variables/parameters
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = modDef->variables();
     if (vm) {
         static const QRegularExpression idRx("[a-zA-Z_][a-zA-Z0-9_]*");
         for (VariableDefinition* v : modDef->moduleVariables()) {
@@ -116,7 +114,7 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* modDef)
         for (VariableDefinition* gv : globalVarsToConvert) {
             varList.append(QString(" • %1 (%2)").arg(gv->name(), gv->defaultValue().toString()));
         }
-        QMessageBox::information(
+        Messages::inform(
             m_ui,
             "Global Variables Converted",
             QString("Module '%1' uses %2 global variable(s) from project settings:\n\n%3\n\n"
@@ -160,7 +158,7 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* modDef)
 
     QFile file(targetFile);
     if (!file.open(QFile::WriteOnly)) {
-        QMessageBox::critical(m_ui, "Save Error", QString("Failed to write module file:\n%1").arg(targetFile));
+        Messages::error(m_ui, "Save Error", QString("Failed to write module file:\n%1").arg(targetFile));
         delete globalClone;
         return;
     }
@@ -181,7 +179,7 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* modDef)
     QString msg = QString("Saved module '%1' to My Modules (%2)").arg(modDef->moduleName(), targetFile);
     if (m_ui->m_consolePanel) m_ui->m_consolePanel->logInfo(msg);
     if (m_ui->statusBar()) m_ui->statusBar()->showMessage(msg, 4000);
-    QMessageBox::information(m_ui, "Module Saved", QString("Module '%1' was successfully saved to My Modules.").arg(modDef->moduleName()));
+    Messages::inform(m_ui, "Module Saved", QString("Module '%1' was successfully saved to My Modules.").arg(modDef->moduleName()));
 }
 
 void ModuleWorkspaceController::deleteMyModule(ModuleDefinition* modDef)
@@ -191,16 +189,14 @@ void ModuleWorkspaceController::deleteMyModule(ModuleDefinition* modDef)
     QString modName = modDef->moduleName();
     QString modId = modDef->moduleId();
 
-    QMessageBox::StandardButton reply = QMessageBox::question(
+    const bool confirmed = Messages::askYesNo(
         m_ui,
         "Delete from My Modules",
         QString("Are you sure you want to delete module '%1' from My Modules on your computer?\n\n"
                 "This will permanently delete the file from your computer.")
-            .arg(modName),
-            QMessageBox::Yes | QMessageBox::No,
-            QMessageBox::No
+            .arg(modName)
     );
-    if (reply != QMessageBox::Yes) return;
+    if (!confirmed) return;
 
     QString modulesDir = AppSettings::modulesDirectory();
     QString baseName = modName.trimmed();

@@ -1,5 +1,13 @@
 #include "stdafx.h"
 #include "Circuit.h"
+#include "../variables/VariableManager.h"
+
+CircuitElement::CircuitElement(const ElementData& data) : ElementData(data), m_variables(data.variables()) {}
+
+const VariableManager* CircuitElement::variables() const
+{
+    return m_variables;
+}
 
 bool CircuitElement::isRegister() const
 {

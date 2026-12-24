@@ -11,6 +11,7 @@ class NodeBase;
 class ProjectModel;
 class NodeGraph;
 class BoardProfile;
+class VariableManager;
 
 class JsonSerializer : public QObject
 {
@@ -30,7 +31,8 @@ public:
     
     // Node serialization
     QJsonObject serializeNode(const NodeBase* node) const;
-    NodeBase* deserializeNode(const QJsonObject& object);
+    /** An element from a file. Its pins can depend on settings that name variables, so it needs those of its page */
+    NodeBase* deserializeNode(const QJsonObject& object, VariableManager* variables = nullptr);
     
     // Configuration export
     QJsonDocument exportConfiguration(const ProjectModel* project);

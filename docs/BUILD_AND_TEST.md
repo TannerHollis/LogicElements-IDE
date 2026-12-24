@@ -36,6 +36,18 @@ cmake -B build/cmake -DCMAKE_PREFIX_PATH=C:/Qt/6.9.0/msvc2022_64
 cmake --build build/cmake --config Release --target LogicElements-IDE --parallel
 ```
 
+### Add, move, or delete a source file
+
+CMake finds the files in `src` by itself. `LogicElementsIDE.vcxproj` and its `.filters` file list them, so bring the lists up to date afterwards:
+
+```powershell
+python packaging/project_files.py
+```
+
+If you add or remove the file in Visual Studio, the lists follow, and you only need the command to put it in the right folder there. If a file isn't listed, the build in Visual Studio or with `msbuild` stops and names it. Every pull request is checked with `--check`, which changes nothing.
+
+The project has no wildcards such as `src\**\*.cpp`, because Visual Studio [doesn't support them](https://learn.microsoft.com/cpp/build/reference/vcxproj-files-and-wildcards) in a C++ project that it may edit: it can crash, or replace them when it saves. It would have to treat the project as read-only, and then you couldn't add files or change settings there.
+
 ## Build on Linux
 
 CMake builds LogicElements together with the program. Set `CMAKE_PREFIX_PATH` to the folder of your Qt:
@@ -56,6 +68,7 @@ To use serial ports, your user usually has to be in the group `dialout`. In WSL,
 | --- | --- |
 | Qt isn't found, on Windows | In Visual Studio, choose **Extensions > Qt VS Tools > Qt Versions**, and add the version under the name above |
 | Qt isn't found, on Linux | Check the path in `CMAKE_PREFIX_PATH` |
+| "Not in the project, so not built" | Run `python packaging/project_files.py` |
 | `le_compiler.h` or LogicElements isn't found | Check that `LogicElements` is next to this folder |
 | `le_compiler_static.lib` isn't found | Build LogicElements in the same configuration |
 

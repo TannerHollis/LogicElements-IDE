@@ -9,10 +9,10 @@
 #include "../nodes/NodeBase.h"
 #include "../boards/BoardPanel.h"
 #include "../settings/AppSettings.h"
+#include "../widgets/Messages.h"
 #include <QtCore/QFileInfo>
 #include <QtGui/QUndoStack>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 
 CompareController::CompareController(LogicElementsIDE* ui)
     : QObject(ui), m_ui(ui)
@@ -39,7 +39,7 @@ bool CompareController::compareWithFile(const QString& path, bool show)
     QString error;
     const ProjectSnapshot other = ProjectSnapshot::fromFile(path, &error);
     if (!other.isValid()) {
-        if (show) QMessageBox::warning(m_ui, tr("Compare Projects"), tr("%1 can't be compared.\n\n%2").arg(QFileInfo(path).fileName(), error));
+        if (show) Messages::warn(m_ui, tr("Compare Projects"), tr("%1 can't be compared.\n\n%2").arg(QFileInfo(path).fileName(), error));
         return false;
     }
     if (!m_window) {

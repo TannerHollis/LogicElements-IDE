@@ -1,11 +1,7 @@
 #include "stdafx.h"
 #include "PropertiesPanel.h"
 #include "../nodes/NodeBase.h"
-#include "../nodes/NodePin.h"
-#include "../nodes/NodeConnection.h"
-#include "../elements/LogicNodes.h"
 #include "../elements/FilterDesign.h"
-#include "../boards/BoardProfile.h"
 #include "../styles/ThemeManager.h"
 #include "DspPlotWidget.h"
 #include "DspFilterDesignerDialog.h"
@@ -13,12 +9,9 @@
 #include <QtWidgets/QSpinBox>
 #include <QtWidgets/QDoubleSpinBox>
 #include <QtWidgets/QComboBox>
-#include <QtWidgets/QCheckBox>
 #include <QtWidgets/QPushButton>
-#include <QtWidgets/QTableWidget>
 #include <QtWidgets/QHBoxLayout>
 #include <cmath>
-#include <algorithm>
 
 using namespace LogicElements;
 
@@ -40,7 +33,7 @@ void PropertiesPanel::addLpfRows(NodeBase* lpf)
     double initialFc = (-std::log(1.0 - qBound(0.0001, lpf->getProperty("alpha").toDouble(), 0.9999)) / (2.0 * 3.141592653589793)) * m_scanRateHz;
     fcSpin->setValue(initialFc);
 
-    auto updateFromAlpha = [this, lpf, fcSpin, plot](double a) {
+    auto updateFromAlpha = [this, fcSpin, plot](double a) {
         double fc = (-std::log(1.0 - qBound(0.0001, a, 0.9999)) / (2.0 * 3.141592653589793)) * m_scanRateHz;
         fcSpin->blockSignals(true);
         fcSpin->setValue(fc);
@@ -65,17 +58,7 @@ void PropertiesPanel::addLpfRows(NodeBase* lpf)
             plot->setLpfStepResponse(a, m_scanRateHz);
         }
     });
-    addBoundTableRow("Cutoff Frequency", "cutoff_hz", fcSpin, [this, lpf, alphaSpin, plot](const QVariant& v) {
-        double fc = v.toDouble();
-        double a = 1.0 - std::exp(-2.0 * 3.141592653589793 * fc / m_scanRateHz);
-        a = qBound(0.001, a, 1.0);
-        alphaSpin->blockSignals(true);
-        alphaSpin->setValue(a);
-        alphaSpin->blockSignals(false);
-        lpf->setProperty("alpha", a);
-        notifyNodeChanged("alpha", a);
-        plot->setLpfStepResponse(a, m_scanRateHz);
-    });
+    addBoundTableRow("Cutoff Frequency", "cutoff_hz", fcSpin);
     addPlotTableRow(plot, 135);
 }
 
@@ -124,9 +107,9 @@ void PropertiesPanel::addBiquadRows(NodeBase* biq)
     addCoeff("a1 (Denominator 1)", "a1", biq->getProperty("a1").toDouble());
     addCoeff("a2 (Denominator 2)", "a2", biq->getProperty("a2").toDouble());
 
-    const auto& theme = ThemeManager::instance()->currentTheme();
     QPushButton* designerBtn = new QPushButton("Open Filter Designer...");
-    designerBtn->setStyleSheet(QString("background-color: %1; color: #ffffff; font-weight: bold; padding: 4px 10px; border-radius: 3px; font-size: 11px; border: none;").arg(theme.primaryAccent.name()));
+    setPrimary(designerBtn);
+    setRole(designerBtn, "small");
     connect(designerBtn, &QPushButton::clicked, this, [this, biq]() {
         DspFilterDesignerDialog dlg(biq, m_scanRateHz, this);
         connect(&dlg, &DspFilterDesignerDialog::filterApplied, this, [this]() {
@@ -220,15 +203,13 @@ void PropertiesPanel::addFirRows(NodeBase* fir)
     bLayout->setContentsMargins(0, 0, 0, 0);
     bLayout->setSpacing(4);
 
-    const auto& theme = ThemeManager::instance()->currentTheme();
     QPushButton* synthBtn = new QPushButton("Synthesize");
-    synthBtn->setStyleSheet(QString("background-color: %1; color: %2; border: 1px solid %3; font-weight: bold; padding: 3px 8px; border-radius: 3px; font-size: 10px;")
-        .arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.borderColor.name()));
+    setRole(synthBtn, "small");
     connect(synthBtn, &QPushButton::clicked, this, [redesign]() { redesign(); });
 
     QPushButton* designerBtn = new QPushButton("Open Filter Designer...");
-    designerBtn->setStyleSheet(QString("background-color: %1; color: #ffffff; font-weight: bold; padding: 3px 8px; border-radius: 3px; font-size: 10px; border: none;")
-        .arg(theme.primaryAccent.name()));
+    setPrimary(designerBtn);
+    setRole(designerBtn, "small");
     connect(designerBtn, &QPushButton::clicked, this, [this, fir]() {
         DspFilterDesignerDialog dlg(fir, m_scanRateHz, this);
         connect(&dlg, &DspFilterDesignerDialog::filterApplied, this, [this]() {

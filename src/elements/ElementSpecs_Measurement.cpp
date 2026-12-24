@@ -458,7 +458,6 @@ ElementSpec diff_87_()
         s.low = 2; s.high = 30; s.decimals = 0;
         s.send = SettingSpec::Send::Always;
         s.help = "Number of currents, 2 to 30";
-        s.bindable = false; // it changes the pins
         e.settings << s;
     }
     {

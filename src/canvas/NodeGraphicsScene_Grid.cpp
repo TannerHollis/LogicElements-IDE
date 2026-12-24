@@ -57,7 +57,7 @@ void NodeGraphicsScene::drawBackground(QPainter* painter, const QRectF& rect)
     // Clear the background completely to prevent ghosting
     const auto& theme = ThemeManager::instance()->currentTheme();
     if (m_moduleEditMode) {
-        painter->fillRect(rect, theme.isDark ? theme.canvasBg.darker(120) : QColor(240, 235, 245));
+        painter->fillRect(rect, theme.moduleCanvas());
     } else {
         painter->fillRect(rect, theme.canvasBg);
     }

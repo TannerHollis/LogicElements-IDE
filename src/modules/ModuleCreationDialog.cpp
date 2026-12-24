@@ -5,6 +5,7 @@
 #include "../nodes/NodePin.h"
 #include "../nodes/NodeConnection.h"
 #include "../canvas/NodeGraphicsScene.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
@@ -163,7 +164,7 @@ void ModuleCreationDialog::onOkClicked()
     qDebug() << "Module name:" << moduleName;
     
     if (moduleName.isEmpty()) {
-        QMessageBox::warning(this, "Invalid Name", "Module name cannot be empty.");
+        Messages::warn(this, "Invalid Name", "Module name cannot be empty.");
         return;
     }
     

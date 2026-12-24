@@ -3,6 +3,7 @@
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
 #include "../settings/AppSettings.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QTreeWidget>
@@ -11,7 +12,6 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QMenu>
 #include <QtGui/QDesktopServices>
 #include <QtCore/QUrl>
@@ -190,10 +190,10 @@ void ModulePanel::onImportModule()
         AppSettings::setLastOpenLocation(fileName);
         ModuleManager* manager = ModuleManager::instance();
         if (manager->importModule(fileName)) {
-            QMessageBox::information(this, "Import Module", "Module imported successfully.");
+            Messages::inform(this, "Import Module", "Module imported successfully.");
             refreshModules();
         } else {
-            QMessageBox::warning(this, "Import Module", "Failed to import module.");
+            Messages::warn(this, "Import Module", "Failed to import module.");
         }
     }
 }
@@ -202,7 +202,7 @@ void ModulePanel::onExportModule()
 {
     QTreeWidgetItem* selectedItem = m_moduleTree->currentItem();
     if (!selectedItem) {
-        QMessageBox::information(this, "Export Module", "Please select a module to export.");
+        Messages::inform(this, "Export Module", "Please select a module to export.");
         return;
     }
     
@@ -220,9 +220,9 @@ void ModulePanel::onExportModule()
         AppSettings::setLastSaveLocation(fileName);
         ModuleManager* manager = ModuleManager::instance();
         if (manager->exportModule(module->moduleId(), fileName)) {
-            QMessageBox::information(this, "Export Module", "Module exported successfully.");
+            Messages::inform(this, "Export Module", "Module exported successfully.");
         } else {
-            QMessageBox::warning(this, "Export Module", "Failed to export module.");
+            Messages::warn(this, "Export Module", "Failed to export module.");
         }
     }
 }
@@ -242,11 +242,10 @@ void ModulePanel::onDeleteModule()
     QString modName = module->moduleName();
     QString modId = module->moduleId();
 
-    int ret = QMessageBox::question(this, "Delete Module",
-        QString("Are you sure you want to delete the module '%1'?").arg(modName),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    const bool confirmed = Messages::askYesNo(this, "Delete Module",
+        QString("Are you sure you want to delete the module '%1'?").arg(modName));
     
-    if (ret == QMessageBox::Yes) {
+    if (confirmed) {
         ModuleManager* manager = ModuleManager::instance();
         manager->unregisterModule(modId);
         refreshModules();

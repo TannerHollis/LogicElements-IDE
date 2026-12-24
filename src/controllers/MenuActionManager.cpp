@@ -60,7 +60,7 @@ void MenuActionManager::setupFileMenuActions()
     connect(m_ui->m_projectSettingsAction, &QAction::triggered, m_ui, &LogicElementsIDE::openProjectSettings);
     
     m_ui->m_exportAction = new QAction("&Export Circuit JSON...", m_ui);
-    m_ui->m_exportAction->setIcon(themedIcon("export"));
+    m_ui->m_exportAction->setIcon(themedIcon("export_action"));
     connect(m_ui->m_exportAction, &QAction::triggered, m_ui, &LogicElementsIDE::exportConfiguration);
 
     m_ui->m_exportHeaderAction = new QAction("Export C Embedded &Header (.h)...", m_ui);

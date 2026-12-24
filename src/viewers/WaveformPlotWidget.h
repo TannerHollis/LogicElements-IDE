@@ -69,6 +69,7 @@ private slots:
 
 private:
     void updateLegend();
+    QWidget* createLegendEntry(const QString& address);
     void syncCanvas();
     QColor defaultColorForIndex(int idx) const;
 

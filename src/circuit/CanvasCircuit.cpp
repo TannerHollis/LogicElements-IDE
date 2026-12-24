@@ -11,6 +11,7 @@
 #include "../nodes/NodePin.h"
 #include "../serialization/JsonSerializer.h"
 #include "../variables/VariableDefinition.h"
+#include "../variables/VariableManager.h"
 #include <QtCore/QHash>
 
 namespace {
@@ -55,6 +56,7 @@ void addModuleCircuits(const QList<NodeBase*>& nodes, const ProjectModel* projec
         }
         // One that nobody opened yet has its circuit only as it was saved
         NodeGraph opened(definition->moduleName());
+        opened.setVariables(definition->variables());
         const NodeGraph* graph = definition->graph();
         if (!graph) {
             JsonSerializer().deserializeGraph(&opened, definition->internalGraph());
@@ -90,6 +92,7 @@ Circuit circuitOf(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& c
         if (!modules.contains(graph)) modules.insert(graph, moduleOf(graph));
         if (graph) element.sheet = graph->name();
         element.module = modules.value(graph);
+        if (!circuit.variables) circuit.variables = element.variables();
 
         const int place = static_cast<int>(circuit.elements.size());
         circuit.elements.append(element);

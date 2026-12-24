@@ -24,6 +24,7 @@
 #include "src/variables/VariableManager.h"
 #include "src/variables/VariableDefinition.h"
 #include "src/utils/LogLevel.h"
+#include "src/widgets/Messages.h"
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QLabel>
@@ -34,7 +35,6 @@
 #include <QtWidgets/QTextEdit>
 #include <QtWidgets/QToolButton>
 #include <QtWidgets/QSplitter>
-#include <QtWidgets/QMessageBox>
 #include <QtGui/QPainter>
 #include <QtGui/QEnterEvent>
 #include <QtGui/QActionGroup>
@@ -56,9 +56,6 @@ void LogicElementsIDE::setupConnections()
         }
         if (m_addTabButton) {
             m_addTabButton->update();
-        }
-        if (m_performanceBanner) {
-            m_performanceBanner->updateStyling();
         }
     });
 
@@ -186,7 +183,7 @@ void LogicElementsIDE::setupConnections()
         } else {
             m_consolePanel->logError(QString("[SLOT ERROR] %1").arg(msg));
             if (isVisible()) {
-                QMessageBox::critical(this, "Slot Activation Error", msg);
+                Messages::error(this, "Slot Activation Error", msg);
             }
         }
     });
@@ -259,14 +256,14 @@ void LogicElementsIDE::setupConnections()
         connect(sender, signal, m_projectModel, &ProjectModel::markModified);
     };
     if (m_variablePanel) watch(m_variablePanel, &VariablePanel::variableEditRequested);
-    watch(VariableManager::instance(), &VariableManager::variableRegistered);
-    watch(VariableManager::instance(), &VariableManager::variableChanged);
-    watch(VariableManager::instance(), &VariableManager::variableUnregistered);
-    connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
+    watch(m_projectModel->variables(), &VariableManager::variableRegistered);
+    watch(m_projectModel->variables(), &VariableManager::variableChanged);
+    watch(m_projectModel->variables(), &VariableManager::variableUnregistered);
+    connect(m_projectModel->variables(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
         if (m_propertiesPanel) m_propertiesPanel->updateProperties();
         if (m_currentScene) m_currentScene->update();
     });
-    connect(VariableManager::instance(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
+    connect(m_projectModel->variables(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
         if (m_propertiesPanel) m_propertiesPanel->updateProperties();
         if (m_currentScene) m_currentScene->update();
     });

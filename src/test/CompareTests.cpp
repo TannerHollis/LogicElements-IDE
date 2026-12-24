@@ -288,12 +288,13 @@ TEST(CompareLeavesTheOpenProjectAlone)
 {
     auto* open = new VariableDefinition("open-id", "CT");
     open->setDefaultValue(600);
-    VariableManager::instance()->registerVariable(open);
+    ProjectModel project;
+    project.variables()->registerVariable(open);
     SavedProject other("Two");
     other.variable("CT", "1200").element("a", "TON", named("T1", {{"preset_ms", "@CT"}}), {"In"});
     const ProjectSnapshot read = other.read();
     TEST_ASSERT(read.circuit.elements.first().getProperty("preset_ms").toInt() == 1200, "An element takes the value from its own project");
-    TEST_ASSERT(VariableManager::instance()->getAllVariables().size() == 1 && open->defaultValue().toInt() == 600, "The variables of the open project stay");
+    TEST_ASSERT(project.variables()->getAllVariables().size() == 1 && open->defaultValue().toInt() == 600, "The variables of the open project stay");
 }
 
 TEST(CompareReadsTheExamples)

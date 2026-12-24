@@ -1,13 +1,13 @@
 #include "stdafx.h"
 #include "ApplicationOptionsDialog.h"
 #include "../settings/AppSettings.h"
+#include "../widgets/Messages.h"
 #include <QtGui/QDesktopServices>
 #include <QtCore/QUrl>
 #include <QtCore/QDir>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QGroupBox>
 #include <QtWidgets/QLabel>
@@ -21,7 +21,6 @@
 
 QWidget* ApplicationOptionsDialog::createAutosaveTab()
 {
-    const ThemeColors& t = ThemeManager::instance()->currentTheme();
     auto* tab = new QWidget(this);
     auto* layout = new QVBoxLayout(tab);
     layout->setContentsMargins(14, 14, 14, 14);
@@ -47,7 +46,7 @@ QWidget* ApplicationOptionsDialog::createAutosaveTab()
     form->addRow("Maximum Autosaves to Keep:", m_autosaveMaxCountSpin);
 
     auto* noteLabel = new QLabel("When the maximum count is exceeded, older autosave files are automatically purged.", configGroup);
-    noteLabel->setStyleSheet(QString("color: %1; font-style: italic; font-size: 11px;").arg(t.textSecondary.name()));
+    setRole(noteLabel, "muted small italic");
     form->addRow("", noteLabel);
 
     layout->addWidget(configGroup);
@@ -66,13 +65,12 @@ QWidget* ApplicationOptionsDialog::createAutosaveTab()
 
     m_autosavesPathLabel = new QLabel(storageGroup);
     m_autosavesPathLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_autosavesPathLabel->setStyleSheet(QString("color: %1; font-family: 'Consolas', monospace; font-size: 11px; background-color: %2; padding: 4px 6px; border: 1px solid %3; border-radius: 3px;")
-                                        .arg(t.textPrimary.name(), t.windowBg.name(), t.borderColor.name()));
+    setRole(m_autosavesPathLabel, "boxed small mono");
     m_autosavesPathLabel->setText(AppSettings::autosavesDirectory());
     storageLayout->addWidget(m_autosavesPathLabel);
 
     m_autosavesStatsLabel = new QLabel(storageGroup);
-    m_autosavesStatsLabel->setStyleSheet(QString("color: %1; font-size: 12px;").arg(t.textSecondary.name()));
+    setRole(m_autosavesStatsLabel, "muted");
     storageLayout->addWidget(m_autosavesStatsLabel);
 
     auto* btnRow = new QHBoxLayout();
@@ -133,9 +131,9 @@ void ApplicationOptionsDialog::onPurgeAutosaves()
     int pruned = AppSettings::pruneAutosaves(m_autosaveMaxCountSpin->value());
     refreshStorageStats();
     if (pruned > 0) {
-        QMessageBox::information(this, "Purge Autosaves", QString("Purged %1 older autosave file(s).").arg(pruned));
+        Messages::inform(this, "Purge Autosaves", QString("Purged %1 older autosave file(s).").arg(pruned));
     } else {
-        QMessageBox::information(this, "Purge Autosaves", "No autosave files exceeded the current retention limit.");
+        Messages::inform(this, "Purge Autosaves", "No autosave files exceeded the current retention limit.");
     }
 }
 
@@ -143,24 +141,22 @@ void ApplicationOptionsDialog::onClearAllAutosaves()
 {
     int currentCount = AppSettings::autosavesCount();
     if (currentCount == 0) {
-        QMessageBox::information(this, "Clear Autosaves", "The autosaves folder is already empty.");
+        Messages::inform(this, "Clear Autosaves", "The autosaves folder is already empty.");
         return;
     }
 
-    QMessageBox::StandardButton reply = QMessageBox::warning(
+    const bool confirmed = Messages::askYesCancel(
         this,
         "Clear All Autosaves",
         QString("Are you sure you want to delete all %1 autosave file(s) in:\n%2\n\nThis cannot be undone.")
             .arg(currentCount)
-            .arg(AppSettings::autosavesDirectory()),
-        QMessageBox::Yes | QMessageBox::Cancel,
-        QMessageBox::Cancel
+            .arg(AppSettings::autosavesDirectory())
     );
 
-    if (reply == QMessageBox::Yes) {
+    if (confirmed) {
         AppSettings::clearAllAutosaves();
         refreshStorageStats();
-        QMessageBox::information(this, "Clear Autosaves", "All autosave files have been deleted.");
+        Messages::inform(this, "Clear Autosaves", "All autosave files have been deleted.");
     }
 }
 

@@ -9,7 +9,7 @@
 #include "src/panels/ConsolePanel.h"
 #include "src/dialogs/BoardWindow.h"
 #include "src/utils/FormatBytes.h"
-#include <QtWidgets/QMessageBox>
+#include "src/widgets/Messages.h"
 #include <QtWidgets/QPushButton>
 
 void LogicElementsIDE::compileCircuit()
@@ -39,19 +39,17 @@ void LogicElementsIDE::startSlot(int slot)
     }
     const int running = m_comms->lastProfile().activeSlot();
     QWidget* parent = m_boardWindow && m_boardWindow->isVisible() ? static_cast<QWidget*>(m_boardWindow) : this;
-    QMessageBox box(parent);
-    box.setObjectName("startSlotDialog");
-    box.setWindowTitle(tr("Start Slot %1").arg(slot));
-    box.setIcon(QMessageBox::Warning);
-    box.setText(tr("Start the program in slot %1?").arg(slot));
-    box.setInformativeText(tr("The board stops the program in slot %1 and runs the one in slot %2 at once. Its outputs can change.")
-                               .arg(running).arg(slot));
-    QPushButton* start = box.addButton(tr("Start Slot %1").arg(slot), QMessageBox::AcceptRole);
-    QPushButton* cancel = box.addButton(QMessageBox::Cancel);
-    box.setDefaultButton(cancel);
-    box.setEscapeButton(cancel);
-    box.exec();
-    if (box.clickedButton() != start) return;
+    const QString start = tr("Start Slot %1").arg(slot);
+    Messages::Message question;
+    question.name = "startSlotDialog";
+    question.icon = Messages::Icon::Warning;
+    question.title = start;
+    question.text = tr("Start the program in slot %1?").arg(slot);
+    question.details = tr("The board stops the program in slot %1 and runs the one in slot %2 at once. Its outputs can change.")
+                           .arg(running).arg(slot);
+    question.buttons = {start, "Cancel"};
+    question.defaultButton = "Cancel";
+    if (Messages::ask(parent, question) != start) return;
     if (m_consolePanel) m_consolePanel->logInfo(tr("Asking the board to start the program in slot %1...").arg(slot));
     m_comms->activateSlot(static_cast<quint8>(slot));
 }

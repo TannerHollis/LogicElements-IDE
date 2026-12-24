@@ -31,6 +31,8 @@ public:
     static QString renderRichTooltip(const ElementDocInfo& info);
 
 private:
+    class HtmlWriter;
+
     static QString processInline(QString text, const ThemeColors& theme);
     static QStringList makeSlugs(const QString& text);
     static QString renderMermaidDiagram(const QStringList& mLines, const ThemeColors& theme);

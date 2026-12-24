@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "NodeGraphicsView.h"
+#include "../styles/ThemeManager.h"
 #include "NodeGraphicsScene.h"
 #include "ConnectionManager.h"
 #include "../nodes/NodePin.h"
@@ -87,7 +88,7 @@ void NodeGraphicsView::setupView()
     setMouseTracking(true);
     
     // Set background
-    setBackgroundBrush(QColor(40, 40, 40));
+    setBackgroundBrush(ThemeManager::instance()->currentTheme().canvasBg);
     
     // Setup update timer for smooth operations
     m_updateTimer = new QTimer(this);

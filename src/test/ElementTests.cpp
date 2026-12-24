@@ -1634,7 +1634,8 @@ TEST(LogicNodesConstant)
 TEST(NodeBaseProperties)
 {
     // Variable binding and resolution
-    VariableManager* vm = VariableManager::instance();
+    ProjectModel project;
+    VariableManager* vm = project.variables();
     TEST_ASSERT(vm != nullptr, "VariableManager instance is valid");
     VariableDefinition* setpointVar = new VariableDefinition("VAR_SP_UUID", "SP_VAL", vm);
     setpointVar->setDefaultValue(42.5);
@@ -1643,6 +1644,7 @@ TEST(NodeBaseProperties)
 
     std::unique_ptr<NodeBase> andGateOwner(specNode("AND"));
     NodeBase& andGate = *andGateOwner;
+    andGate.setVariables(vm);
     andGate.setProperty("threshold", "@SP_VAL");
     TEST_ASSERT(andGate.hasPropertyVariable("threshold"), "hasPropertyVariable detects @SP_VAL binding");
     TEST_ASSERT(andGate.getPropertyVariable("threshold") == "SP_VAL", "getPropertyVariable returns 'SP_VAL'");

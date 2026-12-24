@@ -4,13 +4,31 @@
 #include "NodeConnection.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../elements/ElementSpec.h"
+#include "../models/NodeGraph.h"
 #include "../styles/ThemeManager.h"
 #include "../utils/HelpManager.h"
+#include "../variables/VariableManager.h"
 #include <QtCore/QVariant>
 
 // ============================================================================
 // Settings, and the variables that give their values (@VAR). ElementData reads them
 // ============================================================================
+
+VariableManager* NodeBase::variables() const
+{
+    return m_variables;
+}
+
+void NodeBase::setVariables(VariableManager* variables)
+{
+    m_variables = variables;
+}
+
+void NodeBase::setGraph(NodeGraph* graph)
+{
+    m_graph = graph;
+    if (graph) setVariables(graph->variables());
+}
 
 void NodeBase::setProperty(const QString& name, const QVariant& value)
 {

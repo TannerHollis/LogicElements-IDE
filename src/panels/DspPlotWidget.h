@@ -5,6 +5,7 @@
 #include <QtCore/QPointF>
 #include <QtGui/QColor>
 #include <QtGui/QPainterPath>
+#include "../styles/ThemeColors.h"
 
 namespace LogicElements {
 
@@ -67,6 +68,8 @@ protected:
     void leaveEvent(QEvent* event) override;
 
 private:
+    const PlotColors m_color = ThemeColors::plot();
+
     DspPlotMode m_mode = DspPlotMode::Empty;
 
     // Frequency response

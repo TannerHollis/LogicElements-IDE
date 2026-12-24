@@ -47,48 +47,40 @@ void BudgetProgressBar::paintEvent(QPaintEvent* event)
     const auto& theme = ThemeManager::instance()->currentTheme();
 
     QRectF r(0.5, 0.5, width() - 1.0, height() - 1.0);
-    QColor bgColor = theme.surfaceBg;
-    QColor borderColor = m_overBudget ? QColor(0xd3, 0x2f, 0x2f) : theme.borderColor;
-    QColor fillStart = m_overBudget ? QColor(0xd3, 0x2f, 0x2f) : theme.primaryAccent;
-    QColor fillEnd = m_overBudget ? QColor(0xb7, 0x1c, 0x1c) : (theme.isDark ? theme.primaryAccent.darker(130) : theme.primaryAccent.lighter(115));
+    const int maxVal = maximum();
+    const int curVal = value();
+    const double pct = maxVal > 0 ? 100.0 * curVal / maxVal : 0.0;
 
-    int maxVal = maximum();
-    int curVal = value();
-    double pct = (maxVal > 0) ? (((double)curVal / (double)maxVal) * 100.0) : 0.0;
-
-    if (m_colorMode == MeterColorMode::ThreeZoneRAM) {
-        if (m_overBudget || pct >= 100.0) {
-            borderColor = QColor(0xd3, 0x2f, 0x2f);
-            fillStart   = QColor(0xd3, 0x2f, 0x2f);
-            fillEnd     = QColor(0xb7, 0x1c, 0x1c);
-        } else if (pct >= 85.0) {
-            borderColor = QColor(0xff, 0xb3, 0x00);
-            fillStart   = QColor(0xff, 0xb3, 0x00);
-            fillEnd     = QColor(0xf5, 0x7f, 0x17);
-        } else {
-            borderColor = QColor(0x38, 0x8e, 0x3c);
-            fillStart   = QColor(0x43, 0xa0, 0x47);
-            fillEnd     = QColor(0x2e, 0x7d, 0x32);
-        }
+    // The accent color, unless how full it is says something
+    QColor borderColor = theme.borderColor;
+    QColor fillStart = theme.primaryAccent;
+    QColor fillEnd = theme.isDark ? theme.primaryAccent.darker(130) : theme.primaryAccent.lighter(115);
+    const bool hasZones = m_colorMode == MeterColorMode::ThreeZoneRAM;
+    if (m_overBudget || hasZones) {
+        const Tone tone = m_overBudget || pct >= 100.0 ? Tone::Error : pct >= 85.0 ? Tone::Warning : Tone::Success;
+        borderColor = ThemeColors::fill(tone);
+        fillStart = borderColor.lighter(110);
+        fillEnd = borderColor.darker(110);
     }
 
     // Groove background & border
     p.setPen(borderColor);
-    p.setBrush(bgColor);
+    p.setBrush(theme.surfaceBg);
     p.drawRoundedRect(r, 2.0, 2.0);
 
     // Fill chunk
+    QRectF filled;
     if (maxVal > 0 && curVal > 0) {
         double ratio = qBound(0.0, (double)curVal / (double)maxVal, 1.0);
         qreal fillW = r.width() * ratio;
         if (fillW > 0.0) {
-            QRectF fillRect(r.x(), r.y(), fillW, r.height());
-            QLinearGradient grad(fillRect.topLeft(), fillRect.bottomLeft());
+            filled = QRectF(r.x(), r.y(), fillW, r.height());
+            QLinearGradient grad(filled.topLeft(), filled.bottomLeft());
             grad.setColorAt(0.0, fillStart);
             grad.setColorAt(1.0, fillEnd);
             p.setPen(Qt::NoPen);
             p.setBrush(grad);
-            p.drawRoundedRect(fillRect, 2.0, 2.0);
+            p.drawRoundedRect(filled, 2.0, 2.0);
         }
     }
 
@@ -105,12 +97,18 @@ void BudgetProgressBar::paintEvent(QPaintEvent* event)
     font.setBold(true);
     p.setFont(font);
 
-    QRect textRect = rect();
-    // Drop shadow for contrast over both filled and empty portions of the bar
-    p.setPen(QColor(0, 0, 0, 190));
-    p.drawText(textRect.translated(1, 1), Qt::AlignCenter, txt);
-
-    // Foreground text
-    p.setPen(m_overBudget ? QColor(0xff, 0xcc, 0xcc) : (theme.isDark ? QColor(0xff, 0xff, 0xff) : theme.textPrimary));
-    p.drawText(textRect, Qt::AlignCenter, txt);
+    const auto write = [&](const QColor& ink, const QRect& where) {
+        p.setPen(ink);
+        p.drawText(where, Qt::AlignCenter, txt);
+    };
+    if (theme.isDark) {
+        write(QColor(0, 0, 0, 190), rect().translated(1, 1)); // a shadow, for contrast over the filled part
+        write(Qt::white, rect());
+    } else {
+        const QRegion part(filled.toRect());
+        p.setClipRegion(QRegion(rect()) - part);
+        write(theme.textPrimary, rect());
+        p.setClipRegion(part);
+        write(ThemeColors::inkOn(fillStart), rect());
+    }
 }

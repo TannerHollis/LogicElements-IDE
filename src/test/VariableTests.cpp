@@ -3,10 +3,13 @@
 #include "../../LogicElementsIDE.h"
 #include "../boards/BoardProfile.h"
 #include "../boards/ProjectSettingsDialog.h"
+#include "../canvas/NodeGraphicsScene.h"
 #include "../circuit/CanvasCircuit.h"
+#include "../clipboard/ClipboardManager.h"
 #include "../compiler/CircuitCompiler.h"
 #include "../compiler/ElementWriting.h"
 #include "../compiler/ModuleExpansion.h"
+#include "../elements/CodeBlockNode.h"
 #include "../elements/LogicNodes.h"
 #include "../elements/PortNodes.h"
 #include "../models/NodeGraph.h"
@@ -17,12 +20,14 @@
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
 #include "../panels/PropertiesPanel.h"
+#include "../panels/VariableOrder.h"
 #include "../panels/VariablePanel.h"
 #include "../serialization/JsonSerializer.h"
 #include "../utils/LogLevel.h"
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableEvaluator.h"
 #include "../variables/VariableManager.h"
+#include "../variables/VariableNode.h"
 #include "../variables/VariableParser.h"
 #include "TestSupport.h"
 #include "le_binary.h"
@@ -132,7 +137,8 @@ TEST(VariableAndAliasSerializationAndCompilation)
 /** Variable Editing in Right Column Dock & Project Settings */
 TEST(VariableEditingInRightTabAndProjectSettings)
 {
-    VariableManager* vm = VariableManager::instance();
+    ProjectModel model;
+    VariableManager* vm = model.variables();
     TEST_ASSERT(vm != nullptr, "VariableManager instance is valid");
 
     // Clean up any test variables from previous runs
@@ -161,7 +167,7 @@ TEST(VariableEditingInRightTabAndProjectSettings)
 
     // 2. Test VariablePanel ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â Excel-like spreadsheet table editor
     {
-        VariablePanel varPanel;
+        VariablePanel varPanel(vm);
         varPanel.setActiveContext("TestCircuit");
         QTableWidget* table = varPanel.tableWidget();
         TEST_ASSERT(table != nullptr, "VariablePanel tableWidget() is valid");
@@ -300,7 +306,6 @@ TEST(VariableEditingInRightTabAndProjectSettings)
 
     // 3. Test ProjectSettingsDialog Variables Tab
     {
-        ProjectModel model;
         BoardProfile profile = BoardProfile::createDefaultSTM32();
         ProjectSettingsDialog dlg(&model, profile);
 
@@ -351,7 +356,13 @@ TEST(VariableEditingInRightTabAndProjectSettings)
 
         // Test removing variable
         vt->selectRow(newRow);
-        dlg.onRemoveVariableClicked();
+        {
+            TestAnswers user({"No", "Yes"});
+            dlg.onRemoveVariableClicked();
+            TEST_ASSERT(user.asked().contains("'test_auto_drain'") && vm->getVariableByName("test_auto_drain"), "It asks first, and No keeps it");
+            TEST_ASSERT(user.shown().first().defaultButton == "Yes", "Yes is the default");
+            dlg.onRemoveVariableClicked();
+        }
         TEST_ASSERT(vm->getVariableByName("test_auto_drain") == nullptr, "onRemoveVariableClicked() removed variable from VariableManager");
     }
 
@@ -378,7 +389,8 @@ TEST(VariableEditingInRightTabAndProjectSettings)
 /** Variable Property Value Bindings, Live Sync, and Compilation */
 TEST(VariablePropertyBindings)
 {
-    VariableManager* vm = VariableManager::instance();
+    ProjectModel project;
+    VariableManager* vm = project.variables();
     TEST_ASSERT(vm != nullptr, "VariableManager instance is valid");
 
     // 1. Register variables in VariableManager
@@ -406,6 +418,8 @@ TEST(VariablePropertyBindings)
     ConstantNode constantNode;
     std::unique_ptr<NodeBase> scaleNodeOwner(specNode("SCALE"));
     NodeBase& scaleNode = *scaleNodeOwner;
+    ConstantNode autoBindNode;
+    for (NodeBase* node : {&ton, static_cast<NodeBase*>(&constantNode), &scaleNode, static_cast<NodeBase*>(&autoBindNode)}) node->setVariables(vm);
 
     // Test binding via setPropertyVariable
     ton.setPropertyVariable("preset_ms", "DELAY_MS");
@@ -442,7 +456,6 @@ TEST(VariablePropertyBindings)
     TEST_ASSERT(std::abs(scaleNode.getProperty("in_max").toDouble() - 200.0) < 0.001, "Live update: ScaleNode in_max automatically reflects updated variable 200.0");
 
     // 4. Test @NAME auto-binding via setProperty
-    ConstantNode autoBindNode;
     autoBindNode.setDataType(DataType::Float);
     autoBindNode.setProperty("value", "@MAX_SPEED");
     TEST_ASSERT(autoBindNode.hasPropertyVariable("value") == true, "Setting '@MAX_SPEED' string automatically establishes variable binding");
@@ -455,6 +468,7 @@ TEST(VariablePropertyBindings)
 
     // 6. Test CircuitCompiler with variables
     NodeGraph graph("TestGraph");
+    graph.setVariables(vm);
     NodeBase* tonGraph = specNode("TON");
     tonGraph->setPropertyVariable("preset_ms", "DELAY_MS");
     graph.addNode(tonGraph);
@@ -495,7 +509,6 @@ TEST(VariablePropertyBindings)
     TEST_ASSERT(tonFound && constFound && scaleFound, "All variable-bound elements verified in compiler output");
 
     // 7. Test Serialization & Deserialization of Variable Bindings
-    ProjectModel project;
     project.setProjectName("VarBindingTest");
     NodeGraph* prjGraph = new NodeGraph("Main", &project);
     project.addGraph(prjGraph);
@@ -526,6 +539,7 @@ TEST(VariablePropertyBindings)
         PropertiesPanel panel;
         std::unique_ptr<NodeBase> tonNodeOwner(specNode("TON"));
         NodeBase& tonNode = *tonNodeOwner;
+        tonNode.setVariables(vm);
         panel.setNode(&tonNode);
 
         QTableWidget* tbl = panel.propertiesTable();
@@ -589,7 +603,8 @@ TEST(VariableFormulasCompile)
 
 TEST(ScopedVariablesAndModuleParameters)
 {
-    VariableManager* vm = VariableManager::instance();
+    ProjectModel project;
+    VariableManager* vm = project.variables();
     TEST_ASSERT(vm != nullptr, "VariableManager instance is non-null");
 
     // Clean any prior variables for clean test state
@@ -724,6 +739,7 @@ TEST(ScopedVariablesAndModuleParameters)
 
     // ModuleNode instance overrides and variable binding
     ModuleNode modNode(modDef);
+    modNode.setVariables(vm);
     TEST_ASSERT(modNode.getParameterValue("PARAM_GAIN").toDouble() == 2.5, "Default parameter value retrieved from ModuleDefinition via instance");
     TEST_ASSERT(!modNode.hasParameterOverride("PARAM_GAIN"), "Initially no override for PARAM_GAIN");
 
@@ -744,7 +760,6 @@ TEST(ScopedVariablesAndModuleParameters)
     TEST_ASSERT(!modNode.hasPropertyVariable("PARAM_GAIN"), "Variable unbinding cleared");
 
     // 5. CircuitCompiler Module Elaboration with Parameter Overrides & Variable Bindings
-    ProjectModel project;
     NodeGraph* modGraph = new NodeGraph("GainInternal", modDef);
     ConstantNode* internalCst = new ConstantNode();
     internalCst->setNodeId("gain_cst");
@@ -818,7 +833,7 @@ TEST(ScopedVariablesAndModuleParameters)
     }
 
     // 7. UI VariablePanel Scoped Filtering and Active Context Verification
-    VariablePanel varPanel;
+    VariablePanel varPanel(vm);
     varPanel.setActiveContext("MainCircuit", "", "");
     TEST_ASSERT(varPanel.activeCircuit() == "MainCircuit", "VariablePanel activeCircuit set to MainCircuit");
     TEST_ASSERT(varPanel.tableWidget()->rowCount() == 2, "VariablePanel shows exactly 2 visible variables for MainCircuit (Project + MainCircuit)");
@@ -886,7 +901,8 @@ TEST(ScopedVariablesAndModuleParameters)
 /** Variable Scope Collisions, Topological Ordering & Module Properties Pane */
 TEST(VariableScopeCollisionsOrderingAndModuleProperties)
 {
-    VariableManager* vm = VariableManager::instance();
+    ProjectModel project;
+    VariableManager* vm = project.variables();
     TEST_ASSERT(vm != nullptr, "VariableManager instance available");
 
     // 1. Scope Collision & Inheritance Rules
@@ -965,7 +981,7 @@ TEST(VariableScopeCollisionsOrderingAndModuleProperties)
     TEST_ASSERT(evalRes.value("VAR_D").numericValue == 100.0, "VAR_D evaluated to 100.0");
 
     // Check VariablePanel table ordering
-    VariablePanel vPanel;
+    VariablePanel vPanel(vm);
     vPanel.refreshVariables();
     QTableWidget* vTable = vPanel.tableWidget();
     TEST_ASSERT(vTable->rowCount() == 4, "VariablePanel has 4 rows");
@@ -986,6 +1002,7 @@ TEST(VariableScopeCollisionsOrderingAndModuleProperties)
 
     // 3. Module Properties Pane Cleanliness
     ModuleDefinition* testModDef = new ModuleDefinition("MOD_CLEAN_TEST", "CleanTestModule");
+    testModDef->setVariables(vm);
     testModDef->addParameter("MOD_PARAM_1", DataType::Float, 3.14, "First param");
     testModDef->addParameter("MOD_PARAM_2", DataType::Boolean, true, "Second param");
 
@@ -1002,6 +1019,7 @@ TEST(VariableScopeCollisionsOrderingAndModuleProperties)
     testModDef->syncFromGraph(tGraph);
 
     ModuleNode* testModNode = new ModuleNode(testModDef);
+    testModNode->setVariables(vm);
 
     PropertiesPanel propPanel;
     propPanel.setNode(testModNode);
@@ -1138,7 +1156,8 @@ TEST(VariableBooleanLogicErrorTooltipsAndToolbarLayout)
 
     // 2. Evaluation error handling: #ERR display, detailed tooltip, and warning logging
     {
-        VariableManager* vm = VariableManager::instance();
+        ProjectModel project;
+        VariableManager* vm = project.variables();
         vm->clearVariables();
 
         VariableDefinition* errVar = new VariableDefinition("v_err", "BAD_MATH", vm);
@@ -1150,7 +1169,7 @@ TEST(VariableBooleanLogicErrorTooltipsAndToolbarLayout)
         TEST_ASSERT(res.displayResult == "#ERR", "Display result for evaluation error is '#ERR'");
         TEST_ASSERT(res.errorMessage.contains("DIV/0"), "Detailed error message specifies '#DIV/0!'");
 
-        VariablePanel panel;
+        VariablePanel panel(vm);
         QString loggedMessage;
         LogLevel loggedLevel = LogLevel::Info;
         QObject::connect(&panel, &VariablePanel::logMessageRequested, [&](const QString& msg, LogLevel lvl) {
@@ -1176,7 +1195,8 @@ TEST(VariableBooleanLogicErrorTooltipsAndToolbarLayout)
 
     // 3. VariablePanel Toolbar modern icons and compact result column layout
     {
-        VariablePanel panel;
+        ProjectModel project;
+        VariablePanel panel(project.variables());
         TEST_ASSERT(panel.scopeCombo() != nullptr, "Scope combo exists");
         TEST_ASSERT(panel.searchEdit() != nullptr, "Search edit exists");
         TEST_ASSERT(panel.addButton() != nullptr, "Add button exists");
@@ -1289,7 +1309,8 @@ TEST(VariableParser)
 /** Import and export, and the life of the panel */
 TEST(VariablePanelImportExport)
 {
-    VariablePanel varPanel;
+    ProjectModel project;
+    VariablePanel varPanel(project.variables());
     TEST_ASSERT(varPanel.tableWidget() != nullptr, "VariablePanel tableWidget is non-null");
     TEST_ASSERT(varPanel.searchEdit() != nullptr, "VariablePanel searchEdit is non-null");
     TEST_ASSERT(varPanel.addButton() != nullptr, "VariablePanel addButton is non-null");
@@ -1310,7 +1331,8 @@ TEST(VariablePanelImportExport)
 /** Variables directory resolution, atomic creation, file path, and batch export/import */
 TEST(VariableManagerStorage)
 {
-    VariableManager* vm = VariableManager::instance();
+    ProjectModel project;
+    VariableManager* vm = project.variables();
     TEST_ASSERT(vm != nullptr, "VariableManager instance is valid");
 
     QString varDir = vm->getVariablesDirectory();
@@ -1356,7 +1378,8 @@ TEST(VariableManagerStorage)
 /** Variable spreadsheet table UI, search filtering, cell changed handling, and context binding */
 TEST(VariablePanelActions)
 {
-    VariablePanel varPanel;
+    ProjectModel project;
+    VariablePanel varPanel(project.variables());
     TEST_ASSERT(varPanel.tableWidget() != nullptr, "VariablePanel tableWidget is non-null");
     TEST_ASSERT(varPanel.addButton() != nullptr, "VariablePanel addButton is non-null");
     TEST_ASSERT(varPanel.addParamButton() != nullptr, "VariablePanel addParamButton is non-null");
@@ -1385,10 +1408,11 @@ TEST(VariablePanelActions)
 /** Variable spreadsheet table population, hierarchical scope sorting, topological DAG evaluation, and updateRowResults */
 TEST(VariablePanelTable)
 {
-    VariablePanel vp;
+    ProjectModel project;
+    VariablePanel vp(project.variables());
     TEST_ASSERT(vp.tableWidget() != nullptr, "VariablePanel tableWidget exists");
 
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = project.variables();
     TEST_ASSERT(vm != nullptr, "VariableManager instance exists");
 
     // Clear existing variables for clean test isolation
@@ -1446,6 +1470,239 @@ TEST(VariablePanelTable)
     vm->unregisterVariable(v1->variableId());
     vm->unregisterVariable(v2->variableId());
     vm->unregisterVariable(v3->variableId());
+}
+
+/** A project with one timer, whose preset is a variable WAIT */
+static NodeBase* fillWithTimer(ProjectModel& project, int wait)
+{
+    auto* variable = new VariableDefinition("wait-id", "WAIT");
+    variable->setDefaultValue(wait);
+    project.variables()->registerVariable(variable);
+
+    if (!project.currentGraph()) project.addGraph(new NodeGraph("Main"));
+    NodeGraph* sheet = project.currentGraph();
+    auto* button = new DigitalInputNode();
+    button->setAddress("%DIN0");
+    NodeBase* timer = specNode("TON");
+    timer->setPropertyVariable("preset_ms", "WAIT");
+    auto* lamp = new DigitalOutputNode();
+    lamp->setAddress("%DOUT0");
+    for (NodeBase* node : {static_cast<NodeBase*>(button), timer, static_cast<NodeBase*>(lamp)}) sheet->addNode(node);
+    sheet->addConnection(new NodeConnection(button->outputPins().first(), timer->getPinByName("IN", PinType::Input)));
+    sheet->addConnection(new NodeConnection(timer->getPinByName("Q", PinType::Output), lamp->inputPins().first()));
+    return timer;
+}
+
+/** The preset that the board gets */
+static int compiledPreset(const ProjectModel& project)
+{
+    const CompileResult result = CircuitCompiler().compile(&project, BoardProfile::createDefaultSimulator());
+    const QJsonObject circuit = QJsonDocument::fromJson(result.jsonCircuit.toUtf8()).object();
+    if (!result.success || circuit["variables"].toObject()["WAIT"].toInt(-1) < 0) return -1;
+    for (const QJsonValue& element : circuit["elements"].toArray())
+        if (element["type"].toString() == "TON") return element["preset"].toInt(-1);
+    return -1;
+}
+
+/** Two projects at once, with a variable of the same name and id in each */
+TEST(ProjectsHaveTheirOwnVariables)
+{
+    auto one = std::make_unique<ProjectModel>();
+    ProjectModel two;
+    fillWithTimer(*one, 100);
+    NodeBase* timer = fillWithTimer(two, 200);
+    TEST_ASSERT(one->currentGraph()->nodes().at(1)->getProperty("preset_ms").toInt() == 100 && timer->getProperty("preset_ms").toInt() == 200, "Each element reads those of its project");
+    TEST_ASSERT(compiledPreset(*one) == 100 && compiledPreset(two) == 200, "Each compiles with its own");
+
+    two.variables()->setVariableValue("wait-id", 300);
+    TEST_ASSERT(compiledPreset(*one) == 100 && compiledPreset(two) == 300, "A change stays in its project");
+
+    // A file, read while the other is open
+    JsonSerializer serializer;
+    const QJsonDocument saved = serializer.serializeProject(one.get());
+    TEST_ASSERT(saved.object()["variables"].toArray().size() == 1 && saved.object()["variables"][0]["defaultValue"].toVariant().toInt() == 100, "Each is saved with its own");
+    ProjectModel three;
+    TEST_ASSERT(serializer.deserializeProject(&three, saved) && compiledPreset(three) == 100 && compiledPreset(two) == 300, "Opening one leaves the others alone");
+
+    // Panels
+    VariablePanel panelOfOne(one->variables()), panelOfTwo(two.variables());
+    panelOfTwo.onAddVariable();
+    TEST_ASSERT(one->variables()->getAllVariables().size() == 1 && two.variables()->getAllVariables().size() == 2, "A panel adds to its project");
+    two.variables()->clearVariables();
+    TEST_ASSERT(one->variables()->getAllVariables().size() == 1 && compiledPreset(*one) == 100, "Clearing one leaves the other alone");
+    TEST_ASSERT(!timer->getProperty("preset_ms").isValid() || timer->getProperty("preset_ms").toInt() != 100, "The name isn't looked up elsewhere");
+
+    // What is left of a closed project
+    Circuit circuit = circuitOf(one->currentGraph()->nodes(), one->currentGraph()->connections());
+    const CircuitElement& copy = circuit.elements.at(1);
+    TEST_ASSERT(copy.getProperty("preset_ms").toInt() == 100 && circuit.variables == one->variables(), "A plain circuit reads them too");
+    one.reset();
+    TEST_ASSERT(!circuit.variables && !copy.variables() && copy.hasPropertyVariable("preset_ms"), "It can outlive the project");
+    copy.getProperty("preset_ms");
+    panelOfOne.refreshVariables();
+    panelOfOne.onAddVariable();
+    TEST_ASSERT(panelOfOne.tableWidget()->rowCount() == 0, "So can a panel");
+}
+
+/** Elements and pages that aren't in a project */
+TEST(NoProjectNoVariables)
+{
+    std::unique_ptr<NodeBase> timer(specNode("TON"));
+    timer->setProperty("preset_ms", "@WAIT");
+    TEST_ASSERT(!timer->variables() && timer->getPropertyVariable("preset_ms") == "WAIT", "An element alone keeps the name");
+    timer->getProperty("preset_ms");
+    PropertiesPanel inspector;
+    inspector.setNode(timer.get());
+    TEST_ASSERT(inspector.propertiesTable() != nullptr, "The inspector shows it");
+
+    VariableDefinition loose("loose-id", "LOOSE");
+    VariableNode node(&loose);
+    node.processInputs();
+    CodeBlockNode block;
+    ModuleDefinition definition("MOD_LOOSE", "Loose");
+    definition.addParameter("GAIN", DataType::Float, 2.5);
+    ModuleNode instance(&definition);
+    instance.setPropertyVariable("GAIN", "WAIT");
+    TEST_ASSERT(!block.variables() && instance.evaluateInstanceVariables().value("GAIN").numericValue == 2.5, "A module evaluates with its own parameters");
+
+    NodeGraph page("Alone");
+    NodeBase* inside = specNode("TON");
+    inside->setPropertyVariable("preset_ms", "WAIT");
+    page.addNode(inside);
+    Circuit circuit = circuitOf(page.nodes(), page.connections());
+    TEST_ASSERT(!circuit.variables && circuit.elements.size() == 1, "A page without a project is a circuit without variables");
+
+    ProjectModel project;
+    project.variables()->registerVariable(new VariableDefinition("wait-id", "WAIT"));
+    project.variables()->setVariableValue("wait-id", 70);
+    page.setVariables(project.variables());
+    TEST_ASSERT(inside->getProperty("preset_ms").toInt() == 70, "It reads them as soon as it gets some");
+}
+
+/** The parameters of a module are with it, until it is in a project */
+TEST(ModulesTakeTheirParametersAlong)
+{
+    ModuleDefinition library("MOD_LIBRARY", "Gain");
+    library.addParameter("GAIN", DataType::Float, 2.5);
+    library.addModuleVariable("TWICE", DataType::Float, "GAIN * 2");
+    auto project = std::make_unique<ProjectModel>();
+    ModuleDefinition* mine = library.clone("Gain");
+    TEST_ASSERT(project->variables()->getAllVariables().isEmpty(), "A module that isn't in the project adds nothing to its variables");
+    project->addModule(mine);
+    TEST_ASSERT(mine->variables() == project->variables() && project->variables()->getAllVariables().size() == 2 && mine->hasParameter("GAIN") && mine->hasModuleVariable("TWICE"),
+                "In the project they are among its variables");
+    mine->getParameter("GAIN")->setDefaultValue(4);
+    project->variables()->evaluateAllVariables();
+    TEST_ASSERT(mine->getModuleVariable("TWICE")->currentValue().toDouble() == 8 && library.getModuleVariable("TWICE")->currentValue().toDouble() == 5, "The one in the library has its own");
+
+    project->variables()->clearVariables(); // as when another project is opened
+    TEST_ASSERT(library.hasParameter("GAIN") && library.hasModuleVariable("TWICE"), "Those of the library stay");
+    library.setModuleId("MOD_OTHER");
+    TEST_ASSERT(library.hasParameter("GAIN") && library.toJson()["parameters"].toArray().size() == 1, "They follow a new id");
+
+    // Another order of leaving: a page and a module that the project no longer has
+    QPointer<ModuleDefinition> removed = library.clone("Gone");
+    project->addModule(removed);
+    project->removeModule(removed->moduleId());
+    auto* page = new NodeGraph("Loose", project.get());
+    project.reset();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    TEST_ASSERT(!removed && page, "Everything goes, in any order");
+}
+
+/** Counts what the inspector gets when it is built anew */
+class InspectorBuilds : public QObject
+{
+public:
+    explicit InspectorBuilds(PropertiesPanel* panel) { panel->installEventFilter(this); }
+    int count = 0;
+
+protected:
+    bool eventFilter(QObject*, QEvent* event) override
+    {
+        if (event->type() == QEvent::ChildAdded) ++count;
+        return false;
+    }
+};
+
+TEST(WindowsHaveTheirOwnVariables)
+{
+    auto one = std::make_unique<LogicElementsIDE>();
+    LogicElementsIDE two;
+    one->createNewGraph();
+    two.createNewGraph();
+    NodeBase* first = fillWithTimer(*one->projectModel(), 100);
+    NodeBase* second = fillWithTimer(*two.projectModel(), 200);
+    TEST_ASSERT(first->getProperty("preset_ms").toInt() == 100 && second->getProperty("preset_ms").toInt() == 200, "Each window has its own");
+    TEST_ASSERT(compiledPreset(*one->projectModel()) == 100 && compiledPreset(*two.projectModel()) == 200, "Each compiles with its own");
+
+    const auto valueIn = [](LogicElementsIDE& window) {
+        window.variablePanel()->refreshVariables();
+        const QTableWidget* table = window.variablePanel()->tableWidget();
+        return table->rowCount() == 1 && table->item(0, 2) ? table->item(0, 2)->text() : QString("%1 rows").arg(table->rowCount());
+    };
+    TEST_ASSERT(valueIn(*one) == "100" && valueIn(two) == "200", "The panels list their own: " + valueIn(*one) + ", " + valueIn(two));
+    two.projectModel()->setModified(false);
+    one->variablePanel()->tableWidget()->item(0, 2)->setText("150");
+    TEST_ASSERT(compiledPreset(*one->projectModel()) == 150 && valueIn(two) == "200" && !two.projectModel()->isModified(), "Typing in one doesn't change the other");
+
+    // A copy from one window has the variables and modules of the window it goes to
+    auto* module = new ModuleDefinition("MOD_COPY", "Copied");
+    one->projectModel()->addModule(module);
+    auto* instance = new ModuleNode(module);
+    NodeGraphicsScene* from = one->currentScene();
+    from->addNode(instance);
+    if (!first->scene()) from->addNode(first);
+    ClipboardManager::instance()->copy({first, instance}, from);
+    const QList<NodeBase*> pasted = ClipboardManager::instance()->paste(two.currentScene(), QPointF(300, 300));
+    TEST_ASSERT(pasted.size() == 2 && pasted.first()->variables() == two.projectModel()->variables(), "What is pasted reads those of its new project");
+    TEST_ASSERT(two.projectModel()->getModule("MOD_COPY") && two.projectModel()->getModule("MOD_COPY") != module, "Its module comes along");
+
+    // Closing: an open inspector isn't built again for each variable that goes
+    for (int i = 0; i < 30; ++i) module->addParameter(QString("MORE_%1").arg(i), DataType::Float, i);
+    one->propertiesPanel()->setNode(first);
+    InspectorBuilds builds(one->propertiesPanel());
+    one->projectModel()->variables()->setVariableValue("wait-id", 175);
+    const int once = builds.count;
+    TEST_ASSERT(once > 0, "The inspector follows the variables");
+    builds.count = 0;
+    one.reset();
+    TEST_ASSERT(builds.count <= 2 * once, QString("Closing builds it %1 times").arg(double(builds.count) / once));
+    TEST_ASSERT(second->getProperty("preset_ms").toInt() == 200 && compiledPreset(*two.projectModel()) == 200 && valueIn(two) == "200", "The other window goes on");
+    TEST_ASSERT(ClipboardManager::instance()->paste(two.currentScene(), QPointF(500, 300)).size() == 2, "So does the clipboard");
+}
+
+TEST(VariableTableOrder)
+{
+    std::vector<std::unique_ptr<VariableDefinition>> owned;
+    const auto variable = [&owned](const QString& name, const QVariant& value, VariableScope scope = VariableScope::Project) {
+        owned.push_back(std::make_unique<VariableDefinition>(name, name));
+        VariableDefinition* created = owned.back().get();
+        created->setDataType(DataType::Float);
+        created->setDefaultValue(value);
+        created->setScope(scope);
+        return created;
+    };
+    const auto names = [](const QList<VariableDefinition*>& variables) {
+        QStringList list;
+        for (const VariableDefinition* each : inTableOrder(variables)) list.append(each->name());
+        return list.join(" ");
+    };
+    VariableDefinition* sum = variable("Sum", "Left + Right");
+    VariableDefinition* left = variable("Left", 1.0);
+    VariableDefinition* right = variable("Right", "Left * 2");
+    VariableDefinition* last = variable("Another", 3.0);
+    TEST_ASSERT(names({sum, left, right, last}) == "Left Right Sum Another",
+                "A variable comes after those that it uses: " + names({sum, left, right, last}));
+
+    VariableDefinition* local = variable("Local", 1.0, VariableScope::Module);
+    VariableDefinition* sheet = variable("Sheet", 1.0, VariableScope::Circuit);
+    VariableDefinition* parameter = variable("Parameter", 1.0, VariableScope::ModuleParameter);
+    TEST_ASSERT(names({local, parameter, sheet, left}) == "Left Sheet Parameter Local", "The project's come first: " + names({local, parameter, sheet, left}));
+
+    VariableDefinition* hen = variable("Hen", "Egg + 1");
+    VariableDefinition* egg = variable("Egg", "Hen + 1");
+    TEST_ASSERT(names({hen, egg, left}) == "Left Hen Egg", "Two that need each other go last, and none is lost: " + names({hen, egg, left}));
 }
 
 } // namespace LogicElements

@@ -7,13 +7,13 @@
 #include "../modules/ModuleNode.h"
 
 // The elements with a class of their own: board I/O, registers, the constant, tags, the serial
-// buses, module ports, modules, regions and code blocks. Their classes make their nodes, first pins and
-// inspector rows; these descriptions give the palette, the help, the pins that depend on settings, and
-// what writes them for the compiler.
+// buses, module ports, modules, regions and code blocks. Their classes make their nodes and first pins;
+// these descriptions give the palette, the help, the rows of the inspector, the pins that depend on
+// settings, and what writes them for the compiler.
 
 namespace {
 
-/** A setting, for the help only */
+/** A setting, for the help. It gets a row in the inspector from one of the functions below */
 SettingSpec doc(const QString& key, const QString& type, const QString& value, const QString& help)
 {
     SettingSpec s;
@@ -23,6 +23,62 @@ SettingSpec doc(const QString& key, const QString& type, const QString& value, c
     s.docType = type;
     s.docDefault = value.isEmpty() ? QString("\"\"") : value;
     s.help = help;
+    s.bindable = false;
+    return s;
+}
+
+SettingSpec textRow(SettingSpec s, const QString& label, const QString& hint = {})
+{
+    s.label = label;
+    s.special = hint;
+    return s;
+}
+
+SettingSpec numberRow(SettingSpec s, const QString& label, double low, double high, int decimals = 2)
+{
+    s.label = label;
+    s.kind = SettingSpec::Kind::Number;
+    s.low = low;
+    s.high = high;
+    s.decimals = decimals;
+    return s;
+}
+
+SettingSpec checkRow(SettingSpec s, const QString& label, const QString& text)
+{
+    s.label = label;
+    s.kind = SettingSpec::Kind::Check;
+    s.checkText = text;
+    return s;
+}
+
+SettingSpec choiceRow(SettingSpec s, const QString& label, const QStringList& choices, const QVariantList& values = {})
+{
+    s.label = label;
+    s.kind = SettingSpec::Kind::Word;
+    s.choices = choices;
+    s.choiceValues = values;
+    return s;
+}
+
+/** The data type of the pins, on which other rows may depend */
+SettingSpec typeRow(const SettingSpec& s, bool complexToo = true)
+{
+    QStringList names{"Boolean", "Integer", "Float"};
+    QVariantList types{static_cast<int>(DataType::Boolean), static_cast<int>(DataType::Integer), static_cast<int>(DataType::Float)};
+    if (complexToo) {
+        names << "Complex";
+        types << static_cast<int>(DataType::Complex);
+    }
+    SettingSpec row = choiceRow(s, "Data Type", names, types);
+    row.changesRows = true;
+    return row;
+}
+
+/** A row that can take its value from a variable */
+SettingSpec bindable(SettingSpec s)
+{
+    s.bindable = true;
     return s;
 }
 
@@ -45,6 +101,13 @@ ElementSpec element(const QString& type, const QString& name, const QString& cat
 void analogInputPins(const ElementData& element, QVector<PinSpec>&, QVector<PinSpec>& outputs)
 {
     for (PinSpec& pin : outputs) pin.type = element.getProperty("mode").toString() == "float" ? DataType::Float : DataType::Integer;
+}
+
+/** Whether an analog input gives engineering units, as writeAnalogInput sees it */
+bool isScaled(const ElementData& input)
+{
+    const QString mode = input.getProperty("mode").toString().toLower();
+    return mode == "float" || mode == "scaled";
 }
 
 void constantPins(const ElementData& element, QVector<PinSpec>&, QVector<PinSpec>& outputs)
@@ -91,8 +154,21 @@ void codeBlockPins(const ElementData& element, QVector<PinSpec>& inputs, QVector
     addCodePins(element.getProperty("outputs"), outputs);
 }
 
-const SettingSpec registerAlias = doc("alias", "String", "", "Name of the register, used by tags, the HMI and the board's names. The compiler chooses its place unless address says");
-const SettingSpec retentive = doc("retentive", "Bool", "false", "Keep the value through a restart, if the board's firmware saves it");
+/** The pin of the board, which the inspector lets choose by its name. first, such as %DIN0, also says of which kind it is */
+SettingSpec boardPin(const QString& label, const QString& first, const QString& help)
+{
+    SettingSpec s = textRow(doc("address", "String", first, help), label);
+    s.value = first;
+    return s;
+}
+
+/** A setting of a scaled analog input */
+SettingSpec scaling(SettingSpec s, const QString& tip = {})
+{
+    s.shown = isScaled;
+    s.tip = tip;
+    return s;
+}
 
 void addBoardIo(QVector<ElementSpec>& specs)
 {
@@ -104,8 +180,8 @@ void addBoardIo(QVector<ElementSpec>& specs)
     din.details = "Its value is read at the start of each scan, before the logic runs.";
     din.tags = {"io", "input", "hardware", "pin", "din", "board"};
     din.outputs = {{"Out", DataType::Boolean, "State of the input"}};
-    din.settings = {doc("address", "String", "%DIN0", "Input of the board, such as %DIN0"),
-                    doc("alias", "String", "", "Name of the input. A name the board gives a pin also selects that pin")};
+    din.settings = {boardPin("Input", "%DIN0", "Input of the board, such as %DIN0").through(&DigitalInputNode::address, &DigitalInputNode::setAddress),
+                    doc("alias", "String", "", "Name of the input. A name the board gives a pin also selects that pin").through(&DigitalInputNode::alias, &DigitalInputNode::setAlias)};
     din.disasm = "(no instruction emitted: it gives its address to the elements that read it)";
     specs.append(din);
 
@@ -116,9 +192,10 @@ void addBoardIo(QVector<ElementSpec>& specs)
     dout.details = "Its value goes to the board at the end of each scan. When the program stops, or a scan fails, the output takes its safe state.";
     dout.tags = {"io", "output", "hardware", "relay", "dout", "board"};
     dout.inputs = {{"In", DataType::Boolean, "State for the output"}};
-    dout.settings = {doc("address", "String", "%DOUT0", "Output of the board, such as %DOUT0"),
-                     doc("alias", "String", "", "Name of the output. A name the board gives a pin also selects that pin"),
-                     doc("safe_state", "Integer", "0", "State after the program stops or a scan fails: 0 for off, 1 for on")};
+    dout.settings = {boardPin("Output", "%DOUT0", "Output of the board, such as %DOUT0").through(&DigitalOutputNode::address, &DigitalOutputNode::setAddress),
+                     doc("alias", "String", "", "Name of the output. A name the board gives a pin also selects that pin").through(&DigitalOutputNode::alias, &DigitalOutputNode::setAlias),
+                     bindable(choiceRow(doc("safe_state", "Integer", "0", "State after the program stops or a scan fails: 0 for off, 1 for on"), "Safe State",
+                                        {"0 (De-energized / Low)", "1 (Energized / High)"}, {0, 1}))};
     dout.disasm = "[0000]  MOVE           DIN[0]       -            -> DOUT[0]";
     specs.append(dout);
 
@@ -131,15 +208,25 @@ void addBoardIo(QVector<ElementSpec>& specs)
     ain.formula = "Val = scale_min + (raw - raw_min) * (scale_max - scale_min) / (raw_max - raw_min)";
     ain.tags = {"io", "input", "analog", "adc", "sensor", "ain", "voltage", "board"};
     ain.outputs = {{"Val", DataType::Integer, "The value from the board, or the scaled value (Float)", {}, "Integer / Float"}};
-    ain.settings = {doc("address", "String", "%AIN0", "Analog input of the board, such as %AIN0"),
-                    doc("alias", "String", "", "Name of the input. A name the board gives a pin also selects that pin"),
-                    doc("mode", "String", "raw", "raw: the value from the board. float: scaled to engineering units"),
-                    doc("raw_min", "Float", "0.0", "Lowest value from the board, in volts for most boards"),
-                    doc("raw_max", "Float", "3.3", "Highest value from the board, such as 3.3 for volts or 4095 for the counts of a 12-bit ADC"),
-                    doc("scale_min", "Float", "0.0", "Value at raw_min, in engineering units"),
-                    doc("scale_max", "Float", "100.0", "Value at raw_max, in engineering units"),
-                    doc("units", "String", "%", "Name of the engineering unit"),
-                    doc("clamp", "Bool", "true", "Keep the scaled value between scale_min and scale_max")};
+    const QString inVolts = "In the unit that the board supplies: volts for most boards, such as 0 to 3.3";
+    const double anyValue = 1e6;
+    SettingSpec mode = choiceRow(doc("mode", "String", "raw", "raw: the value from the board. float: scaled to engineering units"), "Output Mode",
+                                 {"Unscaled (volts from the board)", "Scaled (engineering units)"}, {"raw", "float"});
+    mode.changesRows = true;
+    ain.settings = {boardPin("Input", "%AIN0", "Analog input of the board, such as %AIN0").through(&AnalogInputNode::address, &AnalogInputNode::setAddress),
+                    doc("alias", "String", "", "Name of the input. A name the board gives a pin also selects that pin").through(&AnalogInputNode::alias, &AnalogInputNode::setAlias),
+                    mode.through(&AnalogInputNode::mode, &AnalogInputNode::setMode),
+                    scaling(bindable(numberRow(doc("raw_min", "Float", "0.0", "Lowest value from the board, in volts for most boards"), "Raw Min", 0.0, 65535.0)), inVolts)
+                        .through(&AnalogInputNode::rawMin, &AnalogInputNode::setRawMin),
+                    scaling(bindable(numberRow(doc("raw_max", "Float", "3.3", "Highest value from the board, such as 3.3 for volts or 4095 for the counts of a 12-bit ADC"), "Raw Max", 0.0, 65535.0)), inVolts)
+                        .through(&AnalogInputNode::rawMax, &AnalogInputNode::setRawMax),
+                    scaling(bindable(numberRow(doc("scale_min", "Float", "0.0", "Value at raw_min, in engineering units"), "Scale Min", -anyValue, anyValue)))
+                        .through(&AnalogInputNode::scaleMin, &AnalogInputNode::setScaleMin),
+                    scaling(bindable(numberRow(doc("scale_max", "Float", "100.0", "Value at raw_max, in engineering units"), "Scale Max", -anyValue, anyValue)))
+                        .through(&AnalogInputNode::scaleMax, &AnalogInputNode::setScaleMax),
+                    scaling(textRow(doc("units", "String", "%", "Name of the engineering unit"), "Engineering Unit")).through(&AnalogInputNode::units, &AnalogInputNode::setUnits),
+                    scaling(bindable(checkRow(doc("clamp", "Bool", "true", "Keep the scaled value between scale_min and scale_max"), "Clamp", "Clamp to Bounds")))
+                        .through(&AnalogInputNode::clamp, &AnalogInputNode::setClamp)};
     specs.append(ain);
 
     ElementSpec aout = element<AnalogOutputNode>("AnalogOutput", "Analog Output", io, "Drives an analog output of the board", QColor(0, 105, 92), 4);
@@ -149,54 +236,71 @@ void addBoardIo(QVector<ElementSpec>& specs)
     aout.details = "Its value goes to the board's DAC, or filtered PWM, at the end of each scan. When the program stops, or a scan fails, the output takes its safe value.";
     aout.tags = {"io", "output", "analog", "dac", "actuator", "aout", "voltage", "board"};
     aout.inputs = {{"Val", DataType::Float, "Value for the output"}};
-    aout.settings = {doc("address", "String", "%AOUT0", "Analog output of the board, such as %AOUT0"),
-                     doc("alias", "String", "", "Name of the output. A name the board gives a pin also selects that pin"),
-                     doc("safe_value", "Float", "0.0", "Value after the program stops or a scan fails")};
+    aout.settings = {boardPin("Output", "%AOUT0", "Analog output of the board, such as %AOUT0").through(&AnalogOutputNode::address, &AnalogOutputNode::setAddress),
+                     doc("alias", "String", "", "Name of the output. A name the board gives a pin also selects that pin").through(&AnalogOutputNode::alias, &AnalogOutputNode::setAlias),
+                     bindable(numberRow(doc("safe_value", "Float", "0.0", "Value after the program stops or a scan fails"), "Safe Value", -anyValue, anyValue))};
     specs.append(aout);
+}
+
+/** What differs between the registers of the four data types */
+struct RegisterKind
+{
+    const char* type;
+    const char* name;
+    const char* letter;           ///< Of its address
+    DataType data;
+    QColor color;
+    const char* word;             ///< In the summary
+    const char* tag;
+    const char* aliasHint;
+    void (*write)(const CircuitElement&, QJsonObject&, CircuitWriting&);
+    const char* initialType = ""; ///< Type and default of the value at the start. Empty: it has none
+    const char* initialValue = "";
+};
+
+template <class Node>
+ElementSpec registerOf(const RegisterKind& r, int priority)
+{
+    const QString summary = QString("Keeps a %1 value in a register (%%2) between scans").arg(r.word, r.letter);
+    ElementSpec e = element<Node>(r.type, r.name, "Registers & Memory", summary, r.color, priority);
+    e.write = r.write;
+    e.symbol = ElementSymbol::Register;
+    e.standard = QString("Register (%%1)").arg(r.letter);
+    e.details = "Other elements, tags and the HMI read and write it by its name. Unwired, it keeps the last value written to it.";
+    e.tags = {"register", r.tag, "storage", "memory"};
+    e.inputs = {{"In", r.data, "Value to store"}};
+    e.outputs = {{"Out", r.data, "Stored value"}};
+
+    SettingSpec alias = textRow(doc("alias", "String", "", "Name of the register, used by tags, the HMI and the board's names. The compiler chooses its place unless address says"), "Alias", r.aliasHint);
+    alias.names = true;
+    e.settings = {doc("address", "String", "", QString("Place of the register, such as %%10. Empty: the compiler chooses").arg(r.letter)), alias.through(&Node::alias, &Node::setAlias)};
+    if (*r.initialType) {
+        SettingSpec initial = doc("initialValue", r.initialType, r.initialValue, "Value at the start");
+        initial.json = "value";
+        e.settings << initial;
+    }
+    SettingSpec retentive = checkRow(doc("retentive", "Bool", "false", "Keep the value through a restart, if the board's firmware saves it"), "Retentive", "Keep through a restart");
+    retentive.tip = "The board restores the value when it loads the program. Its firmware has to save the values, for example with le_nvram_save_regs.";
+    e.settings << retentive;
+    return e;
 }
 
 void addMemory(QVector<ElementSpec>& specs)
 {
-    const QString memory = "Registers & Memory";
-    struct Register { const char* type; const char* name; const char* letter; DataType data; QColor color; bool initial; const char* initialDefault; const char* tag; };
-    int priority = 1;
-    for (const Register& r : {Register{"BoolRegister", "Bool Register", "B", DataType::Boolean, QColor(230, 81, 0), false, "", "bool"},
-                              Register{"IntRegister", "Int Register", "N", DataType::Integer, QColor(106, 27, 154), true, "0", "int"},
-                              Register{"FloatRegister", "Float Register", "F", DataType::Float, QColor(0, 131, 143), true, "0.0", "float"},
-                              Register{"ComplexRegister", "Complex Register", "C", DataType::Complex, QColor(230, 81, 0), false, "", "complex"}}) {
-        const QString kind = QString(r.tag);
-        const QString summary = QString("Keeps a %1 value in a register (%%2) between scans").arg(kind == "bool" ? "boolean" : kind == "int" ? "whole-number" : kind == "float" ? "floating-point" : "complex", r.letter);
-        ElementSpec e = kind == "bool"  ? element<BoolRegisterNode>(r.type, r.name, memory, summary, r.color, priority)
-                      : kind == "int"   ? element<IntRegisterNode>(r.type, r.name, memory, summary, r.color, priority)
-                      : kind == "float" ? element<FloatRegisterNode>(r.type, r.name, memory, summary, r.color, priority)
-                                        : element<ComplexRegisterNode>(r.type, r.name, memory, summary, r.color, priority);
-        ++priority;
-        e.write = kind == "bool" ? writeBoolRegister : kind == "int" ? writeIntRegister : kind == "float" ? writeFloatRegister : writeComplexRegister;
-        e.symbol = ElementSymbol::Register;
-        e.standard = QString("Register (%%1)").arg(r.letter);
-        e.details = "Other elements, tags and the HMI read and write it by its name. Unwired, it keeps the last value written to it.";
-        e.tags = {"register", kind, "storage", "memory"};
-        e.inputs = {{"In", r.data, "Value to store"}};
-        e.outputs = {{"Out", r.data, "Stored value"}};
-        e.settings = {doc("address", "String", "", QString("Place of the register, such as %%10. Empty: the compiler chooses").arg(r.letter)), registerAlias};
-        if (r.initial) {
-            SettingSpec initial = doc("initialValue", kind == "int" ? "Integer" : "Float", r.initialDefault, "Value at the start");
-            initial.json = "value";
-            e.settings.append(initial);
-        }
-        e.settings.append(retentive);
-        specs.append(e);
-    }
+    specs.append(registerOf<BoolRegisterNode>({"BoolRegister", "Bool Register", "B", DataType::Boolean, QColor(230, 81, 0), "boolean", "bool", "e.g. MOTOR_RUN", writeBoolRegister}, 1));
+    specs.append(registerOf<IntRegisterNode>({"IntRegister", "Int Register", "N", DataType::Integer, QColor(106, 27, 154), "whole-number", "int", "e.g. COUNT", writeIntRegister, "Integer", "0"}, 2));
+    specs.append(registerOf<FloatRegisterNode>({"FloatRegister", "Float Register", "F", DataType::Float, QColor(0, 131, 143), "floating-point", "float", "e.g. TEMP_SETPT", writeFloatRegister, "Float", "0.0"}, 3));
+    specs.append(registerOf<ComplexRegisterNode>({"ComplexRegister", "Complex Register", "C", DataType::Complex, QColor(230, 81, 0), "complex", "complex", "e.g. V_PHASOR", writeComplexRegister}, 4));
 
-    ElementSpec c = element<ConstantNode>("Constant", "Constant Value", memory, "A fixed value: true or false, a whole number, or a floating-point number", QColor(84, 110, 122), 5);
+    ElementSpec c = element<ConstantNode>("Constant", "Constant Value", "Registers & Memory", "A fixed value: true or false, a whole number, or a floating-point number", QColor(84, 110, 122), 5);
     c.write = writeConstant;
     c.pinsOf = constantPins;
     c.standard = "Literal";
     c.details = "The compiler puts the value into the instructions that read it.";
     c.tags = {"constant", "literal", "true", "false"};
     c.outputs = {{"Out", DataType::Boolean, "The value", {}, "Bool / Integer / Float"}};
-    c.settings = {doc("dataType", "String", "Boolean", "Boolean, Integer or Float"),
-                  doc("value", "Bool / Integer / Float", "true", "The value")};
+    c.settings = {typeRow(doc("dataType", "String", "Boolean", "Boolean, Integer or Float"), false).through(&ConstantNode::dataType, &ConstantNode::setDataType),
+                  bindable(textRow(doc("value", "Bool / Integer / Float", "true", "The value"), "Constant Value")).through(&ConstantNode::value, &ConstantNode::setValue)};
     specs.append(c);
 }
 
@@ -226,9 +330,11 @@ void addTags(QVector<ElementSpec>& specs)
         const QString docType = kind.isEmpty() ? "Bool / Integer / Float / Complex Phasor" : QString();
         e.inputs = {{"In", t.data, "Value to send, on a tag that sends", {}, docType}};
         e.outputs = {{"Out", t.data, "Value received, on a tag that receives", {}, docType}};
-        e.settings = {doc("tag_name", "String", "TAG_1", "Name that links the tags"),
-                      doc("direction", "String", "receive", "send or receive"),
-                      doc("data_type", "Integer", kind.isEmpty() || kind == "Boolean" ? "0" : kind == "Integer" ? "1" : kind == "Float" ? "2" : "5", "0 Boolean, 1 Integer, 2 Float, 5 Complex")};
+        SettingSpec direction = choiceRow(doc("direction", "String", "receive", "send or receive"), "Direction", {"Send (Publisher)", "Receive (Subscriber)"}, {"send", "receive"});
+        direction.changesRows = true;
+        e.settings = {textRow(doc("tag_name", "String", "TAG_1", "Name that links the tags"), "Tag Name").through(&TagNode::tagName, &TagNode::setTagName),
+                      direction.through(&TagNode::direction, &TagNode::setDirection),
+                      typeRow(doc("data_type", "Integer", QString::number(static_cast<int>(t.data)), "0 Boolean, 1 Integer, 2 Float, 5 Complex")).through(&TagNode::tagDataType, &TagNode::setTagDataType)};
         specs.append(e);
     }
 }
@@ -247,10 +353,16 @@ void addBuses(QVector<ElementSpec>& specs)
     i2c.tags = {"serial", "i2c", "sensor", "hardware", "bus"};
     pins(i2c);
     i2c.unsupported = unsupported.arg("I2C");
-    i2c.settings = {doc("dev_addr", "String", "0x48", "7-bit address of the device"),
-                    doc("reg", "Integer", "0", "Register of the device"),
-                    doc("speed", "String", "100 kHz (Standard)", "Clock of the bus"),
-                    doc("poll_rate_ms", "Integer", "100", "Time between reads, in milliseconds")};
+    const auto pollRate = [](int low, const QString& value, const QString& help) {
+        SettingSpec s = bindable(numberRow(doc("poll_rate_ms", "Integer", value, help), "Poll Rate", low, 10000, 0));
+        s.suffix = " ms";
+        return s;
+    };
+    // The device of the board is a row of the inspector's own, because the board says which there are
+    i2c.settings = {textRow(doc("dev_addr", "String", "0x48", "7-bit address of the device"), "Device Addr"),
+                    bindable(numberRow(doc("reg", "Integer", "0", "Register of the device"), "Register Offset", 0, 255, 0)),
+                    choiceRow(doc("speed", "String", "100 kHz (Standard)", "Clock of the bus"), "Bus Speed", {"100 kHz (Standard)", "400 kHz (Fast)", "1 MHz (Fast+)"}),
+                    pollRate(1, "100", "Time between reads, in milliseconds")};
     specs.append(i2c);
 
     ElementSpec spi = element<SpiNode>("SPI", "SPI Master (not supported yet)", bus, summary, QColor(0, 137, 123), 71);
@@ -258,10 +370,11 @@ void addBuses(QVector<ElementSpec>& specs)
     spi.tags = {"serial", "spi", "sensor", "hardware", "bus"};
     pins(spi);
     spi.unsupported = unsupported.arg("SPI");
-    spi.settings = {doc("cs_pin", "Integer", "10", "Pin that selects the device"),
-                    doc("speed", "String", "4 MHz", "Clock of the bus"),
-                    doc("mode", "Integer", "0", "SPI mode, 0 to 3"),
-                    doc("poll_rate_ms", "Integer", "0", "Time between reads, in milliseconds. 0: on Trigger only")};
+    spi.settings = {bindable(numberRow(doc("cs_pin", "Integer", "10", "Pin that selects the device"), "CS GPIO Pin", 0, 64, 0)),
+                    choiceRow(doc("speed", "String", "4 MHz", "Clock of the bus"), "Clock Speed", {"1 MHz", "4 MHz", "8 MHz", "16 MHz", "25 MHz"}),
+                    choiceRow(doc("mode", "Integer", "0", "SPI mode, 0 to 3"), "SPI Mode",
+                              {"Mode 0 (CPOL=0, CPHA=0)", "Mode 1 (CPOL=0, CPHA=1)", "Mode 2 (CPOL=1, CPHA=0)", "Mode 3 (CPOL=1, CPHA=1)"}, {0, 1, 2, 3}),
+                    pollRate(0, "0", "Time between reads, in milliseconds. 0: on Trigger only")};
     specs.append(spi);
 }
 
@@ -273,8 +386,8 @@ void addModules(QVector<ElementSpec>& specs)
     in.details = "Each Port Input of a module is an input of its instances.";
     in.tags = {"port", "input", "module", "boundary", "inport"};
     in.outputs = {{"out", DataType::Boolean, "The signal wired to the instance", {}, "Bool / Integer / Float / Complex Phasor"}};
-    in.settings = {doc("port_name", "String", "in1", "Name of the input on the instances"),
-                   doc("data_type", "Integer", "0", "0 Boolean, 1 Integer, 2 Float, 5 Complex")};
+    in.settings = {textRow(doc("port_name", "String", "in1", "Name of the input on the instances"), "Port Name").through(&PortInputNode::portName, &PortInputNode::setPortName),
+                   typeRow(doc("data_type", "Integer", "0", "0 Boolean, 1 Integer, 2 Float, 5 Complex")).through(&PortInputNode::portDataType, &PortInputNode::setPortDataType)};
     specs.append(in);
 
     ElementSpec out = element<PortOutputNode>("PortOutput", "Port Output", ports, "Takes a signal out of a module", QColor(230, 110, 40), 96);
@@ -282,24 +395,30 @@ void addModules(QVector<ElementSpec>& specs)
     out.details = "Each Port Output of a module is an output of its instances.";
     out.tags = {"port", "output", "module", "boundary", "outport"};
     out.inputs = {{"in", DataType::Boolean, "The signal for the instance's output", {}, "Bool / Integer / Float / Complex Phasor"}};
-    out.settings = {doc("port_name", "String", "out1", "Name of the output on the instances"),
-                    doc("data_type", "Integer", "0", "0 Boolean, 1 Integer, 2 Float, 5 Complex")};
+    out.settings = {textRow(doc("port_name", "String", "out1", "Name of the output on the instances"), "Port Name").through(&PortOutputNode::portName, &PortOutputNode::setPortName),
+                    typeRow(doc("data_type", "Integer", "0", "0 Boolean, 1 Integer, 2 Float, 5 Complex")).through(&PortOutputNode::portDataType, &PortOutputNode::setPortDataType)};
     specs.append(out);
 
     ElementSpec module = element<ModuleNode>("Module", "Module", "Project Modules", "An instance of a module of the project", QColor(171, 71, 188), 97);
     module.symbol = "[ IC ]";
     module.details = "Its pins are the module's Port Inputs and Port Outputs. The compiler puts a copy of the module's circuit in its place.";
     module.tags = {"module", "subcircuit", "custom", "instance"};
-    module.settings = {doc("alias", "String", "", "Name of the instance")};
+    module.settings = {textRow(doc("alias", "String", "", "Name of the instance"), "Alias", "e.g. L1, FEEDER2, PH_A").through(&ModuleNode::alias, &ModuleNode::setAlias)};
     specs.append(module);
 
     ElementSpec region = element<RegionNode>("REGION", "Circuit Region", "Organization & Annotations", "A box with a subtitle, to group part of a circuit", QColor(96, 125, 139), 98);
     region.details = "It only marks the page: the compiler ignores it.";
     region.tags = {"region", "group", "box", "comment", "subtitle", "annotation", "organization"};
-    region.settings = {doc("subtitle", "String", "Region", "Text at the top left"),
-                       doc("note", "String", "", "Notes about the region"),
-                       doc("width", "Float", "320.0", "Width on the page"),
-                       doc("height", "Float", "200.0", "Height on the page")};
+    const auto size = [](const QString& key, const QString& label, double low, const QString& value, const QString& help) {
+        SettingSpec s = numberRow(doc(key, "Float", value, help), label, low, 5000);
+        s.step = 20;
+        s.suffix = " px";
+        return s;
+    };
+    region.settings = {textRow(doc("subtitle", "String", "Region", "Text at the top left"), "Subtitle", "e.g. Overcurrent Protection Stage").through(&RegionNode::subtitle, &RegionNode::setSubtitle),
+                       textRow(doc("note", "String", "", "Notes about the region"), "Note", "Text at the foot of the region").through(&RegionNode::note, &RegionNode::setNote),
+                       size("width", "Width", 100, "320.0", "Width on the page").through(&RegionNode::regionWidth, &RegionNode::setRegionWidth),
+                       size("height", "Height", 80, "200.0", "Height on the page").through(&RegionNode::regionHeight, &RegionNode::setRegionHeight)};
     specs.append(region);
 }
 

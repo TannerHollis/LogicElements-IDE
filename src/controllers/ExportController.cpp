@@ -10,8 +10,8 @@
 #include "../settings/AppSettings.h"
 #include "../utils/FormatBytes.h"
 #include "le_binary.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QDockWidget>
 #include <QtWidgets/QLabel>
 #include <QtCore/QFile>
@@ -132,7 +132,7 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
         if (m_consolePanel) {
             m_consolePanel->logError(QString("Failed to open binary file: %1").arg(selectedPath));
         }
-        QMessageBox::warning(m_parentWidget, "Import Failed", QString("Could not open binary file:\n%1").arg(selectedPath));
+        Messages::warn(m_parentWidget, "Import Failed", QString("Could not open binary file:\n%1").arg(selectedPath));
         return QByteArray();
     }
 
@@ -146,7 +146,7 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
         if (m_consolePanel) {
             m_consolePanel->logError(QString("Invalid binary file: validation failed (status code %1)").arg(st));
         }
-        QMessageBox::warning(m_parentWidget, "Invalid Binary", "File does not contain valid LogicElements binary program.");
+        Messages::warn(m_parentWidget, "Invalid Binary", "File does not contain valid LogicElements binary program.");
         return QByteArray();
     }
 

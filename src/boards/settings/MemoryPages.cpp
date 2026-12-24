@@ -5,13 +5,14 @@
 #include "../../elements/LogicNodes.h"
 #include "../../variables/VariableManager.h"
 #include "../../variables/VariableDefinition.h"
+#include "../../styles/ThemeManager.h"
+#include "../../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QComboBox>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QUuid>
 
 // =============================================================================
@@ -144,8 +145,9 @@ void RegistersPage::saveRegisterSettings()
 // VariablesPage
 // =============================================================================
 
-VariablesPage::VariablesPage(QWidget* parent)
+VariablesPage::VariablesPage(VariableManager* variables, QWidget* parent)
     : QWidget(parent)
+    , m_variables(variables)
     , m_variablesTable(nullptr)
 {
     setupUI();
@@ -189,7 +191,7 @@ void VariablesPage::populateVariablesTable()
     if (!m_variablesTable) return;
     m_variablesTable->setRowCount(0);
 
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm) return;
 
     QList<VariableDefinition*> vars = vm->getVariablesForScope(VariableScope::Project);
@@ -230,7 +232,7 @@ void VariablesPage::populateVariablesTable()
 void VariablesPage::saveVariableSettings()
 {
     if (!m_variablesTable) return;
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm) return;
 
     for (int i = 0; i < m_variablesTable->rowCount(); ++i) {
@@ -268,7 +270,7 @@ void VariablesPage::saveVariableSettings()
 
 void VariablesPage::onAddVariableClicked()
 {
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm) return;
 
     int counter = 1;
@@ -311,18 +313,11 @@ void VariablesPage::onRemoveVariableClicked()
     QString varId = item->data(Qt::UserRole).toString();
     QString varName = item->text();
 
-    if (isVisible()) {
-        int ret = QMessageBox::question(
-            this, "Remove Variable",
-            QString("Are you sure you want to remove variable '%1'?").arg(varName),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-        if (ret != QMessageBox::Yes) {
-            return;
-        }
-    }
+    if (!Messages::askYesNo(this, "Remove Variable", QString("Are you sure you want to remove variable '%1'?").arg(varName), "Yes")) return;
 
-    VariableManager::instance()->unregisterVariable(varId);
-    VariableManager::instance()->saveVariables();
+    if (!m_variables) return;
+    m_variables->unregisterVariable(varId);
+    m_variables->saveVariables();
     populateVariablesTable();
 }
 
@@ -424,11 +419,8 @@ void TagsPage::populateTagsTable(ProjectModel* model)
         QTableWidgetItem* statusItem = new QTableWidgetItem(statusStr);
         statusItem->setFlags(statusItem->flags() & ~Qt::ItemIsEditable);
         statusItem->setTextAlignment(Qt::AlignCenter);
-        if (statusStr == "Linked") {
-            statusItem->setForeground(QBrush(QColor("#81c784")));
-        } else {
-            statusItem->setForeground(QBrush(QColor("#ffb74d")));
-        }
+        const ThemeColors& theme = ThemeManager::instance()->currentTheme();
+        statusItem->setForeground(statusStr == "Linked" ? theme.success() : theme.warning());
         m_tagsTable->setItem(row, 4, statusItem);
     }
 }

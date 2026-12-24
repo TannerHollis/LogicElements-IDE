@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "BoardChange.h"
+#include "../styles/ThemeManager.h"
 #include "BoardProfile.h"
 #include "../utils/FormatBytes.h"
 #include <QtCore/QCoreApplication>
@@ -88,6 +89,7 @@ BoardChange BoardChange::compare(const BoardProfile& from, const BoardProfile& t
 
 QString BoardChange::toHtml(const QString& from, const QString& to) const
 {
+    const ThemeColors& theme = ThemeManager::instance()->currentTheme();
     const QString heading = from == to ? tr("Another profile of %1").arg(from) : tr("From %1 to %2").arg(from, to);
     QString html = QString("<p><b>%1</b></p>").arg(heading.toHtmlEscaped());
     // Paragraphs, not a list: a label works out the height of a list too small and cuts the end off
@@ -97,9 +99,9 @@ QString BoardChange::toHtml(const QString& from, const QString& to) const
         for (const QString& item : items) html += "<br>&nbsp;&nbsp;•&nbsp;" + item.toHtmlEscaped();
         html += "</p>";
     };
-    list(tr("The circuit doesn't fit:"), problems, "#d0453a");
-    if (problems.isEmpty()) html += QString("<p style='color:#2e9b55'><b>%1</b></p>").arg(tr("The circuit fits."));
-    list(tr("Different on the new board:"), differences, "#c98a14");
+    list(tr("The circuit doesn't fit:"), problems, theme.error().name());
+    if (problems.isEmpty()) html += QString("<p style='color:%1'><b>%2</b></p>").arg(theme.success().name(), tr("The circuit fits."));
+    list(tr("Different on the new board:"), differences, theme.warning().name());
     list(tr("When you apply:"), resets, QString());
     return html;
 }

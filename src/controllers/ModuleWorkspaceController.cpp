@@ -25,7 +25,7 @@
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodeFactory.h"
 #include "../serialization/JsonSerializer.h"
-#include <QtWidgets/QMessageBox>
+#include "../widgets/Messages.h"
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QStatusBar>
@@ -144,7 +144,7 @@ void ModuleWorkspaceController::onModuleMakeUnique(ModuleNode* node)
         }
         newName = prompted.trimmed();
         if (m_ui->m_projectModel->getModuleByName(newName) || m_ui->m_projectModel->getModule(newName)) {
-            QMessageBox::warning(m_ui, "Make Module Unique",
+            Messages::warn(m_ui, "Make Module Unique",
                 QString("A module named '%1' already exists in the project. Please choose a unique name.").arg(newName));
             return;
         }
@@ -201,28 +201,25 @@ void ModuleWorkspaceController::deleteProjectModule(ModuleDefinition* modDef)
 
     // 2. Display warning if instances are being used
     if (instanceCount > 0) {
-        QMessageBox::StandardButton reply = QMessageBox::warning(
+        const bool confirmed = Messages::askYesCancel(
             m_ui,
             "Delete Module",
             QString("Module '%1' is currently used by %2 instance(s) in the project.\n\n"
                     "Deleting this module will destroy all %2 instance(s) and their connections.\n\n"
                     "Are you sure you want to proceed?")
                 .arg(modName)
-                .arg(instanceCount),
-            QMessageBox::Yes | QMessageBox::Cancel,
-            QMessageBox::Cancel
+                .arg(instanceCount)
         );
-        if (reply != QMessageBox::Yes) return;
+        if (!confirmed) return;
     } else {
-        QMessageBox::StandardButton reply = QMessageBox::question(
+        const bool confirmed = Messages::askYesCancel(
             m_ui,
             "Delete Module",
             QString("Are you sure you want to delete module '%1' from the project?")
                 .arg(modName),
-            QMessageBox::Yes | QMessageBox::Cancel,
-            QMessageBox::Cancel
+            Messages::Icon::Question
         );
-        if (reply != QMessageBox::Yes) return;
+        if (!confirmed) return;
     }
 
     // 3. Destroy all instances and their connections across scenes and graphs
@@ -439,7 +436,7 @@ void ModuleWorkspaceController::createModuleFromSelection()
 
     QList<NodeBase*> selected = m_ui->m_currentScene->selectedNodes();
     if (selected.isEmpty()) {
-        QMessageBox::information(m_ui, "Create Module", "Please select one or more nodes to convert into a module.");
+        Messages::inform(m_ui, "Create Module", "Please select one or more nodes to convert into a module.");
         return;
     }
 
@@ -450,7 +447,7 @@ void ModuleWorkspaceController::createModuleFromSelection()
     name = name.trimmed();
 
     if (m_ui->m_projectModel->getModuleByName(name) || m_ui->m_projectModel->getModule(name)) {
-        QMessageBox::warning(m_ui, "Create Module", QString("A module named '%1' already exists. Please choose a different name.").arg(name));
+        Messages::warn(m_ui, "Create Module", QString("A module named '%1' already exists. Please choose a different name.").arg(name));
         return;
     }
 
@@ -459,7 +456,7 @@ void ModuleWorkspaceController::createModuleFromSelection()
     });
 
     if (!result.success) {
-        QMessageBox::warning(m_ui, "Create Module", result.errorMessage);
+        Messages::warn(m_ui, "Create Module", result.errorMessage);
         return;
     }
 
