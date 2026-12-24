@@ -21,6 +21,7 @@
 #include "src/comms/BoardComms.h"
 #include "src/dialogs/NewProjectWizard.h"
 #include "src/controllers/CompilationController.h"
+#include "src/controllers/HardwareController.h"
 #include "src/elements/LogicNodes.h"
 #include "src/models/NodeGraph.h"
 #include "src/modules/ModuleDefinition.h"
@@ -215,7 +216,7 @@ void LogicElementsIDE::changeBoard(const BoardProfile* proposed, const QString& 
     bool asked = false;
     connect(&dlg, &ProjectSettingsDialog::queryLiveBoardRequested, this, [this, &asked] {
         asked = true;
-        onQueryBoardClicked();
+        m_hardwareController->queryBoard();
     });
     QMetaObject::Connection caps;
     if (m_comms) {

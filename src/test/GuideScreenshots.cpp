@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "src/controllers/HardwareController.h"
 #include "GuideScreenshots.h"
 #include "SimulatedBoard.h"
 #include "../dialogs/BoardWindow.h"
@@ -376,16 +377,16 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             SimulatedBoard board(*window.comms());
             QCoreApplication::processEvents();
             board.exchange();
-            BoardWindow* boardWindow = window.boardWindow();
+            BoardWindow* boardWindow = window.hardwareController()->boardWindow();
             boardWindow->resize(560, 600);
-            window.updateBoardWindow();
+            window.hardwareController()->updateBoardWindow();
             showHidden(*boardWindow);
             settle(300);
             camera.shoot(boardWindow, "connect-upload");
             boardWindow->hide();
             window.comms()->disconnectFromPort();
         }
-        window.updateBoardWindow();
+        window.hardwareController()->updateBoardWindow();
         {
             ProjectSettingsDialog settings(window.projectModel(), window.projectModel()->boardProfile(), &window);
             settings.resize(980, 640);

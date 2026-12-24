@@ -379,33 +379,33 @@ TEST(ThemeColorsRegionsToolbarStateAndFixes)
     // 2. Hardware Toolbar Disconnected vs Connected Button States
     {
         LogicElementsIDE win;
-        TEST_ASSERT(win.boardWindow()->readBoardButton() != nullptr, "LogicElementsIDE has queryBoardButton");
-        TEST_ASSERT(win.boardWindow()->slotCombo() != nullptr, "LogicElementsIDE has slotCombo");
-        TEST_ASSERT(win.boardWindow()->uploadButton() != nullptr, "LogicElementsIDE has uploadButton");
-        TEST_ASSERT(win.boardWindow()->runButton() != nullptr, "LogicElementsIDE has runButton");
-        TEST_ASSERT(win.boardWindow()->stopButton() != nullptr, "LogicElementsIDE has stopButton");
-        TEST_ASSERT(win.boardWindow()->resetButton() != nullptr, "LogicElementsIDE has resetButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->readBoardButton() != nullptr, "LogicElementsIDE has queryBoardButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->slotCombo() != nullptr, "LogicElementsIDE has slotCombo");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->uploadButton() != nullptr, "LogicElementsIDE has uploadButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->runButton() != nullptr, "LogicElementsIDE has runButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->stopButton() != nullptr, "LogicElementsIDE has stopButton");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->resetButton() != nullptr, "LogicElementsIDE has resetButton");
         TEST_ASSERT(win.toolBarManager()->monitorAction() != nullptr, "LogicElementsIDE has monitorAction");
 
         // Initially disconnected: board actions disabled, compile/connect enabled
         win.hardwareController()->updateHardwareToolbarState(false);
-        TEST_ASSERT(!win.boardWindow()->readBoardButton()->isEnabled(), "queryBoardButton disabled when disconnected");
-        TEST_ASSERT(!win.boardWindow()->slotCombo()->isEnabled(), "slotCombo disabled when disconnected");
-        TEST_ASSERT(!win.boardWindow()->uploadButton()->isEnabled(), "uploadButton disabled when disconnected");
-        TEST_ASSERT(!win.boardWindow()->runButton()->isEnabled(), "runButton disabled when disconnected");
-        TEST_ASSERT(!win.boardWindow()->stopButton()->isEnabled(), "stopButton disabled when disconnected");
-        TEST_ASSERT(!win.boardWindow()->resetButton()->isEnabled(), "resetButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->readBoardButton()->isEnabled(), "queryBoardButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->slotCombo()->isEnabled(), "slotCombo disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->uploadButton()->isEnabled(), "uploadButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->runButton()->isEnabled(), "runButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->stopButton()->isEnabled(), "stopButton disabled when disconnected");
+        TEST_ASSERT(!win.hardwareController()->boardWindow()->resetButton()->isEnabled(), "resetButton disabled when disconnected");
         TEST_ASSERT(!win.toolBarManager()->monitorAction()->isEnabled(), "monitorAction disabled when disconnected");
         TEST_ASSERT(win.toolBarManager()->compileButton()->isEnabled(), "compileButton remains enabled when disconnected");
 
         // Connected: board actions enabled
         win.hardwareController()->updateHardwareToolbarState(true);
-        TEST_ASSERT(win.boardWindow()->readBoardButton()->isEnabled(), "queryBoardButton enabled when connected");
-        TEST_ASSERT(win.boardWindow()->slotCombo()->isEnabled(), "slotCombo enabled when connected");
-        TEST_ASSERT(win.boardWindow()->uploadButton()->isEnabled(), "uploadButton enabled when connected");
-        TEST_ASSERT(win.boardWindow()->runButton()->isEnabled(), "runButton enabled when connected");
-        TEST_ASSERT(win.boardWindow()->stopButton()->isEnabled(), "stopButton enabled when connected");
-        TEST_ASSERT(win.boardWindow()->resetButton()->isEnabled(), "resetButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->readBoardButton()->isEnabled(), "queryBoardButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->slotCombo()->isEnabled(), "slotCombo enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->uploadButton()->isEnabled(), "uploadButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->runButton()->isEnabled(), "runButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->stopButton()->isEnabled(), "stopButton enabled when connected");
+        TEST_ASSERT(win.hardwareController()->boardWindow()->resetButton()->isEnabled(), "resetButton enabled when connected");
         TEST_ASSERT(win.toolBarManager()->monitorAction()->isEnabled(), "monitorAction enabled when connected");
 
         win.hardwareController()->updateHardwareToolbarState(false);

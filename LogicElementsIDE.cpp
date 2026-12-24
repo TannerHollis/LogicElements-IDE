@@ -54,7 +54,6 @@
 #include "src/controllers/ToolBarManager.h"
 #include "src/settings/AppSettings.h"
 #include "src/canvas/OverlayMode.h"
-#include "src/dialogs/BoardWindow.h"
 #include "src/utils/TestRun.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
@@ -100,7 +99,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     ClipboardManager::instance()->setProjectModel(m_projectModel);
     m_serializer = new JsonSerializer(this);
     m_comms = new BoardComms(this);
-    m_hardwareController = new HardwareController(this, this);
     m_projectManager = new ProjectManager(this, this);
     m_exportController = new ExportController(this, this);
     m_compareController = new CompareController(this);
@@ -120,34 +118,12 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     m_projectUndoController = new ProjectUndoController(m_projectModel, m_serializer, m_sheetController, panels().properties, this);
     m_menuActionManager->followUndoStack(m_projectUndoController->undoStack());
     m_compilationController = new CompilationController(m_projectModel, m_sheetController, m_dockLayoutManager, m_toolBarManager->statusLabel(), this);
-    m_boardWindow = new BoardWindow(this);
+    m_hardwareController = std::make_unique<HardwareController>(this, m_comms, m_projectModel, panels(), m_compilationController, m_sheetController, m_toolBarManager);
     setupCentralWidget();
     setupConnections();
     connectActions();
     connectToolBars();
 
-    m_hardwareController->setContext(
-        m_comms,
-        panels().board,
-        panels().console,
-        m_compilationController,
-        m_boardWindow->portCombo(),
-        m_boardWindow->slotCombo(),
-        m_boardWindow->connectButton(),
-        m_boardWindow->readBoardButton(),
-        m_boardWindow->uploadButton(),
-        m_boardWindow->runButton(),
-        m_boardWindow->stopButton(),
-        m_boardWindow->resetButton(),
-        m_toolBarManager->monitorAction(),
-        m_boardWindow->progressBar(),
-        m_toolBarManager->boardStatusLabel(),
-        m_toolBarManager->statusLabel(),
-        panels().terminalOutput,
-        panels().terminalInput);
-    m_hardwareController->updateHardwareToolbarState(false);
-
-    
     m_projectManager->setContext(m_projectModel, m_serializer, panels().console, m_menuActionManager->recentProjectsMenu());
 
     m_exportController->setContext(
@@ -181,7 +157,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
 
     applyDarkTheme();
     syncCustomNodesFromProfile(panels().board->currentProfile());
-    onRefreshPortsClicked();
+    m_hardwareController->refreshPorts();
 }
 
 LogicElementsIDE::~LogicElementsIDE()
@@ -196,15 +172,9 @@ LogicElementsIDE::~LogicElementsIDE()
         delete m_eventViewer;
         m_eventViewer = nullptr;
     }
-    if (m_comms) {
-        m_comms->disconnect(this);
-        m_comms->setLiveMonitoringEnabled(false);
-        if (m_comms->isConnected()) {
-            m_comms->disconnectFromPort();
-        }
-        delete m_comms;
-        m_comms = nullptr;
-    }
+    m_hardwareController->shutDown();
+    delete m_comms;
+    m_comms = nullptr;
     m_projectUndoController->reset();
 }
 
@@ -226,13 +196,7 @@ void LogicElementsIDE::closeEvent(QCloseEvent* event)
     if (m_eventViewer && m_eventViewer->isVisible()) {
         m_eventViewer->close();
     }
-    if (m_comms) {
-        m_comms->disconnect(this);
-        m_comms->setLiveMonitoringEnabled(false);
-        if (m_comms->isConnected()) {
-            m_comms->disconnectFromPort();
-        }
-    }
+    m_hardwareController->shutDown();
     IdeWindow::closeEvent(event);
 }
 
@@ -264,6 +228,11 @@ void LogicElementsIDE::restoreWindowStateAndGeometry()
     if (m_dockLayoutManager) {
         m_dockLayoutManager->restoreWindowStateAndGeometry();
     }
+}
+
+void LogicElementsIDE::compileCircuit()
+{
+    m_compilationController->compileCircuit();
 }
 
 void LogicElementsIDE::updateWindowTitle()

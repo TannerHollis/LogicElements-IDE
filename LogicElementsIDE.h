@@ -21,6 +21,7 @@
 #include "ui_LogicElementsIDE.h"
 #include "src/settings/AppSettings.h"
 #include "src/canvas/OverlayMode.h"
+#include <memory>
 #include <QtCore/QByteArray>
 #include <QtCore/QEvent>
 #include <QtCore/QJsonObject>
@@ -135,13 +136,6 @@ public:
     void restoreWindowStateAndGeometry();
     void updateRecentProjectsMenu();
     ProjectManager* projectManager() const { return m_projectManager; }
-    /** Connect & Upload, for the board on the cable */
-    BoardWindow* boardWindow() const { return m_boardWindow; }
-    void openBoardWindow();
-    /** Asks, then lets the board start the program in another slot */
-    void startSlot(int slot);
-    /** What Connect & Upload and the toolbar say about the board, the program and the slots */
-    void updateBoardWindow();
     ExportController* exportController() const { return m_exportController; }
     CompareController* compareController() const { return m_compareController; }
     SheetController* sheetController() const { return m_sheetController; }
@@ -165,7 +159,7 @@ public:
     CompilationController* compilationController() const { return m_compilationController; }
     /** No project was opened at the start, so the window shows an empty one. */
     bool startedEmpty() const { return m_startedEmpty; }
-    HardwareController* hardwareController() const { return m_hardwareController; }
+    HardwareController* hardwareController() const { return m_hardwareController.get(); }
 
     static void setAutoLoadLastProject(bool enable);
     static bool autoLoadLastProject();
@@ -198,21 +192,7 @@ private slots:
     void importBinaryProgram(const QString& filePath = QString());
     void loadBoardConfig(const QString& filePath = QString());
 
-    // Hardware & Compilation slots
-    void uploadCircuit();
-    void onRefreshPortsClicked();
-    void onQueryBoardClicked();
-
-    // Comms event handlers
-    void onCommsConnected(const QString& port);
-    void onCommsDisconnected();
-    void onCommsError(const QString& error);
-    void onCapsReceived(const BoardProfile& profile);
     void onCustomNodesReceived(const QList<CustomNodeDefinition>& nodes);
-    void onUploadProgress(int percent, const QString& message);
-    void onUploadFinished(bool success, const QString& message);
-    void onProcessImageUpdated(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs);
-    void onCliOutputReceived(const QString& text);
 
     // Help & Documentation slots
 public slots:
@@ -258,7 +238,7 @@ private:
     JsonSerializer* m_serializer = nullptr;
     BoardComms* m_comms = nullptr;
     CompilationController* m_compilationController = nullptr;
-    HardwareController* m_hardwareController = nullptr;
+    std::unique_ptr<HardwareController> m_hardwareController; ///< Has the window Connect & Upload, a child of this window
     ProjectManager* m_projectManager = nullptr;
     ExportController* m_exportController = nullptr;
     CompareController* m_compareController = nullptr;
@@ -282,5 +262,4 @@ private:
     // Viewers
     LogicElements::SerViewerDialog* m_serViewer = nullptr;
     LogicElements::EventViewerDialog* m_eventViewer = nullptr;
-    BoardWindow* m_boardWindow = nullptr;
 };

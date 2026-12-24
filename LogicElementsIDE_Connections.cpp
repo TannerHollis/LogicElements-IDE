@@ -10,7 +10,6 @@
 #include "src/controllers/SheetController.h"
 #include "src/controllers/CompareController.h"
 #include "src/controllers/HelpController.h"
-#include "src/dialogs/BoardWindow.h"
 #include <utility>
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
@@ -65,13 +64,11 @@ void LogicElementsIDE::setupConnections()
     connect(m_sheetController, &SheetController::moduleOpenRequested, this, [this](ModuleDefinition* module) { openModuleEditor(module); });
     connect(performanceBanner(), &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
 
-    // Undo puts back another project, and a compile changes what can go on the board
+    // Undo puts back another project
     connect(m_projectUndoController, &ProjectUndoController::restored, panels().variables, &VariablePanel::refreshVariables);
     connect(m_projectUndoController, &ProjectUndoController::restored, m_compilationController, &CompilationController::syncCircuitUsage);
     connect(m_projectUndoController, &ProjectUndoController::restored, this, &LogicElementsIDE::updateWindowTitle);
     connect(m_compilationController, &CompilationController::usageSynced, m_sheetController, &SheetController::updateAllModuleEditorOverlays);
-    connect(m_compilationController, &CompilationController::usageSynced, this, &LogicElementsIDE::updateBoardWindow);
-    connect(m_compilationController, &CompilationController::compilationFinished, this, &LogicElementsIDE::updateBoardWindow);
 
     // Palette node creation and module actions
     connect(panels().palette, &NodePalettePanel::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
@@ -95,88 +92,7 @@ void LogicElementsIDE::setupConnections()
         }
     });
 
-    connect(panels().properties, &PropertiesPanel::pulseRequested, m_hardwareController, &HardwareController::pulseOutput);
-
-    // Comms events
-    connect(m_comms, &BoardComms::connecting, m_hardwareController, &HardwareController::onCommsConnecting);
-    connect(m_comms, &BoardComms::noAnswer, m_hardwareController, &HardwareController::onNoAnswer);
-    connect(m_comms, &BoardComms::pulseRefused, m_hardwareController, &HardwareController::onPulseRefused);
-    connect(m_comms, &BoardComms::connected, this, &LogicElementsIDE::onCommsConnected);
-    connect(m_comms, &BoardComms::disconnected, this, &LogicElementsIDE::onCommsDisconnected);
-    connect(m_comms, &BoardComms::commsError, this, &LogicElementsIDE::onCommsError);
-    connect(m_comms, &BoardComms::capsReceived, this, &LogicElementsIDE::onCapsReceived);
-    // Connect & Upload follows the board
-    connect(m_comms, &BoardComms::disconnected, this, [this] { updateBoardWindow(); });
-    connect(m_comms, &BoardComms::connecting, this, [this] { updateBoardWindow(); });
-    connect(m_comms, &BoardComms::connected, this, [this] { updateBoardWindow(); });
-    connect(m_comms, &BoardComms::uploadFinished, this, [this] { updateBoardWindow(); });
-    connect(m_comms, &BoardComms::slotActivated, this, [this] { updateBoardWindow(); });
     connect(m_comms, &BoardComms::customNodesReceived, this, &LogicElementsIDE::onCustomNodesReceived);
-    connect(m_comms, &BoardComms::uploadProgress, this, &LogicElementsIDE::onUploadProgress);
-    connect(m_comms, &BoardComms::uploadFinished, this, &LogicElementsIDE::onUploadFinished);
-    connect(m_comms, &BoardComms::processImageUpdated, this, &LogicElementsIDE::onProcessImageUpdated);
-    connect(m_comms, &BoardComms::cliOutputReceived, this, &LogicElementsIDE::onCliOutputReceived);
-    connect(m_comms, &BoardComms::slotActivated, this, [this](bool success, quint8 slot, const QString& msg) {
-        if (success) {
-            panels().console->logInfo(QString("[SLOT] %1").arg(msg));
-            if (m_comms && m_comms->isConnected()) {
-                m_comms->queryCapabilities();
-            }
-        } else {
-            panels().console->logError(QString("[SLOT ERROR] %1").arg(msg));
-            if (isVisible()) {
-                QMessageBox::critical(this, "Slot Activation Error", msg);
-            }
-        }
-    });
-
-    // BoardPanel & Timing interactions
-    if (panels().board) {
-        connect(panels().board, &BoardPanel::switchSlotRequested, this, [this](int slot) {
-            if (!m_comms || !m_comms->isConnected()) {
-                panels().console->logWarning("Cannot switch slot: Target microcontroller not connected.");
-                return;
-            }
-            startSlot(slot);
-        });
-        connect(panels().board, &BoardPanel::queryTimingRequested, this, [this]() {
-            if (!m_comms->isConnected()) {
-                panels().console->logWarning("Cannot query timing: Target board not connected.");
-                return;
-            }
-            panels().console->logInfo("Measuring live execution timing on microcontroller...");
-            m_comms->queryTiming();
-        });
-    }
-    connect(m_comms, &BoardComms::timingReportReceived, this, [this](const LiveTimingReport& rep) {
-        // A measurement of the compiled circuit is kept with its numbers; of another circuit, it is only shown
-        CompileStats stats = m_projectModel ? m_projectModel->compileStats() : CompileStats();
-        if (stats.valid && panels().board && !panels().board->statisticsOutdated()) {
-            stats.hasTiming = true;
-            stats.measured = true;
-            stats.measuredAt = QDateTime::currentDateTime();
-            stats.scanPeriodUs = rep.scanPeriodUs; stats.worstCaseUs = rep.worstCaseUs; stats.marginUs = rep.marginUs;
-            stats.abstractCycles = rep.abstractCycles; stats.marginPct = rep.marginPct;
-            stats.safetyMarginPct = rep.safetyMarginPct; stats.feasible = rep.feasible;
-            m_projectModel->setCompileStats(stats);
-            m_projectModel->setModified(true);
-            panels().board->showStatistics(stats, false);
-        } else if (panels().board) {
-            panels().board->updateTimingReport(rep.scanPeriodUs, rep.worstCaseUs, rep.marginUs,
-                                             rep.abstractCycles, rep.marginPct, rep.safetyMarginPct, rep.feasible);
-        }
-        QString feasStr = rep.scanPeriodUs == 0 ? "Continuous" : (rep.feasible ? "Timing OK" : "Timing Overrun");
-        if (panels().console) {
-            QString periodStr = (rep.scanPeriodUs > 0) ? QString("%1 µs").arg(rep.scanPeriodUs) : "Continuous";
-            panels().console->logInfo(QString("Live Timing: Loop Window: %1, Execution: %2 µs, Headroom: %3% (%4 µs), Steps: %5, Status: %6")
-                                    .arg(periodStr)
-                                    .arg(rep.worstCaseUs)
-                                    .arg(rep.marginPct)
-                                    .arg(rep.marginUs)
-                                    .arg(rep.abstractCycles)
-                                    .arg(feasStr));
-        }
-    });
 
     // Variable Panel interactions - variables are parameters, not canvas blocks
     if (panels().variables) {
@@ -297,9 +213,9 @@ void LogicElementsIDE::connectActions()
     on(a.openSer, [this] { openSerViewer(); });
     on(a.openEvents, [this] { openEventViewer(); });
 
-    on(a.connectAndUpload, [this] { openBoardWindow(); });
+    on(a.connectAndUpload, [this] { m_hardwareController->openBoardWindow(); });
     on(a.compile, [this] { compileCircuit(); });
-    on(a.upload, [this] { uploadCircuit(); });
+    on(a.upload, [this] { m_hardwareController->uploadCircuit(); });
     on(a.simulate, [this] { m_hardwareController->runSilSimulation(); });
     on(a.startPlc, [this] { m_hardwareController->runPLC(); });
     on(a.stopPlc, [this] { m_hardwareController->stopPLC(); });
@@ -325,22 +241,12 @@ void LogicElementsIDE::connectActions()
 void LogicElementsIDE::connectToolBars()
 {
     connect(m_toolBarManager->docsAction(), &QAction::triggered, this, &LogicElementsIDE::openDocumentation);
-    connect(m_toolBarManager->boardButton(), &QPushButton::clicked, this, &LogicElementsIDE::openBoardWindow);
-    connect(m_toolBarManager->compileButton(), &QPushButton::clicked, this, &LogicElementsIDE::compileCircuit);
-    connect(m_toolBarManager->monitorAction(), &QAction::toggled, m_hardwareController, &HardwareController::toggleLiveMonitoring);
+    connect(m_toolBarManager->boardButton(), &QPushButton::clicked, m_hardwareController.get(), &HardwareController::openBoardWindow);
+    connect(m_toolBarManager->compileButton(), &QPushButton::clicked, m_compilationController, &CompilationController::compileCircuit);
+    connect(m_toolBarManager->monitorAction(), &QAction::toggled, m_hardwareController.get(), &HardwareController::toggleLiveMonitoring);
     connect(m_toolBarManager->serButton(), &QPushButton::clicked, this, &LogicElementsIDE::openSerViewer);
     connect(m_toolBarManager->eventsButton(), &QPushButton::clicked, this, &LogicElementsIDE::openEventViewer);
-    connect(m_dockLayoutManager, &DockLayoutManager::terminalCommandEntered, m_hardwareController, &HardwareController::sendTerminalCommand);
-
-    connect(m_boardWindow->refreshButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::refreshPorts);
-    connect(m_boardWindow->connectButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::connectOrDisconnect);
-    connect(m_boardWindow->readBoardButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::queryBoard);
-    connect(m_boardWindow->uploadButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::uploadCircuit);
-    connect(m_boardWindow->runButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::runPLC);
-    connect(m_boardWindow->stopButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::stopPLC);
-    connect(m_boardWindow->resetButton(), &QPushButton::clicked, m_hardwareController, &HardwareController::resetPLC);
-    connect(m_boardWindow, &BoardWindow::compileRequested, this, &LogicElementsIDE::compileCircuit);
-    connect(m_boardWindow, &BoardWindow::startSlotRequested, this, &LogicElementsIDE::startSlot);
+    connect(m_dockLayoutManager, &DockLayoutManager::terminalCommandEntered, m_hardwareController.get(), &HardwareController::sendTerminalCommand);
 }
 
 void LogicElementsIDE::openDocumentation()

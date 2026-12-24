@@ -842,11 +842,8 @@ TEST(HardwareControllerUpload)
     TEST_ASSERT(!hwCtrl.isTargetSlotRunning(0), "isTargetSlotRunning(0) returns false when disconnected");
     TEST_ASSERT(!hwCtrl.isTargetSlotRunning(1), "isTargetSlotRunning(1) returns false when disconnected");
 
-    QPushButton connectBtn("Connect");
-    QPushButton uploadBtn("Upload");
-    hwCtrl.setContext(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                      &connectBtn, nullptr, &uploadBtn, nullptr, nullptr, nullptr,
-                      nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+    const QPushButton& connectBtn = *hwCtrl.boardWindow()->connectButton();
+    const QPushButton& uploadBtn = *hwCtrl.boardWindow()->uploadButton();
 
     hwCtrl.updateHardwareToolbarState(false);
     TEST_ASSERT(!uploadBtn.isEnabled(), "Upload button disabled when disconnected");
@@ -949,11 +946,11 @@ TEST(ConnectAndUpload)
 
     // 6. The slot that runs comes from the board, not from the project
     {
-        HardwareController controller(nullptr);
         BoardPanel panel;
         panel.setProfile(BoardProfile::createDefaultSTM32()); // says slot 0
-        controller.setContext(&comms, &panel, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                              nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+        IdePanels panels;
+        panels.board = &panel;
+        HardwareController controller(nullptr, &comms, nullptr, panels);
         TEST_ASSERT(controller.isTargetSlotRunning(1) && !controller.isTargetSlotRunning(0), "The board runs slot 1");
         TEST_ASSERT(controller.resolveTargetSlot(-1) != 1, "Auto chooses another slot");
     }
@@ -1054,10 +1051,10 @@ TEST(ConnectingKeepsTheProject)
         TEST_ASSERT(window.comms()->isConnected(), "Connected");
         TEST_ASSERT(count() == 1, "Connecting leaves the custom elements of the project alone");
         TEST_ASSERT(window.boardPanel()->currentProfile().name() == "RPi_Zero_W_BareMetal", "And its board");
-        TEST_ASSERT(window.boardWindow()->slotCombo()->isEnabled(), "The slot can be chosen");
+        TEST_ASSERT(window.hardwareController()->boardWindow()->slotCombo()->isEnabled(), "The slot can be chosen");
         const int running = window.comms()->lastProfile().activeSlot();
-        const int item = window.boardWindow()->slotCombo()->findData(running);
-        TEST_ASSERT(item > 0 && !(window.boardWindow()->slotCombo()->model()->flags(window.boardWindow()->slotCombo()->model()->index(item, 0)) & Qt::ItemIsEnabled),
+        const int item = window.hardwareController()->boardWindow()->slotCombo()->findData(running);
+        TEST_ASSERT(item > 0 && !(window.hardwareController()->boardWindow()->slotCombo()->model()->flags(window.hardwareController()->boardWindow()->slotCombo()->model()->index(item, 0)) & Qt::ItemIsEnabled),
                     "The slot that runs can't be chosen");
 
         // The upload asks first, and Cancel sends nothing
@@ -1078,27 +1075,27 @@ TEST(ConnectingKeepsTheProject)
             }
         });
         poll.start(20);
-        QMetaObject::invokeMethod(&window, "uploadCircuit");
+        window.hardwareController()->uploadCircuit();
         poll.stop();
         TEST_ASSERT(asked.contains("Upload") && asked.contains("slot"), "The upload asked first: " + asked);
         TEST_ASSERT(asked.contains("wrong board"), "And says that the board may not be the project's");
         TEST_ASSERT(!window.comms()->isUploading(), "Cancel sends nothing");
         window.comms()->disconnectFromPort();
     }
-    TEST_ASSERT(!window.boardWindow()->slotCombo()->isEnabled(), "Disconnected");
+    TEST_ASSERT(!window.hardwareController()->boardWindow()->slotCombo()->isEnabled(), "Disconnected");
 }
 
 /** Connect & Upload */
 TEST(BoardWindow)
 {
     LogicElementsIDE window;
-    BoardWindow* bw = window.boardWindow();
+    BoardWindow* bw = window.hardwareController()->boardWindow();
     TEST_ASSERT(bw != nullptr && window.toolBarManager()->boardButton() != nullptr, "The window and its toolbar button");
     TEST_ASSERT(bw->isAncestorOf(bw->uploadButton()) && bw->isAncestorOf(bw->slotCombo())
                 && bw->isAncestorOf(bw->connectButton()) && bw->isAncestorOf(bw->runButton()),
                 "The board's controls are in the window");
     window.useBoard(BoardProfile::createDefaultRPiZero());
-    window.openBoardWindow();
+    window.hardwareController()->openBoardWindow();
     TEST_ASSERT(bw->isVisible() && !bw->isModal(), "It opens beside the editor");
     TEST_ASSERT(bw->state().link == BoardLink::Closed && bw->linkLabel()->text().contains("Not connected"), "Not connected yet");
     TEST_ASSERT(!bw->uploadButton()->isEnabled(), "Nothing to upload to");
@@ -1143,11 +1140,11 @@ TEST(BoardWindow)
         CompileStats big = real;
         big.din = window.comms()->lastProfile().limits().digitalInputs + 5;
         window.projectModel()->setCompileStats(big);
-        window.updateBoardWindow();
+        window.hardwareController()->updateBoardWindow();
         TEST_ASSERT(!bw->state().problems.isEmpty() && bw->verdictLabel()->text().contains("can't go"), "Too many inputs: " + bw->verdictLabel()->text());
         TEST_ASSERT(!bw->uploadButton()->isEnabled() && bw->uploadNote()->text().contains("blocked"), "Upload is blocked");
         window.projectModel()->setCompileStats(real);
-        window.updateBoardWindow();
+        window.hardwareController()->updateBoardWindow();
         TEST_ASSERT(bw->uploadButton()->isEnabled(), "And free again");
 
         // Upload stores; the board keeps running what it had
@@ -1182,7 +1179,7 @@ TEST(BoardWindow)
         QCoreApplication::processEvents();
         TEST_ASSERT(bw->state().link != BoardLink::Connected && !bw->uploadButton()->isEnabled(), "Disconnected, nothing to upload to");
     }
-    window.updateBoardWindow(); // the simulated board holds the line until it goes
+    window.hardwareController()->updateBoardWindow(); // the simulated board holds the line until it goes
     TEST_ASSERT(bw->state().link == BoardLink::Closed && bw->linkLabel()->text().contains("Not connected"), "Not connected");
     bw->hide();
 }

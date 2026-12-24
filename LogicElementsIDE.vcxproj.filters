@@ -74,9 +74,6 @@
     <ClCompile Include="LogicElementsIDE_Connections.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsIDE_Hardware.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="LogicElementsIDE_Modules.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -745,6 +742,9 @@
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\controllers\CompilationController_Usage.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\HardwareController_Status.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
