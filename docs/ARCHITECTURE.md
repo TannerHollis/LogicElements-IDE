@@ -375,7 +375,7 @@ CircuitCompiler
 
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`CircuitCompiler_GraphToJson.cpp`** | Goes through the elements and wires of a `Circuit`, resolves pin data types and hardware addresses, maps variable and tag references, configures SER and oscillography buffers, and serializes the complete circuit into standardized LogicElements JSON. | `graphToJson` |
+| **`CircuitCompiler_GraphToJson.cpp`** | Writes a `Circuit` as the JSON for the compiler. A free function writes each part: the elements, the wires, the variables, the recorders. `compilerValue` in `ElementWriting` gives the value of a variable as the compiler reads it, also when a code block is checked. | `graphToJson` |
 | **`ElementWriting.cpp`** | Writes one element into the JSON: a custom element, the function its description names in `write` (board I/O, registers, Constant, tags, code blocks), or else its settings. `CircuitWriting` carries what the elements of one circuit share: the board, the addresses of I/O and registers, and the next free digital pins. | `writeElement`, `CircuitWriting` |
 | **`ModuleExpansion.cpp`** | Puts a copy of its circuit in place of each module, also of those inside others: names and aliases that nothing else has, the values of parameters and module variables in this instance, the pins those values change, and wires through the ports. It works on a `Circuit` only. | `expandModules` |
 | **`CircuitCompiler_Aliases.cpp`** | Checks that an alias names one element or pin only, on the sheets and inside each module. | `validateScopeAliases` |
@@ -439,7 +439,7 @@ src/nodes/
 | **`NodeBase.cpp`** | Core `QGraphicsItem` representation, geometry management, pin positioning, visual state updating, bounding rects, and mouse drag/hover events. | `setupNode`, `layoutPins`, `boundingRect`, `mousePressEvent`, `mouseMoveEvent`, `mouseReleaseEvent` |
 | **`NodeBase_Properties.cpp`** | Changes the settings, their variables (`@VAR`) and the marks for the recorders, which `ElementData` reads; number of gate inputs, and switching between operators. | `setProperty`, `setPropertyVariable`, `clearPropertyVariable`, `setSerEnabled`, `setEventRecLevelsMask`, `switchOperation`, `setGateInputCount`, `setArithmeticDataType` |
 | **`NodeBase_Paint.cpp`** | The node's body and title, the faint symbol its description names (`ElementSymbol`: a gate, clock, wave and so on, or a short text such as `+`), SER badge overlays, and Event Recorder monitoring badges. | `paint`, `drawSymbol` |
-| **`NodeBase_ContextMenu.cpp`** | Context menu event handling, multi-item CAD alignment and distribution actions, dynamic gate input counting, logic gate / math operator conversions, tag jumping, and SER/Event Recorder monitoring toggles. | `contextMenuEvent` |
+| **`NodeBase_ContextMenu.cpp`** | The menu of an element. `fillContextMenu` fills it without opening it, so that a test can read it, from one function for each part: aligning and spacing, switching the operation, the recorders. | `fillContextMenu`, `contextMenuEvent` |
 
 ---
 ### Element Node Hierarchy (`LogicNodes`)
@@ -545,7 +545,7 @@ BoardPanel (QWidget)
 
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`BoardPanel.cpp`** | Target hardware board selector, live device discovery banner, capability badges, and CAD theme styling. | `setupUI`, `applyTheme`, `setProfile`, `showDiscoveredBoard`, `hideDiscoveredBanner` |
+| **`BoardPanel.cpp`** | The panel, with a function for each of its parts: the banner of a board that was found, the target, the meters, and the timing. | `setupUI`, `makeDiscoveryBanner`, `makeTargetGroup`, `makeMeterGroup`, `makeTimingGroup`, `setProfile` |
 | **`BoardPanel_Telemetry.cpp`** | Real-time resource meter updates, unified RAM workspace budget tracking, timing analysis, Ed25519 signature verification, multi-rate cadence reporting, and the Kept Values meter (what the board keeps through a restart, from the compile result). | `updateUsage`, `updateTimingReport`, `updateSecurityStatus`, `updateMultiRateCadence`, `updateKeptValues`, `keptRoomBytes` |
 | **`BudgetProgressBar.cpp`** | Custom QPainter CAD gauge with three-zone threshold colors, embedded typography, and drop-shadow overlays. | `paintEvent`, `setCustomText`, `setOverBudget` |
 
@@ -700,8 +700,8 @@ src/modules/
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`ModuleDefinitionDialog.cpp`** | Tab navigation, dialog accept/reject handling, module validation against namespace collisions, and definition serialization. | `setupUI`, `loadFromDefinition`, `validateAndSave`, `onAccept` |
-| **`ModuleDefinitionDialog_Ports.cpp`** | Boundary input/output port table row manipulation, parameter data types, default values, and row order shifting. | `addInputRow`, `addOutputRow`, `addParameterRow`, `moveTableRow`, `onAddInput`, `onDeleteInput`, `onMoveInputUp`, `onMoveInputDown`, `onAddOutput`, `onDeleteOutput`, `onAddParameter`, `onDeleteParameter` |
+| **`ModuleDefinitionDialog.cpp`** | The window, and filling it from a module. | `setupUI`, `loadFromDefinition` |
+| **`ModuleDefinitionDialog_Ports.cpp`** | The tables of pins and parameters, with their buttons. | `makePinGroup`, `makeParametersTab`, `addPinRow`, `addParameterRow` |
 
 ---
 
@@ -948,13 +948,14 @@ ModuleDefinitionDialog allows users to configure module metadata, interface pins
 src/modules/
 â”œâ”€â”€ ModuleDefinitionDialog.cpp            (Dialog modal lifecycle, tab widget construction, General/Boundary Ports/Parameters layout)
 â”œâ”€â”€ ModuleDefinitionDialog_Ports.cpp      (Port row addition, deletion, vertical reordering, parameter row operations)
-â””â”€â”€ ModuleDefinitionDialog_Validation.cpp (Module name validation, duplicate port name checks, parameter type checking, NodeGraph boundary pin synchronization, instance change notifications)
+â”œâ”€â”€ ModuleDefinitionDialog_Validation.cpp (Reading the form, showing a problem, saving)
+â””â”€â”€ ModuleForm.h / .cpp                   (The form as plain data: checking it, and changing the module to it)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **ModuleDefinitionDialog.cpp** | General settings, Boundary Ports table, and Parameters table layout construction, dialog acceptance dispatch. | setupUI, loadFromDefinition, onAccept |
-| **ModuleDefinitionDialog_Validation.cpp** | Validating module name uniqueness, detecting duplicate input/output pin identifiers, validating parameter syntax and default values, matching and synchronizing boundary PortInputNode/PortOutputNode elements in the underlying NodeGraph, and emitting moduleChanged. | alidateAndSave |
+| **ModuleForm.cpp** | What the user entered, as plain data (`ModuleForm`). `checkModuleForm` lists what is wrong with it, and `applyModuleForm` changes the module and the ports on its sheet. Neither needs a window. | `checkModuleForm`, `applyModuleForm` |
+| **ModuleDefinitionDialog_Validation.cpp** | Reads the form from the window, shows the first problem at its table, or else saves. | `form`, `showProblem`, `validateAndSave` |
 
 ---
 
@@ -1026,13 +1027,15 @@ src/comms/
 ```
 src/panels/
 ├── NodePalettePanel.h / .cpp       (Dock widget container, search edit, filter pill buttons, tree widget layout, drag-and-drop startDrag)
-└── NodePalettePanel_Tree.cpp       (Category generation, node item construction, feature guard filters, search query filtering, module sync)
+├── NodePalettePanel_Tree.cpp       (Category generation, node item construction, feature guard filters, search query filtering, module sync)
+└── NodePalettePanel_Menu.cpp       (The menu of a right click)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **NodePalettePanel.cpp** | Palette container UI construction, search edit, guard filter buttons (DSP, Protection, Analog, Complex), and custom tree drag initiation. | setupUI, populateNodeTree, setScene, setProjectModel, setBoardProfile |
 | **NodePalettePanel_Tree.cpp** | Category item sorting, element node creation with rich tooltip documentation cards, board feature guard filtering (LE_ENABLE_DSP, LE_ENABLE_PROTECTION, LE_ENABLE_ANALOG, LE_ENABLE_COMPLEX), instant search query text filtering across categories and children, item double-click scene placement, and project subcircuit module tree synchronization. | efreshProjectModules, ddCategory, ddNodeType, updateFilterButtons, onFilterToggled, isNodeAllowedByGuardFilters, ilterNodes, onSearchTextChanged, onItemDoubleClicked, onItemClicked |
+| **NodePalettePanel_Menu.cpp** | The menu for an element, a module, or the empty space of the tree. `fillTreeMenu` fills it without opening it. | fillTreeMenu |
 
 ---
 
@@ -1276,8 +1279,8 @@ src/boards/settings/
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **EventRecorderPage.cpp** | Multi-level oscillography tab construction, trigger source signal summary, rate divider/sample length/pre-trigger spinboxes, and SER capacity UI. | EventRecorderPage, setupUI, levelRegistersTable, triggerTable, serRegistersTable |
-| **EventRecorderPage_Budget.cpp** | Memory footprint calculation (NVRAM: retentive variables; RAM: waveform samples and the sequence of events), board allocation limit validation, real-time feasibility badges, and bidirectional project settings synchronization. | populateEventRecorderSettings, saveEventRecorderSettings, updateMemoryBudget |
+| **EventRecorderPage.cpp** | The tabs of the page, with a function for each: the waveform with its triggers and levels, the sequence of events, and the memory. | EventRecorderPage, setupUI, makeWaveformTab, makeLevelTab, makeSerTab, makeBudgetTab |
+| **EventRecorderPage_Budget.cpp** | Fills the page from the project and saves it. Free functions work out the rows of the tables and the bytes that the recorders and the kept values need. | populateEventRecorderSettings, saveEventRecorderSettings, updateMemoryBudget |
 
 ---
 
@@ -1447,13 +1450,14 @@ src/panels/
 ├── VariablePanel.h / .cpp           (Panel container lifecycle, toolbar controls, search bar, responsive layout modes, and scope context tracking)
 ├── VariablePanel_Actions.cpp        (Row action dispatch, add/remove variable buttons, cell edit committing, type selection, and parameter change notifications)
 ├── VariablePanel_ImportExport.cpp   (Batch TSV/CSV/.variables.json file importing, exporting, and validation)
-└── VariablePanel_Table.cpp          (Spreadsheet table population, hierarchical scope sorting, topological DAG evaluation, and live row results)
+├── VariablePanel_Table.cpp          (Spreadsheet table population, hierarchical scope sorting, topological DAG evaluation, and live row results)
+└── VariableOrder.h / .cpp           (The order of the rows)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **VariablePanel.cpp** | Variable panel widget container: toolbar layout, search filtering input, responsive display modes, active scope combo tracking, and panel size constraints. | VariablePanel, ~VariablePanel, setupUI, applyTheme, updateViewMode, searchFilter |
-| **VariablePanel_Table.cpp** | Spreadsheet data presentation: table row population (`populateTable`), hierarchical scope sorting (Globals first, then Module scopes, then alphabetical ID), live expression evaluation via topological DAG resolution (`updateRowResults`), cyclic dependency detection, and cell visual styling (datatype badges, formatted values, and unit strings). | populateTable, updateRowResults |
+| **VariablePanel_Table.cpp** | Fills the table: the variables in scope, a row for each, and its result. `VariableOrder.cpp` puts them in order, first by scope, then each after those that its formula uses. | populateTable, variablesInScope, fillRow, showResult, updateRowResults |
 
 ---
 
