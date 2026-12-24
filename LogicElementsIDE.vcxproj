@@ -252,14 +252,12 @@
     <ClCompile Include="src\models\NodeGraph.cpp" />
     <ClCompile Include="src\models\ProjectModel.cpp" />
     <ClCompile Include="src\models\ProjectModel_Serialization.cpp" />
-    <ClCompile Include="src\modules\ModuleCreationDialog.cpp" />
     <ClCompile Include="src\modules\ModuleDefinition.cpp" />
     <ClCompile Include="src\modules\ModuleDefinition_Serialization.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog_Ports.cpp" />
     <ClCompile Include="src\modules\ModuleDefinitionDialog_Validation.cpp" />
     <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
-    <ClCompile Include="src\modules\ModuleEditorWindow.cpp" />
     <ClCompile Include="src\modules\ModuleForm.cpp" />
     <ClCompile Include="src\modules\ModuleManager.cpp" />
     <ClCompile Include="src\modules\ModuleNode.cpp" />
@@ -422,11 +420,9 @@
     <QtMoc Include="src\elements\PortNodes.h" />
     <QtMoc Include="src\models\NodeGraph.h" />
     <QtMoc Include="src\models\ProjectModel.h" />
-    <QtMoc Include="src\modules\ModuleCreationDialog.h" />
     <QtMoc Include="src\modules\ModuleDefinition.h" />
     <QtMoc Include="src\modules\ModuleDefinitionDialog.h" />
     <QtMoc Include="src\modules\ModuleEditChoiceDialog.h" />
-    <QtMoc Include="src\modules\ModuleEditorWindow.h" />
     <QtMoc Include="src\modules\ModuleManager.h" />
     <QtMoc Include="src\modules\ModuleNode.h" />
     <QtMoc Include="src\nodes\NodeBase.h" />

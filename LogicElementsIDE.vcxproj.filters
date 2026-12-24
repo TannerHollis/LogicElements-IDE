@@ -444,9 +444,6 @@
     <ClCompile Include="src\models\ProjectModel_Serialization.cpp">
       <Filter>models</Filter>
     </ClCompile>
-    <ClCompile Include="src\modules\ModuleCreationDialog.cpp">
-      <Filter>modules</Filter>
-    </ClCompile>
     <ClCompile Include="src\modules\ModuleDefinition.cpp">
       <Filter>modules</Filter>
     </ClCompile>
@@ -463,9 +460,6 @@
       <Filter>modules</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp">
-      <Filter>modules</Filter>
-    </ClCompile>
-    <ClCompile Include="src\modules\ModuleEditorWindow.cpp">
       <Filter>modules</Filter>
     </ClCompile>
     <ClCompile Include="src\modules\ModuleForm.cpp">
@@ -940,9 +934,6 @@
     <QtMoc Include="src\models\ProjectModel.h">
       <Filter>models</Filter>
     </QtMoc>
-    <QtMoc Include="src\modules\ModuleCreationDialog.h">
-      <Filter>modules</Filter>
-    </QtMoc>
     <QtMoc Include="src\modules\ModuleDefinition.h">
       <Filter>modules</Filter>
     </QtMoc>
@@ -950,9 +941,6 @@
       <Filter>modules</Filter>
     </QtMoc>
     <QtMoc Include="src\modules\ModuleEditChoiceDialog.h">
-      <Filter>modules</Filter>
-    </QtMoc>
-    <QtMoc Include="src\modules\ModuleEditorWindow.h">
       <Filter>modules</Filter>
     </QtMoc>
     <QtMoc Include="src\modules\ModuleManager.h">
