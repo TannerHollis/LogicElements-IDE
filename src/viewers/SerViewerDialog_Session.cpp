@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "SerViewerDialog.h"
+#include "../styles/ThemeManager.h"
 #include "../models/ProjectModel.h"
 #include "../widgets/Messages.h"
 
@@ -82,6 +83,8 @@ void SerViewerDialog::populateTableRow(int row, const SerEventItem& item)
     seqItem->setTextAlignment(Qt::AlignCenter);
     m_table->setItem(row, 0, seqItem);
 
+    const ThemeColors& theme = ThemeManager::instance()->currentTheme();
+
     // 1. Timestamp
     QString timeText = item.dateTime.isValid() ? item.dateTime.toString("HH:mm:ss.zzz") : QString("+%1 us").arg(item.timestampUs);
     if (item.byBoard && item.dateTime.isValid()) timeText += QString("%1").arg(item.timestampUs % 1000, 3, 10, QChar('0'));
@@ -99,17 +102,13 @@ void SerViewerDialog::populateTableRow(int row, const SerEventItem& item)
     // 3. Address
     auto* addrItem = new QTableWidgetItem(item.address);
     addrItem->setTextAlignment(Qt::AlignCenter);
-    addrItem->setForeground(QColor("#00E5FF"));
+    addrItem->setForeground(theme.info());
     m_table->setItem(row, 3, addrItem);
 
     // 4. Direction
     auto* dirItem = new QTableWidgetItem(item.direction == "Rising" ? "Rising (0 -> 1)" : "Falling (1 -> 0)");
     dirItem->setTextAlignment(Qt::AlignCenter);
-    if (item.direction == "Rising") {
-        dirItem->setForeground(QColor("#00E676")); // Accent green
-    } else {
-        dirItem->setForeground(QColor("#FF5252")); // Accent coral/red
-    }
+    dirItem->setForeground(item.direction == "Rising" ? theme.success() : theme.error());
     m_table->setItem(row, 4, dirItem);
 
     // 5. Value

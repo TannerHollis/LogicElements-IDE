@@ -598,6 +598,15 @@
     <ClCompile Include="src\settings\AppSettings.cpp">
       <Filter>settings</Filter>
     </ClCompile>
+    <ClCompile Include="src\styles\CodeColors.cpp">
+      <Filter>styles</Filter>
+    </ClCompile>
+    <ClCompile Include="src\styles\StyleSheet.cpp">
+      <Filter>styles</Filter>
+    </ClCompile>
+    <ClCompile Include="src\styles\ThemeColors.cpp">
+      <Filter>styles</Filter>
+    </ClCompile>
     <ClCompile Include="src\styles\ThemeManager.cpp">
       <Filter>styles</Filter>
     </ClCompile>
@@ -653,6 +662,9 @@
       <Filter>test</Filter>
     </ClCompile>
     <ClCompile Include="src\test\SelfTest.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
+    <ClCompile Include="src\test\ThemeTests.cpp">
       <Filter>test</Filter>
     </ClCompile>
     <ClCompile Include="src\test\VariableTests.cpp">
@@ -1107,6 +1119,12 @@
     </ClInclude>
     <ClInclude Include="src\settings\AppSettings.h">
       <Filter>settings</Filter>
+    </ClInclude>
+    <ClInclude Include="src\styles\CodeColors.h">
+      <Filter>styles</Filter>
+    </ClInclude>
+    <ClInclude Include="src\styles\ThemeColors.h">
+      <Filter>styles</Filter>
     </ClInclude>
     <ClInclude Include="src\test\DocScreenshots.h">
       <Filter>test</Filter>

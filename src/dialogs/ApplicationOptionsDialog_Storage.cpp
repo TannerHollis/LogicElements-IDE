@@ -21,7 +21,6 @@
 
 QWidget* ApplicationOptionsDialog::createAutosaveTab()
 {
-    const ThemeColors& t = ThemeManager::instance()->currentTheme();
     auto* tab = new QWidget(this);
     auto* layout = new QVBoxLayout(tab);
     layout->setContentsMargins(14, 14, 14, 14);
@@ -47,7 +46,7 @@ QWidget* ApplicationOptionsDialog::createAutosaveTab()
     form->addRow("Maximum Autosaves to Keep:", m_autosaveMaxCountSpin);
 
     auto* noteLabel = new QLabel("When the maximum count is exceeded, older autosave files are automatically purged.", configGroup);
-    noteLabel->setStyleSheet(QString("color: %1; font-style: italic; font-size: 11px;").arg(t.textSecondary.name()));
+    setRole(noteLabel, "muted small italic");
     form->addRow("", noteLabel);
 
     layout->addWidget(configGroup);
@@ -66,13 +65,12 @@ QWidget* ApplicationOptionsDialog::createAutosaveTab()
 
     m_autosavesPathLabel = new QLabel(storageGroup);
     m_autosavesPathLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_autosavesPathLabel->setStyleSheet(QString("color: %1; font-family: 'Consolas', monospace; font-size: 11px; background-color: %2; padding: 4px 6px; border: 1px solid %3; border-radius: 3px;")
-                                        .arg(t.textPrimary.name(), t.windowBg.name(), t.borderColor.name()));
+    setRole(m_autosavesPathLabel, "boxed small mono");
     m_autosavesPathLabel->setText(AppSettings::autosavesDirectory());
     storageLayout->addWidget(m_autosavesPathLabel);
 
     m_autosavesStatsLabel = new QLabel(storageGroup);
-    m_autosavesStatsLabel->setStyleSheet(QString("color: %1; font-size: 12px;").arg(t.textSecondary.name()));
+    setRole(m_autosavesStatsLabel, "muted");
     storageLayout->addWidget(m_autosavesStatsLabel);
 
     auto* btnRow = new QHBoxLayout();

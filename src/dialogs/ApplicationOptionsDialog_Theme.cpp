@@ -40,7 +40,7 @@ QWidget* ApplicationOptionsDialog::createThemeTab()
 
     m_themeDescriptionLabel = new QLabel(presetGroup);
     m_themeDescriptionLabel->setWordWrap(true);
-    m_themeDescriptionLabel->setStyleSheet(QString("color: %1; font-style: italic; padding: 2px 4px;").arg(t.textSecondary.name()));
+    setRole(m_themeDescriptionLabel, "muted italic");
     presetLayout->addWidget(m_themeDescriptionLabel);
 
     // Palette Preview Strip
@@ -151,12 +151,12 @@ void ApplicationOptionsDialog::updateColorButton(QPushButton* btn, const QColor&
 {
     if (!btn) return;
     QString hex = color.name().toUpper();
-    QString txt = (color.lightness() < 130) ? "#FFFFFF" : "#1A1A1A";
     btn->setText(hex);
+    const ThemeColors& theme = ThemeManager::instance()->currentTheme();
     btn->setStyleSheet(QString(
-        "QPushButton { background-color: %1; color: %2; border: 1px solid #555555; border-radius: 3px; font-family: Consolas, monospace; font-size: 11px; font-weight: bold; padding: 4px; }"
-        "QPushButton:hover { border: 1px solid #FFFFFF; }"
-    ).arg(hex, txt));
+        "QPushButton { background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; font-family: Consolas, monospace; font-size: 11px; font-weight: bold; padding: 4px; }"
+        "QPushButton:hover { border: 1px solid %4; }"
+    ).arg(hex, ThemeColors::inkOn(color).name(), theme.borderColor.name(), theme.textPrimary.name()));
 }
 
 void ApplicationOptionsDialog::updateThemePreview()
@@ -168,9 +168,8 @@ void ApplicationOptionsDialog::updateThemePreview()
 
     auto setSwatch = [](QLabel* swatch, const QColor& color) {
         if (!swatch) return;
-        swatch->setStyleSheet(QString(
-            "background-color: %1; border: 1px solid #555555; border-radius: 3px;"
-        ).arg(color.name()));
+        swatch->setStyleSheet(QString("background-color: %1; border: 1px solid %2; border-radius: 3px;")
+                                  .arg(color.name(), ThemeManager::instance()->currentTheme().borderColor.name()));
     };
 
     setSwatch(m_swatchWindow, m_workingTheme.windowBg);

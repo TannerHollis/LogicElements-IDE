@@ -105,7 +105,6 @@ void ApplicationOptionsDialog::setupUI()
 
 QWidget* ApplicationOptionsDialog::createGeneralTab()
 {
-    const ThemeColors& t = ThemeManager::instance()->currentTheme();
     auto* tab = new QWidget(this);
     auto* layout = new QVBoxLayout(tab);
     layout->setContentsMargins(14, 14, 14, 14);
@@ -123,8 +122,7 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
 
     m_userDataPathLabel = new QLabel(folderGroup);
     m_userDataPathLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_userDataPathLabel->setStyleSheet(QString("color: %1; font-family: 'Consolas', monospace; font-size: 11px; background-color: %2; padding: 4px 6px; border: 1px solid %3; border-radius: 3px;")
-                                       .arg(t.textPrimary.name(), t.windowBg.name(), t.borderColor.name()));
+    setRole(m_userDataPathLabel, "boxed small mono");
     m_userDataPathLabel->setText(AppSettings::userDataDirectory());
     folderLayout->addWidget(m_userDataPathLabel);
 
@@ -151,7 +149,7 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
         "  - /settings.ini Application configuration & preferences file",
         folderGroup
     );
-    subTree->setStyleSheet(QString("color: %1; font-family: 'Consolas', monospace; font-size: 11px; margin-top: 4px;").arg(t.textSecondary.name()));
+    setRole(subTree, "muted small mono");
     folderLayout->addWidget(subTree);
 
     m_openUserDataBtn = new QPushButton("Open User Data Folder", folderGroup);
@@ -190,7 +188,7 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
     undoForm->addRow("Action History Capacity:", m_undoLimitSpin);
 
     auto* undoDesc = new QLabel("Maximum number of undoable user actions retained in memory (supports up to 1000 actions, default 100).", undoGroup);
-    undoDesc->setStyleSheet(QString("color: %1; font-size: 11px;").arg(t.textSecondary.name()));
+    setRole(undoDesc, "muted small");
     undoDesc->setWordWrap(true);
     undoForm->addRow("", undoDesc);
 
@@ -201,7 +199,6 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
 
 QWidget* ApplicationOptionsDialog::createCanvasTab()
 {
-    const ThemeColors& t = ThemeManager::instance()->currentTheme();
     auto* tab = new QWidget(this);
     auto* layout = new QVBoxLayout(tab);
     layout->setContentsMargins(14, 14, 14, 14);
@@ -261,7 +258,7 @@ QWidget* ApplicationOptionsDialog::createCanvasTab()
     hwForm->addRow("", m_lowFpsPromptCheck);
 
     auto* hwNote = new QLabel("Hardware acceleration offloads canvas rendering to your GPU for high-speed panning, zooming, and smooth grid lines.", hwGroup);
-    hwNote->setStyleSheet(QString("color: %1; font-size: 11px;").arg(t.textSecondary.name()));
+    setRole(hwNote, "muted small");
     hwNote->setWordWrap(true);
     hwForm->addRow("", hwNote);
 
@@ -282,7 +279,7 @@ QWidget* ApplicationOptionsDialog::createCanvasTab()
     elemForm->addRow("", m_showElementWatermarksCheck);
 
     auto* wmNote = new QLabel("Renders a faint, minimalist logic symbol representation inside each element's body.", elemGroup);
-    wmNote->setStyleSheet(QString("color: %1; font-size: 11px;").arg(t.textSecondary.name()));
+    setRole(wmNote, "muted small");
     wmNote->setWordWrap(true);
     elemForm->addRow("", wmNote);
 

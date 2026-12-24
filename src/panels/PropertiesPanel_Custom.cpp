@@ -180,8 +180,8 @@ void PropertiesPanel::addCodeBlockRows(NodeBase* node)
     addSettingRow(node, title.through(&NodeBase::title, &NodeBase::setTitle));
 
     auto* edit = new QPushButton(tr("Open HDL Block Editor..."), this);
-    edit->setStyleSheet(QString("background-color: %1; color: #ffffff; font-weight: bold; padding: 5px 12px; border-radius: 3px; font-size: 11px; border: none;")
-                            .arg(ThemeManager::instance()->currentTheme().primaryAccent.name()));
+    setPrimary(edit);
+    setRole(edit, "small");
     connect(edit, &QPushButton::clicked, this, [this, block]() {
         block->openCodeBlockEditor();
         updateProperties();

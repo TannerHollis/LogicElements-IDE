@@ -333,9 +333,9 @@ void PropertiesPanel::rebuildPanel()
             "}"
             "QPushButton:hover {"
             "    background-color: %3;"
-            "    color: #ffffff;"
+            "    color: %4;"
             "}"
-        ).arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.primaryAccent.name()));
+        ).arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.primaryAccent.name(), theme.onAccent().name()));
         QString currentType = m_currentNode->nodeType();
         connect(viewDocsBtn, &QPushButton::clicked, this, [currentType]() {
             HelpManager::openElementDoc(currentType);
@@ -375,13 +375,13 @@ QWidget* PropertiesPanel::buildCompactHeader()
     QLabel* badge = new QLabel(QString(" %1 ").arg(typeLabel), header);
     badge->setStyleSheet(QString(
         "background-color: %1;"
-        "color: #ffffff;"
+        "color: %2;"
         "font-weight: bold;"
         "font-size: 10px;"
         "border-radius: 2px;"
         "padding: 1px 4px;"
         "border: none;"
-    ).arg(theme.primaryAccent.name()));
+    ).arg(theme.primaryAccent.name(), theme.onAccent().name()));
 
     QString displayTitle = m_currentNode->title();
     if (auto* pinIn = qobject_cast<PortInputNode*>(m_currentNode)) {
@@ -404,8 +404,9 @@ QWidget* PropertiesPanel::buildCompactHeader()
     docBtn->setStyleSheet(QString(
         "QPushButton {"
         "    background-color: %1;"
-        "    color: #ffffff;"
+        "    color: %3;"
         "    border-radius: 9px;"
+        "    padding: 0;"
         "    font-weight: bold;"
         "    font-size: 11px;"
         "    border: none;"
@@ -413,7 +414,7 @@ QWidget* PropertiesPanel::buildCompactHeader()
         "QPushButton:hover {"
         "    background-color: %2;"
         "}"
-    ).arg(theme.primaryAccent.name(), theme.primaryAccent.lighter(115).name()));
+    ).arg(theme.primaryAccent.name(), theme.primaryAccent.lighter(115).name(), theme.onAccent().name()));
     QString nodeType = m_currentNode->nodeType();
     connect(docBtn, &QPushButton::clicked, this, [nodeType]() {
         HelpManager::openElementDoc(nodeType);

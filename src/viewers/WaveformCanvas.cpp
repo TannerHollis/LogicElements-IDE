@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "WaveformCanvas.h"
+#include "../styles/ThemeColors.h"
 
 #include <QtGui/QPainter>
 #include <QtGui/QMouseEvent>
@@ -8,6 +9,8 @@
 #include <QtCore/QMimeData>
 #include <QtGui/QFontMetrics>
 #include <QtGui/QPainterPath>
+#include <algorithm>
+#include <climits>
 
 namespace LogicElements {
 
@@ -84,290 +87,262 @@ void WaveformCanvas::leaveEvent(QEvent* event)
     update();
 }
 
-void WaveformCanvas::paintEvent(QPaintEvent* event)
+// =============================================================================
+// Painting
+// =============================================================================
+
+namespace {
+
+constexpr double kLeft = 85.0; // room for the names of the signals
+constexpr double kRight = 20.0;
+constexpr double kTop = 15.0;
+constexpr double kBottom = 30.0; // room for the times
+
+QFont plotFont(int size, bool bold = false) { return QFont("Segoe UI", size, bold ? QFont::Bold : -1); }
+
+QString signedMs(double ms, int decimals) { return QString("%1%2 ms").arg(ms >= 0 ? "+" : "", QString::number(ms, 'f', decimals)); }
+
+QString nameOf(const EventSignalData& signal) { return signal.alias.isEmpty() ? signal.address : signal.alias; }
+
+/// What the signal was at this time, as text: the closest sample.
+QString valueAt(const EventSignalData& signal, qint64 timeUs)
 {
-    Q_UNUSED(event);
+    int best = 0;
+    qint64 bestDistance = LLONG_MAX;
+    for (int s = 0; s < signal.timestampsUs.size(); ++s) {
+        const qint64 distance = qAbs(signal.timestampsUs.at(s) - timeUs);
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = s;
+        }
+    }
+    if (best >= signal.values.size()) return QString();
+    const double value = signal.values.at(best);
+    if (signal.isDigital) return value > 0.5 ? "1 (High)" : "0 (Low)";
+    return QString::number(value, 'f', 2);
+}
+
+} // namespace
+
+double WaveformCanvas::Frame::toX(qint64 timeUs) const
+{
+    return area.left() + (static_cast<double>(timeUs - minUs) / (maxUs - minUs)) * area.width();
+}
+
+qint64 WaveformCanvas::Frame::toTime(double x) const
+{
+    return minUs + static_cast<qint64>((x - area.left()) / area.width() * (maxUs - minUs));
+}
+
+void WaveformCanvas::paintEvent(QPaintEvent*)
+{
+    const PlotColors colors = ThemeColors::plot();
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-
-    // Dark canvas background
-    painter.fillRect(rect(), QColor("#18181B"));
-    painter.setPen(QColor("#2E2E38"));
+    painter.fillRect(rect(), colors.background);
+    painter.setPen(colors.frame);
     painter.drawRect(rect().adjusted(0, 0, -1, -1));
 
-    // If no signals are placed in this plot
     if (m_activeAddresses.isEmpty()) {
-        painter.setPen(QPen(QColor("#454555"), 1, Qt::DashLine));
+        painter.setPen(QPen(colors.frame.lighter(125), 1, Qt::DashLine));
         painter.setBrush(Qt::NoBrush);
         painter.drawRoundedRect(rect().adjusted(14, 14, -14, -14), 6, 6);
-
-        painter.setPen(QColor("#8E8E9E"));
-        painter.setFont(QFont("Segoe UI", 10));
-        painter.drawText(rect(), Qt::AlignCenter, "Drag signals from the left panel onto this graph to view waveform");
+        drawMessage(painter, "Drag signals from the left panel onto this graph to view waveform");
         return;
     }
-
-    // Filter to visible signals
-    QStringList visibleSignals;
-    for (const QString& addr : m_activeAddresses) {
-        if (m_visibility.value(addr, true)) {
-            visibleSignals.append(addr);
-        }
-    }
-
-    if (visibleSignals.isEmpty()) {
-        painter.setPen(QColor("#8E8E9E"));
-        painter.setFont(QFont("Segoe UI", 10));
-        painter.drawText(rect(), Qt::AlignCenter, "All signals in this graph are hidden. Toggle visibility in the legend above.");
+    const QStringList shown = visibleAddresses();
+    if (shown.isEmpty()) {
+        drawMessage(painter, "All signals in this graph are hidden. Toggle visibility in the legend above.");
         return;
     }
+    const Frame frame = frameFor(shown);
+    if (frame.area.width() <= 10 || frame.area.height() <= 10) return;
 
-    // Determine time bounds
-    qint64 minTimeUs = LLONG_MAX;
-    qint64 maxTimeUs = LLONG_MIN;
+    drawTimeGrid(painter, frame);
+    drawTrigger(painter, frame);
 
-    for (const QString& addr : visibleSignals) {
-        if (m_signals.contains(addr)) {
-            const auto& sig = m_signals.value(addr);
-            for (qint64 t : sig.timestampsUs) {
-                if (t < minTimeUs) minTimeUs = t;
-                if (t > maxTimeUs) maxTimeUs = t;
-            }
-        }
-    }
-
-    if (minTimeUs >= maxTimeUs) {
-        minTimeUs = m_triggerTimeUs - 10000;
-        maxTimeUs = m_triggerTimeUs + 30000;
-    }
-
-    double marginLeft = 85.0;
-    double marginRight = 20.0;
-    double marginTop = 15.0;
-    double marginBottom = 30.0;
-    QRectF plotRect(marginLeft, marginTop, width() - marginLeft - marginRight, height() - marginTop - marginBottom);
-
-    if (plotRect.width() <= 10 || plotRect.height() <= 10) return;
-
-    auto timeToX = [&](qint64 tUs) -> double {
-        return plotRect.left() + (static_cast<double>(tUs - minTimeUs) / (maxTimeUs - minTimeUs)) * plotRect.width();
-    };
-
-    // Draw vertical time grid lines and labels
-    int numDivs = 8;
-    painter.setFont(QFont("Segoe UI", 8));
-    for (int d = 0; d <= numDivs; ++d) {
-        double x = plotRect.left() + (d * plotRect.width() / numDivs);
-        qint64 tUs = minTimeUs + static_cast<qint64>(d * (maxTimeUs - minTimeUs) / numDivs);
-        double relMs = (tUs - m_triggerTimeUs) / 1000.0;
-
-        // Grid line
-        painter.setPen(QPen(QColor("#252530"), 1, Qt::DotLine));
-        painter.drawLine(QPointF(x, plotRect.top()), QPointF(x, plotRect.bottom()));
-
-        // Time label
-        painter.setPen(QColor("#777788"));
-        QString timeStr = QString("%1%2 ms").arg(relMs >= 0 ? "+" : "").arg(QString::number(relMs, 'f', 1));
-        painter.drawText(QRectF(x - 30, plotRect.bottom() + 4, 60, 20), Qt::AlignCenter, timeStr);
-    }
-
-    // Trigger line (t = 0 ms / m_triggerTimeUs)
-    double trigX = timeToX(m_triggerTimeUs);
-    if (trigX >= plotRect.left() && trigX <= plotRect.right()) {
-        painter.setPen(QPen(QColor("#E53935"), 1.5, Qt::DashLine));
-        painter.drawLine(QPointF(trigX, plotRect.top()), QPointF(trigX, plotRect.bottom()));
-
-        // Trigger Marker Badge
-        QRectF trigBadge(trigX - 18, plotRect.top() - 12, 36, 12);
-        painter.setBrush(QColor("#E53935"));
-        painter.setPen(Qt::NoPen);
-        painter.drawRoundedRect(trigBadge, 2, 2);
-
-        painter.setPen(QColor("#FFFFFF"));
-        painter.setFont(QFont("Segoe UI", 7, QFont::Bold));
-        painter.drawText(trigBadge, Qt::AlignCenter, "TRIG");
-    }
-
-    // Allocate vertical lanes for each visible signal
-    int nSignals = visibleSignals.size();
-    double laneHeight = plotRect.height() / nSignals;
-
-    QString hoverText;
-
-    for (int i = 0; i < nSignals; ++i) {
-        const QString& addr = visibleSignals.at(i);
-        const EventSignalData& sig = m_signals.value(addr);
-        QColor traceColor = m_colors.value(addr, QColor("#4CAF50"));
-
-        double laneTop = plotRect.top() + i * laneHeight;
-        double laneBottom = laneTop + laneHeight;
-
-        // Horizontal lane separator line
+    // One lane for each signal, from top to bottom
+    const double laneHeight = frame.area.height() / shown.size();
+    for (int i = 0; i < shown.size(); ++i) {
+        const QRectF lane(frame.area.left(), frame.area.top() + i * laneHeight, frame.area.width(), laneHeight);
         if (i > 0) {
-            painter.setPen(QPen(QColor("#282834"), 1, Qt::DashLine));
-            painter.drawLine(QPointF(plotRect.left(), laneTop), QPointF(plotRect.right(), laneTop));
+            painter.setPen(QPen(colors.grid, 1, Qt::DashLine));
+            painter.drawLine(lane.topLeft(), lane.topRight());
         }
-
-        // Signal Name / Address label on the left margin
-        painter.setPen(traceColor);
-        painter.setFont(QFont("Segoe UI", 8, QFont::Bold));
-        QString labelStr = sig.alias.isEmpty() ? sig.address : sig.alias;
-        painter.drawText(QRectF(8, laneTop + (laneHeight / 2.0) - 10, marginLeft - 16, 20),
-                         Qt::AlignRight | Qt::AlignVCenter, labelStr);
-
-        if (sig.timestampsUs.isEmpty() || sig.values.isEmpty()) continue;
-
-        if (sig.isDigital) {
-            // Digital Square Waveform (Step / Staircase representation)
-            double yHigh = laneTop + laneHeight * 0.22;
-            double yLow = laneTop + laneHeight * 0.78;
-
-            QPainterPath path;
-            QPainterPath fillPath;
-
-            double startX = timeToX(sig.timestampsUs.first());
-            double startY = (sig.values.first() > 0.5f) ? yHigh : yLow;
-            path.moveTo(startX, startY);
-            fillPath.moveTo(startX, yLow);
-            fillPath.lineTo(startX, startY);
-
-            for (int s = 1; s < sig.timestampsUs.size(); ++s) {
-                double prevY = (sig.values.at(s - 1) > 0.5f) ? yHigh : yLow;
-                double currX = timeToX(sig.timestampsUs.at(s));
-                double currY = (sig.values.at(s) > 0.5f) ? yHigh : yLow;
-
-                // Step to current timestamp at previous level, then transition vertically
-                path.lineTo(currX, prevY);
-                fillPath.lineTo(currX, prevY);
-
-                if (!qFuzzyCompare(prevY, currY)) {
-                    path.lineTo(currX, currY);
-                    fillPath.lineTo(currX, currY);
-                }
-            }
-
-            // Extend to right edge
-            double endX = plotRect.right();
-            double lastY = (sig.values.last() > 0.5f) ? yHigh : yLow;
-            path.lineTo(endX, lastY);
-            fillPath.lineTo(endX, lastY);
-            fillPath.lineTo(endX, yLow);
-            fillPath.closeSubpath();
-
-            // Semi-transparent fill under digital pulse
-            QColor fillColor = traceColor;
-            fillColor.setAlpha(35);
-            painter.setBrush(fillColor);
-            painter.setPen(Qt::NoPen);
-            painter.drawPath(fillPath);
-
-            // Outline stroke
-            painter.setPen(QPen(traceColor, 2, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
-            painter.setBrush(Qt::NoBrush);
-            painter.drawPath(path);
-
-            // Digital Level Indicators
-            painter.setPen(QColor("#666675"));
-            painter.setFont(QFont("Segoe UI", 7));
-            painter.drawText(QRectF(marginLeft - 24, yHigh - 7, 20, 14), Qt::AlignRight, "1");
-            painter.drawText(QRectF(marginLeft - 24, yLow - 7, 20, 14), Qt::AlignRight, "0");
-
-        } else {
-            // Analog Waveform Curve
-            double minVal = sig.values.first();
-            double maxVal = sig.values.first();
-            for (double v : sig.values) {
-                if (v < minVal) minVal = v;
-                if (v > maxVal) maxVal = v;
-            }
-            if (qFuzzyCompare(minVal, maxVal)) {
-                minVal -= 1.0;
-                maxVal += 1.0;
-            }
-            double valSpan = maxVal - minVal;
-
-            auto valToY = [&](double v) -> double {
-                double norm = (v - minVal) / valSpan;
-                return (laneBottom - 8) - norm * (laneHeight - 16);
-            };
-
-            QPainterPath path;
-            double firstX = timeToX(sig.timestampsUs.first());
-            double firstY = valToY(sig.values.first());
-            path.moveTo(firstX, firstY);
-
-            for (int s = 1; s < sig.timestampsUs.size(); ++s) {
-                double currX = timeToX(sig.timestampsUs.at(s));
-                double currY = valToY(sig.values.at(s));
-                path.lineTo(currX, currY);
-            }
-
-            painter.setPen(QPen(traceColor, 2));
-            painter.setBrush(Qt::NoBrush);
-            painter.drawPath(path);
-
-            // Min and Max scale readouts
-            painter.setPen(QColor("#777788"));
-            painter.setFont(QFont("Segoe UI", 7));
-            painter.drawText(QRectF(marginLeft - 44, laneTop + 2, 40, 12), Qt::AlignRight, QString::number(maxVal, 'f', 1));
-            painter.drawText(QRectF(marginLeft - 44, laneBottom - 14, 40, 12), Qt::AlignRight, QString::number(minVal, 'f', 1));
-        }
-
-        // Check value under cursor for hover readout
-        if (m_hasHover && m_mousePos.x() >= plotRect.left() && m_mousePos.x() <= plotRect.right()) {
-            double hoverRatio = (m_mousePos.x() - plotRect.left()) / plotRect.width();
-            qint64 hoverTimeUs = minTimeUs + static_cast<qint64>(hoverRatio * (maxTimeUs - minTimeUs));
-
-            // Find closest sample
-            int bestIdx = 0;
-            qint64 bestDiff = LLONG_MAX;
-            for (int s = 0; s < sig.timestampsUs.size(); ++s) {
-                qint64 diff = qAbs(sig.timestampsUs.at(s) - hoverTimeUs);
-                if (diff < bestDiff) {
-                    bestDiff = diff;
-                    bestIdx = s;
-                }
-            }
-
-            if (bestIdx < sig.values.size()) {
-                QString valStr = sig.isDigital ? (sig.values.at(bestIdx) > 0.5f ? "1 (High)" : "0 (Low)") : QString::number(sig.values.at(bestIdx), 'f', 2);
-                hoverText += QString("%1: %2\n").arg(labelStr, valStr);
-            }
-        }
+        drawSignal(painter, frame, lane, shown.at(i));
     }
 
-    // Crosshair hover cursor line and value tooltip
-    if (m_hasHover && m_mousePos.x() >= plotRect.left() && m_mousePos.x() <= plotRect.right()) {
-        double cursorX = m_mousePos.x();
-        painter.setPen(QPen(QColor("#FFFFFF"), 1, Qt::DashLine));
-        painter.drawLine(QPointF(cursorX, plotRect.top()), QPointF(cursorX, plotRect.bottom()));
-
-        double hoverRatio = (cursorX - plotRect.left()) / plotRect.width();
-        qint64 hoverTimeUs = minTimeUs + static_cast<qint64>(hoverRatio * (maxTimeUs - minTimeUs));
-        double relMs = (hoverTimeUs - m_triggerTimeUs) / 1000.0;
-
-        QString timeHeader = QString("t = %1%2 ms\n").arg(relMs >= 0 ? "+" : "").arg(QString::number(relMs, 'f', 2));
-        QString fullTooltip = timeHeader + hoverText.trimmed();
-
-        QFontMetrics fm(painter.font());
-        QStringList lines = fullTooltip.split('\n');
-        int maxW = 100;
-        for (const auto& l : lines) maxW = qMax(maxW, fm.horizontalAdvance(l) + 16);
-        int totalH = lines.size() * 16 + 10;
-
-        double boxX = cursorX + 10;
-        if (boxX + maxW > width() - 10) boxX = cursorX - maxW - 10;
-        double boxY = qBound(plotRect.top(), static_cast<double>(m_mousePos.y()), plotRect.bottom() - totalH);
-
-        QRectF tooltipRect(boxX, boxY, maxW, totalH);
-        painter.setPen(QColor("#3E3E48"));
-        painter.setBrush(QColor(30, 30, 35, 230));
-        painter.drawRoundedRect(tooltipRect, 4, 4);
-
-        painter.setPen(QColor("#FFFFFF"));
-        painter.setFont(QFont("Segoe UI", 8));
-        painter.drawText(tooltipRect.adjusted(8, 5, -8, -5), Qt::AlignLeft | Qt::AlignTop, fullTooltip);
+    if (m_hasHover && m_mousePos.x() >= frame.area.left() && m_mousePos.x() <= frame.area.right()) {
+        drawCursor(painter, frame, shown);
     }
+}
+
+QStringList WaveformCanvas::visibleAddresses() const
+{
+    QStringList shown;
+    for (const QString& address : m_activeAddresses) if (m_visibility.value(address, true)) shown.append(address);
+    return shown;
+}
+
+/// The part of the canvas for the curves, and the time from its left to its right side.
+WaveformCanvas::Frame WaveformCanvas::frameFor(const QStringList& addresses) const
+{
+    Frame frame;
+    frame.area = QRectF(kLeft, kTop, width() - kLeft - kRight, height() - kTop - kBottom);
+    frame.minUs = LLONG_MAX;
+    frame.maxUs = LLONG_MIN;
+    for (const QString& address : addresses) {
+        for (const qint64 t : m_signals.value(address).timestampsUs) {
+            frame.minUs = qMin(frame.minUs, t);
+            frame.maxUs = qMax(frame.maxUs, t);
+        }
+    }
+    if (frame.minUs >= frame.maxUs) {
+        frame.minUs = m_triggerTimeUs - 10000;
+        frame.maxUs = m_triggerTimeUs + 30000;
+    }
+    return frame;
+}
+
+void WaveformCanvas::drawMessage(QPainter& painter, const QString& text) const
+{
+    painter.setPen(ThemeColors::plot().label);
+    painter.setFont(plotFont(10));
+    painter.drawText(rect(), Qt::AlignCenter, text);
+}
+
+void WaveformCanvas::drawTimeGrid(QPainter& painter, const Frame& frame) const
+{
+    constexpr int kDivisions = 8;
+    const PlotColors colors = ThemeColors::plot();
+    painter.setFont(plotFont(8));
+    for (int d = 0; d <= kDivisions; ++d) {
+        const double x = frame.area.left() + d * frame.area.width() / kDivisions;
+        const qint64 timeUs = frame.minUs + static_cast<qint64>(d * (frame.maxUs - frame.minUs) / kDivisions);
+        painter.setPen(QPen(colors.grid, 1, Qt::DotLine));
+        painter.drawLine(QPointF(x, frame.area.top()), QPointF(x, frame.area.bottom()));
+        painter.setPen(colors.label);
+        painter.drawText(QRectF(x - 30, frame.area.bottom() + 4, 60, 20), Qt::AlignCenter, signedMs((timeUs - m_triggerTimeUs) / 1000.0, 1));
+    }
+}
+
+void WaveformCanvas::drawTrigger(QPainter& painter, const Frame& frame) const
+{
+    const double x = frame.toX(m_triggerTimeUs);
+    if (x < frame.area.left() || x > frame.area.right()) return;
+
+    const QColor color = ThemeColors::fill(Tone::Error);
+    painter.setPen(QPen(color, 1.5, Qt::DashLine));
+    painter.drawLine(QPointF(x, frame.area.top()), QPointF(x, frame.area.bottom()));
+
+    const QRectF badge(x - 18, frame.area.top() - 12, 36, 12);
+    painter.setBrush(color);
+    painter.setPen(Qt::NoPen);
+    painter.drawRoundedRect(badge, 2, 2);
+    painter.setPen(ThemeColors::inkOn(color));
+    painter.setFont(plotFont(7, true));
+    painter.drawText(badge, Qt::AlignCenter, "TRIG");
+}
+
+void WaveformCanvas::drawSignal(QPainter& painter, const Frame& frame, const QRectF& lane, const QString& address) const
+{
+    const EventSignalData signal = m_signals.value(address);
+    const QColor color = m_colors.value(address, PlotColors::trace(0));
+
+    painter.setPen(color);
+    painter.setFont(plotFont(8, true));
+    painter.drawText(QRectF(8, lane.center().y() - 10, kLeft - 16, 20), Qt::AlignRight | Qt::AlignVCenter, nameOf(signal));
+
+    if (signal.timestampsUs.isEmpty() || signal.values.isEmpty()) return;
+    if (signal.isDigital) drawDigital(painter, frame, lane, signal, color);
+    else drawAnalog(painter, frame, lane, signal, color);
+}
+
+/// Steps between two levels, filled below, and held up to the right side.
+void WaveformCanvas::drawDigital(QPainter& painter, const Frame& frame, const QRectF& lane, const EventSignalData& signal, const QColor& color) const
+{
+    const double high = lane.top() + lane.height() * 0.22;
+    const double low = lane.top() + lane.height() * 0.78;
+    const auto levelOf = [&](int sample) { return signal.values.at(sample) > 0.5 ? high : low; };
+
+    QPainterPath line(QPointF(frame.toX(signal.timestampsUs.first()), levelOf(0)));
+    for (int s = 1; s < signal.timestampsUs.size(); ++s) {
+        const double x = frame.toX(signal.timestampsUs.at(s));
+        line.lineTo(x, levelOf(s - 1));
+        if (levelOf(s) != levelOf(s - 1)) line.lineTo(x, levelOf(s));
+    }
+    line.lineTo(frame.area.right(), levelOf(signal.values.size() - 1));
+
+    QPainterPath below = line;
+    below.lineTo(frame.area.right(), low);
+    below.lineTo(frame.toX(signal.timestampsUs.first()), low);
+    below.closeSubpath();
+
+    painter.setBrush(faded(color, 35));
+    painter.setPen(Qt::NoPen);
+    painter.drawPath(below);
+    painter.setPen(QPen(color, 2, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawPath(line);
+
+    painter.setPen(ThemeColors::plot().label);
+    painter.setFont(plotFont(7));
+    painter.drawText(QRectF(kLeft - 24, high - 7, 20, 14), Qt::AlignRight, "1");
+    painter.drawText(QRectF(kLeft - 24, low - 7, 20, 14), Qt::AlignRight, "0");
+}
+
+/// A curve that fills its lane, with its lowest and its highest value next to it.
+void WaveformCanvas::drawAnalog(QPainter& painter, const Frame& frame, const QRectF& lane, const EventSignalData& signal, const QColor& color) const
+{
+    const auto [lowest, highest] = std::minmax_element(signal.values.cbegin(), signal.values.cend());
+    double minValue = *lowest, maxValue = *highest;
+    if (qFuzzyCompare(minValue, maxValue)) {
+        minValue -= 1.0;
+        maxValue += 1.0;
+    }
+    const auto toY = [&](double value) { return (lane.bottom() - 8) - (value - minValue) / (maxValue - minValue) * (lane.height() - 16); };
+
+    QPainterPath line(QPointF(frame.toX(signal.timestampsUs.first()), toY(signal.values.first())));
+    for (int s = 1; s < signal.timestampsUs.size(); ++s) line.lineTo(frame.toX(signal.timestampsUs.at(s)), toY(signal.values.at(s)));
+    painter.setPen(QPen(color, 2));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawPath(line);
+
+    painter.setPen(ThemeColors::plot().label);
+    painter.setFont(plotFont(7));
+    painter.drawText(QRectF(kLeft - 44, lane.top() + 2, 40, 12), Qt::AlignRight, QString::number(maxValue, 'f', 1));
+    painter.drawText(QRectF(kLeft - 44, lane.bottom() - 14, 40, 12), Qt::AlignRight, QString::number(minValue, 'f', 1));
+}
+
+/// A line at the mouse, and a box with the time and the values there.
+void WaveformCanvas::drawCursor(QPainter& painter, const Frame& frame, const QStringList& addresses) const
+{
+    const PlotColors colors = ThemeColors::plot();
+    const double x = m_mousePos.x();
+    painter.setPen(QPen(colors.crosshair, 1, Qt::DashLine));
+    painter.drawLine(QPointF(x, frame.area.top()), QPointF(x, frame.area.bottom()));
+
+    const qint64 timeUs = frame.toTime(x);
+    QStringList lines = {"t = " + signedMs((timeUs - m_triggerTimeUs) / 1000.0, 2)};
+    for (const QString& address : addresses) {
+        const EventSignalData signal = m_signals.value(address);
+        const QString value = valueAt(signal, timeUs);
+        if (!value.isEmpty()) lines << QString("%1: %2").arg(nameOf(signal), value);
+    }
+
+    painter.setFont(plotFont(8));
+    const QFontMetrics metrics = painter.fontMetrics();
+    int boxWidth = 100;
+    for (const QString& line : lines) boxWidth = qMax(boxWidth, metrics.horizontalAdvance(line) + 16);
+    const int boxHeight = lines.size() * 16 + 10;
+    const double boxX = x + 10 + boxWidth > width() - 10 ? x - boxWidth - 10 : x + 10;
+    const double boxY = qMax(frame.area.top(), qMin(double(m_mousePos.y()), frame.area.bottom() - boxHeight));
+    const QRectF box(boxX, boxY, boxWidth, boxHeight);
+    painter.setPen(colors.frame);
+    painter.setBrush(faded(colors.surround, 230));
+    painter.drawRoundedRect(box, 4, 4);
+    painter.setPen(colors.ink);
+    painter.drawText(box.adjusted(8, 5, -8, -5), Qt::AlignLeft | Qt::AlignTop, lines.join('\n'));
 }
 
 } // namespace LogicElements

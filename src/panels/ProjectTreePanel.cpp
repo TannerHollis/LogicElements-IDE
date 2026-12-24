@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ProjectTreePanel.h"
+#include "../styles/ThemeManager.h"
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
 #include "../modules/ModuleDefinition.h"
@@ -174,7 +175,7 @@ void ProjectTreePanel::populateTree()
         modItem->setText(0, QString("[M] %1").arg(mod->moduleName()));
         modItem->setData(0, Qt::UserRole, "module");
         modItem->setData(0, Qt::UserRole + 1, mod->moduleId());
-        modItem->setForeground(0, QColor("#CE93D8"));
+        modItem->setForeground(0, ThemeManager::instance()->currentTheme().special());
         modItem->setToolTip(0, QString("Project Module: %1 (%2 in, %3 out ports)").arg(mod->moduleName()).arg(mod->inputPins().size()).arg(mod->outputPins().size()));
         m_treeWidget->addTopLevelItem(modItem);
     }

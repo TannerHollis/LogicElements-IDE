@@ -11,9 +11,6 @@
 #include <QtWidgets/QPushButton>
 
 namespace {
-const char* kRed = "#d0453a";
-const char* kAmber = "#c98a14";
-const char* kGreen = "#2e9a5a";
 
 QLabel* wrapped(QWidget* parent, const QString& objectName)
 {
@@ -165,6 +162,7 @@ void BoardWindow::showState(const State& state)
     m_state = state;
     const auto& theme = ThemeManager::instance()->currentTheme();
     const QString muted = theme.textSecondary.name();
+    const QString red = theme.error().name(), amber = theme.warning().name(), green = theme.success().name();
     const bool connected = state.link == BoardLink::Connected;
 
     // Connection
@@ -174,10 +172,10 @@ void BoardWindow::showState(const State& state)
         link = QString("<span style='color:%1'>●</span> %2").arg(muted, tr("Not connected. Choose the port of the board and click Connect."));
         break;
     case BoardLink::Waiting:
-        link = QString("<span style='color:%1'>●</span> %2").arg(kAmber, tr("Waiting for the board on %1 to answer...").arg(state.port.toHtmlEscaped()));
+        link = QString("<span style='color:%1'>●</span> %2").arg(amber, tr("Waiting for the board on %1 to answer...").arg(state.port.toHtmlEscaped()));
         break;
     case BoardLink::Connected:
-        link = QString("<span style='color:%1'>●</span> %2").arg(kGreen, state.port.isEmpty() ? tr("Connected.") : tr("Connected on %1.").arg(state.port.toHtmlEscaped()));
+        link = QString("<span style='color:%1'>●</span> %2").arg(green, state.port.isEmpty() ? tr("Connected.") : tr("Connected on %1.").arg(state.port.toHtmlEscaped()));
         break;
     }
     m_linkLabel->setText(link);
@@ -199,13 +197,13 @@ void BoardWindow::showState(const State& state)
 
         QString verdict;
         if (!state.problems.isEmpty()) {
-            verdict += QString("<p style='color:%1; margin:0'><b>%2</b>%3</p>").arg(kRed, tr("The program can't go on this board:"), list(state.problems));
+            verdict += QString("<p style='color:%1; margin:0'><b>%2</b>%3</p>").arg(red, tr("The program can't go on this board:"), list(state.problems));
         }
         if (!state.differences.isEmpty()) {
-            verdict += QString("<p style='color:%1; margin:0'><b>%2</b>%3</p>").arg(kAmber, tr("This may be the wrong board. Upload asks you to confirm:"), list(state.differences));
+            verdict += QString("<p style='color:%1; margin:0'><b>%2</b>%3</p>").arg(amber, tr("This may be the wrong board. Upload asks you to confirm:"), list(state.differences));
         }
         if (verdict.isEmpty()) {
-            verdict = QString("<span style='color:%1'><b>%2</b></span>").arg(kGreen, tr("It's the board of this project."));
+            verdict = QString("<span style='color:%1'><b>%2</b></span>").arg(green, tr("It's the board of this project."));
         }
         m_verdictLabel->setText(verdict);
     }
@@ -215,9 +213,9 @@ void BoardWindow::showState(const State& state)
     if (!state.compiled) {
         program = QString("<span style='color:%1'>%2</span>").arg(muted, tr("Not compiled yet. Upload compiles the circuit first."));
     } else if (state.compileFailed) {
-        program = QString("<span style='color:%1'><b>%2</b></span>").arg(kRed, tr("The last compile failed. Fix the circuit, or see the log."));
+        program = QString("<span style='color:%1'><b>%2</b></span>").arg(red, tr("The last compile failed. Fix the circuit, or see the log."));
     } else if (state.outdated) {
-        program = QString("<span style='color:%1'><b>* %2</b></span><br>%3").arg(kAmber,
+        program = QString("<span style='color:%1'><b>* %2</b></span><br>%3").arg(amber,
             tr("The circuit has changed since the last compile. Upload compiles it again."), state.program.toHtmlEscaped());
     } else {
         program = state.program.toHtmlEscaped();

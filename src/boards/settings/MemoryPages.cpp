@@ -5,6 +5,7 @@
 #include "../../elements/LogicNodes.h"
 #include "../../variables/VariableManager.h"
 #include "../../variables/VariableDefinition.h"
+#include "../../styles/ThemeManager.h"
 #include "../../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
@@ -416,11 +417,8 @@ void TagsPage::populateTagsTable(ProjectModel* model)
         QTableWidgetItem* statusItem = new QTableWidgetItem(statusStr);
         statusItem->setFlags(statusItem->flags() & ~Qt::ItemIsEditable);
         statusItem->setTextAlignment(Qt::AlignCenter);
-        if (statusStr == "Linked") {
-            statusItem->setForeground(QBrush(QColor("#81c784")));
-        } else {
-            statusItem->setForeground(QBrush(QColor("#ffb74d")));
-        }
+        const ThemeColors& theme = ThemeManager::instance()->currentTheme();
+        statusItem->setForeground(statusStr == "Linked" ? theme.success() : theme.warning());
         m_tagsTable->setItem(row, 4, statusItem);
     }
 }

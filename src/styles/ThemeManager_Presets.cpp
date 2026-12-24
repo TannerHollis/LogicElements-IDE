@@ -1,7 +1,7 @@
 ﻿#include "stdafx.h"
 #include "ThemeManager.h"
 #include "../settings/AppSettings.h"
-#include <QtCore/QSettings>
+#include <utility>
 
 void ThemeManager::initPresets()
 {
@@ -13,28 +13,7 @@ void ThemeManager::initPresets()
         t.id = "vs_dark";
         t.displayName = "Visual Studio Dark (Default)";
         t.description = "Modern Visual Studio 2026 dark developer environment with crisp blue accents and balanced dark surfaces.";
-        t.isDark = true;
-        t.windowBg = QColor("#1E1E1E");
-        t.surfaceBg = QColor("#252526");
-        t.surfaceVariantBg = QColor("#2D2D30");
-        t.primaryAccent = QColor("#007ACC");
-        t.accentHover = QColor("#1C97EA");
-        t.borderColor = QColor("#3E3E42");
-        t.textPrimary = QColor("#E0E0E0");
-        t.textSecondary = QColor("#9E9E9E");
-        t.canvasBg = QColor("#242428");
-        t.gridMinor = QColor("#3E4048");
-        t.gridMajor = QColor("#606473");
-        t.gridDot = QColor("#787E8E");
-        t.statusBarBg = QColor("#007ACC");
-        t.statusBarText = QColor("#FFFFFF");
-        t.selectionBg = QColor("#094771");
-        t.pinBool = QColor("#E06C75");
-        t.pinInt = QColor("#61AFEF");
-        t.pinFloat = QColor("#98C379");
-        t.pinComplex = QColor("#C678DD");
-        t.wireActive = QColor("#E5C07B");
-        m_presets.append(t);
+        m_presets.append(t); // a new ThemeColors has these colors
     }
 
     // 2. Visual Studio Blue / Slate
@@ -223,58 +202,49 @@ ThemeColors ThemeManager::defaultTheme() const
     return preset("vs_dark");
 }
 
+namespace {
+
+/// The colors that a custom theme picks, by the names that they are saved under.
+const std::pair<const char*, QColor ThemeColors::*> kFields[] = {
+    {"windowBg", &ThemeColors::windowBg},
+    {"surfaceBg", &ThemeColors::surfaceBg},
+    {"surfaceVariantBg", &ThemeColors::surfaceVariantBg},
+    {"primaryAccent", &ThemeColors::primaryAccent},
+    {"accentHover", &ThemeColors::accentHover},
+    {"borderColor", &ThemeColors::borderColor},
+    {"textPrimary", &ThemeColors::textPrimary},
+    {"textSecondary", &ThemeColors::textSecondary},
+    {"canvasBg", &ThemeColors::canvasBg},
+    {"gridMinor", &ThemeColors::gridMinor},
+    {"gridMajor", &ThemeColors::gridMajor},
+    {"gridDot", &ThemeColors::gridDot},
+    {"statusBarBg", &ThemeColors::statusBarBg},
+    {"statusBarText", &ThemeColors::statusBarText},
+    {"selectionBg", &ThemeColors::selectionBg},
+    {"pinBool", &ThemeColors::pinBool},
+    {"pinInt", &ThemeColors::pinInt},
+    {"pinFloat", &ThemeColors::pinFloat},
+    {"pinComplex", &ThemeColors::pinComplex},
+    {"wireActive", &ThemeColors::wireActive},
+};
+
+} // namespace
+
 ThemeColors ThemeManager::loadCustomTheme() const
 {
-    ThemeColors def = preset("vs_dark");
-    def.id = "custom";
-    def.displayName = "Custom Theme";
-    def.description = "User-customized color theme.";
-
-    def.windowBg = QColor(AppSettings::customThemeColor("windowBg", def.windowBg.name()));
-    def.surfaceBg = QColor(AppSettings::customThemeColor("surfaceBg", def.surfaceBg.name()));
-    def.surfaceVariantBg = QColor(AppSettings::customThemeColor("surfaceVariantBg", def.surfaceVariantBg.name()));
-    def.primaryAccent = QColor(AppSettings::customThemeColor("primaryAccent", def.primaryAccent.name()));
-    def.accentHover = QColor(AppSettings::customThemeColor("accentHover", def.accentHover.name()));
-    def.borderColor = QColor(AppSettings::customThemeColor("borderColor", def.borderColor.name()));
-    def.textPrimary = QColor(AppSettings::customThemeColor("textPrimary", def.textPrimary.name()));
-    def.textSecondary = QColor(AppSettings::customThemeColor("textSecondary", def.textSecondary.name()));
-    def.canvasBg = QColor(AppSettings::customThemeColor("canvasBg", def.canvasBg.name()));
-    def.gridMinor = QColor(AppSettings::customThemeColor("gridMinor", def.gridMinor.name()));
-    def.gridMajor = QColor(AppSettings::customThemeColor("gridMajor", def.gridMajor.name()));
-    def.gridDot = QColor(AppSettings::customThemeColor("gridDot", def.gridDot.name()));
-    def.statusBarBg = QColor(AppSettings::customThemeColor("statusBarBg", def.statusBarBg.name()));
-    def.statusBarText = QColor(AppSettings::customThemeColor("statusBarText", def.statusBarText.name()));
-    def.selectionBg = QColor(AppSettings::customThemeColor("selectionBg", def.selectionBg.name()));
-    def.pinBool = QColor(AppSettings::customThemeColor("pinBool", def.pinBool.name()));
-    def.pinInt = QColor(AppSettings::customThemeColor("pinInt", def.pinInt.name()));
-    def.pinFloat = QColor(AppSettings::customThemeColor("pinFloat", def.pinFloat.name()));
-    def.pinComplex = QColor(AppSettings::customThemeColor("pinComplex", def.pinComplex.name()));
-    def.wireActive = QColor(AppSettings::customThemeColor("wireActive", def.wireActive.name()));
-    def.isDark = def.windowBg.lightness() < 128;
-    return def;
+    ThemeColors theme = defaultTheme();
+    theme.id = "custom";
+    theme.displayName = "Custom Theme";
+    theme.description = "User-customized color theme.";
+    for (const auto& [name, field] : kFields) {
+        const QColor saved(AppSettings::customThemeColor(name, (theme.*field).name()));
+        if (saved.isValid()) theme.*field = saved;
+    }
+    theme.isDark = theme.windowBg.lightness() < 128;
+    return theme;
 }
 
 void ThemeManager::saveCustomTheme(const ThemeColors& colors)
 {
-    AppSettings::setCustomThemeColor("windowBg", colors.windowBg.name());
-    AppSettings::setCustomThemeColor("surfaceBg", colors.surfaceBg.name());
-    AppSettings::setCustomThemeColor("surfaceVariantBg", colors.surfaceVariantBg.name());
-    AppSettings::setCustomThemeColor("primaryAccent", colors.primaryAccent.name());
-    AppSettings::setCustomThemeColor("accentHover", colors.accentHover.name());
-    AppSettings::setCustomThemeColor("borderColor", colors.borderColor.name());
-    AppSettings::setCustomThemeColor("textPrimary", colors.textPrimary.name());
-    AppSettings::setCustomThemeColor("textSecondary", colors.textSecondary.name());
-    AppSettings::setCustomThemeColor("canvasBg", colors.canvasBg.name());
-    AppSettings::setCustomThemeColor("gridMinor", colors.gridMinor.name());
-    AppSettings::setCustomThemeColor("gridMajor", colors.gridMajor.name());
-    AppSettings::setCustomThemeColor("gridDot", colors.gridDot.name());
-    AppSettings::setCustomThemeColor("statusBarBg", colors.statusBarBg.name());
-    AppSettings::setCustomThemeColor("statusBarText", colors.statusBarText.name());
-    AppSettings::setCustomThemeColor("selectionBg", colors.selectionBg.name());
-    AppSettings::setCustomThemeColor("pinBool", colors.pinBool.name());
-    AppSettings::setCustomThemeColor("pinInt", colors.pinInt.name());
-    AppSettings::setCustomThemeColor("pinFloat", colors.pinFloat.name());
-    AppSettings::setCustomThemeColor("pinComplex", colors.pinComplex.name());
-    AppSettings::setCustomThemeColor("wireActive", colors.wireActive.name());
+    for (const auto& [name, field] : kFields) AppSettings::setCustomThemeColor(name, (colors.*field).name());
 }
-

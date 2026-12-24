@@ -102,28 +102,8 @@ private:
     void addButtons(QVBoxLayout* layout)
     {
         auto* create = new QPushButton("Create & Bind", this);
-        create->setStyleSheet(
-            "QPushButton {"
-            "  background-color: #107c41;"
-            "  color: #ffffff;"
-            "  font-weight: bold;"
-            "  border: 1px solid #107c41;"
-            "  border-radius: 3px;"
-            "  padding: 5px 14px;"
-            "  font-size: 11px;"
-            "}"
-            "QPushButton:hover { background-color: #185a37; }");
+        setPrimary(create);
         auto* cancel = new QPushButton("Cancel", this);
-        cancel->setStyleSheet(
-            "QPushButton {"
-            "  background-color: #2d2d30;"
-            "  color: #cccccc;"
-            "  border: 1px solid #3e3e42;"
-            "  border-radius: 3px;"
-            "  padding: 5px 14px;"
-            "  font-size: 11px;"
-            "}"
-            "QPushButton:hover { background-color: #38383c; color: #ffffff; }");
         connect(create, &QPushButton::clicked, this, &QDialog::accept);
         connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
 
@@ -176,17 +156,18 @@ void BoundPropertyEditor::addVariableBadge(QHBoxLayout* layout, const QString& v
     const QString value = variable ? valueText(*variable) : "undefined";
 
     auto* badge = new QLabel(QString("@%1  (%2)").arg(variableName, value), this);
-    badge->setStyleSheet(
+    const ThemeColors& colors = ThemeManager::instance()->currentTheme();
+    badge->setStyleSheet(QString(
         "QLabel {"
-        "  background-color: #1e1e1e;"
-        "  color: #4fc1ff;"
-        "  border: 1px solid #007acc;"
+        "  background-color: %1;"
+        "  color: %2;"
+        "  border: 1px solid %3;"
         "  border-radius: 3px;"
         "  padding: 2px 6px;"
         "  font-family: Consolas, 'Segoe UI', monospace;"
         "  font-weight: bold;"
         "  font-size: 11px;"
-        "}");
+        "}").arg(colors.field().name(), colors.info().name(), colors.primaryAccent.name()));
     badge->setToolTip(QString("Bound to variable @%1\nResolved value: %2\nClick × to unbind and restore literal value.").arg(variableName, value));
     badge->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     layout->addWidget(badge);
@@ -198,21 +179,7 @@ void BoundPropertyEditor::addUnbindButton(QHBoxLayout* layout)
     button->setFixedSize(18, 22);
     button->setToolTip("Unbind variable (restore literal value)");
     button->setCursor(Qt::PointingHandCursor);
-    button->setStyleSheet(
-        "QPushButton {"
-        "  color: #858585;"
-        "  background: transparent;"
-        "  border: 1px solid transparent;"
-        "  border-radius: 3px;"
-        "  font-size: 13px;"
-        "  font-weight: bold;"
-        "  padding: 0px;"
-        "}"
-        "QPushButton:hover {"
-        "  color: #ffffff;"
-        "  background-color: #c62828;"
-        "  border-color: #d32f2f;"
-        "}");
+    setRole(button, "close");
     connect(button, &QPushButton::clicked, this, &BoundPropertyEditor::unbind);
     layout->addWidget(button);
 }

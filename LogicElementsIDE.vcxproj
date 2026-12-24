@@ -308,6 +308,9 @@
     <ClCompile Include="src\serialization\JsonSerializer_Export.cpp" />
     <ClCompile Include="src\serialization\JsonSerializer_Graph.cpp" />
     <ClCompile Include="src\settings\AppSettings.cpp" />
+    <ClCompile Include="src\styles\CodeColors.cpp" />
+    <ClCompile Include="src\styles\StyleSheet.cpp" />
+    <ClCompile Include="src\styles\ThemeColors.cpp" />
     <ClCompile Include="src\styles\ThemeManager.cpp" />
     <ClCompile Include="src\styles\ThemeManager_Presets.cpp" />
     <ClCompile Include="src\test\BoardTests.cpp" />
@@ -327,6 +330,7 @@
     <ClCompile Include="src\test\ProtectionTests.cpp" />
     <ClCompile Include="src\test\RecorderTests.cpp" />
     <ClCompile Include="src\test\SelfTest.cpp" />
+    <ClCompile Include="src\test\ThemeTests.cpp" />
     <ClCompile Include="src\test\VariableTests.cpp" />
     <ClCompile Include="src\test\WindowTests.cpp" />
     <ClCompile Include="src\utils\GpuUtils.cpp" />
@@ -484,6 +488,8 @@
     <ClInclude Include="src\nodes\traits\DataTypeManageable.h" />
     <ClInclude Include="src\panels\InspectorDockWidget.h" />
     <ClInclude Include="src\settings\AppSettings.h" />
+    <ClInclude Include="src\styles\CodeColors.h" />
+    <ClInclude Include="src\styles\ThemeColors.h" />
     <ClInclude Include="src\test\DocScreenshots.h" />
     <ClInclude Include="src\test\ElementBench.h" />
     <ClInclude Include="src\test\GuideScreenshots.h" />
