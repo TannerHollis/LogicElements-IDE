@@ -82,7 +82,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE self-tests
 
-`LogicElements-IDE --test` runs 204 tests with about 5,800 checks. They are in `src/test`, one file per area:
+`LogicElements-IDE --test` runs 237 tests with about 6,100 checks. They are in `src/test`, one file per area:
 
 | File | What it covers |
 | :--- | :--- |
@@ -95,10 +95,12 @@ circuit compiles into expected bytecode/state.
 | `HdlTests.cpp` | The HDL language, its formatter, checking, highlighting, completion, search, and the ports of a block |
 | `HelpTests.cpp` | Tooltips and help pages of every element, Markdown and its diagrams, and searching the documentation |
 | `InspectorTests.cpp` | The rows of the inspector for each kind of element |
+| `MessageTests.cpp` | What the program tells and asks: the boxes, unsaved changes, and deleting variables, modules, and autosaves |
 | `ModuleTests.cpp` | Making, editing, linking, resizing, exporting, and expanding modules, also inside each other; their ports and parameters |
 | `ProjectTests.cpp` | Saving and opening, old files, autosave, undo, folders, the wizard, statistics and when they are out of date, and which changes have to be saved |
 | `ProtectionTests.cpp` | Overcurrent, direction, distance, differential, fault type, and reclosing on the real runtime; the feeder and transformer relays, and the other examples |
 | `RecorderTests.cpp` | Event recorder and sequence of events, from the sheet to the viewer: settings, lost replies, a dropped connection, clearing, and saved records |
+| `ThemeTests.cpp` | Colors come from the theme, text can be read in every theme, and icons show in light and dark |
 | `VariableTests.cpp` | Formulas, scopes, module parameters, variables in settings, the panel, and import and export |
 | `WindowTests.cpp` | Menus, docks, tabs, title bars, icons, themes, options, and the palette |
 
