@@ -155,46 +155,12 @@ void LogicElementsIDE::setupConnections()
         }
     });
 
-    // Properties Panel Pulse Action
-    connect(m_propertiesPanel, &PropertiesPanel::pulseRequested, this, [this](const QString& target, float seconds) {
-        if (!m_comms || !m_comms->isConnected()) {
-            m_consolePanel->logWarning("Pulse command ignored: Microcontroller is not connected.");
-            return;
-        }
-        QString t = target.trimmed();
-        bool isAddr = false;
-        quint16 addr = 0;
-        if (t.startsWith("%Q", Qt::CaseInsensitive) || (t.startsWith("Q", Qt::CaseInsensitive) && t.length() > 1 && t[1].isDigit())) {
-            QString numStr = t.mid(t.startsWith("%") ? 2 : 1);
-            bool ok = false;
-            int ch = numStr.toInt(&ok);
-            if (ok) {
-                addr = LogicElements::ADDR_MAKE_DOUT(ch);
-                isAddr = true;
-            }
-        } else if (t.startsWith("%B", Qt::CaseInsensitive) || (t.startsWith("B", Qt::CaseInsensitive) && t.length() > 1 && t[1].isDigit())) {
-            QString numStr = t.mid(t.startsWith("%") ? 2 : 1);
-            bool ok = false;
-            int idx = numStr.toInt(&ok);
-            if (ok) {
-                addr = LogicElements::ADDR_MAKE_BOOL_REG(idx);
-                isAddr = true;
-            }
-        }
-
-        if (isAddr) {
-            quint32 ms = static_cast<quint32>(seconds * 1000.0f);
-            m_comms->pulseRegister(addr, ms > 0 ? ms : 1000);
-            m_consolePanel->logInfo(QString("Dispatched binary pulse to address 0x%1 (%2s)").arg(addr, 4, 16, QChar('0')).arg(seconds));
-        } else {
-            m_comms->pulseAlias(target, seconds);
-            m_consolePanel->logInfo(QString("Dispatched CLI pulse command for alias '%1' (%2s)").arg(target).arg(seconds));
-        }
-    });
+    connect(m_propertiesPanel, &PropertiesPanel::pulseRequested, m_hardwareController, &HardwareController::pulseOutput);
 
     // Comms events
     connect(m_comms, &BoardComms::connecting, m_hardwareController, &HardwareController::onCommsConnecting);
     connect(m_comms, &BoardComms::noAnswer, m_hardwareController, &HardwareController::onNoAnswer);
+    connect(m_comms, &BoardComms::pulseRefused, m_hardwareController, &HardwareController::onPulseRefused);
     connect(m_comms, &BoardComms::connected, this, &LogicElementsIDE::onCommsConnected);
     connect(m_comms, &BoardComms::disconnected, this, &LogicElementsIDE::onCommsDisconnected);
     connect(m_comms, &BoardComms::commsError, this, &LogicElementsIDE::onCommsError);

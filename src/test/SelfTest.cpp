@@ -19828,7 +19828,7 @@ static void testUnsavedChanges()
         clock.start();
         while (clock.elapsed() < ms) QApplication::processEvents(QEventLoop::AllEvents, 20);
     };
-    const auto click = [](NodeGraphicsView* view, const QPointF& from, const QPointF& to) {
+    const auto click = [&settle](NodeGraphicsView* view, const QPointF& from, const QPointF& to, int holdMs = 0) {
         const auto send = [view](QEvent::Type type, const QPointF& at, Qt::MouseButtons buttons) {
             const QPoint local = view->mapFromScene(at);
             QMouseEvent event(type, local, view->viewport()->mapToGlobal(local), type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, buttons, Qt::NoModifier);
@@ -19839,6 +19839,7 @@ static void testUnsavedChanges()
             send(QEvent::MouseMove, (from + to) / 2, Qt::LeftButton);
             send(QEvent::MouseMove, to, Qt::LeftButton);
         }
+        if (holdMs > 0) settle(holdMs);
         send(QEvent::MouseButtonRelease, to, Qt::NoButton);
     };
 
@@ -19881,8 +19882,9 @@ static void testUnsavedChanges()
     for (NodeBase* n : nodes) if (!node && n->nodeType() != "REGION" && !n->outputPins().isEmpty()) node = n;
     view->centerOn(node);
     const QPointF middle = node->sceneBoundingRect().center();
-    click(view, middle, middle);
-    TEST_ASSERT(node->isSelected() && !project->isModified(), "Nor a click on an element");
+    click(view, middle, middle, 1100); // so long that the time in seconds is another one
+    TEST_ASSERT(node->isSelected() && !project->isModified(), QString("Nor a click on an element (%1 at %2, %3; selected %4, modified %5)")
+        .arg(node->nodeType()).arg(middle.x()).arg(middle.y()).arg(node->isSelected()).arg(project->isModified()));
     window.compileCircuit();
     project->setModified(false);
     settle(600);
@@ -19930,6 +19932,77 @@ static void testUnsavedChanges()
     settle(600);
     TEST_ASSERT(!project->isModified(), "Also a moment later");
     QSettings("LogicElements", "LogicElementsIDE").setValue("recentProjects", recent);
+}
+
+// Clicks the button with this text in the message box of this name, while the block runs
+static QString answerBox(const QString& name, const QString& button, const std::function<void()>& block)
+{
+    QString asked;
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, [&] {
+        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        if (!box || box->objectName() != name) return;
+        asked = box->text() + "\n" + box->informativeText();
+        for (QAbstractButton* b : box->buttons()) {
+            if (b->text() == button || (button == "Cancel" && box->buttonRole(b) == QMessageBox::RejectRole)) { b->click(); return; }
+        }
+    });
+    poll.start(20);
+    block();
+    poll.stop();
+    return asked;
+}
+
+static void testPulseButton()
+{
+    logMessage("\n=== The Pulse button turns on an output of the board ===");
+    LogicElementsIDE window;
+    auto* in = new DigitalInputNode;
+    in->setAddress("%DIN0");
+    window.currentScene()->addNode(in);
+    QList<DigitalOutputNode*> outs;
+    for (int i = 0; i < 2; ++i) {
+        auto* out = new DigitalOutputNode;
+        out->setAddress(QString("%DOUT%1").arg(i));
+        window.currentScene()->addNode(out);
+        outs << out;
+    }
+    for (DigitalOutputNode* out : outs) window.currentScene()->addConnection(new NodeConnection(in->outputPins().first(), out->inputPins().first()));
+    const CompileResult program = window.compilationController()->compileCircuit();
+    TEST_ASSERT(program.success, "A sheet with two outputs compiles: " + program.errorMessage);
+    const auto press = [&window](NodeBase* node, const QString& answer) {
+        window.propertiesPanel()->setNode(node);
+        for (QPushButton* button : window.propertiesPanel()->propertiesTable()->findChildren<QPushButton*>())
+            if (button->text().startsWith("Pulse")) return answerBox("pulseDialog", answer, [button] { button->click(); });
+        return QString("no button");
+    };
+    TEST_ASSERT(press(outs[1], "Cancel").isEmpty(), "Without a board, it doesn't even ask");
+
+    SimulatedBoard board(*window.comms());
+    QCoreApplication::processEvents();
+    board.exchange();
+    TEST_ASSERT(board.load(program.binaryData), "The board runs the program");
+    board.scan();
+    TEST_ASSERT(!board.output(0) && !board.output(1), "Which keeps both outputs off");
+    const QString asked = press(outs[1], "Cancel");
+    TEST_ASSERT(asked.contains("%DOUT1") && asked.contains("interlock"), "It asks first: " + asked);
+    TEST_ASSERT(board.exchange() == 0, "Cancel sends nothing");
+    press(outs[1], "Pulse");
+    board.exchange();
+    board.scan(2);
+    TEST_ASSERT(board.output(1) && !board.output(0), "Then it turns on that output, against the program, and not the other");
+    board.scan(900);
+    TEST_ASSERT(board.output(1), "Which is still on after 0.9 s");
+    board.scan(200);
+    TEST_ASSERT(!board.output(1), "And off again after a second");
+
+    const auto refused = [&window] { return window.consolePanel()->toPlainText().contains("refused the pulse"); };
+    TEST_ASSERT(!refused(), "The board accepted it");
+    board.stop();
+    press(outs[1], "Pulse");
+    board.exchange();
+    board.scan();
+    TEST_ASSERT(!board.output(1) && refused(), "A stopped board keeps its outputs, and the console says so");
 }
 
 static void testChangeBoard()
@@ -20080,25 +20153,6 @@ static void testConnectingKeepsTheProject()
         window.comms()->disconnectFromPort();
     }
     TEST_ASSERT(!window.slotCombo()->isEnabled(), "Disconnected");
-}
-
-// Clicks the button with this text in the message box of this name, while the block runs
-static QString answerBox(const QString& name, const QString& button, const std::function<void()>& block)
-{
-    QString asked;
-    QTimer poll;
-    QObject::connect(&poll, &QTimer::timeout, [&] {
-        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
-        if (!box || box->objectName() != name) return;
-        asked = box->text() + "\n" + box->informativeText();
-        for (QAbstractButton* b : box->buttons()) {
-            if (b->text() == button || (button == "Cancel" && box->buttonRole(b) == QMessageBox::RejectRole)) { b->click(); return; }
-        }
-    });
-    poll.start(20);
-    block();
-    poll.stop();
-    return asked;
 }
 
 static void testBoardWindow()
@@ -20322,9 +20376,10 @@ static void testNewProjectWizard()
     for (NodeGraph* graph : window.projectModel()->graphs()) nodes += graph->nodes().size();
     TEST_ASSERT(nodes > 5, QString("It has the example's circuit (%1 elements)").arg(nodes));
     TEST_ASSERT(window.projectModel()->projectName() == "From Example" && window.projectModel()->projectFilePath() == fromExample.filePath(), "But its own name and file");
-    TEST_ASSERT(!window.projectManager()->recentProjects().contains(QDir::cleanPath(fromExample.templatePath)), "The example isn't a recent project");
-    TEST_ASSERT(window.projectManager()->recentProjects().value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is");
-    Q_UNUSED(recent);
+    // Another suite may have opened the example itself, so it can be on the list already
+    const QStringList after = window.projectManager()->recentProjects();
+    TEST_ASSERT(after.value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is a recent project");
+    TEST_ASSERT(after.mid(1) == recent.mid(0, after.size() - 1), "The example isn't, just from being used");
 }
 
 
@@ -20679,6 +20734,7 @@ int runSelfTests()
     runSafe("testSavedStatistics", testSavedStatistics);
     runSafe("testOutdatedStatistics", testOutdatedStatistics);
     runSafe("testUnsavedChanges", testUnsavedChanges);
+    runSafe("testPulseButton", testPulseButton);
     runSafe("testBoardWindow", testBoardWindow);
     runSafe("testExampleProject", testExampleProject);
 

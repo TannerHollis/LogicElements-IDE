@@ -296,14 +296,8 @@ void BoardComms::pulseRegister(quint16 addr, quint32 durationMs)
     payload[3] = static_cast<quint8>((durationMs >> 8) & 0xFF);
     payload[4] = static_cast<quint8>((durationMs >> 16) & 0xFF);
     payload[5] = static_cast<quint8>((durationMs >> 24) & 0xFF);
-    sendPacket(LogicElements::CMD_PULSE, ++m_seq, payload, 6);
-}
-
-void BoardComms::pulseAlias(const QString& aliasName, float durationSec)
-{
-    if (aliasName.isEmpty()) return;
-    float secs = durationSec > 0.0f ? durationSec : 1.0f;
-    sendCliCommand(QString("pulse %1 %2").arg(aliasName).arg(secs));
+    m_pulseSeq = ++m_seq;
+    sendPacket(LogicElements::CMD_PULSE, m_seq, payload, 6);
 }
 
 void BoardComms::requestProcessImage()
