@@ -156,7 +156,7 @@ void DspPlotWidget::paintDistanceZone(QPainter& p, const QRect& r)
 {
     p.setFont(QFont("Segoe UI", 7));
     const QPainterPath areas[2] = {distanceArea(m_zone, 0), distanceArea(m_zone, 1)};
-    const QColor colors[2] = {QColor(78, 201, 176), QColor(245, 166, 35)};
+    const QColor colors[2] = {m_color.curve, m_color.second};
     QRectF bounds(QPointF(0, 0), QSizeF(0, 0));
     for (const QPainterPath& a : areas) if (!a.isEmpty()) bounds = bounds.united(a.boundingRect());
     if (bounds.width() <= 0 || bounds.height() <= 0) bounds = QRectF(-1, -1, 2, 2);
@@ -171,17 +171,17 @@ void DspPlotWidget::paintDistanceZone(QPainter& p, const QRect& r)
 
     p.save();
     p.setClipRect(r);
-    p.setPen(QPen(QColor(60, 60, 60), 1, Qt::DashLine));
+    p.setPen(QPen(m_color.frame, 1, Qt::DashLine));
     p.drawLine(QPointF(r.left(), origin.y()), QPointF(r.right(), origin.y()));
     p.drawLine(QPointF(origin.x(), r.top()), QPointF(origin.x(), r.bottom()));
-    p.setPen(QColor(110, 110, 110));
+    p.setPen(m_color.label);
     p.drawText(QRect(r.right() - 25, (int)origin.y() - 14, 22, 12), Qt::AlignRight, "+R");
     p.drawText(QRect((int)origin.x() + 3, r.top() + 2, 25, 12), Qt::AlignLeft, "+jX");
 
     constexpr double DEG = 3.14159265358979323846 / 180.0;
     const double theta = (m_zone.lineAngle + (m_zone.reverse ? 180.0 : 0.0)) * DEG;
     const double longest = qMax(m_zone.shape[0] ? m_zone.reach[0] : 0.0, m_zone.shape[1] ? m_zone.reach[1] : 0.0);
-    p.setPen(QPen(QColor(200, 200, 200, 120), 1, Qt::DashLine));
+    p.setPen(QPen(faded(m_color.crosshair, 120), 1, Qt::DashLine));
     p.drawLine(origin, toScreen.map(QPointF(longest * std::cos(theta), longest * std::sin(theta))));
 
     for (int k = 1; k >= 0; --k) {
@@ -192,7 +192,7 @@ void DspPlotWidget::paintDistanceZone(QPainter& p, const QRect& r)
         p.setPen(QPen(colors[k], 2));
         p.drawPath(toScreen.map(areas[k]));
     }
-    p.setBrush(QColor(220, 220, 220));
+    p.setBrush(m_color.ink);
     p.setPen(Qt::NoPen);
     p.drawEllipse(origin, 2.5, 2.5);
     p.setPen(colors[0]);
@@ -205,10 +205,10 @@ void DspPlotWidget::paintDistanceZone(QPainter& p, const QRect& r)
         QStringList inside;
         if (areas[0].contains(z)) inside << "phase";
         if (areas[1].contains(z)) inside << "ground";
-        p.setPen(QPen(QColor(180, 180, 180, 150), 1, Qt::DashLine));
+        p.setPen(QPen(faded(m_color.crosshair, 150), 1, Qt::DashLine));
         p.drawLine(m_hoverPos.x(), r.top(), m_hoverPos.x(), r.bottom());
         p.drawLine(r.left(), m_hoverPos.y(), r.right(), m_hoverPos.y());
-        p.setPen(inside.isEmpty() ? QColor(100, 220, 150) : QColor(255, 100, 100));
+        p.setPen(inside.isEmpty() ? m_color.block : m_color.trip);
         p.drawText(QRect(r.left() + 4, r.bottom() - 16, 240, 14), Qt::AlignLeft,
                    QString("R:%1 X:%2 Ohm -> %3").arg(z.x(), 0, 'f', 2).arg(z.y(), 0, 'f', 2).arg(inside.isEmpty() ? "outside" : "trips " + inside.join(", ")));
     }
@@ -245,14 +245,14 @@ void DspPlotWidget::paintOvercurrentTcc(QPainter& p, const QRect& r)
         {100.0,"100s"}
     };
 
-    p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
+    p.setPen(QPen(m_color.grid, 1, Qt::DashLine));
     for (const auto& tl : tLines) {
         double py = toY(tl.t);
         if (py >= r.top() && py <= r.bottom()) {
             p.drawLine(QPointF(r.left(), py), QPointF(r.right(), py));
-            p.setPen(QColor(110, 110, 110));
+            p.setPen(m_color.label);
             p.drawText(QRect(2, (int)py - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, tl.lbl);
-            p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
+            p.setPen(QPen(m_color.grid, 1, Qt::DashLine));
         }
     }
 
@@ -271,15 +271,15 @@ void DspPlotWidget::paintOvercurrentTcc(QPainter& p, const QRect& r)
         double px = toX(ml.m);
         if (px >= r.left() && px <= r.right()) {
             p.drawLine(QPointF(px, r.top()), QPointF(px, r.bottom()));
-            p.setPen(QColor(110, 110, 110));
+            p.setPen(m_color.label);
             p.drawText(QRect((int)px - 15, r.bottom() + 3, 30, 14), Qt::AlignCenter, ml.lbl);
-            p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
+            p.setPen(QPen(m_color.grid, 1, Qt::DashLine));
         }
     }
 
     // Pickup vertical line at 1x
     double px1 = toX(1.0);
-    p.setPen(QPen(QColor(230, 80, 80, 140), 1, Qt::DotLine));
+    p.setPen(QPen(faded(m_color.trip, 140), 1, Qt::DotLine));
     p.drawLine(QPointF(px1, r.top()), QPointF(px1, r.bottom()));
 
     // TCC curve
@@ -296,7 +296,7 @@ void DspPlotWidget::paintOvercurrentTcc(QPainter& p, const QRect& r)
         }
     }
 
-    p.setPen(QPen(QColor(245, 166, 35), 2)); // Warm amber
+    p.setPen(QPen(m_color.second, 2));
     p.drawPath(path);
 
     // Hover inspection
@@ -308,14 +308,14 @@ void DspPlotWidget::paintOvercurrentTcc(QPainter& p, const QRect& r)
         double hT = (denom > 1e-6) ? m_ocTimeDial * ((m_ocA / denom) + m_ocB) : 999.0;
         double hI = hM * m_ocPickup;
 
-        p.setPen(QPen(QColor(180, 180, 180, 150), 1, Qt::DashLine));
+        p.setPen(QPen(faded(m_color.crosshair, 150), 1, Qt::DashLine));
         p.drawLine(m_hoverPos.x(), r.top(), m_hoverPos.x(), r.bottom());
 
         QString tip = QString("%1x (%2 A): %3 s")
             .arg(hM, 0, 'f', 1)
             .arg(hI, 0, 'f', 1)
             .arg(hT, 0, 'f', 2);
-        p.setPen(QColor(255, 255, 255));
+        p.setPen(m_color.ink);
         p.drawText(QRect(r.left() + 4, r.bottom() - 16, 200, 14), Qt::AlignLeft, tip);
     }
 }
@@ -336,21 +336,21 @@ void DspPlotWidget::paintDiff87Restraint(QPainter& p, const QRect& r)
     };
 
     // Draw Grid lines
-    p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
+    p.setPen(QPen(m_color.grid, 1, Qt::DashLine));
     for (int step = 1; step <= 4; ++step) {
         double irstVal = irstMax * step / 4.0;
         double px = toX(irstVal);
         p.drawLine(QPointF(px, r.top()), QPointF(px, r.bottom()));
-        p.setPen(QColor(110, 110, 110));
+        p.setPen(m_color.label);
         p.drawText(QRect((int)px - 15, r.bottom() + 3, 30, 14), Qt::AlignCenter, QString::number(irstVal, 'f', 1));
-        p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
+        p.setPen(QPen(m_color.grid, 1, Qt::DashLine));
 
         double iopVal = iopMax * step / 4.0;
         double py = toY(iopVal);
         p.drawLine(QPointF(r.left(), py), QPointF(r.right(), py));
-        p.setPen(QColor(110, 110, 110));
+        p.setPen(m_color.label);
         p.drawText(QRect(2, (int)py - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, QString::number(iopVal, 'f', 1));
-        p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
+        p.setPen(QPen(m_color.grid, 1, Qt::DashLine));
     }
 
     // The limit as a line. Its corners are the knee, and where the slope leaves the pickup or reaches the unrestrained trip
@@ -366,41 +366,41 @@ void DspPlotWidget::paintDiff87Restraint(QPainter& p, const QRect& r)
     // Fill Trip Region (above boundary)
     QPolygonF tripPoly = limit;
     tripPoly << QPointF(r.right(), r.top()) << QPointF(r.left(), r.top());
-    p.setBrush(QColor(230, 80, 80, 35)); // Soft red
+    p.setBrush(faded(m_color.trip, 35));
     p.setPen(Qt::NoPen);
     p.drawPolygon(tripPoly);
 
     // Fill Restraint Region (below boundary)
     QPolygonF restPoly = limit;
     restPoly << QPointF(r.right(), r.bottom()) << QPointF(r.left(), r.bottom());
-    p.setBrush(QColor(40, 160, 220, 20)); // Soft cyan
+    p.setBrush(faded(m_color.block, 20));
     p.drawPolygon(restPoly);
 
     // Draw Knee Point vertical dashed line
-    p.setPen(QPen(QColor(180, 180, 80, 120), 1, Qt::DashLine));
+    p.setPen(QPen(faded(m_color.reference, 120), 1, Qt::DashLine));
     p.drawLine(QPointF(pxKnee, r.bottom()), QPointF(pxKnee, pyKnee));
 
     // Draw the unrestrained trip
     if (m_diffU87p > 0.0) {
-        p.setPen(QPen(QColor(230, 80, 80, 160), 1, Qt::DotLine));
+        p.setPen(QPen(faded(m_color.trip, 160), 1, Qt::DotLine));
         p.drawLine(QPointF(r.left(), toY(m_diffU87p)), QPointF(r.right(), toY(m_diffU87p)));
     }
 
     // Draw Characteristic Line
-    p.setPen(QPen(QColor(230, 80, 80), 2));
+    p.setPen(QPen(m_color.trip, 2));
     p.setBrush(Qt::NoBrush);
     p.drawPolyline(limit);
 
     // Draw Knee Point Dot
-    p.setBrush(QColor(255, 215, 0));
-    p.setPen(QPen(QColor(40, 40, 40), 1));
+    p.setBrush(m_color.reference);
+    p.setPen(QPen(m_color.background, 1));
     p.drawEllipse(QPointF(pxKnee, pyKnee), 3.5, 3.5);
 
     // Labels
-    p.setPen(QColor(230, 80, 80, 200));
+    p.setPen(faded(m_color.trip, 200));
     p.drawText(QRect(r.left() + 8, r.top() + 6, 80, 14), Qt::AlignLeft, "TRIP ZONE");
 
-    p.setPen(QColor(100, 200, 220, 180));
+    p.setPen(faded(m_color.block, 180));
     p.drawText(QRect(r.right() - 95, r.bottom() - 16, 90, 14), Qt::AlignRight, "BLOCK ZONE");
 
     // Hover inspection
@@ -409,7 +409,7 @@ void DspPlotWidget::paintDiff87Restraint(QPainter& p, const QRect& r)
         double hIop = (double)(r.bottom() - m_hoverPos.y()) / r.height() * iopMax;
         bool trip = (hIop >= diff87Threshold(hIrst));
 
-        p.setPen(QPen(QColor(180, 180, 180, 150), 1, Qt::DashLine));
+        p.setPen(QPen(faded(m_color.crosshair, 150), 1, Qt::DashLine));
         p.drawLine(m_hoverPos.x(), r.top(), m_hoverPos.x(), r.bottom());
         p.drawLine(r.left(), m_hoverPos.y(), r.right(), m_hoverPos.y());
 
@@ -417,7 +417,7 @@ void DspPlotWidget::paintDiff87Restraint(QPainter& p, const QRect& r)
             .arg(hIrst, 0, 'f', 2)
             .arg(hIop, 0, 'f', 2)
             .arg(trip ? "TRIP" : "BLOCK");
-        p.setPen(trip ? QColor(255, 100, 100) : QColor(100, 220, 150));
+        p.setPen(trip ? m_color.trip : m_color.block);
         p.drawText(QRect(r.left() + 4, r.bottom() - 16, 200, 14), Qt::AlignLeft, tip);
     }
 }
@@ -454,11 +454,11 @@ void DspPlotWidget::paintDist21Mho(QPainter& p, const QRect& r)
     };
 
     // Draw R and X axes
-    p.setPen(QPen(QColor(60, 60, 60), 1, Qt::DashLine));
+    p.setPen(QPen(m_color.frame, 1, Qt::DashLine));
     p.drawLine(QPointF(r.left(), py0), QPointF(r.right(), py0)); // R axis
     p.drawLine(QPointF(px0, r.top()), QPointF(px0, r.bottom())); // X axis
 
-    p.setPen(QColor(110, 110, 110));
+    p.setPen(m_color.label);
     p.drawText(QRect(r.right() - 25, (int)py0 - 14, 22, 12), Qt::AlignRight, "+R");
     p.drawText(QRect((int)px0 + 3, r.top() + 2, 25, 12), Qt::AlignLeft, "+jX");
 
@@ -468,29 +468,29 @@ void DspPlotWidget::paintDist21Mho(QPainter& p, const QRect& r)
     QPointF pCenter = toScreen(cR, cX);
     double pixelRad = rad * scale;
 
-    p.setPen(QPen(QColor(245, 166, 35, 180), 1.5, Qt::DashLine));
+    p.setPen(QPen(faded(m_color.second, 180), 1.5, Qt::DashLine));
     p.drawLine(QPointF(px0, py0), pReach);
 
     // Mho Circle
-    p.setBrush(QColor(78, 201, 176, 40)); // Translucent teal
-    p.setPen(QPen(QColor(78, 201, 176), 2));
+    p.setBrush(faded(m_color.curve, 40));
+    p.setPen(QPen(m_color.curve, 2));
     p.drawEllipse(pCenter, pixelRad, pixelRad);
 
     // Dots at Origin, Reach, and Offset
-    p.setBrush(QColor(245, 166, 35));
+    p.setBrush(m_color.second);
     p.setPen(Qt::NoPen);
     p.drawEllipse(pReach, 3.0, 3.0); // Reach tip
 
-    p.setBrush(QColor(220, 220, 220));
+    p.setBrush(m_color.ink);
     p.drawEllipse(QPointF(px0, py0), 2.5, 2.5); // Origin
 
     if (std::abs(m_distOffset) > 0.01) {
-        p.setBrush(QColor(230, 80, 80));
+        p.setBrush(m_color.trip);
         p.drawEllipse(pOff, 3.0, 3.0); // Offset tip
     }
 
     // Zone label
-    p.setPen(QColor(78, 201, 176));
+    p.setPen(m_color.curve);
     p.drawText(QRect((int)pCenter.x() - 35, (int)pCenter.y() - 6, 70, 14), Qt::AlignCenter, "Zone 1");
 
     // Hover inspection
@@ -500,7 +500,7 @@ void DspPlotWidget::paintDist21Mho(QPainter& p, const QRect& r)
         double distFromCenter = std::sqrt((hR - cR) * (hR - cR) + (hX - cX) * (hX - cX));
         bool inside = (distFromCenter <= rad);
 
-        p.setPen(QPen(QColor(180, 180, 180, 150), 1, Qt::DashLine));
+        p.setPen(QPen(faded(m_color.crosshair, 150), 1, Qt::DashLine));
         p.drawLine(m_hoverPos.x(), r.top(), m_hoverPos.x(), r.bottom());
         p.drawLine(r.left(), m_hoverPos.y(), r.right(), m_hoverPos.y());
 
@@ -508,7 +508,7 @@ void DspPlotWidget::paintDist21Mho(QPainter& p, const QRect& r)
             .arg(hR, 0, 'f', 1)
             .arg(hX, 0, 'f', 1)
             .arg(inside ? "ZONE 1 TRIP" : "BLOCK");
-        p.setPen(inside ? QColor(255, 100, 100) : QColor(100, 220, 150));
+        p.setPen(inside ? m_color.trip : m_color.block);
         p.drawText(QRect(r.left() + 4, r.bottom() - 16, 200, 14), Qt::AlignLeft, tip);
     }
 }

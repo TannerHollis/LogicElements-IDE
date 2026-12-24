@@ -58,10 +58,10 @@ void DspPlotWidget::paintEvent(QPaintEvent* /*event*/)
     p.setRenderHint(QPainter::Antialiasing, true);
 
     QRect r = rect();
-    p.fillRect(r, QColor(30, 30, 30)); // Dark VS Code background
+    p.fillRect(r, m_color.surround);
 
     if (m_mode == DspPlotMode::Empty) {
-        p.setPen(QColor(120, 120, 120));
+        p.setPen(m_color.label);
         p.drawText(r, Qt::AlignCenter, "No Filter Data");
         return;
     }
@@ -69,13 +69,13 @@ void DspPlotWidget::paintEvent(QPaintEvent* /*event*/)
     // Top banner for info text
     QRect infoRect = r.adjusted(6, 4, -6, -r.height() + 20);
     p.setFont(QFont("Segoe UI", 8, QFont::Bold));
-    p.setPen(QColor(220, 220, 220));
+    p.setPen(m_color.ink);
     p.drawText(infoRect, Qt::AlignLeft | Qt::AlignVCenter, m_infoText);
 
     // Plot body rect
     QRect plotRect = r.adjusted(28, 22, -10, -20);
-    p.fillRect(plotRect, QColor(22, 22, 22));
-    p.setPen(QPen(QColor(55, 55, 55), 1));
+    p.fillRect(plotRect, m_color.background);
+    p.setPen(QPen(m_color.frame, 1));
     p.drawRect(plotRect);
 
     if (m_mode == DspPlotMode::FirFrequencyResponse || m_mode == DspPlotMode::BiquadFrequencyResponse) {
@@ -117,24 +117,24 @@ void DspPlotWidget::paintFrequencyResponse(QPainter& p, const QRect& r)
         return r.left() + (f / (nyq > 0 ? nyq : 500.0)) * r.width();
     };
 
-    p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
+    p.setPen(QPen(m_color.grid, 1, Qt::DashLine));
     for (double db : dbLines) {
         double py = toY(db);
         if (py >= r.top() && py <= r.bottom()) {
             p.drawLine(QPointF(r.left(), py), QPointF(r.right(), py));
-            p.setPen(QColor(110, 110, 110));
+            p.setPen(m_color.label);
             p.drawText(QRect(2, (int)py - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, QString::number((int)db));
-            p.setPen(QPen(QColor(45, 45, 45), 1, Qt::DashLine));
+            p.setPen(QPen(m_color.grid, 1, Qt::DashLine));
         }
     }
 
     // -3 dB reference line (gold dotted)
     double py3db = toY(-3.0);
-    p.setPen(QPen(QColor(220, 180, 80, 120), 1, Qt::DotLine));
+    p.setPen(QPen(faded(m_color.reference, 120), 1, Qt::DotLine));
     p.drawLine(QPointF(r.left(), py3db), QPointF(r.right(), py3db));
 
     // Vertical Nyquist marker
-    p.setPen(QColor(110, 110, 110));
+    p.setPen(m_color.label);
     p.drawText(QRect(r.right() - 40, r.bottom() + 3, 40, 14), Qt::AlignRight, QString("%1k").arg((m_sampleRateHz / 2000.0), 0, 'f', 1));
     p.drawText(QRect(r.left(), r.bottom() + 3, 30, 14), Qt::AlignLeft, "0 Hz");
 
@@ -142,7 +142,7 @@ void DspPlotWidget::paintFrequencyResponse(QPainter& p, const QRect& r)
     if (m_cutoffMarkerHz > 0.0) {
         double px = toX(m_cutoffMarkerHz);
         if (px >= r.left() && px <= r.right()) {
-            p.setPen(QPen(QColor(230, 80, 80, 180), 1, Qt::DashLine));
+            p.setPen(QPen(faded(m_color.trip, 180), 1, Qt::DashLine));
             p.drawLine(QPointF(px, r.top()), QPointF(px, r.bottom()));
         }
     }
@@ -156,7 +156,7 @@ void DspPlotWidget::paintFrequencyResponse(QPainter& p, const QRect& r)
         else path.lineTo(px, py);
     }
 
-    p.setPen(QPen(QColor(78, 201, 176), 2)); // Cyan/Teal
+    p.setPen(QPen(m_color.curve, 2));
     p.drawPath(path);
 
     // Hover inspection
@@ -167,11 +167,11 @@ void DspPlotWidget::paintFrequencyResponse(QPainter& p, const QRect& r)
         int idx = qBound(0, (int)(frac * (m_curvePoints.size() - 1)), m_curvePoints.size() - 1);
         double hDb = m_curvePoints[idx].y();
 
-        p.setPen(QPen(QColor(180, 180, 180, 150), 1, Qt::DashLine));
+        p.setPen(QPen(faded(m_color.crosshair, 150), 1, Qt::DashLine));
         p.drawLine(m_hoverPos.x(), r.top(), m_hoverPos.x(), r.bottom());
 
         QString tip = QString("%1 Hz: %2 dB").arg(hF, 0, 'f', 0).arg(hDb, 0, 'f', 1);
-        p.setPen(QColor(255, 255, 255));
+        p.setPen(m_color.ink);
         p.drawText(QRect(r.left() + 4, r.bottom() - 16, 120, 14), Qt::AlignLeft, tip);
     }
 }
@@ -206,12 +206,12 @@ void DspPlotWidget::paintTransferCurve(QPainter& p, const QRect& r)
     // Center crosshairs if 0 is inside range
     if (xMin < 0.0 && xMax > 0.0) {
         double px0 = toX(0.0);
-        p.setPen(QPen(QColor(50, 50, 50), 1, Qt::DashLine));
+        p.setPen(QPen(m_color.frame, 1, Qt::DashLine));
         p.drawLine(QPointF(px0, r.top()), QPointF(px0, r.bottom()));
     }
     if (yMin < 0.0 && yMax > 0.0) {
         double py0 = toY(0.0);
-        p.setPen(QPen(QColor(50, 50, 50), 1, Qt::DashLine));
+        p.setPen(QPen(m_color.frame, 1, Qt::DashLine));
         p.drawLine(QPointF(r.left(), py0), QPointF(r.right(), py0));
     }
 
@@ -223,13 +223,13 @@ void DspPlotWidget::paintTransferCurve(QPainter& p, const QRect& r)
         if (i == 0) path.moveTo(px, py);
         else path.lineTo(px, py);
     }
-    p.setPen(QPen(QColor(78, 201, 176), 2));
+    p.setPen(QPen(m_color.curve, 2));
     p.drawPath(path);
 
     // Draw vertex dots for LUT points
     if (m_transferPoints.size() <= 20) {
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(220, 220, 170));
+        p.setBrush(m_color.point);
         for (const auto& pt : m_transferPoints) {
             double px = toX(pt.x());
             double py = toY(pt.y());
@@ -238,7 +238,7 @@ void DspPlotWidget::paintTransferCurve(QPainter& p, const QRect& r)
     }
 
     // Min/Max labels
-    p.setPen(QColor(110, 110, 110));
+    p.setPen(m_color.label);
     p.drawText(QRect(2, r.top() - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, QString::number(yMax, 'g', 3));
     p.drawText(QRect(2, r.bottom() - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, QString::number(yMin, 'g', 3));
     p.drawText(QRect(r.left(), r.bottom() + 3, 50, 14), Qt::AlignLeft, QString::number(xMin, 'g', 3));
@@ -277,7 +277,7 @@ void DspPlotWidget::paintStepResponse(QPainter& p, const QRect& r)
             if (i == 0) tgtPath.moveTo(px, py);
             else tgtPath.lineTo(px, py);
         }
-        p.setPen(QPen(QColor(220, 180, 80, 150), 1, Qt::DashLine));
+        p.setPen(QPen(faded(m_color.reference, 150), 1, Qt::DashLine));
         p.drawPath(tgtPath);
     }
 
@@ -289,11 +289,11 @@ void DspPlotWidget::paintStepResponse(QPainter& p, const QRect& r)
         if (i == 0) respPath.moveTo(px, py);
         else respPath.lineTo(px, py);
     }
-    p.setPen(QPen(QColor(78, 201, 176), 2));
+    p.setPen(QPen(m_color.curve, 2));
     p.drawPath(respPath);
 
     // Labels
-    p.setPen(QColor(110, 110, 110));
+    p.setPen(m_color.label);
     p.drawText(QRect(2, r.top() - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, QString::number(yMax, 'g', 3));
     p.drawText(QRect(2, r.bottom() - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, QString::number(yMin, 'g', 3));
     p.drawText(QRect(r.left(), r.bottom() + 3, 50, 14), Qt::AlignLeft, "0");
@@ -316,25 +316,25 @@ void DspPlotWidget::paintStemPlot(QPainter& p, const QRect& r)
     double y0 = r.top() + r.height() / 2.0;
 
     // Zero baseline
-    p.setPen(QPen(QColor(60, 60, 60), 1, Qt::DashLine));
+    p.setPen(QPen(m_color.frame, 1, Qt::DashLine));
     p.drawLine(QPointF(r.left(), y0), QPointF(r.right(), y0));
 
     // Stems
     double dx = (double)r.width() / (N > 1 ? (N - 1) : 1);
-    p.setPen(QPen(QColor(78, 201, 176), 1.5));
-    p.setBrush(QColor(220, 220, 170));
+    p.setPen(QPen(m_color.curve, 1.5));
+    p.setBrush(m_color.point);
 
     for (int i = 0; i < N; ++i) {
         double px = r.left() + i * dx;
         double py = y0 - (m_firCoeffs[i] / maxVal) * (r.height() / 2.0);
 
-        p.setPen(QPen(QColor(78, 201, 176), 1.5));
+        p.setPen(QPen(m_color.curve, 1.5));
         p.drawLine(QPointF(px, y0), QPointF(px, py));
         p.setPen(Qt::NoPen);
         p.drawEllipse(QPointF(px, py), 2.5, 2.5);
     }
 
-    p.setPen(QColor(110, 110, 110));
+    p.setPen(m_color.label);
     p.drawText(QRect(2, r.top() - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, QString("+%1").arg(maxVal, 0, 'g', 2));
     p.drawText(QRect(2, r.bottom() - 7, 24, 14), Qt::AlignRight | Qt::AlignVCenter, QString("-%1").arg(maxVal, 0, 'g', 2));
 }

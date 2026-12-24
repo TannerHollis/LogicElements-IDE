@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "WaveformPlotWidget.h"
 #include "WaveformCanvas.h"
+#include "../styles/ThemeManager.h"
 
 #include <QtWidgets/QColorDialog>
 #include <QtWidgets/QMenu>
@@ -80,10 +81,7 @@ WaveformPlotWidget::WaveformPlotWidget(int plotIndex, QWidget* parent)
     m_closeBtn = new QPushButton("X", this);
     m_closeBtn->setFixedSize(20, 20);
     m_closeBtn->setToolTip("Remove this graph display");
-    m_closeBtn->setStyleSheet(
-        "QPushButton { background-color: transparent; color: #888899; border: none; font-weight: bold; font-size: 11px; }"
-        "QPushButton:hover { background-color: #D32F2F; color: #FFFFFF; border-radius: 2px; }"
-    );
+    setRole(m_closeBtn, "close");
     connect(m_closeBtn, &QPushButton::clicked, this, [this]() {
         emit removePlotRequested(this);
     });
@@ -93,7 +91,7 @@ WaveformPlotWidget::WaveformPlotWidget(int plotIndex, QWidget* parent)
 
     // Legend container
     m_legendContainer = new QWidget(this);
-    m_legendContainer->setStyleSheet("background-color: #202024; border-radius: 3px;");
+    m_legendContainer->setObjectName("plotLegend");
     m_legendLayout = new QHBoxLayout(m_legendContainer);
     m_legendLayout->setContentsMargins(6, 3, 6, 3);
     m_legendLayout->setSpacing(8);
@@ -105,10 +103,6 @@ WaveformPlotWidget::WaveformPlotWidget(int plotIndex, QWidget* parent)
         addSignal(addr);
     });
     mainLayout->addWidget(m_canvas, 1);
-
-    setStyleSheet(
-        "WaveformPlotWidget { background-color: #1F1F23; border: 1px solid #33333C; border-radius: 4px; }"
-    );
 
     updateLegend();
 }
@@ -137,17 +131,7 @@ void WaveformPlotWidget::setAvailableSignals(const QList<EventSignalData>& allSi
 
 QColor WaveformPlotWidget::defaultColorForIndex(int idx) const
 {
-    static const QVector<QColor> palette = {
-        QColor("#00E5FF"), // Cyan
-        QColor("#FFEA00"), // Yellow
-        QColor("#00E676"), // Emerald Green
-        QColor("#FF9100"), // Orange
-        QColor("#F50057"), // Magenta
-        QColor("#AEEA00"), // Lime
-        QColor("#D500F9"), // Purple
-        QColor("#40C4FF")  // Light Blue
-    };
-    return palette.at(idx % palette.size());
+    return PlotColors::trace(idx);
 }
 
 void WaveformPlotWidget::addSignal(const QString& address, const QColor& color, bool visible)
@@ -195,7 +179,7 @@ void WaveformPlotWidget::clearPlotSignals()
 
 QColor WaveformPlotWidget::signalColor(const QString& address) const
 {
-    return m_colors.value(address, QColor("#00E5FF"));
+    return m_colors.value(address, PlotColors::trace(0));
 }
 
 void WaveformPlotWidget::setSignalColor(const QString& address, const QColor& color)
@@ -232,90 +216,68 @@ void WaveformPlotWidget::syncCanvas()
 
 void WaveformPlotWidget::updateLegend()
 {
-    // Clear old legend chips
-    QLayoutItem* item;
-    while ((item = m_legendLayout->takeAt(0)) != nullptr) {
-        if (item->widget()) {
-            delete item->widget();
-        }
+    while (QLayoutItem* item = m_legendLayout->takeAt(0)) {
+        delete item->widget();
         delete item;
     }
-
     if (m_activeAddresses.isEmpty()) {
-        auto* emptyLabel = new QLabel("Legend: No signals plotted (Drag & drop signals here)", m_legendContainer);
-        emptyLabel->setStyleSheet("color: #7E7E8E; font-size: 10px; font-style: italic;");
-        m_legendLayout->addWidget(emptyLabel);
-        m_legendLayout->addStretch();
-        return;
+        auto* empty = new QLabel("Legend: No signals plotted (Drag & drop signals here)", m_legendContainer);
+        setRole(empty, "italic");
+        m_legendLayout->addWidget(empty);
+    } else {
+        auto* title = new QLabel("Legend:", m_legendContainer);
+        setRole(title, "strong");
+        m_legendLayout->addWidget(title);
+        for (const QString& address : m_activeAddresses) m_legendLayout->addWidget(createLegendEntry(address));
     }
-
-    auto* legendTitle = new QLabel("Legend:", m_legendContainer);
-    legendTitle->setStyleSheet("color: #A0A0B0; font-size: 10px; font-weight: bold;");
-    m_legendLayout->addWidget(legendTitle);
-
-    for (const QString& addr : m_activeAddresses) {
-        QString displayName = addr;
-        if (m_allSignals.contains(addr)) {
-            const auto& sig = m_allSignals.value(addr);
-            displayName = sig.alias.isEmpty() ? sig.address : QString("%1 (%2)").arg(sig.alias, sig.address);
-        }
-
-        QColor col = signalColor(addr);
-        bool vis = isSignalVisible(addr);
-
-        // Chip widget
-        auto* chip = new QWidget(m_legendContainer);
-        chip->setStyleSheet("background-color: #2B2B32; border: 1px solid #3D3D48; border-radius: 3px;");
-        auto* chipLayout = new QHBoxLayout(chip);
-        chipLayout->setContentsMargins(4, 2, 4, 2);
-        chipLayout->setSpacing(5);
-
-        // Color Picker Swatch Button
-        auto* colorBtn = new QPushButton(chip);
-        colorBtn->setFixedSize(14, 14);
-        colorBtn->setToolTip("Click to choose signal trace color");
-        colorBtn->setStyleSheet(QString("background-color: %1; border: 1px solid #FFFFFF; border-radius: 2px;").arg(col.name()));
-        connect(colorBtn, &QPushButton::clicked, this, [this, addr]() {
-            onColorPickerClicked(addr);
-        });
-        chipLayout->addWidget(colorBtn);
-
-        // Visibility Toggle Button (Eye / Hide)
-        auto* visBtn = new QPushButton(vis ? "Visible" : "Hidden", chip);
-        visBtn->setCheckable(true);
-        visBtn->setChecked(vis);
-        visBtn->setToolTip(vis ? "Click to hide signal waveform" : "Click to show signal waveform");
-        visBtn->setStyleSheet(
-            QString("QPushButton { font-size: 9px; padding: 1px 4px; border: none; background-color: %1; color: %2; border-radius: 2px; }")
-            .arg(vis ? "#0E639C" : "#454550", vis ? "#FFFFFF" : "#AAAAAA")
-        );
-        connect(visBtn, &QPushButton::clicked, this, [this, addr]() {
-            onToggleVisibilityClicked(addr);
-        });
-        chipLayout->addWidget(visBtn);
-
-        // Signal Name
-        auto* nameLabel = new QLabel(displayName, chip);
-        nameLabel->setStyleSheet(QString("color: %1; font-weight: bold; font-size: 10px;").arg(vis ? col.name() : "#777788"));
-        chipLayout->addWidget(nameLabel);
-
-        // Remove (X) Button
-        auto* removeBtn = new QPushButton("x", chip);
-        removeBtn->setFixedSize(14, 14);
-        removeBtn->setToolTip("Remove signal from this graph");
-        removeBtn->setStyleSheet(
-            "QPushButton { background-color: transparent; color: #888899; border: none; font-weight: bold; font-size: 9px; }"
-            "QPushButton:hover { background-color: #D32F2F; color: #FFFFFF; border-radius: 2px; }"
-        );
-        connect(removeBtn, &QPushButton::clicked, this, [this, addr]() {
-            removeSignal(addr);
-        });
-        chipLayout->addWidget(removeBtn);
-
-        m_legendLayout->addWidget(chip);
-    }
-
     m_legendLayout->addStretch();
+}
+
+/// A signal in the legend: its color, whether it shows, its name, and a button to remove it. The style sheet knows the names.
+QWidget* WaveformPlotWidget::createLegendEntry(const QString& address)
+{
+    const QColor color = signalColor(address);
+    const bool isVisible = isSignalVisible(address);
+
+    auto* entry = new QWidget(m_legendContainer);
+    entry->setObjectName("plotTrace");
+    auto* layout = new QHBoxLayout(entry);
+    layout->setContentsMargins(4, 2, 4, 2);
+    layout->setSpacing(5);
+
+    auto* colorBtn = new QPushButton(entry);
+    colorBtn->setObjectName("plotSwatch");
+    colorBtn->setFixedSize(14, 14);
+    colorBtn->setToolTip("Click to choose signal trace color");
+    colorBtn->setStyleSheet(QString("background-color: %1;").arg(color.name()));
+    connect(colorBtn, &QPushButton::clicked, this, [this, address]() { onColorPickerClicked(address); });
+    layout->addWidget(colorBtn);
+
+    auto* showBtn = new QPushButton(isVisible ? "Visible" : "Hidden", entry);
+    showBtn->setObjectName("plotShow");
+    showBtn->setCheckable(true);
+    showBtn->setChecked(isVisible);
+    showBtn->setToolTip(isVisible ? "Click to hide signal waveform" : "Click to show signal waveform");
+    connect(showBtn, &QPushButton::clicked, this, [this, address]() { onToggleVisibilityClicked(address); });
+    layout->addWidget(showBtn);
+
+    QString name = address;
+    if (m_allSignals.contains(address)) {
+        const EventSignalData& signal = m_allSignals[address];
+        name = signal.alias.isEmpty() ? signal.address : QString("%1 (%2)").arg(signal.alias, signal.address);
+    }
+    auto* nameLabel = new QLabel(name, entry);
+    setRole(nameLabel, "strong");
+    if (isVisible) nameLabel->setStyleSheet(QString("color: %1;").arg(color.name()));
+    layout->addWidget(nameLabel);
+
+    auto* removeBtn = new QPushButton("x", entry);
+    removeBtn->setFixedSize(14, 14);
+    removeBtn->setToolTip("Remove signal from this graph");
+    setRole(removeBtn, "close");
+    connect(removeBtn, &QPushButton::clicked, this, [this, address]() { removeSignal(address); });
+    layout->addWidget(removeBtn);
+    return entry;
 }
 
 void WaveformPlotWidget::onColorPickerClicked(const QString& address)

@@ -57,9 +57,6 @@ void LogicElementsIDE::setupConnections()
         if (m_addTabButton) {
             m_addTabButton->update();
         }
-        if (m_performanceBanner) {
-            m_performanceBanner->updateStyling();
-        }
     });
 
     // Tab switching

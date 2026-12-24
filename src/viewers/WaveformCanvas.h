@@ -6,7 +6,10 @@
 #include <QtCore/QVector>
 #include <QtCore/QStringList>
 #include <QtCore/QPoint>
+#include <QtCore/QRectF>
 #include "WaveformPlotWidget.h"
+
+class QPainter;
 
 namespace LogicElements {
 
@@ -46,6 +49,27 @@ protected:
     void dropEvent(QDropEvent* event) override;
 
 private:
+    /// Where the curves go, and when.
+    struct Frame
+    {
+        QRectF area;
+        qint64 minUs = 0;
+        qint64 maxUs = 0;
+
+        double toX(qint64 timeUs) const;
+        qint64 toTime(double x) const;
+    };
+
+    QStringList visibleAddresses() const;
+    Frame frameFor(const QStringList& addresses) const;
+    void drawMessage(QPainter& painter, const QString& text) const;
+    void drawTimeGrid(QPainter& painter, const Frame& frame) const;
+    void drawTrigger(QPainter& painter, const Frame& frame) const;
+    void drawSignal(QPainter& painter, const Frame& frame, const QRectF& lane, const QString& address) const;
+    void drawDigital(QPainter& painter, const Frame& frame, const QRectF& lane, const EventSignalData& signal, const QColor& color) const;
+    void drawAnalog(QPainter& painter, const Frame& frame, const QRectF& lane, const EventSignalData& signal, const QColor& color) const;
+    void drawCursor(QPainter& painter, const Frame& frame, const QStringList& addresses) const;
+
     QMap<QString, EventSignalData> m_signals;
     QStringList m_activeAddresses;
     QMap<QString, QColor> m_colors;

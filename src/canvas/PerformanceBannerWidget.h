@@ -14,7 +14,6 @@ public:
 
     void showBanner(double currentFps);
     void hideBanner();
-    void updateStyling();
 
     // Accessors for testing and introspection
     QPushButton* openSettingsButton() const { return m_openSettingsBtn; }
