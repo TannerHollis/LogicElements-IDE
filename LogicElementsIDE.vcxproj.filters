@@ -741,6 +741,9 @@
     <ClCompile Include="src\widgets\NewTabButton.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\controllers\SheetController_Modules.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

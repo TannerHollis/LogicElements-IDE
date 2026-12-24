@@ -3,9 +3,7 @@
 #include "LogicElementsIDE.h"
 #include "DockLayoutManager.h"
 #include "ToolBarManager.h"
-#include "src/canvas/NodeGraphicsView.h"
-#include "src/canvas/NodeGraphicsScene.h"
-#include "src/canvas/SceneGraphBinder.h"
+#include "SheetController.h"
 #include "src/panels/PropertiesPanel.h"
 #include "src/panels/NodePalettePanel.h"
 #include "src/boards/BoardPanel.h"
@@ -88,11 +86,7 @@ void ProjectManager::newProject()
     }
 
     m_ui->panels().properties->clearNode();
-    while (m_ui->m_tabWidget->count() > 0) {
-        QWidget* w = m_ui->m_tabWidget->widget(0);
-        m_ui->m_tabWidget->removeTab(0);
-        delete w;
-    }
+    m_ui->sheetController()->closeAll();
     VariableManager::instance()->clearVariables();
     if (m_ui->panels().variables) {
         m_ui->panels().variables->refreshVariables();
@@ -108,7 +102,7 @@ void ProjectManager::newProject()
     if (m_ui->panels().board) {
         m_ui->useBoard(m_ui->panels().board->currentProfile().withoutOverrides()); // the old project may have named its pins
     }
-    m_ui->createNewGraph();
+    m_ui->sheetController()->createSheet();
     m_ui->m_projectModel->setModified(false);
     if (m_ui->m_projectUndoController) {
         m_ui->m_projectUndoController->reset();
@@ -216,11 +210,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
     m_ui->panels().properties->clearNode();
 
     // Delete existing tab widgets and scenes cleanly
-    while (m_ui->m_tabWidget->count() > 0) {
-        QWidget* w = m_ui->m_tabWidget->widget(0);
-        m_ui->m_tabWidget->removeTab(0);
-        delete w;
-    }
+    m_ui->sheetController()->closeAll();
 
     // Clear existing graphs and variables so old ones don't remain
     m_projectModel->clearProject();
@@ -236,23 +226,8 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         m_projectModel->setProjectFilePath(fileName);
         m_projectModel->setNewProject(false);
 
-        for (NodeGraph* g : m_projectModel->graphs()) {
-            NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(g, m_ui);
-            m_ui->m_tabWidget->addTab(view, g->name());
-        }
-
-        if (m_ui->m_tabWidget->count() > 0) {
-            m_ui->m_tabWidget->setCurrentIndex(0);
-            m_ui->m_currentView = qobject_cast<NodeGraphicsView*>(m_ui->m_tabWidget->currentWidget());
-            m_ui->m_currentScene = m_ui->m_currentView ? qobject_cast<NodeGraphicsScene*>(m_ui->m_currentView->scene()) : nullptr;
-            if (m_ui->panels().palette) {
-                m_ui->panels().palette->setScene(m_ui->m_currentScene);
-            }
-            m_projectModel->setCurrentGraph(m_projectModel->graphs().first());
-        } else {
-            m_ui->createNewGraph();
-        }
-        m_ui->updateAddTabButtonPosition();
+        if (m_ui->sheetController()->openProjectSheets()) m_ui->sheetController()->makeCurrent(0);
+        else m_ui->sheetController()->createSheet();
 
         if (m_ui->m_projectUndoController) {
             m_ui->m_projectUndoController->reset();
@@ -278,7 +253,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         if (m_consolePanel) {
             m_consolePanel->logError(QString("Failed to open project: %1").arg(fileName));
         }
-        m_ui->createNewGraph();
+        m_ui->sheetController()->createSheet();
         if (m_ui->panels().variables) m_ui->panels().variables->refreshVariables();
         return false;
     }
@@ -287,7 +262,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
 bool ProjectManager::saveProject()
 {
     if (!m_ui) return false;
-    m_ui->syncProjectModelFromScenes();
+    m_ui->sheetController()->syncProjectModel();
     VariableManager::instance()->saveVariables();
     if (m_ui->panels().board) {
         m_projectModel->setBoardProfile(m_ui->panels().board->currentProfile());
@@ -311,7 +286,7 @@ bool ProjectManager::saveProject()
 bool ProjectManager::saveProjectAs()
 {
     if (!m_ui) return false;
-    m_ui->syncProjectModelFromScenes();
+    m_ui->sheetController()->syncProjectModel();
     VariableManager::instance()->saveVariables();
     if (m_ui->panels().board) {
         m_projectModel->setBoardProfile(m_ui->panels().board->currentProfile());

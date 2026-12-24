@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "src/elements/ElementSpec.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/SheetController.h"
 #include "src/controllers/ToolBarManager.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/CompilationController.h"
@@ -41,7 +42,7 @@ void LogicElementsIDE::syncCircuitUsage()
     const CompileStats& stats = m_projectModel ? m_projectModel->compileStats() : CompileStats();
     if (stats.valid && m_compilationController) {
         panels().board->showStatistics(stats, m_compilationController->fingerprint() != stats.fingerprint);
-        updateAllModuleEditorOverlays();
+        m_sheetController->updateAllModuleEditorOverlays();
         updateBoardWindow();
         return;
     }
@@ -50,8 +51,8 @@ void LogicElementsIDE::syncCircuitUsage()
     int ainCount = 0, aoutCount = 0, intRegs = 0, complexRegs = 0, dspCount = 0;
     bool usesProt = false, usesBus = false, usesDsp = false, usesComplex = false;
 
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(m_tabWidget->widget(i));
+    for (int i = 0; i < tabWidget()->count(); ++i) {
+        NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(tabWidget()->widget(i));
         if (!view || !view->scene()) continue;
 
         for (QGraphicsItem* item : view->scene()->items()) {
@@ -101,162 +102,8 @@ void LogicElementsIDE::syncCircuitUsage()
                               intRegs, complexRegs, estWorkspace,
                               usesDsp, dspCount, usesComplex, aoutCount);
     panels().board->showEstimate();
-    updateAllModuleEditorOverlays();
+    m_sheetController->updateAllModuleEditorOverlays();
     updateBoardWindow();
-}
-
-void LogicElementsIDE::setupViewSignals(NodeGraphicsView* view)
-{
-    if (!view) return;
-    connect(view, &NodeGraphicsView::lowFpsDetected, this, &LogicElementsIDE::onLowFpsDetected);
-    view->setHardwareAcceleration(AppSettings::hardwareAccelerationEnabled(), AppSettings::msaaSamples());
-    if (auto* sc = qobject_cast<NodeGraphicsScene*>(view->scene())) {
-        sc->setGridStyle(AppSettings::gridStyle());
-        sc->setGridSize(AppSettings::gridStepSize());
-        sc->setGridVisible(actions().showGrid ? actions().showGrid->isChecked() : AppSettings::showGrid());
-        disconnect(sc, &NodeGraphicsScene::createRegionRequested, this, nullptr);
-        connect(sc, &NodeGraphicsScene::createRegionRequested, this, [this](const QPointF& fallbackPos) {
-            createRegionFromSelection(fallbackPos);
-        });
-    }
-}
-
-void LogicElementsIDE::onLowFpsDetected(double fps)
-{
-    // Strictly only when hardware acceleration is disabled
-    if (AppSettings::hardwareAccelerationEnabled() || AppSettings::suppressLowFpsPrompt() || !AppSettings::lowFpsPromptEnabled()) {
-        return;
-    }
-
-    if (m_performanceBanner) {
-        m_performanceBanner->showBanner(fps);
-    }
-}
-
-QList<NodeGraphicsView*> LogicElementsIDE::allGraphicsViews() const
-{
-    QList<NodeGraphicsView*> views;
-    if (!m_tabWidget) return views;
-    for (int t = 0; t < m_tabWidget->count(); ++t) {
-        QWidget* w = m_tabWidget->widget(t);
-        if (auto* v = qobject_cast<NodeGraphicsView*>(w)) {
-            if (!views.contains(v)) views.append(v);
-        } else if (w) {
-            for (auto* childView : w->findChildren<NodeGraphicsView*>()) {
-                if (childView && !views.contains(childView)) {
-                    views.append(childView);
-                }
-            }
-        }
-    }
-    return views;
-}
-
-void LogicElementsIDE::applyHardwareAccelerationToAllViews()
-{
-    bool enabled = AppSettings::hardwareAccelerationEnabled();
-    int msaa = AppSettings::msaaSamples();
-    if (enabled && m_performanceBanner) {
-        m_performanceBanner->hideBanner();
-    }
-    for (auto* v : allGraphicsViews()) {
-        v->setHardwareAcceleration(enabled, msaa);
-    }
-}
-
-void LogicElementsIDE::setGridStyle(AppSettings::GridStyle style)
-{
-    AppSettings::setGridStyle(style);
-    applyGridSettingsToAllViews();
-    if (actions().gridLines) actions().gridLines->setChecked(style == AppSettings::GridStyle::Lines);
-    if (actions().gridPoints) actions().gridPoints->setChecked(style == AppSettings::GridStyle::Points);
-    if (actions().gridBoth) actions().gridBoth->setChecked(style == AppSettings::GridStyle::LinesAndPoints);
-}
-
-void LogicElementsIDE::applyGridSettingsToAllViews()
-{
-    AppSettings::GridStyle style = AppSettings::gridStyle();
-    int step = AppSettings::gridStepSize();
-    bool show = actions().showGrid ? actions().showGrid->isChecked() : AppSettings::showGrid();
-
-    auto updateScene = [style, step, show](NodeGraphicsScene* sc) {
-        if (!sc) return;
-        sc->setGridStyle(style);
-        sc->setGridSize(step);
-        sc->setGridVisible(show);
-    };
-
-    if (m_currentScene) {
-        updateScene(m_currentScene);
-    }
-    for (auto* v : allGraphicsViews()) {
-        if (auto* sc = qobject_cast<NodeGraphicsScene*>(v->scene())) {
-            updateScene(sc);
-        }
-    }
-}
-
-void LogicElementsIDE::zoomIn() { if (m_canvasActionController) m_canvasActionController->zoomIn(m_currentView); }
-void LogicElementsIDE::zoomOut() { if (m_canvasActionController) m_canvasActionController->zoomOut(m_currentView); }
-void LogicElementsIDE::zoomFit() { if (m_canvasActionController) m_canvasActionController->zoomFit(m_currentView, m_currentScene); }
-
-void LogicElementsIDE::toggleGrid()
-{
-    if (m_canvasActionController && actions().showGrid) {
-        m_canvasActionController->setGridVisible(allGraphicsViews(), actions().showGrid->isChecked());
-    }
-}
-
-void LogicElementsIDE::toggleSnapToGrid()
-{
-    if (m_canvasActionController && actions().snapToGrid) {
-        m_canvasActionController->setSnapToGrid(allGraphicsViews(), actions().snapToGrid->isChecked());
-    }
-}
-
-void LogicElementsIDE::alignLeft()
-{
-    if (m_canvasActionController) m_canvasActionController->alignLeft(m_currentScene);
-}
-
-void LogicElementsIDE::alignRight()
-{
-    if (m_canvasActionController) m_canvasActionController->alignRight(m_currentScene);
-}
-
-void LogicElementsIDE::alignTop()
-{
-    if (m_canvasActionController) m_canvasActionController->alignTop(m_currentScene);
-}
-
-void LogicElementsIDE::alignBottom()
-{
-    if (m_canvasActionController) m_canvasActionController->alignBottom(m_currentScene);
-}
-
-void LogicElementsIDE::alignCenterH()
-{
-    if (m_canvasActionController) m_canvasActionController->alignCenterH(m_currentScene);
-}
-
-void LogicElementsIDE::alignCenterV()
-{
-    if (m_canvasActionController) m_canvasActionController->alignCenterV(m_currentScene);
-}
-
-void LogicElementsIDE::distributeH()
-{
-    if (m_canvasActionController) m_canvasActionController->distributeH(m_currentScene);
-}
-
-void LogicElementsIDE::distributeV()
-{
-    if (m_canvasActionController) m_canvasActionController->distributeV(m_currentScene);
-}
-
-void LogicElementsIDE::snapSelectedToGrid()
-{
-    if (m_canvasActionController) m_canvasActionController->snapSelectedToGrid(m_currentScene);
 }
 
 void LogicElementsIDE::navigateToNode(NodeBase* targetNode)
@@ -264,18 +111,17 @@ void LogicElementsIDE::navigateToNode(NodeBase* targetNode)
     if (!targetNode) return;
 
     // 1. Search existing open tabs
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        QWidget* w = m_tabWidget->widget(i);
-        NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(w);
-        if (!view && w) view = w->findChild<NodeGraphicsView*>();
+    for (int i = 0; i < tabWidget()->count(); ++i) {
+        QWidget* w = tabWidget()->widget(i);
+        NodeGraphicsView* view = SheetController::viewIn(w);
         if (view && view->scene() == targetNode->scene()) {
-            m_tabWidget->setCurrentIndex(i);
+            tabWidget()->setCurrentIndex(i);
             targetNode->scene()->clearSelection();
             targetNode->setSelected(true);
             view->centerOn(targetNode);
             panels().properties->setNode(targetNode);
             if (m_toolBarManager->statusLabel()) {
-                m_toolBarManager->statusLabel()->setText(QString("Navigated to tag '%1' in tab '%2'").arg(targetNode->title(), m_tabWidget->tabText(i)));
+                m_toolBarManager->statusLabel()->setText(QString("Navigated to tag '%1' in tab '%2'").arg(targetNode->title(), tabWidget()->tabText(i)));
             }
             return;
         }
@@ -286,9 +132,8 @@ void LogicElementsIDE::navigateToNode(NodeBase* targetNode)
         for (ModuleDefinition* modDef : m_projectModel->modules()) {
             if (modDef && modDef->graph() && modDef->graph()->nodes().contains(targetNode)) {
                 openModuleEditor(modDef);
-                QWidget* w = m_tabWidget->currentWidget();
-                NodeGraphicsView* view = qobject_cast<NodeGraphicsView*>(w);
-                if (!view && w) view = w->findChild<NodeGraphicsView*>();
+                QWidget* w = tabWidget()->currentWidget();
+                NodeGraphicsView* view = SheetController::viewIn(w);
                 if (view && targetNode->scene()) {
                     targetNode->scene()->clearSelection();
                     targetNode->setSelected(true);
@@ -301,27 +146,6 @@ void LogicElementsIDE::navigateToNode(NodeBase* targetNode)
                 return;
             }
         }
-    }
-}
-
-void LogicElementsIDE::setOverlayMode(OverlayMode mode)
-{
-    if (m_overlayModeController) {
-        m_overlayModeController->setOverlayMode(mode);
-    }
-}
-
-void LogicElementsIDE::setEventRecorderLevel(int level)
-{
-    if (m_overlayModeController) {
-        m_overlayModeController->setEventRecorderLevel(level);
-    }
-}
-
-void LogicElementsIDE::onOverlayModeComboChanged(int index)
-{
-    if (m_overlayModeController) {
-        m_overlayModeController->onOverlayModeComboChanged(index);
     }
 }
 

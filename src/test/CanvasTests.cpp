@@ -1258,13 +1258,13 @@ TEST(HardwareAccelerationAndLowFpsPrompt)
         AppSettings::setSuppressLowFpsPrompt(false);
         AppSettings::setLowFpsPromptEnabled(true);
 
-        win.onLowFpsDetected(21.4);
+        win.canvasActionController()->onLowFpsDetected(21.4);
         TEST_ASSERT(!win.performanceBanner()->isHidden(), "Performance banner is displayed on low FPS detection");
         TEST_ASSERT(win.performanceBanner()->messageLabel()->text().contains("21.4"), "Performance banner text reflects detected FPS");
 
         // When HW acceleration is enabled, banner hides automatically
         AppSettings::setHardwareAccelerationEnabled(true);
-        win.applyHardwareAccelerationToAllViews();
+        win.canvasActionController()->applyHardwareAcceleration();
         TEST_ASSERT(win.performanceBanner()->isHidden(), "Enabling hardware acceleration automatically hides the performance banner");
         AppSettings::setHardwareAccelerationEnabled(false);
     }
@@ -1386,21 +1386,21 @@ TEST(GridPointsAndLinesOptionsAndPropertiesUX)
         TEST_ASSERT(win.actions().gridBoth != nullptr, "LogicElementsIDE has gridBothAction");
 
         // Test switching to Points via win.setGridStyle
-        win.setGridStyle(AppSettings::GridStyle::Points);
+        win.canvasActionController()->setGridStyle(AppSettings::GridStyle::Points);
         TEST_ASSERT(win.actions().gridPoints->isChecked(), "gridPointsAction is checked when style is Points");
         TEST_ASSERT(!win.actions().gridLines->isChecked(), "gridLinesAction is unchecked when style is Points");
         TEST_ASSERT(!win.actions().gridBoth->isChecked(), "gridBothAction is unchecked when style is Points");
         TEST_ASSERT(AppSettings::gridStyle() == AppSettings::GridStyle::Points, "AppSettings updated to Points");
 
         // Test switching to Lines & Points
-        win.setGridStyle(AppSettings::GridStyle::LinesAndPoints);
+        win.canvasActionController()->setGridStyle(AppSettings::GridStyle::LinesAndPoints);
         TEST_ASSERT(win.actions().gridBoth->isChecked(), "gridBothAction is checked when style is LinesAndPoints");
         TEST_ASSERT(!win.actions().gridLines->isChecked(), "gridLinesAction is unchecked");
         TEST_ASSERT(!win.actions().gridPoints->isChecked(), "gridPointsAction is unchecked");
         TEST_ASSERT(AppSettings::gridStyle() == AppSettings::GridStyle::LinesAndPoints, "AppSettings updated to LinesAndPoints");
 
         // Test switching back to Lines
-        win.setGridStyle(AppSettings::GridStyle::Lines);
+        win.canvasActionController()->setGridStyle(AppSettings::GridStyle::Lines);
         TEST_ASSERT(win.actions().gridLines->isChecked(), "gridLinesAction is checked when style is Lines");
         TEST_ASSERT(AppSettings::gridStyle() == AppSettings::GridStyle::Lines, "AppSettings updated to Lines");
 

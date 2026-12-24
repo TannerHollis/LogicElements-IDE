@@ -2,6 +2,11 @@
 #include "LogicElementsIDE.h"
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/HardwareController.h"
+#include "src/modules/ModuleNode.h"
+#include "src/models/NodeGraph.h"
+#include "src/controllers/OverlayModeController.h"
+#include "src/controllers/CanvasActionController.h"
+#include "src/controllers/SheetController.h"
 #include "src/controllers/CompareController.h"
 #include "src/controllers/HelpController.h"
 #include "src/dialogs/BoardWindow.h"
@@ -48,95 +53,16 @@ void LogicElementsIDE::setupConnections()
 {
     // Theme application updates
     connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, [this](const ThemeColors& colors) {
-        if (m_tabWidget) {
-            for (int i = 0; i < m_tabWidget->count(); ++i) {
-                QWidget* page = m_tabWidget->widget(i);
-                if (auto* view = page->findChild<NodeGraphicsView*>()) {
-                    if (auto* sc = qobject_cast<NodeGraphicsScene*>(view->scene())) {
-                        sc->applyTheme(colors.canvasBg);
-                    }
-                }
-            }
-        }
-        if (m_addTabButton) {
-            m_addTabButton->update();
-        }
-        if (m_performanceBanner) {
-            m_performanceBanner->updateStyling();
-        }
+        m_sheetController->applyTheme(colors.canvasBg);
+        performanceBanner()->updateStyling();
     });
 
-    // Tab switching
-    connect(m_tabWidget, &QTabWidget::currentChanged, this, [this](int index) {
-        if (index >= 0) {
-            QWidget* widget = m_tabWidget->widget(index);
-            m_currentView = qobject_cast<NodeGraphicsView*>(widget);
-            if (!m_currentView && widget) {
-                m_currentView = widget->findChild<NodeGraphicsView*>();
-            }
-            if (m_currentView) {
-                m_currentScene = qobject_cast<NodeGraphicsScene*>(m_currentView->scene());
-                panels().palette->setScene(m_currentScene);
-                if (m_currentScene) {
-                    m_currentScene->setProjectModel(m_projectModel);
-                    m_currentScene->setGridVisible(actions().showGrid ? actions().showGrid->isChecked() : true);
-                    m_currentScene->setSnapToGrid(actions().snapToGrid ? actions().snapToGrid->isChecked() : true);
-                    m_currentScene->setOverlayMode(m_currentOverlayMode);
-                }
-                if (widget && widget->property("isModuleTab").toBool()) {
-                    m_currentView->zoomFit();
-                    updateModuleEditorOverlay(widget);
-                }
-            }
-
-            quintptr ptr = widget ? widget->property("nodeGraph").value<quintptr>() : 0;
-            if (ptr != 0 && m_projectModel) {
-                m_projectModel->setCurrentGraph(reinterpret_cast<NodeGraph*>(ptr));
-            } else if (m_projectModel && index < m_projectModel->graphs().size()) {
-                m_projectModel->setCurrentGraph(m_projectModel->graphs()[index]);
-            }
-
-            if (panels().variables) {
-                if (widget && widget->property("isModuleTab").toBool()) {
-                    QString modId = widget->property("moduleId").toString();
-                    QString modName = widget->property("moduleName").toString();
-                    panels().variables->setActiveContext(QString(), modId, modName);
-                } else {
-                    QString sheetName = m_tabWidget->tabText(index);
-                    panels().variables->setActiveContext(sheetName, QString(), QString());
-                }
-            }
-        }
-    });
-
-    // Double click tab to rename circuit sheet or module
-    connect(m_tabWidget, &QTabWidget::tabBarDoubleClicked, this, [this](int index) {
-        renameTab(index);
-    });
-
-    // Tab close request
-    connect(m_tabWidget, &QTabWidget::tabCloseRequested, this, [this](int index) {
-        if (index < 0 || index >= m_tabWidget->count()) return;
-        QWidget* widget = m_tabWidget->widget(index);
-        bool isMod = widget && widget->property("isModuleTab").toBool();
-        if (isMod) {
-            closeModuleTab(index);
-            return;
-        }
-
-        if (m_tabWidget->count() > 1) {
-            QString sheetName = m_tabWidget->tabText(index);
-            m_tabWidget->removeTab(index);
-            updateAddTabButtonPosition();
-            if (index < m_projectModel->graphs().size()) {
-                m_projectModel->removeGraph(m_projectModel->graphs()[index]);
-            }
-            if (widget) widget->deleteLater();
-            panels().console->logInfo(QString("Closed circuit sheet '%1'").arg(sheetName));
-        } else {
-            panels().console->logWarning("Cannot close the only circuit sheet in project.");
-        }
-    });
+    // Sheets
+    connect(m_sheetController, &SheetController::canvasCreated, this, &LogicElementsIDE::connectCanvas);
+    connect(m_sheetController, &SheetController::currentSceneChanged, panels().palette, &NodePalettePanel::setScene);
+    connect(m_sheetController, &SheetController::sheetDuplicated, this, &LogicElementsIDE::syncCircuitUsage);
+    connect(m_sheetController, &SheetController::moduleOpenRequested, this, [this](ModuleDefinition* module) { openModuleEditor(module); });
+    connect(performanceBanner(), &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
 
     // Palette node creation and module actions
     connect(panels().palette, &NodePalettePanel::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
@@ -268,11 +194,11 @@ void LogicElementsIDE::setupConnections()
     watch(VariableManager::instance(), &VariableManager::variableUnregistered);
     connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
         if (panels().properties) panels().properties->updateProperties();
-        if (m_currentScene) m_currentScene->update();
+        if (currentScene()) currentScene()->update();
     });
     connect(VariableManager::instance(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
         if (panels().properties) panels().properties->updateProperties();
-        if (m_currentScene) m_currentScene->update();
+        if (currentScene()) currentScene()->update();
     });
 
     // When modules are reloaded from My Modules directory, refresh UI panels
@@ -283,6 +209,34 @@ void LogicElementsIDE::setupConnections()
         if (panels().console) panels().console->logInfo(msg);
         statusBar()->showMessage(msg, 3000);
     });
+}
+
+// For each sheet, and each module that is opened
+void LogicElementsIDE::connectCanvas(NodeGraphicsView* view, NodeGraph* graph)
+{
+    auto* scene = qobject_cast<NodeGraphicsScene*>(view->scene());
+    m_canvasActionController->attach(view);
+    m_overlayModeController->attach(scene);
+    connect(scene, &NodeGraphicsScene::nodeSelected, m_dockLayoutManager, &DockLayoutManager::inspect);
+    connect(scene, &NodeGraphicsScene::nodeDeselected, panels().properties, &PropertiesPanel::clearNode);
+
+    for (NodeBase* node : graph->nodes()) setupModuleNodeConnections(qobject_cast<ModuleNode*>(node));
+    connect(scene, &NodeGraphicsScene::nodesPasted, this, [this](const QList<NodeBase*>& pasted) {
+        for (NodeBase* node : pasted) setupModuleNodeConnections(qobject_cast<ModuleNode*>(node));
+        syncCircuitUsage();
+    });
+    connect(scene, &NodeGraphicsScene::nodeRemoved, this, [this] { syncCircuitUsage(); });
+    connect(scene, &NodeGraphicsScene::nodeDoubleClicked, this, [this](NodeBase* node) {
+        if (auto* module = qobject_cast<ModuleNode*>(node)) openModuleEditor(module->definition(), module);
+    });
+    connect(scene, &NodeGraphicsScene::createModuleRequested, this, &LogicElementsIDE::createModuleFromSelection);
+    connect(scene, &NodeGraphicsScene::createRegionRequested, this, [this](const QPointF& position) { createRegionFromSelection(position); });
+    connect(scene, &NodeGraphicsScene::navigateToNodeRequested, this, &LogicElementsIDE::navigateToNode);
+    if (!scene->isInModuleEditMode()) connect(scene, &NodeGraphicsScene::nodeRequested, this, &LogicElementsIDE::createNodeAtPosition);
+
+    connect(scene, &NodeGraphicsScene::beforeStateModified, this, &LogicElementsIDE::recordUndoPreState);
+    connect(scene, &NodeGraphicsScene::stateModified, this, &LogicElementsIDE::commitUndoPostState);
+    watchCircuit(graph);
 }
 
 void LogicElementsIDE::connectActions()
@@ -308,30 +262,30 @@ void LogicElementsIDE::connectActions()
     on(a.undo, [this] { undo(); });
     on(a.redo, [this] { redo(); });
     on(a.createModule, [this] { createModuleFromSelection(); });
-    on(a.exitModuleEdit, [this] { exitModuleEditMode(); });
-    on(a.alignLeft, [this] { alignLeft(); });
-    on(a.alignRight, [this] { alignRight(); });
-    on(a.alignTop, [this] { alignTop(); });
-    on(a.alignBottom, [this] { alignBottom(); });
-    on(a.alignCenterH, [this] { alignCenterH(); });
-    on(a.alignCenterV, [this] { alignCenterV(); });
-    on(a.distributeH, [this] { distributeH(); });
-    on(a.distributeV, [this] { distributeV(); });
-    on(a.snapSelected, [this] { snapSelectedToGrid(); });
+    on(a.exitModuleEdit, [this] { m_sheetController->exitModuleEditMode(); });
+    on(a.alignLeft, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Left); });
+    on(a.alignRight, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Right); });
+    on(a.alignTop, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Top); });
+    on(a.alignBottom, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Bottom); });
+    on(a.alignCenterH, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::CenterHorizontal); });
+    on(a.alignCenterV, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::CenterVertical); });
+    on(a.distributeH, [this] { m_canvasActionController->distribute(NodeGraphicsScene::DistributeType::Horizontal); });
+    on(a.distributeV, [this] { m_canvasActionController->distribute(NodeGraphicsScene::DistributeType::Vertical); });
+    on(a.snapSelected, [this] { m_canvasActionController->snapSelectedToGrid(); });
 
-    on(a.zoomIn, [this] { zoomIn(); });
-    on(a.zoomOut, [this] { zoomOut(); });
-    on(a.zoomFit, [this] { zoomFit(); });
-    on(a.showGrid, [this] { toggleGrid(); });
-    on(a.snapToGrid, [this] { toggleSnapToGrid(); });
-    on(a.gridLines, [this] { setGridStyle(AppSettings::GridStyle::Lines); });
-    on(a.gridPoints, [this] { setGridStyle(AppSettings::GridStyle::Points); });
-    on(a.gridBoth, [this] { setGridStyle(AppSettings::GridStyle::LinesAndPoints); });
-    on(a.layerNormal, [this] { setOverlayMode(OverlayMode::Normal); });
-    on(a.layerSer, [this] { setOverlayMode(OverlayMode::SER); });
-    on(a.layerEvents1, [this] { setOverlayMode(OverlayMode::EventRecorderLevel1); });
-    on(a.layerEvents2, [this] { setOverlayMode(OverlayMode::EventRecorderLevel2); });
-    on(a.layerEvents3, [this] { setOverlayMode(OverlayMode::EventRecorderLevel3); });
+    on(a.zoomIn, [this] { m_canvasActionController->zoomIn(); });
+    on(a.zoomOut, [this] { m_canvasActionController->zoomOut(); });
+    on(a.zoomFit, [this] { m_canvasActionController->zoomFit(); });
+    on(a.showGrid, [this] { m_canvasActionController->applyGridVisible(); });
+    on(a.snapToGrid, [this] { m_canvasActionController->applySnapToGrid(); });
+    on(a.gridLines, [this] { m_canvasActionController->setGridStyle(AppSettings::GridStyle::Lines); });
+    on(a.gridPoints, [this] { m_canvasActionController->setGridStyle(AppSettings::GridStyle::Points); });
+    on(a.gridBoth, [this] { m_canvasActionController->setGridStyle(AppSettings::GridStyle::LinesAndPoints); });
+    on(a.layerNormal, [this] { m_overlayModeController->setOverlayMode(OverlayMode::Normal); });
+    on(a.layerSer, [this] { m_overlayModeController->setOverlayMode(OverlayMode::SER); });
+    on(a.layerEvents1, [this] { m_overlayModeController->setOverlayMode(OverlayMode::EventRecorderLevel1); });
+    on(a.layerEvents2, [this] { m_overlayModeController->setOverlayMode(OverlayMode::EventRecorderLevel2); });
+    on(a.layerEvents3, [this] { m_overlayModeController->setOverlayMode(OverlayMode::EventRecorderLevel3); });
     on(a.openSer, [this] { openSerViewer(); });
     on(a.openEvents, [this] { openEventViewer(); });
 
@@ -362,7 +316,6 @@ void LogicElementsIDE::connectActions()
 
 void LogicElementsIDE::connectToolBars()
 {
-    connect(m_toolBarManager->layerCombo(), &QComboBox::currentIndexChanged, this, &LogicElementsIDE::onOverlayModeComboChanged);
     connect(m_toolBarManager->docsAction(), &QAction::triggered, this, &LogicElementsIDE::openDocumentation);
     connect(m_toolBarManager->boardButton(), &QPushButton::clicked, this, &LogicElementsIDE::openBoardWindow);
     connect(m_toolBarManager->compileButton(), &QPushButton::clicked, this, &LogicElementsIDE::compileCircuit);
@@ -384,5 +337,5 @@ void LogicElementsIDE::connectToolBars()
 
 void LogicElementsIDE::openDocumentation()
 {
-    m_helpController->openContextualDoc(panels().properties->currentNode(), m_currentScene ? m_currentScene->selectedItems() : QList<QGraphicsItem*>());
+    m_helpController->openContextualDoc(panels().properties->currentNode(), currentScene() ? currentScene()->selectedItems() : QList<QGraphicsItem*>());
 }

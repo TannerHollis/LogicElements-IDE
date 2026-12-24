@@ -1,38 +1,50 @@
 #pragma once
 
 #include <QtCore/QObject>
-#include <QtCore/QList>
+#include "../canvas/NodeGraphicsScene.h"
+#include "../settings/AppSettings.h"
 
+struct IdeActions;
 class NodeGraphicsView;
-class NodeGraphicsScene;
+class PerformanceBannerWidget;
+class SheetController;
+class QWidget;
 
 /**
- * @brief Controller that orchestrates canvas zooming, grid visibility/snapping,
- * alignment, and distribution commands for the active viewport and scene.
+ * @brief Zooms, aligns and draws the grid of the canvas in front, gives every canvas the settings of the user,
+ * and offers the graphics card when drawing is slow.
  */
 class CanvasActionController : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit CanvasActionController(QObject* parent = nullptr);
-    ~CanvasActionController() override = default;
+    CanvasActionController(QWidget* window, SheetController* sheets, const IdeActions& actions, QObject* parent = nullptr);
 
-    void zoomIn(NodeGraphicsView* view);
-    void zoomOut(NodeGraphicsView* view);
-    void zoomFit(NodeGraphicsView* view, NodeGraphicsScene* scene);
+    /** For a new canvas */
+    void attach(NodeGraphicsView* view);
+    /** Goes above the canvas, and shows itself when drawing is slow */
+    PerformanceBannerWidget* performanceBanner() const { return m_performanceBanner; }
 
-    void setGridVisible(const QList<NodeGraphicsView*>& views, bool visible);
-    void setSnapToGrid(const QList<NodeGraphicsView*>& views, bool snap);
+    void zoomIn();
+    void zoomOut();
+    void zoomFit();
+    void align(NodeGraphicsScene::AlignType how);
+    void distribute(NodeGraphicsScene::DistributeType how);
+    void snapSelectedToGrid();
 
-    void alignLeft(NodeGraphicsScene* scene);
-    void alignRight(NodeGraphicsScene* scene);
-    void alignTop(NodeGraphicsScene* scene);
-    void alignBottom(NodeGraphicsScene* scene);
-    void alignCenterH(NodeGraphicsScene* scene);
-    void alignCenterV(NodeGraphicsScene* scene);
+    /** Show Grid and Snap to Grid, as the menu has them now */
+    void applyGridVisible();
+    void applySnapToGrid();
+    void setGridStyle(AppSettings::GridStyle style);
+    void applyGridSettings();
+    void applyHardwareAcceleration();
+    void onLowFpsDetected(double fps);
 
-    void distributeH(NodeGraphicsScene* scene);
-    void distributeV(NodeGraphicsScene* scene);
-    void snapSelectedToGrid(NodeGraphicsScene* scene);
+private:
+    void applyGridSettings(NodeGraphicsScene* scene) const;
+
+    SheetController* m_sheets;
+    const IdeActions& m_actions;
+    PerformanceBannerWidget* m_performanceBanner;
 };

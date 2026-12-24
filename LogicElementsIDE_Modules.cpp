@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/utils/TestRun.h"
 #include "src/controllers/ToolBarManager.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/ModuleWorkspaceController.h"
@@ -81,41 +82,16 @@ void LogicElementsIDE::openModuleEditor(ModuleDefinition* module, ModuleNode* or
     }
 }
 
-void LogicElementsIDE::closeModuleTab(int index) { if (m_sheetController) m_sheetController->closeModuleTab(index); }
-void LogicElementsIDE::renameTab(int index) { if (m_sheetController) m_sheetController->renameTab(index); }
-void LogicElementsIDE::closeOtherTabs(int keepIndex) { if (m_sheetController) m_sheetController->closeOtherTabs(keepIndex); }
-void LogicElementsIDE::closeTabsToRight(int fromIndex) { if (m_sheetController) m_sheetController->closeTabsToRight(fromIndex); }
-void LogicElementsIDE::updateModuleEditorOverlay(QWidget* tabContainer, ModuleDefinition* module) { if (m_sheetController) m_sheetController->updateModuleEditorOverlay(tabContainer, module); }
-void LogicElementsIDE::updateAllModuleEditorOverlays() { if (m_sheetController) m_sheetController->updateAllModuleEditorOverlays(); }
-void LogicElementsIDE::exitModuleEditMode() { if (m_sheetController) m_sheetController->exitModuleEditMode(); }
-
-void LogicElementsIDE::onTabBarContextMenu(const QPoint& pos)
-{
-    if (m_sheetController) {
-        m_sheetController->showTabBarContextMenu(
-            pos,
-            [this]() { createNewGraph(); },
-            [this](int idx) { duplicateTab(idx); }
-        );
-    }
-}
-
-void LogicElementsIDE::duplicateTab(int index)
-{
-    if (m_sheetController) {
-        m_sheetController->duplicateTab(index, this);
-    }
-}
 
 RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackPos, const QString& subtitleOverride)
 {
-    if (!m_currentScene || !m_projectModel) return nullptr;
-    if (m_currentOverlayMode != OverlayMode::Normal) return nullptr;
+    NodeGraphicsScene* scene = currentScene();
+    if (!scene || !m_projectModel) return nullptr;
+    if (currentOverlayMode() != OverlayMode::Normal) return nullptr;
 
     QString subtitle = subtitleOverride.trimmed();
     if (subtitle.isEmpty()) {
-        bool isTestRun = qApp && (qApp->arguments().contains("--test") || qApp->arguments().contains("-t") || qApp->arguments().contains("--self-test"));
-        if (isTestRun) {
+        if (isTestRun()) {
             subtitle = "Region";
         } else {
             bool ok = false;
@@ -132,7 +108,7 @@ RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackP
         }
     }
 
-    QList<NodeBase*> selected = m_currentScene->selectedNodes();
+    QList<NodeBase*> selected = scene->selectedNodes();
     QList<NodeBase*> targetNodes;
     for (NodeBase* n : selected) {
         if (n && !qobject_cast<RegionNode*>(n)) {
@@ -154,8 +130,8 @@ RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackP
         regionPos = bbox.topLeft();
         regionW = qMax(180.0, bbox.width());
         regionH = qMax(120.0, bbox.height());
-    } else if (m_currentScene->snapToGrid()) {
-        regionPos = m_currentScene->snapToGrid(regionPos);
+    } else if (scene->snapToGrid()) {
+        regionPos = scene->snapToGrid(regionPos);
     }
 
     recordUndoPreState();
@@ -164,11 +140,11 @@ RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackP
     region->setPos(regionPos);
     region->setRegionSize(regionW, regionH);
 
-    m_currentScene->addNode(region);
+    scene->addNode(region);
 
     NodeGraph* activeGraph = nullptr;
-    if (m_currentScene->isInModuleEditMode() && m_currentScene->getEditingModule()) {
-        activeGraph = m_currentScene->getEditingModule()->graph();
+    if (scene->isInModuleEditMode() && scene->getEditingModule()) {
+        activeGraph = scene->getEditingModule()->graph();
     } else {
         activeGraph = m_projectModel->currentGraph();
     }
@@ -176,7 +152,7 @@ RegionNode* LogicElementsIDE::createRegionFromSelection(const QPointF& fallbackP
         activeGraph->addNode(region);
     }
 
-    m_currentScene->clearSelection();
+    scene->clearSelection();
     region->setSelected(true);
     if (panels().properties) {
         panels().properties->setNode(region);

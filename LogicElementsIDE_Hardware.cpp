@@ -197,7 +197,7 @@ void LogicElementsIDE::onUploadFinished(bool success, const QString& message)
 void LogicElementsIDE::onProcessImageUpdated(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs)
 {
     if (m_hardwareController) {
-        m_hardwareController->setCurrentScene(m_currentScene);
+        m_hardwareController->setCurrentScene(currentScene());
         m_hardwareController->onProcessImageUpdated(din, dout, boolRegs);
     }
 }

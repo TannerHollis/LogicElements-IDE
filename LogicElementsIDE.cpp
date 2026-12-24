@@ -56,7 +56,6 @@
 #include "src/canvas/OverlayMode.h"
 #include "src/dialogs/BoardWindow.h"
 #include "src/utils/TestRun.h"
-#include "src/widgets/NewTabButton.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>
@@ -111,12 +110,9 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     m_projectManager = new ProjectManager(this, this);
     m_exportController = new ExportController(this, this);
     m_compareController = new CompareController(this);
-    m_sheetController = new SheetController(this, this);
     m_helpController = new HelpController(this, this);
-    m_canvasActionController = new CanvasActionController(this);
     m_projectUndoController = new ProjectUndoController(this, this);
     m_undoStack = m_projectUndoController->undoStack();
-    m_overlayModeController = new OverlayModeController(this, this);
     m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
@@ -127,6 +123,9 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     m_menuActionManager->followUndoStack(m_undoStack);
     m_toolBarManager = new ToolBarManager(this, actions(), this);
     m_dockLayoutManager = new DockLayoutManager(this, actions(), m_projectModel, this);
+    m_sheetController = new SheetController(this, m_projectModel, panels(), this);
+    m_canvasActionController = new CanvasActionController(this, m_sheetController, actions(), this);
+    m_overlayModeController = new OverlayModeController(m_sheetController, actions(), m_toolBarManager->layerCombo(), panels().palette, m_toolBarManager->statusLabel(), this);
     m_boardWindow = new BoardWindow(this);
     setupCentralWidget();
     setupConnections();
@@ -134,7 +133,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     connectToolBars();
 
     m_compilationController->setContext(
-        m_tabWidget,
+        tabWidget(),
         m_projectModel,
         panels().board,
         panels().console,
@@ -180,10 +179,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
         m_latestBinary = data;
     });
 
-    m_sheetController->setContext(m_tabWidget, m_projectModel, panels().console, panels().variables, [this]() {
-        updateAddTabButtonPosition();
-    });
-
     restoreWindowStateAndGeometry();
     updateRecentProjectsMenu();
 
@@ -198,7 +193,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
 
     if (!projectLoaded) {
         m_startedEmpty = true;
-        createNewGraph();
+        m_sheetController->createSheet();
         m_projectModel->setModified(false);
     }
 
@@ -209,7 +204,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     applyDarkTheme();
     syncCustomNodesFromProfile(panels().board->currentProfile());
     onRefreshPortsClicked();
-    updateAddTabButtonPosition();
 }
 
 LogicElementsIDE::~LogicElementsIDE()
@@ -282,101 +276,6 @@ void LogicElementsIDE::keyPressEvent(QKeyEvent* event)
         return;
     }
     IdeWindow::keyPressEvent(event);
-}
-
-bool LogicElementsIDE::eventFilter(QObject* watched, QEvent* event)
-{
-    if (m_tabWidget && watched == m_tabWidget->tabBar()) {
-        if (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest ||
-            event->type() == QEvent::Show || event->type() == QEvent::Move ||
-            event->type() == QEvent::ChildAdded || event->type() == QEvent::ChildRemoved) {
-            updateAddTabButtonPosition();
-            QTimer::singleShot(0, this, &LogicElementsIDE::updateAddTabButtonPosition);
-        }
-    }
-    if (watched && (event->type() == QEvent::Resize || event->type() == QEvent::Paint ||
-                    event->type() == QEvent::LayoutRequest || event->type() == QEvent::Move)) {
-        if (auto* overlay = watched->findChild<QLabel*>("moduleScopeOverlay")) {
-            if (overlay->pos() != QPoint(16, 16)) {
-                overlay->move(16, 16);
-            }
-            overlay->raise();
-        }
-    }
-    return IdeWindow::eventFilter(watched, event);
-}
-
-void LogicElementsIDE::updateAddTabButtonPosition()
-{
-    if (!m_tabWidget || !m_addTabButton) return;
-    QTabBar* bar = m_tabWidget->tabBar();
-    if (!bar) return;
-
-    int count = m_tabWidget->count();
-    const int btnWidth = 20;
-    const int btnHeight = 20;
-
-    int y = 0;
-    if (count > 0) {
-        QRect lastRect = bar->tabRect(count - 1);
-        y = lastRect.top() + qMax(0, (lastRect.height() - btnHeight) / 2);
-        int x = lastRect.right() + 4;
-
-        if (x + btnWidth <= bar->width()) {
-            m_addTabButton->move(x, y);
-        } else {
-            m_addTabButton->move(qMax(0, bar->width() - btnWidth - 4), y);
-        }
-    } else {
-        y = qMax(0, (bar->height() - btnHeight) / 2);
-        m_addTabButton->move(6, y);
-    }
-
-    m_addTabButton->show();
-    m_addTabButton->raise();
-}
-
-// Note: Help guide launchers, contextual documentation routing, and About dialog handling
-// (openUserManual, openDocumentation, openModulesGuide, openDspProtectionGuide, openCompilerGuide,
-// openPlatformGuide, openCustomNodesGuide, openBoardProfilesGuide, openDocsFolder, openAboutDialog)
-// have been decomposed into LogicElementsIDE_Help.cpp.
-
-void LogicElementsIDE::createNewGraph()
-{
-    QString graphName = QString("Circuit %1").arg(m_projectModel->graphs().size() + 1);
-    NodeGraph* graph = new NodeGraph(graphName, m_projectModel);
-    m_projectModel->addGraph(graph);
-    m_projectModel->setCurrentGraph(graph);
-
-    NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(graph, this);
-    int tabIndex = m_tabWidget->addTab(view, graphName);
-    m_tabWidget->setCurrentIndex(tabIndex);
-    updateAddTabButtonPosition();
-
-    m_currentView = view;
-    m_currentScene = view ? qobject_cast<NodeGraphicsScene*>(view->scene()) : nullptr;
-    if (panels().palette && m_currentScene) {
-        panels().palette->setScene(m_currentScene);
-    }
-
-    panels().console->logInfo(QString("Created circuit tab: %1").arg(graphName));
-}
-
-void LogicElementsIDE::openGraph(const QString& graphName)
-{
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        if (m_tabWidget->tabText(i) == graphName) {
-            m_tabWidget->setCurrentIndex(i);
-            return;
-        }
-    }
-}
-
-// Note: syncCircuitUsage() is implemented in LogicElementsIDE_Views.cpp.
-
-void LogicElementsIDE::syncProjectModelFromScenes()
-{
-    SceneGraphBinder::syncProjectModelFromScenes(m_tabWidget, m_projectModel);
 }
 
 void LogicElementsIDE::saveWindowStateAndGeometry()
@@ -457,27 +356,12 @@ void LogicElementsIDE::applyDarkTheme()
 
 void LogicElementsIDE::setupCentralWidget()
 {
-    m_tabWidget = new QTabWidget(this);
-    m_tabWidget->setTabsClosable(true);
-    m_tabWidget->setMovable(true);
-    m_tabWidget->setDocumentMode(true);
-
-    m_addTabButton = new NewTabButton(m_tabWidget->tabBar());
-    connect(m_addTabButton, &QToolButton::clicked, this, &LogicElementsIDE::createNewGraph);
-    m_tabWidget->tabBar()->installEventFilter(this);
-    m_tabWidget->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_tabWidget->tabBar(), &QTabBar::customContextMenuRequested, this, &LogicElementsIDE::onTabBarContextMenu);
-    connect(m_tabWidget, &QTabWidget::currentChanged, this, &LogicElementsIDE::updateAddTabButtonPosition);
-
     auto* center = new QWidget(this);
     auto* layout = new QVBoxLayout(center);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    m_performanceBanner = new PerformanceBannerWidget(center);
-    m_performanceBanner->setVisible(false);
-    connect(m_performanceBanner, &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
-    layout->addWidget(m_performanceBanner);
-    layout->addWidget(m_tabWidget, 1);
+    layout->addWidget(performanceBanner());
+    layout->addWidget(tabWidget(), 1);
     setCentralWidget(center);
     setupAutosaveTimer();
 }

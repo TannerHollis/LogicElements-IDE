@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/SheetController.h"
 #include "src/controllers/ToolBarManager.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/HardwareController.h"
@@ -34,16 +35,17 @@
 
 void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPointF& position)
 {
-    if (!m_currentScene) return;
-    if (m_currentOverlayMode != OverlayMode::Normal) return;
+    NodeGraphicsScene* scene = currentScene();
+    if (!scene) return;
+    if (currentOverlayMode() != OverlayMode::Normal) return;
 
-    if (NodeFactory::isPortNodeType(nodeType) && !m_currentScene->isInModuleEditMode()) {
+    if (NodeFactory::isPortNodeType(nodeType) && !scene->isInModuleEditMode()) {
         statusBar()->showMessage("Port Input and Port Output elements can only be used inside a module.", 3000);
         return;
     }
 
     recordUndoPreState();
-    syncProjectModelFromScenes();
+    m_sheetController->syncProjectModel();
 
     if (nodeType.startsWith("Module:", Qt::CaseInsensitive)) {
         QString modId = nodeType.mid(7);
@@ -77,15 +79,15 @@ void LogicElementsIDE::createNodeAtPosition(const QString& nodeType, const QPoin
     if (node) {
         node->setPos(position);
 
-        m_currentScene->addNode(node);
+        scene->addNode(node);
 
         // Keep NodeGraph model synchronized
         if (m_projectModel->currentGraph()) {
             m_projectModel->currentGraph()->addNode(node);
         }
 
-        if (m_currentScene->isInModuleEditMode()) {
-            if (auto* mDef = m_currentScene->getEditingModule()) {
+        if (scene->isInModuleEditMode()) {
+            if (auto* mDef = scene->getEditingModule()) {
                 if (auto* pinIn = qobject_cast<PortInputNode*>(node)) {
                     connect(pinIn, &PortInputNode::portChanged, this, [mDef]() {
                         if (mDef->graph()) mDef->syncFromGraph(mDef->graph());
@@ -162,7 +164,7 @@ void LogicElementsIDE::synchronizeAllNodeAliases(const BoardProfile& prof)
         }
     }
 
-    for (auto* view : allGraphicsViews()) {
+    for (auto* view : m_sheetController->views()) {
         if (view->scene()) view->scene()->update();
         if (view->viewport()) view->viewport()->update();
     }

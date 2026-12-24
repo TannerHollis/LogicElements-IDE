@@ -54,6 +54,9 @@
 #include "src/panels/InspectorDockWidget.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
+#include "src/controllers/SheetController.h"
+#include "src/controllers/CanvasActionController.h"
+#include "src/controllers/OverlayModeController.h"
 
 class NodeBase;
 class NodeGraph;
@@ -94,12 +97,9 @@ class EventViewerDialog;
 class LogicElementsIDE : public IdeWindow
 {
     Q_OBJECT
-    friend class SceneGraphBinder;
     friend class ProjectUndoController;
-    friend class OverlayModeController;
     friend class ModuleWorkspaceController;
     friend class ProjectManager;
-    friend class SheetController;
 
 public:
     LogicElementsIDE(QWidget *parent = nullptr);
@@ -123,11 +123,11 @@ public:
     BoardChange reviewBoardChange(const BoardProfile& to);
     /** Open while the board is being changed, for tests */
     ProjectSettingsDialog* changeBoardDialog() const { return m_changeBoardDialog; }
-    QTabWidget* tabWidget() const { return m_tabWidget; }
     ProjectModel* projectModel() const { return m_projectModel; }
-    NodeGraphicsScene* currentScene() const { return m_currentScene; }
-    PerformanceBannerWidget* performanceBanner() const { return m_performanceBanner; }
-    OverlayMode currentOverlayMode() const { return m_currentOverlayMode; }
+    QTabWidget* tabWidget() const { return m_sheetController->tabWidget(); }
+    NodeGraphicsScene* currentScene() const { return m_sheetController->currentScene(); }
+    PerformanceBannerWidget* performanceBanner() const { return m_canvasActionController->performanceBanner(); }
+    OverlayMode currentOverlayMode() const { return m_overlayModeController->currentOverlayMode(); }
     QStringList recentProjects() const;
     void addRecentProject(const QString& filePath);
     void clearRecentProjects();
@@ -162,7 +162,6 @@ public:
 
     void openModuleEditor(ModuleDefinition* module, ModuleNode* originInstance = nullptr);
     void navigateToNode(NodeBase* targetNode);
-    void createNewGraph();
 
     void openSerViewer();
     void openEventViewer();
@@ -180,7 +179,6 @@ public:
     void setLastOpenLocation(const QString& path);
     QString getLastSaveLocation() const;
     void setLastSaveLocation(const QString& path);
-    void updateAddTabButtonPosition();
     void openApplicationOptions(int initialTabIndex = -1);
     void setupAutosaveTimer();
     void performAutosave();
@@ -195,14 +193,6 @@ public:
 
 public slots:
     void compileCircuit();
-    void setOverlayMode(OverlayMode mode);
-    void onOverlayModeComboChanged(int index);
-    void setEventRecorderLevel(int level);
-    void onLowFpsDetected(double fps);
-    void applyHardwareAccelerationToAllViews();
-    void setGridStyle(AppSettings::GridStyle style);
-    void applyGridSettingsToAllViews();
-    QList<NodeGraphicsView*> allGraphicsViews() const;
 
 private slots:
     void newProject();
@@ -219,11 +209,6 @@ private slots:
     void loadBoardConfig(const QString& filePath = QString());
     void undo();
     void redo();
-    void zoomIn();
-    void zoomOut();
-    void zoomFit();
-    void toggleGrid();
-    void toggleSnapToGrid();
 
     // Hardware & Compilation slots
     void uploadCircuit();
@@ -246,36 +231,23 @@ public slots:
     void openDocumentation();
 
 private slots:
-    // Alignment and Organization
-    void alignLeft();
-    void alignRight();
-    void alignTop();
-    void alignBottom();
-    void alignCenterH();
-    void alignCenterV();
-    void distributeH();
-    void distributeV();
-    void snapSelectedToGrid();
-
-    // Tag and Node Navigation
 
 protected:
     void closeEvent(QCloseEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
-    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void setupCentralWidget();
     void setupConnections();
     void connectActions();
     void connectToolBars();
-    
+    void connectCanvas(NodeGraphicsView* view, NodeGraph* graph);
+
     // Helper methods
     bool maybeSave();
     void syncCustomNodesFromProfile(const BoardProfile& profile);
     void synchronizeAllNodeAliases(const BoardProfile& prof);
-    void openGraph(const QString& graphName);
     void createNodeAtPosition(const QString& nodeType, const QPointF& position);
     void createModuleInstance(ModuleDefinition* module, const QPointF& position);
     void openModuleDefinitionDialog(ModuleNode* node);
@@ -285,45 +257,16 @@ private:
     void deleteProjectModule(ModuleDefinition* modDef);
     void saveModuleToMyModules(ModuleDefinition* modDef);
     void deleteMyModule(ModuleDefinition* modDef);
-    void exitModuleEditMode();
-    void closeModuleTab(int index);
-    void onTabBarContextMenu(const QPoint& pos);
-    void renameTab(int index);
-    void duplicateTab(int index);
-    void closeOtherTabs(int keepIndex);
-    void closeTabsToRight(int fromIndex);
-    void updateModuleEditorOverlay(QWidget* tabContainer, ModuleDefinition* module = nullptr);
-    void updateAllModuleEditorOverlays();
     void createModuleFromSelection();
     void updateWindowTitle();
     void applyDarkTheme();
-    void syncProjectModelFromScenes();
-    void setupViewSignals(NodeGraphicsView* view);
 
     Ui::LogicElementsIDEClass ui;
-    
-    // Central widget
-    PerformanceBannerWidget* m_performanceBanner = nullptr;
-    QTabWidget* m_tabWidget = nullptr;
-    NodeGraphicsView* m_currentView = nullptr;
-    NodeGraphicsScene* m_currentScene = nullptr;
-    
-    
-    QToolButton* m_addTabButton = nullptr;
-    
 
     QTimer* m_autosaveTimer = nullptr;
     QTimer* m_circuitTimer = nullptr; ///< Runs after a change of the circuit, see watchCircuit()
     QUndoStack* m_undoStack = nullptr;
-    QJsonObject m_pendingUndoPreState;
-    bool m_isRestoringUndo = false;
 
-
-    // Layer Overlay Controls
-    OverlayMode m_currentOverlayMode;
-    int m_currentEventRecLevel = 1;
-    
-    
     // Subsystem instances
     ProjectModel* m_projectModel = nullptr;
     JsonSerializer* m_serializer = nullptr;

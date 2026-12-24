@@ -3,6 +3,7 @@
 #include "../../LogicElementsIDE.h"
 #include "DockLayoutManager.h"
 #include "ToolBarManager.h"
+#include "SheetController.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/SubcircuitExtractor.h"
 #include "../modules/ModuleNode.h"
@@ -14,6 +15,7 @@
 #include "../elements/PortNodes.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/NodeGraphicsView.h"
+#include "../canvas/SceneGraphBinder.h"
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
 #include "../panels/ConsolePanel.h"
@@ -47,14 +49,14 @@ ModuleWorkspaceController::ModuleWorkspaceController(LogicElementsIDE* ui, QObje
 
 void ModuleWorkspaceController::createModuleInstance(ModuleDefinition* module, const QPointF& position)
 {
-    if (!module || !m_ui || !m_ui->m_currentScene) return;
+    if (!module || !m_ui || !m_ui->currentScene()) return;
 
     ModuleNode* node = new ModuleNode(module);
     node->setPos(position);
 
     setupModuleNodeConnections(node);
 
-    m_ui->m_currentScene->addNode(node);
+    m_ui->currentScene()->addNode(node);
 
     if (m_ui->m_projectModel && m_ui->m_projectModel->currentGraph()) {
         m_ui->m_projectModel->currentGraph()->addNode(node);
@@ -97,19 +99,15 @@ void ModuleWorkspaceController::openModuleDefinitionDialogForDef(ModuleDefinitio
         if (m_ui->panels().console) {
             m_ui->panels().console->logInfo(QString("Updated module definition: %1 (%2)").arg(def->moduleName(), def->moduleId()));
         }
-        if (m_ui->m_tabWidget) {
-            for (int i = 0; i < m_ui->m_tabWidget->count(); ++i) {
-                QWidget* w = m_ui->m_tabWidget->widget(i);
-                if (w && w->property("isModuleTab").toBool() && w->property("moduleId").toString() == def->moduleId()) {
-                    m_ui->m_tabWidget->setTabText(i, def->moduleName());
-                    w->setProperty("moduleName", def->moduleName());
-                    m_ui->updateModuleEditorOverlay(w, def);
-                    break;
-                }
-            }
+        const int tab = m_ui->sheetController()->moduleTab(def->moduleId());
+        if (tab >= 0) {
+            QWidget* page = m_ui->tabWidget()->widget(tab);
+            m_ui->tabWidget()->setTabText(tab, def->moduleName());
+            page->setProperty("moduleName", def->moduleName());
+            m_ui->sheetController()->updateModuleEditorOverlay(page, def);
         }
         m_ui->syncCircuitUsage();
-        if (m_ui->m_currentScene) m_ui->m_currentScene->update();
+        if (m_ui->currentScene()) m_ui->currentScene()->update();
         if (m_ui->panels().variables) m_ui->panels().variables->refreshVariables();
     }
 }
@@ -162,7 +160,7 @@ void ModuleWorkspaceController::onModuleMakeUnique(ModuleNode* node)
     if (m_ui->panels().properties && m_ui->panels().properties->currentNode() == node) {
         m_ui->panels().properties->setNode(node);
     }
-    if (m_ui->m_currentScene) m_ui->m_currentScene->update();
+    if (m_ui->currentScene()) m_ui->currentScene()->update();
     m_ui->commitUndoPostState("Make Module Unique");
 }
 
@@ -242,14 +240,7 @@ void ModuleWorkspaceController::deleteProjectModule(ModuleDefinition* modDef)
     }
 
     // 4. Close any open module editor tab for this module
-    if (m_ui->m_tabWidget) {
-        for (int i = m_ui->m_tabWidget->count() - 1; i >= 0; --i) {
-            QWidget* w = m_ui->m_tabWidget->widget(i);
-            if (w && w->property("isModuleTab").toBool() && w->property("moduleId").toString() == modId) {
-                m_ui->closeModuleTab(i);
-            }
-        }
-    }
+    m_ui->sheetController()->closeModuleTab(m_ui->sheetController()->moduleTab(modId));
 
     // 5. Remove module definition from project model
     m_ui->m_projectModel->removeModule(modId);
@@ -271,14 +262,10 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     if (!module || !m_ui) return;
 
     // Check if an editor tab for this module is already open
-    if (m_ui->m_tabWidget) {
-        for (int i = 0; i < m_ui->m_tabWidget->count(); ++i) {
-            QWidget* w = m_ui->m_tabWidget->widget(i);
-            if (w && w->property("isModuleTab").toBool() && w->property("moduleId").toString() == module->moduleId()) {
-                m_ui->m_tabWidget->setCurrentIndex(i);
-                return;
-            }
-        }
+    const int openTab = m_ui->sheetController()->moduleTab(module->moduleId());
+    if (openTab >= 0) {
+        m_ui->tabWidget()->setCurrentIndex(openTab);
+        return;
     }
 
     const bool modified = m_ui->m_projectModel && m_ui->m_projectModel->isModified();
@@ -307,41 +294,21 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
     // Canvas view and scene (scene moduleEditMode draws distinct module workspace background)
     NodeGraphicsScene* scene = new NodeGraphicsScene(tabContainer);
     scene->setProjectModel(m_ui->m_projectModel);
-    if (m_ui->actions().showGrid) scene->setGridVisible(m_ui->actions().showGrid->isChecked());
-    if (m_ui->actions().snapToGrid) scene->setSnapToGrid(m_ui->actions().snapToGrid->isChecked());
-    scene->setOverlayMode(m_ui->m_currentOverlayMode);
     scene->setModuleEditMode(true, module);
-    connect(scene, &NodeGraphicsScene::navigateToNodeRequested, m_ui, &LogicElementsIDE::navigateToNode);
     connect(scene, &NodeGraphicsScene::editModulePropertiesRequested, m_ui, [this](ModuleDefinition* def) {
         openModuleDefinitionDialogForDef(def, 1);
     });
     NodeGraphicsView* view = new NodeGraphicsView(scene, tabContainer);
-    m_ui->setupViewSignals(view);
-    view->setProperty("nodeGraph", QVariant::fromValue(reinterpret_cast<quintptr>(modGraph)));
     tabLayout->addWidget(view);
 
-    // Populate scene from modGraph
+    SceneGraphBinder::populate(scene, modGraph);
     for (NodeBase* n : modGraph->nodes()) {
-        scene->addNode(n);
-        if (auto* mNode = qobject_cast<ModuleNode*>(n)) {
-            setupModuleNodeConnections(mNode);
-        }
-        if (auto* pinIn = qobject_cast<PortInputNode*>(n)) {
-            connect(pinIn, &PortInputNode::portChanged, m_ui, [module, modGraph]() {
-                module->syncFromGraph(modGraph);
-            });
-        } else if (auto* pinOut = qobject_cast<PortOutputNode*>(n)) {
-            connect(pinOut, &PortOutputNode::portChanged, m_ui, [module, modGraph]() {
-                module->syncFromGraph(modGraph);
-            });
-        }
+        const auto sync = [module, modGraph] { module->syncFromGraph(modGraph); };
+        if (auto* pinIn = qobject_cast<PortInputNode*>(n)) connect(pinIn, &PortInputNode::portChanged, m_ui, sync);
+        else if (auto* pinOut = qobject_cast<PortOutputNode*>(n)) connect(pinOut, &PortOutputNode::portChanged, m_ui, sync);
     }
-    for (NodeConnection* c : modGraph->connections()) {
-        scene->addConnection(c);
-        c->updatePath();
-    }
+    m_ui->sheetController()->bind(view, modGraph);
 
-    // Connect scene signals
     connect(scene, &NodeGraphicsScene::nodeRequested, m_ui, [this, scene, modGraph](const QString& nodeType, const QPointF& position) {
         if (!m_ui) return;
         m_ui->recordUndoPreState();
@@ -367,63 +334,11 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
         }
     });
 
-    connect(scene, &NodeGraphicsScene::nodeSelected, m_ui, [this](NodeBase* node) {
-        if (m_ui && m_ui->panels().properties) {
-            m_ui->panels().properties->setNode(node);
-            if (m_ui->dockLayoutManager()->rightTabWidget()) m_ui->dockLayoutManager()->rightTabWidget()->setCurrentWidget(m_ui->panels().properties);
-        }
-    });
-    if (m_ui->panels().properties) {
-        connect(scene, &NodeGraphicsScene::nodeDeselected, m_ui->panels().properties, &PropertiesPanel::clearNode);
-    }
-    connect(scene, &NodeGraphicsScene::nodeDoubleClicked, m_ui, [this](NodeBase* node) {
-        if (auto* mod = qobject_cast<ModuleNode*>(node)) {
-            openModuleEditor(mod->definition(), mod);
-        }
-    });
-    connect(scene, &NodeGraphicsScene::nodeRemoved, m_ui, [this, modGraph](NodeBase* node) {
-        if (modGraph) {
-            modGraph->removeNode(node);
-        }
-        if (m_ui) m_ui->syncCircuitUsage();
-    });
-    connect(scene, &NodeGraphicsScene::connectionCreated, m_ui, [modGraph](NodeConnection* connection) {
-        if (modGraph) {
-            modGraph->addConnection(connection);
-        }
-    });
-    connect(scene, &NodeGraphicsScene::connectionRemoved, m_ui, [modGraph](NodeConnection* connection) {
-        if (modGraph) {
-            modGraph->removeConnection(connection);
-        }
-    });
-    connect(scene, &NodeGraphicsScene::createModuleRequested, m_ui, [this]() {
-        createModuleFromSelection();
-    });
-    connect(scene, &NodeGraphicsScene::nodesPasted, m_ui, [this, modGraph](const QList<NodeBase*>& pasted) {
-        for (NodeBase* node : pasted) {
-            if (modGraph) {
-                modGraph->addNode(node);
-            }
-            if (auto* mod = qobject_cast<ModuleNode*>(node)) {
-                setupModuleNodeConnections(mod);
-            }
-        }
-        if (m_ui) m_ui->syncCircuitUsage();
-    });
-    connect(scene, &NodeGraphicsScene::beforeStateModified, m_ui, &LogicElementsIDE::recordUndoPreState);
-    connect(scene, &NodeGraphicsScene::stateModified, m_ui, &LogicElementsIDE::commitUndoPostState);
-
-    m_ui->watchCircuit(modGraph);
-
-    // Add tab to main tab widget
-    int newTabIndex = m_ui->m_tabWidget->addTab(tabContainer, module->moduleName());
-    m_ui->m_tabWidget->setCurrentIndex(newTabIndex);
+    m_ui->sheetController()->openModuleTab(tabContainer, module->moduleName());
     if (m_ui->m_projectModel) m_ui->m_projectModel->setModified(modified); // making its graph counts as a change, opening it doesn't
 
     // Build the editor banner overlay
-    m_ui->updateModuleEditorOverlay(tabContainer, module);
-    m_ui->updateAddTabButtonPosition();
+    m_ui->sheetController()->updateModuleEditorOverlay(tabContainer, module);
 
     if (m_ui->panels().console) {
         m_ui->panels().console->logInfo(QString("Opened module editor for: %1 (%2)").arg(module->moduleName(), module->moduleId()));
@@ -432,9 +347,9 @@ void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module, Modul
 
 void ModuleWorkspaceController::createModuleFromSelection()
 {
-    if (!m_ui || !m_ui->m_currentScene || !m_ui->m_projectModel) return;
+    if (!m_ui || !m_ui->currentScene() || !m_ui->m_projectModel) return;
 
-    QList<NodeBase*> selected = m_ui->m_currentScene->selectedNodes();
+    QList<NodeBase*> selected = m_ui->currentScene()->selectedNodes();
     if (selected.isEmpty()) {
         QMessageBox::information(m_ui, "Create Module", "Please select one or more nodes to convert into a module.");
         return;
@@ -451,7 +366,7 @@ void ModuleWorkspaceController::createModuleFromSelection()
         return;
     }
 
-    auto result = SubcircuitExtractor::extract(selected, name, m_ui->m_currentScene, m_ui->m_projectModel, [this](ModuleNode* modNode) {
+    auto result = SubcircuitExtractor::extract(selected, name, m_ui->currentScene(), m_ui->m_projectModel, [this](ModuleNode* modNode) {
         setupModuleNodeConnections(modNode);
     });
 
@@ -461,7 +376,7 @@ void ModuleWorkspaceController::createModuleFromSelection()
     }
 
     // Update canvas selection
-    m_ui->m_currentScene->clearSelection();
+    m_ui->currentScene()->clearSelection();
     if (result.moduleNode) {
         result.moduleNode->setSelected(true);
     }

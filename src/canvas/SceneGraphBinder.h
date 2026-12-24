@@ -1,20 +1,20 @@
 #pragma once
 
-#include <QtCore/QObject>
-
 class NodeGraph;
-class NodeGraphicsView;
-class LogicElementsIDE;
-class QTabWidget;
+class NodeGraphicsScene;
 class ProjectModel;
+class QTabWidget;
 
 /**
- * @brief Helper utility to instantiate and configure a NodeGraphicsScene and NodeGraphicsView
- * for a NodeGraph, populating nodes and connections, and binding standard UI/scene signals.
+ * @brief Keeps a NodeGraphicsScene and the NodeGraph that it draws the same.
  */
 class SceneGraphBinder
 {
 public:
-    static NodeGraphicsView* createViewForGraph(NodeGraph* graph, LogicElementsIDE* ui);
+    /** Puts the elements and wires of the graph on the scene */
+    static void populate(NodeGraphicsScene* scene, NodeGraph* graph);
+    /** From now on the graph gets what is wired, pasted or removed on the scene */
+    static void follow(NodeGraphicsScene* scene, NodeGraph* graph);
+    /** Gives the project the sheets that the tabs show, and nothing else */
     static void syncProjectModelFromScenes(QTabWidget* tabWidget, ProjectModel* projectModel);
 };

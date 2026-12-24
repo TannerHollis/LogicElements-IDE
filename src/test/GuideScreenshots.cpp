@@ -194,7 +194,7 @@ void Sheet::save(Camera& camera, const char* name, const QImage& picture)
 
 void freshSheet(LogicElementsIDE& window, const char* name)
 {
-    window.createNewGraph();
+    window.sheetController()->createSheet();
     window.tabWidget()->setTabText(window.tabWidget()->currentIndex(), name);
     if (auto* graph = window.projectModel()->currentGraph()) graph->setName(name);
     settle(80);
@@ -512,9 +512,9 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             s.start->setSerTrigger("rising");
             s.motor->setSerEnabled(true);
             s.motor->setSerTrigger("both");
-            window.setOverlayMode(OverlayMode::SER);
+            window.overlayModeController()->setOverlayMode(OverlayMode::SER);
             sheet.shoot(camera, "overlay-ser");
-            window.setOverlayMode(OverlayMode::Normal);
+            window.overlayModeController()->setOverlayMode(OverlayMode::Normal);
         }
         {
             freshSheet(window, "Types");

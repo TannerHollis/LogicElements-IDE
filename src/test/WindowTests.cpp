@@ -196,7 +196,8 @@ TEST(NewTabButtonFormattingAndPositioning)
     // Check positioning relative to tabs
     if (tabWidget && tabWidget->tabBar() && tabWidget->count() > 0) {
         tabWidget->tabBar()->resize(800, 30);
-        mainWin.updateAddTabButtonPosition();
+        QEvent layout(QEvent::LayoutRequest); // the button follows the tab bar
+        QApplication::sendEvent(tabWidget->tabBar(), &layout);
         QRect lastTabRect = tabWidget->tabBar()->tabRect(tabWidget->count() - 1);
         int expectedX = lastTabRect.right() + 4;
         TEST_ASSERT(addBtn->x() == expectedX, "newTabButton X is positioned 4px after last tab");
@@ -568,20 +569,20 @@ TEST(ApplicationOptionsDialogTheme)
 TEST(LogicElementsIDEViews)
 {
     LogicElementsIDE mainWindow;
-    QList<NodeGraphicsView*> views = mainWindow.allGraphicsViews();
+    QList<NodeGraphicsView*> views = mainWindow.sheetController()->views();
     TEST_ASSERT(!views.isEmpty(), "LogicElementsIDE allGraphicsViews returns active view list");
     TEST_ASSERT(views.first() != nullptr, "Primary NodeGraphicsView is non-null");
 
     TEST_ASSERT(mainWindow.currentScene() != nullptr, "LogicElementsIDE currentScene is valid");
 
-    mainWindow.setGridStyle(AppSettings::GridStyle::Lines);
+    mainWindow.canvasActionController()->setGridStyle(AppSettings::GridStyle::Lines);
     TEST_ASSERT(mainWindow.currentScene()->gridStyle() == AppSettings::GridStyle::Lines, "Grid style set to Lines");
 
-    mainWindow.setGridStyle(AppSettings::GridStyle::Points);
+    mainWindow.canvasActionController()->setGridStyle(AppSettings::GridStyle::Points);
     TEST_ASSERT(mainWindow.currentScene()->gridStyle() == AppSettings::GridStyle::Points, "Grid style switched to Points");
 
-    mainWindow.setOverlayMode(OverlayMode::Normal);
-    mainWindow.setEventRecorderLevel(2);
+    mainWindow.overlayModeController()->setOverlayMode(OverlayMode::Normal);
+    mainWindow.overlayModeController()->setEventRecorderLevel(2);
     TEST_ASSERT(true, "LogicElementsIDE overlay and event recorder level methods executed cleanly");
 }
 
@@ -912,7 +913,7 @@ TEST(MenuActionManagerEdit)
     TEST_ASSERT(ui.tabWidget()->count() >= 1, "Initial circuit tab created");
 
     // Test multi-sheet tab addition and selection
-    ui.createNewGraph();
+    ui.sheetController()->createSheet();
     TEST_ASSERT(ui.tabWidget()->count() >= 2, "Second circuit tab added");
     ui.tabWidget()->setCurrentIndex(1);
     TEST_ASSERT(ui.currentScene() != nullptr, "Current scene active for second tab");

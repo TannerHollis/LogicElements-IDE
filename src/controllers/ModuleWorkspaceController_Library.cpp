@@ -3,6 +3,7 @@
 #include "../../LogicElementsIDE.h"
 #include "DockLayoutManager.h"
 #include "ToolBarManager.h"
+#include "SheetController.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
 #include "../panels/ConsolePanel.h"
@@ -217,14 +218,7 @@ void ModuleWorkspaceController::deleteMyModule(ModuleDefinition* modDef)
         QFile::remove(filePath);
     }
 
-    if (m_ui->m_tabWidget) {
-        for (int i = m_ui->m_tabWidget->count() - 1; i >= 0; --i) {
-            QWidget* w = m_ui->m_tabWidget->widget(i);
-            if (w && w->property("isModuleTab").toBool() && w->property("moduleId").toString() == modId) {
-                m_ui->closeModuleTab(i);
-            }
-        }
-    }
+    m_ui->sheetController()->closeModuleTab(m_ui->sheetController()->moduleTab(modId));
 
     ModuleManager::instance()->unregisterModule(modId);
     if (m_ui->panels().palette) m_ui->panels().palette->populateNodeTree();

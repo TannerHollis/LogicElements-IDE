@@ -3,9 +3,7 @@
 #include "../../LogicElementsIDE.h"
 #include "DockLayoutManager.h"
 #include "ToolBarManager.h"
-#include "../canvas/NodeGraphicsView.h"
-#include "../canvas/NodeGraphicsScene.h"
-#include "../canvas/SceneGraphBinder.h"
+#include "SheetController.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
 #include "../serialization/JsonSerializer.h"
@@ -85,13 +83,13 @@ void ProjectUndoController::reset()
 QJsonObject ProjectUndoController::captureProjectSnapshot()
 {
     if (!m_ui) return QJsonObject();
-    m_ui->syncProjectModelFromScenes();
+    m_ui->sheetController()->syncProjectModel();
     if (!m_ui->m_projectModel || !m_ui->m_serializer) return QJsonObject();
     QJsonObject snapshot = m_ui->m_serializer->serializeProject(m_ui->m_projectModel).object();
     snapshot.remove("created"); // the time of writing. A click that lasts into the next second isn't a change
-    if (m_ui->m_tabWidget) {
-        snapshot["__activeTabIndex"] = m_ui->m_tabWidget->currentIndex();
-        snapshot["__activeTabName"] = m_ui->m_tabWidget->tabText(m_ui->m_tabWidget->currentIndex());
+    if (m_ui->tabWidget()) {
+        snapshot["__activeTabIndex"] = m_ui->tabWidget()->currentIndex();
+        snapshot["__activeTabName"] = m_ui->tabWidget()->tabText(m_ui->tabWidget()->currentIndex());
     }
     return snapshot;
 }
@@ -107,11 +105,7 @@ void ProjectUndoController::restoreProjectSnapshot(const QJsonObject& snapshot)
         m_ui->panels().properties->clearNode();
     }
 
-    while (m_ui->m_tabWidget->count() > 0) {
-        QWidget* w = m_ui->m_tabWidget->widget(0);
-        m_ui->m_tabWidget->removeTab(0);
-        delete w;
-    }
+    m_ui->sheetController()->closeAll();
 
     m_ui->m_projectModel->clearProject();
 
@@ -123,36 +117,22 @@ void ProjectUndoController::restoreProjectSnapshot(const QJsonObject& snapshot)
 
     m_ui->m_serializer->deserializeProject(m_ui->m_projectModel, QJsonDocument(cleanSnapshot));
 
-    for (NodeGraph* g : m_ui->m_projectModel->graphs()) {
-        NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(g, m_ui);
-        m_ui->m_tabWidget->addTab(view, g->name());
-    }
-
-    if (m_ui->m_tabWidget->count() > 0) {
+    if (m_ui->sheetController()->openProjectSheets()) {
         int restoredIdx = 0;
         if (!targetTabName.isEmpty()) {
-            for (int i = 0; i < m_ui->m_tabWidget->count(); ++i) {
-                if (m_ui->m_tabWidget->tabText(i) == targetTabName) {
+            for (int i = 0; i < m_ui->tabWidget()->count(); ++i) {
+                if (m_ui->tabWidget()->tabText(i) == targetTabName) {
                     restoredIdx = i;
                     break;
                 }
             }
-        } else if (targetTabIndex >= 0 && targetTabIndex < m_ui->m_tabWidget->count()) {
+        } else if (targetTabIndex >= 0 && targetTabIndex < m_ui->tabWidget()->count()) {
             restoredIdx = targetTabIndex;
         }
-        m_ui->m_tabWidget->setCurrentIndex(restoredIdx);
-        m_ui->m_currentView = qobject_cast<NodeGraphicsView*>(m_ui->m_tabWidget->currentWidget());
-        m_ui->m_currentScene = m_ui->m_currentView ? qobject_cast<NodeGraphicsScene*>(m_ui->m_currentView->scene()) : nullptr;
-        if (m_ui->panels().palette) {
-            m_ui->panels().palette->setScene(m_ui->m_currentScene);
-        }
-        if (m_ui->m_projectModel->graphs().size() > restoredIdx) {
-            m_ui->m_projectModel->setCurrentGraph(m_ui->m_projectModel->graphs().at(restoredIdx));
-        }
+        m_ui->sheetController()->makeCurrent(restoredIdx);
     } else {
-        m_ui->createNewGraph();
+        m_ui->sheetController()->createSheet();
     }
-    m_ui->updateAddTabButtonPosition();
 
     if (m_ui->panels().variables) {
         m_ui->panels().variables->refreshVariables();

@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "LogicElementsIDE.h"
+#include "src/controllers/CanvasActionController.h"
+#include "src/controllers/SheetController.h"
 #include "src/controllers/ToolBarManager.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/models/ProjectModel.h"
@@ -30,7 +32,7 @@
 
 void LogicElementsIDE::exportConfiguration()
 {
-    syncProjectModelFromScenes();
+    m_sheetController->syncProjectModel();
     if (m_exportController) {
         m_exportController->exportConfiguration();
     }
@@ -38,7 +40,7 @@ void LogicElementsIDE::exportConfiguration()
 
 void LogicElementsIDE::exportCHeader()
 {
-    syncProjectModelFromScenes();
+    m_sheetController->syncProjectModel();
     if (m_latestBinary.isEmpty() || m_latestCHeader.isEmpty()) {
         compileCircuit();
     }
@@ -131,7 +133,7 @@ void LogicElementsIDE::openProjectSettings()
 
 BoardChange LogicElementsIDE::reviewBoardChange(const BoardProfile& to)
 {
-    syncProjectModelFromScenes();
+    m_sheetController->syncProjectModel();
     const BoardProfile from = panels().board->currentProfile();
     BoardChange change = BoardChange::compare(from, to);
 
@@ -203,7 +205,7 @@ void LogicElementsIDE::loadBoardConfig(const QString& filePath)
 
 void LogicElementsIDE::changeBoard(const BoardProfile* proposed, const QString& kind)
 {
-    syncProjectModelFromScenes();
+    m_sheetController->syncProjectModel();
     const BoardProfile before = panels().board->currentProfile();
     ProjectSettingsDialog dlg(m_projectModel, before, this);
     dlg.setReviewer([this](const BoardProfile& to) { return reviewBoardChange(to); });
@@ -263,7 +265,7 @@ void LogicElementsIDE::changeBoard(const BoardProfile* proposed, const QString& 
         if (m_projectModel) {
             panels().properties->setScanRateHz(m_projectModel->scanRateHz());
         }
-        for (auto* view : allGraphicsViews()) {
+        for (auto* view : m_sheetController->views()) {
             if (view->scene()) view->scene()->update();
             if (view->viewport()) view->viewport()->update();
         }
@@ -284,8 +286,8 @@ void LogicElementsIDE::openApplicationOptions(int initialTabIndex)
     }
     connect(&dlg, &ApplicationOptionsDialog::optionsApplied, this, [this]() {
         setupAutosaveTimer();
-        applyHardwareAccelerationToAllViews();
-        applyGridSettingsToAllViews();
+        m_canvasActionController->applyHardwareAcceleration();
+        m_canvasActionController->applyGridSettings();
         if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::undoLimit()) {
             m_projectUndoController->setUndoLimit(AppSettings::undoLimit());
         }
@@ -295,8 +297,8 @@ void LogicElementsIDE::openApplicationOptions(int initialTabIndex)
     });
     if (dlg.exec() == QDialog::Accepted) {
         setupAutosaveTimer();
-        applyHardwareAccelerationToAllViews();
-        applyGridSettingsToAllViews();
+        m_canvasActionController->applyHardwareAcceleration();
+        m_canvasActionController->applyGridSettings();
         if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::undoLimit()) {
             m_projectUndoController->setUndoLimit(AppSettings::undoLimit());
         }
