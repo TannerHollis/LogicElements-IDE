@@ -261,6 +261,8 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
 
 LogicElementsIDE::~LogicElementsIDE()
 {
+    // The variables of the project go one by one, and each would build the inspector of the selected element again
+    VariableManager::instance()->disconnect(this);
     if (m_serViewer) {
         delete m_serViewer;
         m_serViewer = nullptr;
