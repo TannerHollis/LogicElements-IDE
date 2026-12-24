@@ -10,8 +10,99 @@
 #include "../nodes/NodePin.h"
 #include "../nodes/NodeConnection.h"
 #include <QtCore/QUuid>
+#include <QtCore/QHash>
 #include <QtCore/QSet>
 #include <QtCore/QMap>
+
+namespace {
+
+struct Wire
+{
+    NodePin* output;
+    NodePin* input;
+};
+
+/** The wires that touch the selection */
+struct SelectionWires
+{
+    QList<Wire> inside;
+    QList<Wire> entering;
+    QList<Wire> leaving;
+};
+
+SelectionWires wiresOf(const NodeGraphicsScene& scene, const QList<NodeBase*>& selection)
+{
+    const QSet<NodeBase*> selected(selection.begin(), selection.end());
+    SelectionWires wires;
+    for (QGraphicsItem* item : scene.items()) {
+        const auto* connection = dynamic_cast<NodeConnection*>(item);
+        if (!connection || !connection->startPin() || !connection->endPin()) continue;
+        NodePin* first = connection->startPin();
+        NodePin* second = connection->endPin();
+        const Wire wire{first->pinType() == PinType::Output ? first : second, first->pinType() == PinType::Input ? first : second};
+        if (!wire.output->parentNode() || !wire.input->parentNode()) continue;
+
+        const bool fromSelection = selected.contains(wire.output->parentNode());
+        const bool toSelection = selected.contains(wire.input->parentNode());
+        if (fromSelection && toSelection) wires.inside.append(wire);
+        else if (toSelection) wires.entering.append(wire);
+        else if (fromSelection) wires.leaving.append(wire);
+    }
+    return wires;
+}
+
+QRectF boundsOf(const QList<NodeBase*>& nodes)
+{
+    QRectF bounds = nodes.first()->sceneBoundingRect();
+    for (const NodeBase* node : nodes) bounds = bounds.united(node->sceneBoundingRect());
+    return bounds;
+}
+
+/** Names for the ports of one side: the name of the pin, with a number if another port has it */
+class PortNames
+{
+public:
+    explicit PortNames(const QString& usual) : m_usual(usual) {}
+
+    QString next(const QString& pinName)
+    {
+        QString base = pinName.trimmed();
+        if (base.isEmpty() || base.compare(m_usual, Qt::CaseInsensitive) == 0) base = m_usual;
+        QString name = base;
+        while (m_used.contains(name.toLower())) name = QString("%1_%2").arg(base).arg(m_number++);
+        m_used.insert(name.toLower());
+        return name;
+    }
+
+private:
+    QString m_usual;
+    QSet<QString> m_used;
+    int m_number = 1;
+};
+
+/** Gives each of these pins of the module's elements a port beside its element. Returns the names of the ports, by pin. */
+template <typename PortNode, typename Connect>
+QMap<NodePin*, QString> addPorts(NodeGraph& graph, const QList<NodePin*>& pins, const QString& usualName, qreal distance, Connect connect)
+{
+    constexpr qreal kPortSpacing = 100;
+    PortNames names(usualName);
+    QHash<NodeBase*, int> portsBeside; // ports of the same element go below each other
+    QMap<NodePin*, QString> created;
+    for (NodePin* pin : pins) {
+        if (created.contains(pin)) continue; // several wires can use one port
+        auto* port = new PortNode();
+        port->setPortName(names.next(pin->name()));
+        port->setPortDataType(pin->dataType());
+        NodeBase* element = pin->parentNode();
+        port->setPos(element->pos() + QPointF(distance, kPortSpacing * portsBeside[element]++));
+        graph.addNode(port);
+        graph.addConnection(connect(port, pin));
+        created.insert(pin, port->portName());
+    }
+    return created;
+}
+
+} // namespace
 
 SubcircuitExtractor::ExtractionResult SubcircuitExtractor::extract(
     const QList<NodeBase*>& selectedNodes,
@@ -38,183 +129,61 @@ SubcircuitExtractor::ExtractionResult SubcircuitExtractor::extract(
         return result;
     }
 
-    QSet<NodeBase*> selectedSet(selectedNodes.begin(), selectedNodes.end());
+    // Look at the sheet before anything moves
+    const QRectF bounds = boundsOf(selectedNodes);
+    const SelectionWires wires = wiresOf(*scene, selectedNodes);
 
-    // Compute bounding box
-    QRectF bbox;
-    for (int i = 0; i < selectedNodes.size(); ++i) {
-        QRectF r = selectedNodes[i]->sceneBoundingRect();
-        bbox = (i == 0) ? r : bbox.united(r);
+    for (NodeBase* node : selectedNodes) {
+        scene->removeNode(node);
+        if (projectModel->currentGraph()) {
+            projectModel->currentGraph()->removeNode(node);
+        }
     }
-    QPointF center = bbox.center();
 
+    // Move the selection into the module, near the top left corner of its sheet
     ModuleDefinition* def = new ModuleDefinition(QUuid::createUuid().toString(), name, projectModel);
     NodeGraph* modGraph = new NodeGraph(name, def);
-
-    // Identify connections in scene
-    struct WireEndpoint {
-        NodePin* outPin;
-        NodePin* inPin;
-    };
-    QList<WireEndpoint> internalWires;
-    QList<WireEndpoint> inWires;  // Signal into selection: outPin is external, inPin is internal
-    QList<WireEndpoint> outWires; // Signal out of selection: outPin is internal, inPin is external
-
-    for (QGraphicsItem* item : scene->items()) {
-        if (auto* conn = dynamic_cast<NodeConnection*>(item)) {
-            NodePin* p1 = conn->startPin();
-            NodePin* p2 = conn->endPin();
-            if (!p1 || !p2) continue;
-
-            NodePin* outPin = (p1->pinType() == PinType::Output) ? p1 : p2;
-            NodePin* inPin = (p1->pinType() == PinType::Input) ? p1 : p2;
-
-            NodeBase* srcNode = outPin->parentNode();
-            NodeBase* dstNode = inPin->parentNode();
-            if (!srcNode || !dstNode) continue;
-
-            bool srcIn = selectedSet.contains(srcNode);
-            bool dstIn = selectedSet.contains(dstNode);
-
-            if (srcIn && dstIn) {
-                internalWires.append(WireEndpoint{outPin, inPin});
-            } else if (!srcIn && dstIn) {
-                inWires.append(WireEndpoint{outPin, inPin});
-            } else if (srcIn && !dstIn) {
-                outWires.append(WireEndpoint{outPin, inPin});
-            }
-        }
+    const QPointF offset = bounds.topLeft() - QPointF(200, 100);
+    for (NodeBase* node : selectedNodes) {
+        node->setPos(node->pos() - offset);
+        modGraph->addNode(node);
+    }
+    for (const Wire& wire : wires.inside) {
+        modGraph->addConnection(new NodeConnection(wire.output, wire.input));
     }
 
-    // Remove selected nodes from current scene and current graph
-    for (NodeBase* n : selectedNodes) {
-        scene->removeNode(n);
-        if (projectModel->currentGraph()) {
-            projectModel->currentGraph()->removeNode(n);
-        }
-    }
+    QList<NodePin*> enteredPins, leftPins;
+    for (const Wire& wire : wires.entering) enteredPins.append(wire.input);
+    for (const Wire& wire : wires.leaving) leftPins.append(wire.output);
+    const QMap<NodePin*, QString> inPorts = addPorts<PortInputNode>(*modGraph, enteredPins, "in", -160,
+        [](PortInputNode* port, NodePin* pin) { return new NodeConnection(port->outputPins().first(), pin); });
+    const QMap<NodePin*, QString> outPorts = addPorts<PortOutputNode>(*modGraph, leftPins, "out", 200,
+        [](PortOutputNode* port, NodePin* pin) { return new NodeConnection(pin, port->inputPins().first()); });
 
-    // Offset selected nodes so they appear near (200, 100) inside the module editor
-    QPointF offset = bbox.topLeft() - QPointF(200, 100);
-    for (NodeBase* n : selectedNodes) {
-        n->setPos(n->pos() - offset);
-        modGraph->addNode(n);
-    }
-
-    // Reconstruct internal connections inside modGraph
-    for (const auto& wire : internalWires) {
-        NodeConnection* internalConn = new NodeConnection(wire.outPin, wire.inPin);
-        modGraph->addConnection(internalConn);
-    }
-
-    // Map input boundary wires to PortInput nodes
-    // Ports of the same element go below each other
-    constexpr qreal kPortSpacing = 100;
-    QHash<NodeBase*, int> portsBeside;
-    QHash<NodeBase*, int> portsBehind;
-    QMap<NodePin*, PortInputNode*> createdInPorts;
-    QSet<QString> usedInNames;
-    int inPortIdx = 1;
-    for (const auto& wire : inWires) {
-        PortInputNode* inPort = createdInPorts.value(wire.inPin, nullptr);
-        if (!inPort) {
-            inPort = new PortInputNode();
-            QString baseName = wire.inPin->name().trimmed();
-            if (baseName.isEmpty() || baseName.compare("in", Qt::CaseInsensitive) == 0) {
-                baseName = "in";
-            }
-            QString portName = baseName;
-            while (usedInNames.contains(portName.toLower())) {
-                portName = QString("%1_%2").arg(baseName).arg(inPortIdx++);
-            }
-            usedInNames.insert(portName.toLower());
-
-            inPort->setPortName(portName);
-            inPort->setPortDataType(wire.inPin->dataType());
-            NodeBase* target = wire.inPin->parentNode();
-            inPort->setPos(target->pos() + QPointF(-160, kPortSpacing * portsBeside[target]++));
-            modGraph->addNode(inPort);
-            createdInPorts.insert(wire.inPin, inPort);
-
-            NodeConnection* internalConn = new NodeConnection(inPort->outputPins().first(), wire.inPin);
-            modGraph->addConnection(internalConn);
-        }
-    }
-
-    // Map output boundary wires to PortOutput nodes
-    QMap<NodePin*, PortOutputNode*> createdOutPorts;
-    QSet<QString> usedOutNames;
-    int outPortIdx = 1;
-    for (const auto& wire : outWires) {
-        PortOutputNode* outPort = createdOutPorts.value(wire.outPin, nullptr);
-        if (!outPort) {
-            outPort = new PortOutputNode();
-            QString baseName = wire.outPin->name().trimmed();
-            if (baseName.isEmpty() || baseName.compare("out", Qt::CaseInsensitive) == 0) {
-                baseName = "out";
-            }
-            QString portName = baseName;
-            while (usedOutNames.contains(portName.toLower())) {
-                portName = QString("%1_%2").arg(baseName).arg(outPortIdx++);
-            }
-            usedOutNames.insert(portName.toLower());
-
-            outPort->setPortName(portName);
-            outPort->setPortDataType(wire.outPin->dataType());
-            NodeBase* source = wire.outPin->parentNode();
-            outPort->setPos(source->pos() + QPointF(200, kPortSpacing * portsBehind[source]++));
-            modGraph->addNode(outPort);
-            createdOutPorts.insert(wire.outPin, outPort);
-
-            NodeConnection* internalConn = new NodeConnection(wire.outPin, outPort->inputPins().first());
-            modGraph->addConnection(internalConn);
-        }
-    }
-
-    // Register module in project
     def->setGraph(modGraph);
     projectModel->addModule(def);
 
-    // Place ModuleNode instance on canvas
+    // Put an instance of it where the selection was, with the wires of the selection
     ModuleNode* modNode = new ModuleNode(def);
-    modNode->setPos(center);
+    modNode->setPos(bounds.center());
     if (setupConnectionsCallback) {
         setupConnectionsCallback(modNode);
     }
-
     scene->addNode(modNode);
     if (projectModel->currentGraph()) {
         projectModel->currentGraph()->addNode(modNode);
     }
 
-    // Reconnect external wires to modNode
-    for (const auto& wire : inWires) {
-        PortInputNode* inPort = createdInPorts.value(wire.inPin, nullptr);
-        if (inPort) {
-            NodePin* modInPin = modNode->getPinByName(inPort->portName(), PinType::Input);
-            if (modInPin && wire.outPin) {
-                NodeConnection* extConn = new NodeConnection(wire.outPin, modInPin);
-                scene->addConnection(extConn);
-                if (projectModel->currentGraph()) {
-                    projectModel->currentGraph()->addConnection(extConn);
-                }
-            }
+    const auto connect = [scene, projectModel](NodePin* output, NodePin* input) {
+        if (!output || !input) return;
+        NodeConnection* connection = new NodeConnection(output, input);
+        scene->addConnection(connection);
+        if (projectModel->currentGraph()) {
+            projectModel->currentGraph()->addConnection(connection);
         }
-    }
-
-    for (const auto& wire : outWires) {
-        PortOutputNode* outPort = createdOutPorts.value(wire.outPin, nullptr);
-        if (outPort) {
-            NodePin* modOutPin = modNode->getPinByName(outPort->portName(), PinType::Output);
-            if (modOutPin && wire.inPin) {
-                NodeConnection* extConn = new NodeConnection(modOutPin, wire.inPin);
-                scene->addConnection(extConn);
-                if (projectModel->currentGraph()) {
-                    projectModel->currentGraph()->addConnection(extConn);
-                }
-            }
-        }
-    }
+    };
+    for (const Wire& wire : wires.entering) connect(wire.output, modNode->getPinByName(inPorts.value(wire.input), PinType::Input));
+    for (const Wire& wire : wires.leaving) connect(modNode->getPinByName(outPorts.value(wire.output), PinType::Output), wire.input);
 
     result.success = true;
     result.moduleDefinition = def;
