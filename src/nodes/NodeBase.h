@@ -6,6 +6,7 @@
 #include <QtWidgets/QGraphicsSceneContextMenuEvent>
 #include <QtWidgets/QGraphicsSceneHoverEvent>
 #include <QtWidgets/QGraphicsSceneMouseEvent>
+#include <QtCore/QDebug>
 #include <QtCore/QList>
 #include <QtCore/QMap>
 #include <QtCore/QObject>
@@ -191,3 +192,6 @@ private:
     bool m_drawingConnection;
     NodePin* m_connectionStartPin;
 };
+
+/** An element is a QObject and a QGraphicsItem, and Qt can print both: without this, GCC can't choose */
+inline QDebug operator<<(QDebug debug, const NodeBase* node) { return debug << static_cast<const QObject*>(node); }
