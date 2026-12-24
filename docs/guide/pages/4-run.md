@@ -209,3 +209,52 @@ A board can be set up to accept only programs that carry the right signature. Si
 ## Several speeds
 
 Multi-rate scanning, on the same page, lets slow logic run less often than fast logic. Two divisors say how much less: at a base rate of 960 Hz, a divisor of 48 gives 20 Hz, and 480 gives 2 Hz.
+
+# Scripts and AI agents {#cli}
+
+`LogicElements-CLI`, next to the program, answers questions about a project without opening a window. It never changes a project, and it can't reach a board.
+
+```
+LogicElements-CLI summary Feeder.lep
+LogicElements-CLI elements Feeder.lep --type TON
+```
+
+| Command | Shows |
+|---|---|
+| `summary` | Sheets, modules, the board, and the latest history |
+| `elements` | Elements with their settings and wires |
+| `variables` | Values, and which settings use them |
+| `pins` | The inputs and outputs in use |
+| `types` | What an element does, and its pins and settings |
+| `compile` | Errors, warnings, and the memory it takes |
+| `compare` | What differs from another project, or from an earlier state |
+| `history` | Who did what, and when |
+
+`LogicElements-CLI elements --help` lists the options of a command. `--json` writes JSON for scripts. The exit code is 0 if it worked, 1 if it failed or the project doesn't compile, and 2 for a wrong option.
+
+Long lists stop after a while and say how to go on. `compile --output Feeder.lebin` also writes the program to that file.
+
+===
+
+## An AI agent that reads your project
+
+With `mcp`, the same commands are tools for an AI agent that supports the Model Context Protocol. Most agents have a settings file for such servers, with entries like this one:
+
+```
+{
+  "mcpServers": {
+    "logicelements": {
+      "command": "C:/LogicElements-IDE/LogicElements-CLI.exe",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Use the full path of the program on your computer. Then ask, for example: *Read C:/Relays/Feeder.lep. Which settings decide when 51A trips?*
+
+- It reads files, so save the project first. It doesn't see what is only open in the IDE.
+- It can't edit, upload, or switch an output. Do that yourself in the IDE.
+- An agent can be wrong. Check what it says before you change a setting.
+
+> What the agent reads goes to whoever runs it. The notes and names in a project from somebody else are also text that it reads, and could try to mislead it.

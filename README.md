@@ -117,6 +117,7 @@ If the build can't find Qt or the compiler, see [Build and test](docs/BUILD_AND_
 | Look up an element or a key | [Every element](https://tannerhollis.github.io/LogicElements-IDE/elements.html) and [every key](https://tannerhollis.github.io/LogicElements-IDE/keys.html) |
 | Put a circuit on a board | [Choosing a board](https://tannerhollis.github.io/LogicElements-IDE/board.html), [connecting](https://tannerhollis.github.io/LogicElements-IDE/connect.html), and [uploading](https://tannerhollis.github.io/LogicElements-IDE/upload.html) |
 | Record signals and see the waveforms | [Setting up the recorder](https://tannerhollis.github.io/LogicElements-IDE/recorder.html) and [the waveform viewer](https://tannerhollis.github.io/LogicElements-IDE/waveforms.html) |
+| Read projects from a script, or with an AI agent | [Scripts and AI agents](https://tannerhollis.github.io/LogicElements-IDE/cli.html) |
 | Fix a problem | [When something goes wrong](https://tannerhollis.github.io/LogicElements-IDE/trouble.html) |
 | Bring the runtime to your own board | [Port a board](https://tannerhollis.github.io/LogicElements/port-a-board.html) |
 | Build, test, or change the program | [Build and test](docs/BUILD_AND_TEST.md) |

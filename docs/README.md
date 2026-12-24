@@ -8,7 +8,7 @@ The program runs on Windows and Linux, and the pages are for both. Where a comma
 
 | Page | What it covers |
 | --- | --- |
-| [LogicElements IDE guide (PDF)](guide/LogicElements-IDE-Guide.pdf) | The whole program in 43 pages, one subject per page. [How it is made](guide/README.md) |
+| [LogicElements IDE guide (PDF)](guide/LogicElements-IDE-Guide.pdf) | The whole program in 47 pages, one subject per page. [How it is made](guide/README.md) |
 | [Guided tour](GUIDED_TOUR.md) | Open the example, change a relay, compile, and write a block |
 | [User manual](USER_MANUAL.md) | How a scan works, five tutorials, and answers to common questions |
 | [Keyboard shortcuts](SHORTCUTS.md) | All keys on one page |
