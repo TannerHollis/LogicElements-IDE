@@ -3,6 +3,7 @@
 #include "MenuActionManager.h"
 #include "../../LogicElementsIDE.h"
 #include "ProjectUndoController.h"
+#include "../settings/AppSettings.h"
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QMenu>
 #include <QtGui/QAction>
@@ -25,7 +26,7 @@ void MenuActionManager::setupEditMenuActions()
     connect(m_ui->m_redoAction, &QAction::triggered, m_ui, &LogicElementsIDE::redo);
 
     m_ui->m_undoStack = m_ui->m_projectUndoController ? m_ui->m_projectUndoController->undoStack() : new QUndoStack(m_ui);
-    m_ui->m_undoStack->setUndoLimit(AppSettings::instance()->undoLimit());
+    m_ui->m_undoStack->setUndoLimit(AppSettings::undoLimit());
     connect(m_ui->m_undoStack, &QUndoStack::canUndoChanged, m_ui->m_undoAction, &QAction::setEnabled);
     connect(m_ui->m_undoStack, &QUndoStack::canRedoChanged, m_ui->m_redoAction, &QAction::setEnabled);
     connect(m_ui->m_undoStack, &QUndoStack::undoTextChanged, m_ui, [this](const QString& text) {

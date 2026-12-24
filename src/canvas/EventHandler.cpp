@@ -14,7 +14,6 @@ EventHandler::EventHandler(QGraphicsScene* scene, QObject* parent)
     , m_throttleInterval(16) // ~60fps
     , m_throttleTimer(new QTimer(this))
     , m_pendingEvent(nullptr)
-    , m_hitTestingCacheEnabled(true)
     , m_eventCount(0)
     , m_dragActive(false)
 {
@@ -39,8 +38,7 @@ void EventHandler::handleMousePress(QGraphicsSceneMouseEvent* event)
                 static_cast<int>(event->button()),
                 event->scenePos().x(), event->scenePos().y());
     
-    // Optimized hit testing
-    QGraphicsItem* item = optimizedHitTest(event->scenePos());
+    QGraphicsItem* item = m_scene->itemAt(event->scenePos(), QTransform());
     
     if (item) {
         NodeBase* node = dynamic_cast<NodeBase*>(item);
@@ -104,8 +102,7 @@ void EventHandler::handleMouseDoubleClick(QGraphicsSceneMouseEvent* event)
     LOG_DEBUG_F(LogCategory::Events, "EventHandler::handleMouseDoubleClick - ScenePos: (%f, %f)", 
                 event->scenePos().x(), event->scenePos().y());
     
-    // Optimized hit testing
-    QGraphicsItem* item = optimizedHitTest(event->scenePos());
+    QGraphicsItem* item = m_scene->itemAt(event->scenePos(), QTransform());
     
     if (item) {
         NodeBase* node = dynamic_cast<NodeBase*>(item);
@@ -162,51 +159,6 @@ void EventHandler::resetPerformanceStats()
     m_eventTimes.clear();
     m_performanceTimer.restart();
     LOG_DEBUG(LogCategory::Events, "Performance stats reset");
-}
-
-QGraphicsItem* EventHandler::optimizedHitTest(const QPointF& scenePos)
-{
-    // Check cache first
-    if (m_hitTestingCacheEnabled) {
-        QGraphicsItem* cachedItem = getCachedHitTest(scenePos);
-        if (cachedItem) {
-            return cachedItem;
-        }
-    }
-    
-    // Perform actual hit test
-    QGraphicsItem* item = m_scene->itemAt(scenePos, QTransform());
-    
-    // Update cache
-    if (m_hitTestingCacheEnabled) {
-        updateHitTestCache(scenePos, item);
-    }
-    
-    return item;
-}
-
-void EventHandler::updateHitTestCache(const QPointF& scenePos, QGraphicsItem* item)
-{
-    // Round position to reduce cache size
-    QPointF roundedPos(qRound(scenePos.x()), qRound(scenePos.y()));
-    m_hitTestCache[roundedPos] = item;
-    
-    // Clear old cache entries periodically
-    if (m_cacheTimer.elapsed() > CACHE_DURATION_MS) {
-        clearHitTestCache();
-        m_cacheTimer.restart();
-    }
-}
-
-QGraphicsItem* EventHandler::getCachedHitTest(const QPointF& scenePos)
-{
-    QPointF roundedPos(qRound(scenePos.x()), qRound(scenePos.y()));
-    return m_hitTestCache.value(roundedPos, nullptr);
-}
-
-void EventHandler::clearHitTestCache()
-{
-    m_hitTestCache.clear();
 }
 
 bool EventHandler::shouldThrottleEvent() const

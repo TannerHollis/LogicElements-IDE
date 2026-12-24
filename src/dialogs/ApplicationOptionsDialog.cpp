@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "ApplicationOptionsDialog.h"
 #include "../utils/GpuUtils.h"
+#include "../settings/AppSettings.h"
 #include <QtCore/QCoreApplication>
 #include <QtGui/QDesktopServices>
 #include <QtCore/QUrl>

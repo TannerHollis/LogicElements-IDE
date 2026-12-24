@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "PerformanceBannerWidget.h"
-#include "../Common.h"
+#include "../settings/AppSettings.h"
 #include "../styles/ThemeManager.h"
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QSpacerItem>

@@ -51,6 +51,8 @@
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
 #include "src/controllers/ToolBarManager.h"
+#include "src/settings/AppSettings.h"
+#include "src/canvas/OverlayMode.h"
 #include <iostream>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenuBar>

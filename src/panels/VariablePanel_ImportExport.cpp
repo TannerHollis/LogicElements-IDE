@@ -2,6 +2,7 @@
 #include "VariablePanel.h"
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
+#include "../settings/AppSettings.h"
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtCore/QFile>

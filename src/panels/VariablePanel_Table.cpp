@@ -6,6 +6,7 @@
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
 #include "../styles/ThemeManager.h"
+#include "../utils/LogLevel.h"
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QTableWidget>
 #include <QtGui/QFont>

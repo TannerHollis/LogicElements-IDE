@@ -19,6 +19,7 @@
 #include "../boards/BoardProfile.h"
 #include "../models/NodeGraph.h"
 #include "../utils/HelpManager.h"
+#include "../canvas/OverlayMode.h"
 
 NodeBase::NodeBase(const QString& nodeType, QGraphicsItem* parent)
     : QObject(nullptr)

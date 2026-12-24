@@ -58,6 +58,14 @@
 #include "../compiler/CompilerNames.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
 #include "../dialogs/ApplicationOptionsDialog.h"
+#include "../settings/AppSettings.h"
+#include "../utils/LogLevel.h"
+#include "../canvas/OverlayMode.h"
+#include "../models/RecordingConfig.h"
+#include "../models/ProjectInfo.h"
+#include "../utils/FormatBytes.h"
+#include "../controllers/ExportController.h"
+#include "le_opcode_defs.h"
 #include "../dialogs/LowFpsPromptDialog.h"
 #include "../dialogs/CodeBlockEditorDialog.h"
 #include "../dialogs/CodeBlockAssist.h"
@@ -189,8 +197,8 @@ static void testBoardProfiles()
     TEST_ASSERT(loadedProfile.inputPins().size() == nucleo.inputPins().size(), "Loaded input pin count matches");
     TEST_ASSERT(loadedProfile.analogPins().size() == nucleo.analogPins().size(), "Loaded analog pin count matches");
 
-    // Test CapsPayload parsing
-    CapsPayload caps;
+    // Test le_caps_payload_t parsing
+    le_caps_payload_t caps;
     std::memset(&caps, 0, sizeof(caps));
     caps.protocol_version = 1;
     caps.firmware_major = 2;
@@ -206,14 +214,14 @@ static void testBoardProfiles()
     caps.feature_flags = 0x0003; // P&C and Serial Bus
 
     BoardProfile fromCaps = BoardProfile::fromCapsPayload(caps);
-    TEST_ASSERT(fromCaps.name().contains("RP2040-Custom"), "CapsPayload platform name parsed");
-    TEST_ASSERT(fromCaps.limits().digitalInputs == 24, "CapsPayload max inputs matches");
-    TEST_ASSERT(fromCaps.limits().analogInputs == 8, "CapsPayload max analog inputs matches");
-    TEST_ASSERT(fromCaps.limits().boolRegs == 64, "CapsPayload max bool registers matches");
-    TEST_ASSERT(fromCaps.limits().workspaceBytes == 4096, "CapsPayload workspace bytes matches");
-    TEST_ASSERT(fromCaps.limits().slotSizeBytes == 8192, "CapsPayload slot size matches");
-    TEST_ASSERT(fromCaps.features().protection == true, "CapsPayload P&C feature flag parsed");
-    TEST_ASSERT(fromCaps.features().serialBus == true, "CapsPayload Serial Bus flag parsed");
+    TEST_ASSERT(fromCaps.name().contains("RP2040-Custom"), "le_caps_payload_t platform name parsed");
+    TEST_ASSERT(fromCaps.limits().digitalInputs == 24, "le_caps_payload_t max inputs matches");
+    TEST_ASSERT(fromCaps.limits().analogInputs == 8, "le_caps_payload_t max analog inputs matches");
+    TEST_ASSERT(fromCaps.limits().boolRegs == 64, "le_caps_payload_t max bool registers matches");
+    TEST_ASSERT(fromCaps.limits().workspaceBytes == 4096, "le_caps_payload_t workspace bytes matches");
+    TEST_ASSERT(fromCaps.limits().slotSizeBytes == 8192, "le_caps_payload_t slot size matches");
+    TEST_ASSERT(fromCaps.features().protection == true, "le_caps_payload_t P&C feature flag parsed");
+    TEST_ASSERT(fromCaps.features().serialBus == true, "le_caps_payload_t Serial Bus flag parsed");
 }
 
 static void testCircuitCompilation()
@@ -292,8 +300,8 @@ static void testCircuitCompilation()
         &view
     );
     TEST_ASSERT(st == LE_OK, "le_loader_parse_chunks parsed emitted LEB2 container");
-    TEST_ASSERT(view.container != nullptr && view.container->magic == LogicElements::BIN_MAGIC, "Header magic is 'LEB2' (0x4C454232)");
-    TEST_ASSERT(view.container->version == LogicElements::BIN_VERSION, QString("Header version is valid format (got %1)").arg(view.container->version));
+    TEST_ASSERT(view.container != nullptr && view.container->magic == LE_BIN_MAGIC, "Header magic is 'LEB2' (0x4C454232)");
+    TEST_ASSERT(view.container->version == LE_BIN_VERSION, QString("Header version is valid format (got %1)").arg(view.container->version));
     TEST_ASSERT(result.binaryData.size() == (int)view.container->total_size, QString("Emitted .lebin size matches expected %1 bytes").arg(view.container->total_size));
 
     QFile binOut("test_output" + partSuffix() + ".lebin");
@@ -302,7 +310,7 @@ static void testCircuitCompilation()
         binOut.close();
     }
 
-    TEST_ASSERT(view.container->flags == LogicElements::FLAG_AUTOSTART, "Header flags is 1 (Autostart)");
+    TEST_ASSERT(view.container->flags == LE_FLAG_AUTOSTART, "Header flags is 1 (Autostart)");
     TEST_ASSERT(view.head != nullptr && view.head->instruction_count == 2, "Header instruction_count is 2");
     TEST_ASSERT(view.head->digital_in_count == 16 || view.head->digital_in_count == 2, "Header digital_in_count is valid");
     TEST_ASSERT(view.head->digital_out_count == 16 || view.head->digital_out_count == 1, "Header digital_out_count is valid");
@@ -310,15 +318,15 @@ static void testCircuitCompilation()
 
     // Verify payload instructions from parsed INST chunk
     TEST_ASSERT(view.inst != nullptr && view.inst_count == 2, "INST chunk contains 2 instructions");
-    const BinaryInstruction* instructions = reinterpret_cast<const BinaryInstruction*>(view.inst);
+    const le_instruction_t* instructions = reinterpret_cast<const le_instruction_t*>(view.inst);
 
-    TEST_ASSERT(instructions[0].opcode == LogicElements::OP_AND, "First instruction opcode is OP_AND (0x03)");
+    TEST_ASSERT(instructions[0].opcode == LE_OP_AND, "First instruction opcode is LE_OP_AND (0x03)");
     TEST_ASSERT(instructions[0].in_a == 0x0000, "First instruction in_a is DIN[0] (0x0000)");
     TEST_ASSERT(instructions[0].in_b == 0x0001, "First instruction in_b is DIN[1] (0x0001)");
-    TEST_ASSERT(instructions[0].out == LogicElements::ADDR_MAKE_BOOL_REG(0), "First instruction out is BOOL[0] (0x4000)");
+    TEST_ASSERT(instructions[0].out == LE_ADDR_MAKE_BOOL_REG(0), "First instruction out is BOOL[0] (0x4000)");
 
-    TEST_ASSERT(instructions[1].opcode == LogicElements::OP_MOVE, "Second instruction opcode is OP_MOVE (0x01)");
-    TEST_ASSERT(instructions[1].in_a == LogicElements::ADDR_MAKE_BOOL_REG(0), "Second instruction in_a is BOOL[0] (0x4000)");
+    TEST_ASSERT(instructions[1].opcode == LE_OP_MOVE, "Second instruction opcode is LE_OP_MOVE (0x01)");
+    TEST_ASSERT(instructions[1].in_a == LE_ADDR_MAKE_BOOL_REG(0), "Second instruction in_a is BOOL[0] (0x4000)");
     TEST_ASSERT(instructions[1].out == 0x1000, "Second instruction out is DOUT[0] (0x1000)");
     // Test -O2 compilation optimization
     CompileResult resultO2 = compiler.compile(&graph, nucleo, 2);
@@ -387,12 +395,12 @@ static void testCommsFraming()
     payload.append("HELLO_LE");
 
     quint8 seq = 42;
-    QByteArray packet = comms.buildPacket(LogicElements::CMD_GET_CAPS, seq, payload);
+    QByteArray packet = comms.buildPacket(LE_CMD_GET_CAPS, seq, payload);
 
     // [0xAA] [CMD] [SEQ] [LEN_L] [LEN_H] [PAYLOAD: 8] [CRC_L] [CRC_H] = 1 + 1 + 1 + 2 + 8 + 2 = 15 bytes
     TEST_ASSERT(packet.size() == 15, "Framed packet size is 15 bytes");
-    TEST_ASSERT(static_cast<quint8>(packet.at(0)) == LogicElements::COMMS_SYNC_BYTE, "Frame sync byte is 0xAA");
-    TEST_ASSERT(static_cast<quint8>(packet.at(1)) == LogicElements::CMD_GET_CAPS, "Packet command byte is 0x02");
+    TEST_ASSERT(static_cast<quint8>(packet.at(0)) == LE_COMMS_SYNC_BYTE, "Frame sync byte is 0xAA");
+    TEST_ASSERT(static_cast<quint8>(packet.at(1)) == LE_CMD_GET_CAPS, "Packet command byte is 0x02");
     TEST_ASSERT(static_cast<quint8>(packet.at(2)) == seq, "Packet sequence byte is 42");
 
     quint16 len = static_cast<quint8>(packet.at(3)) | (static_cast<quint8>(packet.at(4)) << 8);
@@ -2423,13 +2431,13 @@ static void testPinAliasesAndUnifiedLatch()
         le_chunked_view_t viewRS;
         if (resRS.success && le_loader_parse_chunks(reinterpret_cast<const uint8_t*>(resRS.binaryData.constData()), static_cast<size_t>(resRS.binaryData.size()), &viewRS) == LE_OK && viewRS.inst) {
             for (uint32_t i = 0; i < viewRS.inst_count; ++i) {
-                if (viewRS.inst[i].opcode == LogicElements::OP_RS) {
+                if (viewRS.inst[i].opcode == LE_OP_RS) {
                     foundOpRS = true;
                     break;
                 }
             }
         }
-        TEST_ASSERT(foundOpRS, "Compiled bytecode contains OP_RS for Reset Dominant latch");
+        TEST_ASSERT(foundOpRS, "Compiled bytecode contains LE_OP_RS for Reset Dominant latch");
 
         // Switch to Set Dominant and recompile
         compileLatch->setProperty("dominant", "Set Dominant");
@@ -2440,13 +2448,13 @@ static void testPinAliasesAndUnifiedLatch()
         le_chunked_view_t viewSR;
         if (resSR.success && le_loader_parse_chunks(reinterpret_cast<const uint8_t*>(resSR.binaryData.constData()), static_cast<size_t>(resSR.binaryData.size()), &viewSR) == LE_OK && viewSR.inst) {
             for (uint32_t i = 0; i < viewSR.inst_count; ++i) {
-                if (viewSR.inst[i].opcode == LogicElements::OP_SR) {
+                if (viewSR.inst[i].opcode == LE_OP_SR) {
                     foundOpSR = true;
                     break;
                 }
             }
         }
-        TEST_ASSERT(foundOpSR, "Compiled bytecode contains OP_SR for Set Dominant latch");
+        TEST_ASSERT(foundOpSR, "Compiled bytecode contains LE_OP_SR for Set Dominant latch");
     }
 }
 
@@ -2592,16 +2600,16 @@ static void testCustomBoardNodesAndReadout()
     readNodesArray.append(def.toJson());
     QByteArray payloadBytes = QJsonDocument(readNodesArray).toJson(QJsonDocument::Compact);
 
-    QByteArray packet = comms.buildPacket(LogicElements::CMD_CUSTOM_NODES_DATA, 5, payloadBytes);
+    QByteArray packet = comms.buildPacket(LE_CMD_CUSTOM_NODES_DATA, 5, payloadBytes);
     comms.processIncomingBytes(packet);
 
-    TEST_ASSERT(commsNodesReceived.size() == 1, "Comms received 1 custom node definition via CMD_CUSTOM_NODES_DATA");
+    TEST_ASSERT(commsNodesReceived.size() == 1, "Comms received 1 custom node definition via LE_CMD_CUSTOM_NODES_DATA");
     if (!commsNodesReceived.isEmpty()) {
         TEST_ASSERT(commsNodesReceived.first().typeId == "CUSTOM_TEST_PWM", "Comms received custom node typeId matches");
         TEST_ASSERT(commsNodesReceived.first().functionId == 0x55, "Comms received custom node functionId matches");
     }
 
-    // 6. Circuit Compiler & OP_EXT_CALL Bytecode Generation
+    // 6. Circuit Compiler & LE_OP_EXT_CALL Bytecode Generation
     {
         // Register custom node in factory for compiler graph instantiation
         factory->registerCustomNode(def);
@@ -2645,7 +2653,7 @@ static void testCustomBoardNodesAndReadout()
         le_chunked_view_t viewCust;
         if (res.success && le_loader_parse_chunks(reinterpret_cast<const uint8_t*>(res.binaryData.constData()), static_cast<size_t>(res.binaryData.size()), &viewCust) == LE_OK && viewCust.inst) {
             for (uint32_t i = 0; i < viewCust.inst_count; ++i) {
-                if (viewCust.inst[i].opcode == LogicElements::OP_BLOCK || viewCust.inst[i].opcode == LogicElements::OP_EXT_CALL) {
+                if (viewCust.inst[i].opcode == LE_OP_BLOCK || viewCust.inst[i].opcode == LE_OP_EXT_CALL) {
                     foundExtCall = true;
                     extModifier = viewCust.inst[i].modifier;
                     break;
@@ -2653,7 +2661,7 @@ static void testCustomBoardNodesAndReadout()
             }
         }
 
-        TEST_ASSERT(foundExtCall, "Compiled bytecode contains OP_BLOCK (0xA0) or OP_EXT_CALL (0x80) instruction");
+        TEST_ASSERT(foundExtCall, "Compiled bytecode contains LE_OP_BLOCK (0xA0) or LE_OP_EXT_CALL (0x80) instruction");
         TEST_ASSERT(extModifier == 0x80 + 0x55, "Custom node modifier matches functionId (0x55)");
 
         // Verify C Embedded Header generation includes custom BSP header
@@ -3388,12 +3396,12 @@ static void testVariableAndAliasSerializationAndCompilation()
         // Verify version 8 header in binary bytecode:
         // Byte 0-3: 'L', 'E', 'B', '1' (0x4C 0x45 0x42 0x31)
         // Byte 4: version 8
-        TEST_ASSERT(res.binaryData.size() >= (int)sizeof(BinaryHeader), "Bytecode size is at least 44 bytes (header)");
+        TEST_ASSERT(res.binaryData.size() >= (int)sizeof(le_header_t), "Bytecode size is at least 44 bytes (header)");
         const quint8* raw = reinterpret_cast<const quint8*>(res.binaryData.constData());
         quint32 magic = *reinterpret_cast<const quint32*>(raw);
-        TEST_ASSERT(magic == LogicElements::BIN_MAGIC, "LEB2 magic header verified");
+        TEST_ASSERT(magic == LE_BIN_MAGIC, "LEB2 magic header verified");
         quint16 ver = *reinterpret_cast<const quint16*>(raw + 4);
-        TEST_ASSERT(ver == LogicElements::BIN_VERSION, QString("Bytecode format version is valid format (got %1)").arg(ver));
+        TEST_ASSERT(ver == LE_BIN_VERSION, QString("Bytecode format version is valid format (got %1)").arg(ver));
 
         // Check aliasCount in result
         TEST_ASSERT(res.aliasCount >= 2, QString("Result records at least 2 aliases (got %1)").arg(res.aliasCount));
@@ -3406,9 +3414,9 @@ static void testPulseProtocolPacketFraming()
 {
     logMessage("\n=== Test 23: Hardware Pulse Protocol & Framing ===");
 
-    // 1. Packet framing for CMD_PULSE (0x41)
+    // 1. Packet framing for LE_CMD_PULSE (0x41)
     {
-        quint16 addr = LogicElements::ADDR_MAKE_DOUT(3); // 0x1003
+        quint16 addr = LE_ADDR_MAKE_DOUT(3); // 0x1003
         quint32 durationMs = 2500;
         quint8 seq = 17;
 
@@ -3420,11 +3428,11 @@ static void testPulseProtocolPacketFraming()
         payload[4] = static_cast<char>((durationMs >> 16) & 0xFF);
         payload[5] = static_cast<char>((durationMs >> 24) & 0xFF);
 
-        QByteArray packet = BoardComms::buildPacket(LogicElements::CMD_PULSE, seq, payload);
+        QByteArray packet = BoardComms::buildPacket(LE_CMD_PULSE, seq, payload);
         // Header (5) + Payload (6) + CRC (2) = 13 bytes
         TEST_ASSERT(packet.size() == 13, QString("Pulse packet size is 13 bytes (got %1)").arg(packet.size()));
-        TEST_ASSERT(static_cast<quint8>(packet.at(0)) == LogicElements::COMMS_SYNC_BYTE, "Sync byte is 0xAA");
-        TEST_ASSERT(static_cast<quint8>(packet.at(1)) == LogicElements::CMD_PULSE, "Command byte is CMD_PULSE (0x41)");
+        TEST_ASSERT(static_cast<quint8>(packet.at(0)) == LE_COMMS_SYNC_BYTE, "Sync byte is 0xAA");
+        TEST_ASSERT(static_cast<quint8>(packet.at(1)) == LE_CMD_PULSE, "Command byte is LE_CMD_PULSE (0x41)");
         TEST_ASSERT(static_cast<quint8>(packet.at(2)) == seq, "Sequence byte is 17");
 
         quint16 len = static_cast<quint8>(packet.at(3)) | (static_cast<quint8>(packet.at(4)) << 8);
@@ -3510,15 +3518,27 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
 {
     logMessage("\n=== Test 24: Unified RAM Workspace & Bit-Packed Telemetry ===");
 
-    // 1. LogicElements::calculateRegisterArenaBytes arithmetic
+    // 1. The memory for the registers, from the header of a program
     {
+        const auto arena = [](quint16 din, quint16 dout, quint16 bools, quint16 floats, quint16 ints, quint16 complex, quint16 ain, quint16 aout) {
+            le_header_t header{};
+            header.digital_in_count = din;
+            header.digital_out_count = dout;
+            header.bool_reg_count = bools;
+            header.float_reg_count = floats;
+            header.int_reg_count = ints;
+            header.complex_reg_count = complex;
+            header.analog_in_count = ain;
+            header.analog_out_count = aout;
+            return static_cast<size_t>(le_process_image_regs_len(&header));
+        };
         // Zero registers -> 0 bytes
-        size_t zeroBytes = LogicElements::calculateRegisterArenaBytes(0, 0, 0, 0, 0, 0, 0);
+        size_t zeroBytes = arena(0, 0, 0, 0, 0, 0, 0, 0);
         TEST_ASSERT(zeroBytes == 0, "Zero registers allocate 0 bytes in RAM arena");
 
         // Small logic circuit: 2 DIN, 2 DOUT, 2 BOOL
         // (2 + 2 + 2 + 7) / 8 = 1 byte -> aligned up to 4 bytes = 4 bytes
-        size_t smallBytes = LogicElements::calculateRegisterArenaBytes(2, 2, 2, 0, 0, 0, 0);
+        size_t smallBytes = arena(2, 2, 2, 0, 0, 0, 0, 0);
         TEST_ASSERT(smallBytes == 4, QString("2 DIN, 2 DOUT, 2 BOOL arena is 4 bytes (got %1)").arg(smallBytes));
 
         // Mixed registers: 16 DIN, 16 DOUT, 128 BOOL, 64 FLOAT, 32 INT, 16 CMPLX, 8 AIN
@@ -3528,35 +3548,35 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
         // cmplx_off = (276 + 32*4 + 3) & ~3 = 404
         // ain_off = (404 + 16*8 + 3) & ~3 = 532
         // arena_len = 532 + 8*8 = 596
-        size_t mixedBytes = LogicElements::calculateRegisterArenaBytes(16, 16, 128, 64, 32, 16, 8);
+        size_t mixedBytes = arena(16, 16, 128, 64, 32, 16, 8, 0);
         TEST_ASSERT(mixedBytes == 596, QString("Mixed register arena matches 596 bytes (got %1)").arg(mixedBytes));
     }
 
-    // 2. BinaryHeader layout, 44-byte size, version 12, and instruction alignment
+    // 2. le_header_t layout, 44-byte size, version 12, and instruction alignment
     {
-        TEST_ASSERT(sizeof(BinaryHeader) == 44, QString("sizeof(BinaryHeader) is exactly 44 bytes (got %1)").arg(sizeof(BinaryHeader)));
-        TEST_ASSERT(sizeof(BinaryInstruction) == 8, QString("sizeof(BinaryInstruction) is exactly 8 bytes (got %1)").arg(sizeof(BinaryInstruction)));
-        TEST_ASSERT((sizeof(BinaryHeader) % 4) == 0, "BinaryHeader length is 4-byte aligned for instructions");
+        TEST_ASSERT(sizeof(le_header_t) == 44, QString("sizeof(le_header_t) is exactly 44 bytes (got %1)").arg(sizeof(le_header_t)));
+        TEST_ASSERT(sizeof(le_instruction_t) == 8, QString("sizeof(le_instruction_t) is exactly 8 bytes (got %1)").arg(sizeof(le_instruction_t)));
+        TEST_ASSERT((sizeof(le_header_t) % 4) == 0, "le_header_t length is 4-byte aligned for instructions");
 
-        TEST_ASSERT(offsetof(BinaryHeader, magic) == 0, "BinaryHeader magic offset is 0");
-        TEST_ASSERT(offsetof(BinaryHeader, version) == 4, "BinaryHeader version offset is 4");
-        TEST_ASSERT(offsetof(BinaryHeader, flags) == 6, "BinaryHeader flags offset is 6");
-        TEST_ASSERT(offsetof(BinaryHeader, instruction_count) == 8, "BinaryHeader instruction_count offset is 8");
-        TEST_ASSERT(offsetof(BinaryHeader, digital_in_count) == 10, "BinaryHeader digital_in_count offset is 10");
-        TEST_ASSERT(offsetof(BinaryHeader, digital_out_count) == 12, "BinaryHeader digital_out_count offset is 12");
-        TEST_ASSERT(offsetof(BinaryHeader, bool_reg_count) == 14, "BinaryHeader bool_reg_count offset is 14");
-        TEST_ASSERT(offsetof(BinaryHeader, float_reg_count) == 16, "BinaryHeader float_reg_count offset is 16");
-        TEST_ASSERT(offsetof(BinaryHeader, complex_reg_count) == 18, "BinaryHeader complex_reg_count offset is 18");
-        TEST_ASSERT(offsetof(BinaryHeader, int_reg_count) == 20, "BinaryHeader int_reg_count offset is 20");
-        TEST_ASSERT(offsetof(BinaryHeader, analog_in_count) == 22, "BinaryHeader analog_in_count offset is 22");
-        TEST_ASSERT(offsetof(BinaryHeader, analog_out_count) == 24, "BinaryHeader analog_out_count offset is 24");
-        TEST_ASSERT(offsetof(BinaryHeader, block_count) == 26, "BinaryHeader block_count offset is 26");
-        TEST_ASSERT(offsetof(BinaryHeader, state_desc_count) == 28, "BinaryHeader state_desc_count offset is 28");
-        TEST_ASSERT(offsetof(BinaryHeader, state_img_len) == 30, "BinaryHeader state_img_len offset is 30");
-        TEST_ASSERT(offsetof(BinaryHeader, alias_count) == 34, "BinaryHeader alias_count offset is 34");
-        TEST_ASSERT(offsetof(BinaryHeader, timing_count) == 36, "BinaryHeader timing_count offset is 36");
-        TEST_ASSERT(offsetof(BinaryHeader, reserved) == 38, "BinaryHeader reserved offset is 38");
-        TEST_ASSERT(offsetof(BinaryHeader, crc32) == 40, "BinaryHeader crc32 offset is 40");
+        TEST_ASSERT(offsetof(le_header_t, magic) == 0, "le_header_t magic offset is 0");
+        TEST_ASSERT(offsetof(le_header_t, version) == 4, "le_header_t version offset is 4");
+        TEST_ASSERT(offsetof(le_header_t, flags) == 6, "le_header_t flags offset is 6");
+        TEST_ASSERT(offsetof(le_header_t, instruction_count) == 8, "le_header_t instruction_count offset is 8");
+        TEST_ASSERT(offsetof(le_header_t, digital_in_count) == 10, "le_header_t digital_in_count offset is 10");
+        TEST_ASSERT(offsetof(le_header_t, digital_out_count) == 12, "le_header_t digital_out_count offset is 12");
+        TEST_ASSERT(offsetof(le_header_t, bool_reg_count) == 14, "le_header_t bool_reg_count offset is 14");
+        TEST_ASSERT(offsetof(le_header_t, float_reg_count) == 16, "le_header_t float_reg_count offset is 16");
+        TEST_ASSERT(offsetof(le_header_t, complex_reg_count) == 18, "le_header_t complex_reg_count offset is 18");
+        TEST_ASSERT(offsetof(le_header_t, int_reg_count) == 20, "le_header_t int_reg_count offset is 20");
+        TEST_ASSERT(offsetof(le_header_t, analog_in_count) == 22, "le_header_t analog_in_count offset is 22");
+        TEST_ASSERT(offsetof(le_header_t, analog_out_count) == 24, "le_header_t analog_out_count offset is 24");
+        TEST_ASSERT(offsetof(le_header_t, block_count) == 26, "le_header_t block_count offset is 26");
+        TEST_ASSERT(offsetof(le_header_t, state_desc_count) == 28, "le_header_t state_desc_count offset is 28");
+        TEST_ASSERT(offsetof(le_header_t, state_img_len) == 30, "le_header_t state_img_len offset is 30");
+        TEST_ASSERT(offsetof(le_header_t, alias_count) == 34, "le_header_t alias_count offset is 34");
+        TEST_ASSERT(offsetof(le_header_t, timing_count) == 36, "le_header_t timing_count offset is 36");
+        TEST_ASSERT(offsetof(le_header_t, reserved) == 38, "le_header_t reserved offset is 38");
+        TEST_ASSERT(offsetof(le_header_t, crc32) == 40, "le_header_t crc32 offset is 40");
     }
 
     // 3. Board Profiles unified RAM limits and capability flags
@@ -3571,8 +3591,8 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
         TEST_ASSERT(rp2040.supportsComplex() == true, "RP2040 supports complex registers");
         TEST_ASSERT(rp2040.supportsAnalog() == true, "RP2040 supports analog inputs");
 
-        // CapsPayload conversion
-        LogicElements::CapsPayload caps = {};
+        // le_caps_payload_t conversion
+        le_caps_payload_t caps = {};
         caps.protocol_version = 1;
         caps.firmware_major = 2;
         caps.firmware_minor = 0;
@@ -3585,15 +3605,15 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
         caps.workspace_bytes = 1024;
         caps.config_slots = 2;
         caps.slot_size_bytes = 1024;
-        caps.feature_flags = LogicElements::CAP_COMPLEX | LogicElements::CAP_ANALOG;
+        caps.feature_flags = LE_CAP_COMPLEX | LE_CAP_ANALOG;
 
         BoardProfile capProf = BoardProfile::fromCapsPayload(caps);
-        TEST_ASSERT(capProf.name() == "STM32F4-Custom", "CapsPayload parsed platform_name");
-        TEST_ASSERT(capProf.workspaceBytes() == 1024, "CapsPayload parsed workspace_bytes=1024");
-        TEST_ASSERT(capProf.limits().complexRegs == 32, "CapsPayload parsed complexRegs=32 when flag set");
-        TEST_ASSERT(capProf.limits().analogInputs == 4, "CapsPayload parsed analogInputs=4");
-        TEST_ASSERT(capProf.supportsComplex() == true, "CapsPayload parsed CAP_COMPLEX flag");
-        TEST_ASSERT(capProf.supportsAnalog() == true, "CapsPayload parsed CAP_ANALOG flag");
+        TEST_ASSERT(capProf.name() == "STM32F4-Custom", "le_caps_payload_t parsed platform_name");
+        TEST_ASSERT(capProf.workspaceBytes() == 1024, "le_caps_payload_t parsed workspace_bytes=1024");
+        TEST_ASSERT(capProf.limits().complexRegs == 32, "le_caps_payload_t parsed complexRegs=32 when flag set");
+        TEST_ASSERT(capProf.limits().analogInputs == 4, "le_caps_payload_t parsed analogInputs=4");
+        TEST_ASSERT(capProf.supportsComplex() == true, "le_caps_payload_t parsed LE_CAP_COMPLEX flag");
+        TEST_ASSERT(capProf.supportsAnalog() == true, "le_caps_payload_t parsed LE_CAP_ANALOG flag");
     }
 
     // 4. CircuitCompiler RAM workspace budgeting in CompileResult
@@ -3628,14 +3648,48 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
         CompileResult res = compiler.compile(&graph, nucleo, 0);
 
         TEST_ASSERT(res.success == true, "Compilation succeeded");
-        TEST_ASSERT(res.registerArenaBytes == 4, QString("Register arena is 4 bytes (got %1)").arg(res.registerArenaBytes));
-        TEST_ASSERT(res.totalRamWorkspaceBytes == res.registerArenaBytes + res.stateImageBytes,
+        // The runtime reserves room for all pins of the board, not only for those that the circuit uses
+        le_header_t header{};
+        TEST_ASSERT(le_loader_validate(reinterpret_cast<const uint8_t*>(res.binaryData.constData()), static_cast<size_t>(res.binaryData.size()), &header) == LE_OK, "The compiled program is valid");
+        QByteArray memory(nucleo.workspaceBytes() + 8, 0);
+        uint8_t* arena = reinterpret_cast<uint8_t*>((reinterpret_cast<quintptr>(memory.data()) + 7) & ~quintptr(7));
+        le_process_image_t image{};
+        uint32_t taken = 0;
+        TEST_ASSERT(le_process_image_bind(&image, arena, static_cast<uint32_t>(nucleo.workspaceBytes()), &header, &taken) == LE_OK, "The registers fit on the board");
+        TEST_ASSERT(res.memory.registers == static_cast<int>(taken), QString("The register memory is what the runtime takes, %1 bytes (got %2)").arg(taken).arg(res.memory.registers));
+        TEST_ASSERT(res.memory.total() == res.memory.registers + res.memory.states,
                     "Total RAM workspace is sum of register arena and state image bytes");
-        TEST_ASSERT(res.totalRamWorkspaceBytes <= nucleo.workspaceBytes(),
+        TEST_ASSERT(res.memory.total() <= nucleo.workspaceBytes(),
                     "Total RAM workspace is well within STM32 2048-byte limit");
+
+        // A program for a board that is larger than the limits of the library in this program
+        BoardProfile large = nucleo;
+        BoardLimits limits = large.limits();
+        limits.digitalInputs = 100;
+        limits.workspaceBytes = 32768;
+        large.setLimits(limits);
+        NodeBase* timer = specNode("TON");
+        graph.addNode(timer);
+        graph.addConnection(new NodeConnection(din1Pin, timer->getPinByName("IN", PinType::Input)));
+        DigitalOutputNode* dout2 = new DigitalOutputNode(); dout2->setAddress("%DOUT1");
+        graph.addNode(dout2);
+        graph.addConnection(new NodeConnection(timer->getPinByName("Q", PinType::Output), dout2->getPinByName("In", PinType::Input)));
+        const CompileResult onLarge = compiler.compile(&graph, large, 0);
+        TEST_ASSERT(onLarge.success, "A circuit with a timer compiles for a large board: " + onLarge.errorMessage);
+        TEST_ASSERT(le_loader_validate(reinterpret_cast<const uint8_t*>(onLarge.binaryData.constData()), static_cast<size_t>(onLarge.binaryData.size()), &header) == LE_ERR_CAPACITY,
+                    "The library in this program couldn't run it");
+        TEST_ASSERT(onLarge.memory.registers >= 100 / 8 && onLarge.memory.states > 0,
+                    QString("But its memory counts, the timer included (%1 + %2 bytes)").arg(onLarge.memory.registers).arg(onLarge.memory.states));
+
+        QTemporaryDir folder;
+        QFile file(folder.filePath("large.lebin"));
+        TEST_ASSERT(file.open(QIODevice::WriteOnly) && file.write(onLarge.binaryData) == onLarge.binaryData.size(), "The program is saved");
+        file.close();
+        ExportController files;
+        TEST_ASSERT(files.importBinaryProgram(file.fileName()) == onLarge.binaryData, "Such a program opens from a file");
     }
 
-    // 5. Dynamic Bit-Packed Telemetry in BoardComms (CMD_IMAGE_DATA)
+    // 5. Dynamic Bit-Packed Telemetry in BoardComms (LE_CMD_IMAGE_DATA)
     {
         BoardComms comms;
         comms.setActiveChannelCounts(6, 6, 20); // 6 DIN, 6 DOUT, 20 BOOL -> 32 total bits (4 bytes)
@@ -3676,7 +3730,7 @@ static void testUnifiedRamWorkspaceAndBitPackedTelemetry()
         telemetryPayload[2] = static_cast<char>(0x81);
         telemetryPayload[3] = static_cast<char>(0x80);
 
-        QByteArray packet = BoardComms::buildPacket(LogicElements::CMD_IMAGE_DATA, 1, telemetryPayload);
+        QByteArray packet = BoardComms::buildPacket(LE_CMD_IMAGE_DATA, 1, telemetryPayload);
         comms.processIncomingBytes(packet);
 
         auto checkBit = [](const QByteArray& ba, int idx) -> bool {
@@ -4153,17 +4207,27 @@ static void testHardwareBudgetCapacitiesAndValidation()
     TEST_ASSERT(ok == true, "Circuit within all limits passes validation");
     TEST_ASSERT(errors.isEmpty(), "No errors on valid circuit");
 
-    // Test Int Registers architectural wire limit (max 4096)
+    // Test Int Registers architectural wire limit
     errors.clear();
     ok = stm32.validateCircuit(10, 10, 50, 30, 8, 4, 1024, false, false, errors,
-                               4, false, 0, 16, 5000, 1024, false);
+                               4, false, 0, 16, LE_ARCH_MAX_INT_REGS + 1, 1024, false);
     TEST_ASSERT(ok == false, "Integer registers exceeding limit fails validation");
     TEST_ASSERT(errors.first().contains("Integer Registers"), "Error identifies integer registers overflow");
 
-    // Test Complex Registers architectural wire limit (max 4096)
+    // As many registers as an address can name are fine, and one more is not
+    errors.clear();
+    ok = stm32.validateCircuit(10, 10, LE_ARCH_MAX_BOOL_REGS, LE_ARCH_MAX_FLOATS, 8, 4, 1024, false, false, errors,
+                               4, false, 0, LE_ARCH_MAX_COMPLEX, LE_ARCH_MAX_INT_REGS, 1024, true);
+    TEST_ASSERT(ok == true, "As many registers as the library allows pass validation");
+    errors.clear();
+    ok = stm32.validateCircuit(10, 10, 50, LE_ARCH_MAX_FLOATS + 1, 8, 4, 1024, false, false, errors,
+                               4, false, 0, 16, 32, 1024, false);
+    TEST_ASSERT(ok == false && errors.value(0).contains("Float Registers"), "One float register more than the library allows fails validation");
+
+    // Test Complex Registers architectural wire limit
     errors.clear();
     ok = stm32.validateCircuit(10, 10, 50, 30, 8, 4, 1024, false, false, errors,
-                               4, false, 0, 5000, 32, 1024, true);
+                               4, false, 0, LE_ARCH_MAX_COMPLEX + 1, 32, 1024, true);
     TEST_ASSERT(ok == false, "Complex registers exceeding limit fails validation");
     TEST_ASSERT(errors.first().contains("Complex Registers"), "Error identifies complex registers overflow");
 
@@ -4717,7 +4781,7 @@ static void testDeterministicTimingAndAdvancedProtection()
                     QString("Error message identifies timing budget violation: %1").arg(resBudgetFail.errorMessage));
     }
 
-    // 4. Hardware Comms CMD_GET_TIMING (0x42) Packet Framing & Unpacking
+    // 4. Hardware Comms LE_CMD_GET_TIMING (0x42) Packet Framing & Unpacking
     {
         BoardComms comms;
         comms.queryTiming();
@@ -4740,7 +4804,7 @@ static void testDeterministicTimingAndAdvancedProtection()
         memcpy(timingPayload.data() + 18, &safetyMarginPct, 2);
         timingPayload.data()[20] = static_cast<char>(feasible);
 
-        QByteArray framedPacket = BoardComms::buildPacket(LogicElements::CMD_IMAGE_DATA, 42, timingPayload);
+        QByteArray framedPacket = BoardComms::buildPacket(LE_CMD_IMAGE_DATA, 42, timingPayload);
         TEST_ASSERT(!framedPacket.isEmpty(), "Framed timing response packet generated");
 
         bool received = false;
@@ -5037,7 +5101,7 @@ static void testClipboardUniqueNodeIdsAndMultiOutputRouting()
         res.dinCount, res.doutCount, res.boolRegCount, res.floatCount,
         res.timerCount, res.counterCount, res.binaryData.size(),
         testUsesProt, false, validateErrors, res.ainCount, testUsesDsp, testDspCount,
-        res.complexCount, res.intCount, res.totalRamWorkspaceBytes, true,
+        res.complexCount, res.intCount, res.memory.total(), true,
         res.abstractCycles, res.scanRateHz, res.safetyMarginPct);
     TEST_ASSERT(valid == true, QString("Circuit validates cleanly on board with DSP disabled: %1").arg(validateErrors.join("; ")));
     TEST_ASSERT(validateErrors.isEmpty(), "Zero budget errors for protection circuit on DSP: OFF board");
@@ -5635,15 +5699,13 @@ static void testHostCommsMigrationAndCliDecoupling()
         TEST_ASSERT(!slotSuccess, "activateSlot when disconnected reports failure");
         TEST_ASSERT(reportedSlot == 2, "activateSlot reports target slot");
 
-        // 4f. CapsPayload size and layout verification (le_caps_payload_t is exactly 57 bytes)
-        TEST_ASSERT(sizeof(LogicElements::CapsPayload) == 57, "LogicElements::CapsPayload size is exactly 57 bytes");
-        TEST_ASSERT(LogicElements::CMD_SELECT_SLOT == 0x15, "CMD_SELECT_SLOT opcode is 0x15");
-        TEST_ASSERT(LogicElements::LE_SLOT_PHANTOM == 0xFF, "LE_SLOT_PHANTOM opcode is 0xFF");
-        TEST_ASSERT(LogicElements::CMD_CONFIG_VERIFY == 0x15, "CMD_CONFIG_VERIFY opcode is 0x15");
-        TEST_ASSERT(LogicElements::CMD_CONFIG_COMMIT == 0x16, "CMD_CONFIG_COMMIT opcode is 0x16");
+        // 4f. le_caps_payload_t size and layout verification (le_caps_payload_t is exactly 57 bytes)
+        TEST_ASSERT(sizeof(le_caps_payload_t) == 57, "le_caps_payload_t size is exactly 57 bytes");
+        TEST_ASSERT(LE_CMD_SELECT_SLOT == 0x15, "LE_CMD_SELECT_SLOT opcode is 0x15");
+        TEST_ASSERT(LE_SLOT_PHANTOM == 0xFF, "LE_SLOT_PHANTOM opcode is 0xFF");
 
-        // 4g. Feed simulated CMD_CAPS_DATA packet (57 bytes) into comms
-        LogicElements::CapsPayload capsPayload;
+        // 4g. Feed simulated LE_CMD_CAPS_DATA packet (57 bytes) into comms
+        le_caps_payload_t capsPayload;
         std::memset(&capsPayload, 0, sizeof(capsPayload));
         capsPayload.protocol_version = 1;
         capsPayload.firmware_major = 1;
@@ -5668,12 +5730,12 @@ static void testHostCommsMigrationAndCliDecoupling()
         });
 
         QByteArray capsPacket = BoardComms::buildPacket(
-            LogicElements::CMD_CAPS_DATA,
+            LE_CMD_CAPS_DATA,
             1,
             QByteArray(reinterpret_cast<const char*>(&capsPayload), sizeof(capsPayload))
         );
         comms.processIncomingBytes(capsPacket);
-        TEST_ASSERT(capsSignalEmitted, "comms emitted capsReceived upon parsing 57-byte CMD_CAPS_DATA");
+        TEST_ASSERT(capsSignalEmitted, "comms emitted capsReceived upon parsing 57-byte LE_CMD_CAPS_DATA");
         TEST_ASSERT(receivedProfile.limits().workspaceBytes == 8192, "Parsed profile workspace_bytes matches 8192");
         TEST_ASSERT(receivedProfile.limits().slotSizeBytes == 4096, "Parsed profile slot_size_bytes matches 4096");
         TEST_ASSERT(receivedProfile.limits().configSlots == 3, "Parsed profile config_slots matches 3");
@@ -5695,7 +5757,7 @@ static void testHostCommsMigrationAndCliDecoupling()
         // Simulate incoming NACK 0x06 (target is active slot) on slot activation
         QByteArray nackPayload;
         nackPayload.append(static_cast<char>(0x06));
-        QByteArray nackPacket = BoardComms::buildPacket(LogicElements::CMD_NACK, 2, nackPayload);
+        QByteArray nackPacket = BoardComms::buildPacket(LE_CMD_NACK, 2, nackPayload);
         // Put nackComms into a pending slot activation state by triggering NACK directly
         nackComms.processIncomingBytes(nackPacket);
         // (Pending activation was -1 so no signal emitted unless pendingSlotActivation was set)
@@ -8070,9 +8132,9 @@ static void testSafeOutputsRun()
     board.stop();
     TEST_ASSERT(!board.output(0) && board.output(1), "Safe doesn't have to mean off");
 
-    LogicElements::CapsPayload caps{};
+    le_caps_payload_t caps{};
     TEST_ASSERT(!BoardProfile::fromCapsPayload(caps).features().safeOutputs, "Older firmware is recognized");
-    caps.feature_flags = LogicElements::CAP_SAFE_OUTPUTS;
+    caps.feature_flags = LE_CAP_SAFE_OUTPUTS;
     TEST_ASSERT(BoardProfile::fromCapsPayload(caps).features().safeOutputs, "So is firmware with safe values");
 }
 
@@ -8309,8 +8371,8 @@ static void testRecordsFromBoard()
     TEST_ASSERT(result.recordedLevels.size() == 2, "Compile result lists both levels");
     TEST_ASSERT(result.recordedLevels[0].compiled.enabled && result.recordedLevels[1].compiled.enabled, "Both levels have registers");
     TEST_ASSERT(result.recordedLevels[0].triggerLabel == "RUN", "Trigger is called by its alias");
-    TEST_ASSERT(result.eventRecorderBytes == 40 * 10 + 8 * 9, QString("Samples need 472 bytes (got %1)").arg(result.eventRecorderBytes));
-    TEST_ASSERT(result.eventRecorderBytes == result.recordedLevels[0].sampleBytes() + result.recordedLevels[1].sampleBytes(), "Estimate matches the compiler");
+    TEST_ASSERT(result.memory.eventRecorder == 40 * 10 + 8 * 9, QString("Samples need 472 bytes (got %1)").arg(result.memory.eventRecorder));
+    TEST_ASSERT(result.memory.eventRecorder == result.recordedLevels[0].sampleBytes() + result.recordedLevels[1].sampleBytes(), "Estimate matches the compiler");
 
     // 2. Download both records through the viewer
     BoardComms comms;
@@ -8430,7 +8492,7 @@ static void testRecordsFromBoard()
     off.off = true;
     model.setEventRecorderConfig(off);
     CompileResult plain = compiler.compile(&model, profile);
-    TEST_ASSERT(plain.success && plain.recordedLevels.isEmpty() && plain.eventRecorderBytes == 0, "Switched off, the recorder isn't compiled");
+    TEST_ASSERT(plain.success && plain.recordedLevels.isEmpty() && plain.memory.eventRecorder == 0, "Switched off, the recorder isn't compiled");
     TEST_ASSERT(board.load(plain.binaryData), "Simulated board loads the plain program");
     viewer.pollDevice();
     board.exchange();
@@ -8499,7 +8561,7 @@ static void testRecordsFromBoard()
     record.status.channel_count = 2;
     record.status.row_bytes = 8 + 8 + 4;
     record.status.channels[0] = LE_ADDR_MAKE_CMPLX(2);
-    record.status.channels[1] = LogicElements::ADDR_MAKE_INT_REG(5000);
+    record.status.channels[1] = LE_ADDR_MAKE_INT_REG(5000);
     record.rows = QByteArray(20, 0);
     const float parts[2] = {1.5f, -2.0f};
     const qint32 count = 16777217; // doesn't fit a float
@@ -8550,7 +8612,7 @@ static void testChangesFromBoard()
     TEST_ASSERT(result.ser.watched.size() == 4 && result.ser.compiled.size() == 4, "Four signals, because a pin on two sheets is one");
     TEST_ASSERT(result.ser.watched[0].label == "START" && result.ser.watched[0].edge == "both", "It keeps both edges");
     TEST_ASSERT(result.ser.compiled[0].address == LE_ADDR_MAKE_DIN(0) && result.ser.compiled[3].address == LE_ADDR_MAKE_DOUT(0), "Pins keep their places");
-    TEST_ASSERT(result.serBytes == 64 * 16 + 8 && result.serBytes == result.ser.ramBytes(), QString("The list needs 1032 bytes (got %1)").arg(result.serBytes));
+    TEST_ASSERT(result.memory.ser == 64 * 16 + 8 && result.memory.ser == result.ser.ramBytes(), QString("The list needs 1032 bytes (got %1)").arg(result.memory.ser));
 
     // 2. The viewer reads what the board noted between two polls
     BoardComms comms;
@@ -8673,7 +8735,7 @@ static void testChangesFromBoard()
     off.off = true;
     model.setSerConfig(off);
     CompileResult plain = compiler.compile(&model, profile);
-    TEST_ASSERT(plain.success && plain.ser.watched.isEmpty() && plain.serBytes == 0, "Switched off, the list isn't compiled");
+    TEST_ASSERT(plain.success && plain.ser.watched.isEmpty() && plain.memory.ser == 0, "Switched off, the list isn't compiled");
     JsonSerializer serializer;
     ProjectModel reopened, untouched;
     TEST_ASSERT(serializer.deserializeProject(&reopened, serializer.serializeProject(&model)) && reopened.serConfig() == off, "The switch is saved");
@@ -10603,6 +10665,8 @@ static void testFeederRelayVariables()
 
     const CompileResult whole = compileFeeder(project);
     TEST_ASSERT(whole.success && whole.warnings.isEmpty(), "The feeder relay compiles without warnings: " + whole.errorMessage + whole.warnings.join("; "));
+    TEST_ASSERT(whole.memory.total() <= project.boardProfile().workspaceBytes(),
+                QString("The feeder relay fits in the memory of its board: %1 of %2 bytes").arg(whole.memory.total()).arg(project.boardProfile().workspaceBytes()));
     const QJsonObject sent = QJsonDocument::fromJson(whole.jsonCircuit.toUtf8()).object()["variables"].toObject();
     TEST_ASSERT(sent.contains("E51P") && sent.contains("_79OI1") && !sent.contains("ENABLED") && !sent.contains("CURVE_A"),
                 "Only variables of the project and its sheets are for the whole circuit");
@@ -10754,7 +10818,9 @@ static void testTransformerRelay()
 
     const CompileResult whole = compileFeeder(project);
     TEST_ASSERT(whole.success && whole.warnings.isEmpty(), "The transformer relay compiles without warnings: " + whole.errorMessage + whole.warnings.join("; "));
-    TEST_ASSERT(whole.eventRecorderBytes > 0 && whole.serBytes > 0, "It records events and their sequence");
+    TEST_ASSERT(whole.memory.total() <= project.boardProfile().workspaceBytes(),
+                QString("The transformer relay fits in the memory of its board: %1 of %2 bytes").arg(whole.memory.total()).arg(project.boardProfile().workspaceBytes()));
+    TEST_ASSERT(whole.memory.eventRecorder > 0 && whole.memory.ser > 0, "It records events and their sequence");
 
     // Each switch and site value reaches the program, also through the parameters of a module
     QStringList deaf;
@@ -12095,40 +12161,40 @@ void testUndoRedoSystemAndConfigurableDirectories()
         TEST_ASSERT(QDir(defDir).isAbsolute(), "Default user data directory is absolute path");
 
         // Clear any custom override first
-        AppSettings::instance()->setUserDataDirectory(QString());
-        TEST_ASSERT(AppSettings::instance()->userDataDirectory() == defDir, "userDataDirectory() defaults to defaultUserDataDirectory()");
+        AppSettings::setUserDataDirectory(QString());
+        TEST_ASSERT(AppSettings::userDataDirectory() == defDir, "userDataDirectory() defaults to defaultUserDataDirectory()");
 
         // Test custom path configuration
         QString customDir = QDir::cleanPath(QDir::tempPath() + "/LogicElementsCustomData");
-        AppSettings::instance()->setUserDataDirectory(customDir);
-        TEST_ASSERT(AppSettings::instance()->userDataDirectory() == customDir, "userDataDirectory() reflects custom configured path");
+        AppSettings::setUserDataDirectory(customDir);
+        TEST_ASSERT(AppSettings::userDataDirectory() == customDir, "userDataDirectory() reflects custom configured path");
 
         // Reset back to default
-        AppSettings::instance()->setUserDataDirectory(QString());
-        TEST_ASSERT(AppSettings::instance()->userDataDirectory() == defDir, "Resetting restores default user data directory");
+        AppSettings::setUserDataDirectory(QString());
+        TEST_ASSERT(AppSettings::userDataDirectory() == defDir, "Resetting restores default user data directory");
     }
 
     // 2. AppSettings Undo History Limit
     {
         // Default is 100
-        AppSettings::instance()->setUndoLimit(100);
-        TEST_ASSERT(AppSettings::instance()->undoLimit() == 100, "Default undo limit is 100 actions");
+        AppSettings::setUndoLimit(100);
+        TEST_ASSERT(AppSettings::undoLimit() == 100, "Default undo limit is 100 actions");
 
         // Test clamping to minimum 10
-        AppSettings::instance()->setUndoLimit(3);
-        TEST_ASSERT(AppSettings::instance()->undoLimit() == 10, "Undo limit is clamped to minimum 10");
+        AppSettings::setUndoLimit(3);
+        TEST_ASSERT(AppSettings::undoLimit() == 10, "Undo limit is clamped to minimum 10");
 
         // Test clamping to maximum 1000
-        AppSettings::instance()->setUndoLimit(2500);
-        TEST_ASSERT(AppSettings::instance()->undoLimit() == 1000, "Undo limit is clamped to maximum 1000");
+        AppSettings::setUndoLimit(2500);
+        TEST_ASSERT(AppSettings::undoLimit() == 1000, "Undo limit is clamped to maximum 1000");
 
         // Test configurable value up to 1000
-        AppSettings::instance()->setUndoLimit(500);
-        TEST_ASSERT(AppSettings::instance()->undoLimit() == 500, "Undo limit supports 500 actions");
+        AppSettings::setUndoLimit(500);
+        TEST_ASSERT(AppSettings::undoLimit() == 500, "Undo limit supports 500 actions");
 
         // Reset to default 100
-        AppSettings::instance()->setUndoLimit(100);
-        TEST_ASSERT(AppSettings::instance()->undoLimit() == 100, "Undo limit reset to 100");
+        AppSettings::setUndoLimit(100);
+        TEST_ASSERT(AppSettings::undoLimit() == 100, "Undo limit reset to 100");
     }
 
     // 3. ApplicationOptionsDialog UI Controls for Directory & Undo Limit
@@ -12154,12 +12220,12 @@ void testUndoRedoSystemAndConfigurableDirectories()
         // Test changing spinbox value and applying
         dlg.undoLimitSpin()->setValue(750);
         dlg.applySettings();
-        TEST_ASSERT(AppSettings::instance()->undoLimit() == 750, "Options dialog applies new undo limit of 750");
+        TEST_ASSERT(AppSettings::undoLimit() == 750, "Options dialog applies new undo limit of 750");
 
         // Restore back to 100
         dlg.undoLimitSpin()->setValue(100);
         dlg.applySettings();
-        TEST_ASSERT(AppSettings::instance()->undoLimit() == 100, "Options dialog restored undo limit to 100");
+        TEST_ASSERT(AppSettings::undoLimit() == 100, "Options dialog restored undo limit to 100");
     }
 
     // 4. LogicElementsIDE Undo / Redo Execution and State Tracking
@@ -12234,11 +12300,11 @@ void testUndoRedoSystemAndConfigurableDirectories()
         TEST_ASSERT(ui.undoStack()->canRedo(), "Can redo alignment");
 
         // Test configuring undo limit up to 1000 on active UI
-        AppSettings::instance()->setUndoLimit(1000);
+        AppSettings::setUndoLimit(1000);
         ui.undoStack()->clear();
-        ui.undoStack()->setUndoLimit(AppSettings::instance()->undoLimit());
+        ui.undoStack()->setUndoLimit(AppSettings::undoLimit());
         TEST_ASSERT(ui.undoStack()->undoLimit() == 1000, "QUndoStack supports 1000 action capacity limit");
-        AppSettings::instance()->setUndoLimit(100);
+        AppSettings::setUndoLimit(100);
     }
 
     TEST_ASSERT(true, "All undo/redo system and configurable directories tests passed successfully");
@@ -14186,7 +14252,7 @@ static void testLogicElementsIntegrationFeatures()
     if (res.binaryData.size() >= 4) {
         memcpy(&magic, res.binaryData.constData(), 4);
     }
-    TEST_ASSERT(magic == LogicElements::BIN_MAGIC_V2, "Binary container header has LEB2 magic (0x4C454232)");
+    TEST_ASSERT(magic == LE_BIN_MAGIC_V2, "Binary container header has LEB2 magic (0x4C454232)");
     TEST_ASSERT(res.isSigned == true, "CompileResult reports isSigned == true");
     TEST_ASSERT(!res.signatureHex.isEmpty(), "CompileResult contains signature hex");
     TEST_ASSERT(res.multiRateEnabled == true, "CompileResult reports multiRateEnabled == true");
@@ -14206,7 +14272,7 @@ static void testLogicElementsIntegrationFeatures()
     if (resUnsigned.binaryData.size() >= 4) {
         memcpy(&contMagic, resUnsigned.binaryData.constData(), 4);
     }
-    TEST_ASSERT(contMagic == LogicElements::BIN_MAGIC_V2, "Container header has LEB2 magic (0x4C454232)");
+    TEST_ASSERT(contMagic == LE_BIN_MAGIC_V2, "Container header has LEB2 magic (0x4C454232)");
     TEST_ASSERT(resUnsigned.isSigned == false, "Container reports unsigned");
 
     // 4. BoardPanel UI Badges and Telemetry Displays
@@ -16865,8 +16931,8 @@ static void testArchitecturalDecompositionPhase8()
         TEST_ASSERT(!nackErr.isEmpty(), "uploadNackDescription produces non-empty string for code 1");
         TEST_ASSERT(nackErr.contains("too large", Qt::CaseInsensitive) || nackErr.contains("target slot", Qt::CaseInsensitive), "NACK code 1 describes program too large for slot");
 
-        // Verify CMD_CAPS_DATA packet handling
-        LogicElements::CapsPayload caps{};
+        // Verify LE_CMD_CAPS_DATA packet handling
+        le_caps_payload_t caps{};
         caps.protocol_version = 0x02;
         caps.firmware_major = 1;
         caps.firmware_minor = 0;
@@ -16887,11 +16953,11 @@ static void testArchitecturalDecompositionPhase8()
             TEST_ASSERT(prof.name() == "Nucleo-H743ZI2", "Decoded caps profile board name matches");
         });
 
-        comms.handleCompletePacket(LogicElements::CMD_CAPS_DATA, 1, capsPayload);
-        TEST_ASSERT(capsSignalEmitted, "handleCompletePacket with CMD_CAPS_DATA emitted capsReceived");
+        comms.handleCompletePacket(LE_CMD_CAPS_DATA, 1, capsPayload);
+        TEST_ASSERT(capsSignalEmitted, "handleCompletePacket with LE_CMD_CAPS_DATA emitted capsReceived");
         TEST_ASSERT(comms.lastProfile().limits().digitalInputs == 32, "comms.lastProfile preserved digitalInputs");
 
-        // Verify CMD_IMAGE_DATA unified RAM bitstream unpacking
+        // Verify LE_CMD_IMAGE_DATA unified RAM bitstream unpacking
         bool imageUpdated = false;
         QObject::connect(&comms, &BoardComms::processImageUpdated, [&imageUpdated](const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs) {
             imageUpdated = true;
@@ -16906,8 +16972,8 @@ static void testArchitecturalDecompositionPhase8()
         // 32 DIN + 16 DOUT + 64 BoolRegs = 112 bits = 14 bytes
         QByteArray imagePayload(16, 0);
         imagePayload[0] = static_cast<char>(0x05); // Bit 0 and Bit 2 of DIN set
-        comms.handleCompletePacket(LogicElements::CMD_IMAGE_DATA, 2, imagePayload);
-        TEST_ASSERT(imageUpdated, "handleCompletePacket with CMD_IMAGE_DATA emitted processImageUpdated");
+        comms.handleCompletePacket(LE_CMD_IMAGE_DATA, 2, imagePayload);
+        TEST_ASSERT(imageUpdated, "handleCompletePacket with LE_CMD_IMAGE_DATA emitted processImageUpdated");
     }
 
     // 3. Verify PropertiesPanel_Dispatch (src/panels/PropertiesPanel_Dispatch.cpp):
@@ -19440,7 +19506,7 @@ static void testConnectAndUpload()
 
     // 3. Store only: the board keeps running what it had
     comms.uploadProgram(second.binaryData, BoardComms::safeSlot(comms.lastProfile()), false);
-    comms.processIncomingBytes(BoardComms::buildPacket(LogicElements::CMD_ACK, 200, QByteArray(1, 0))); // the answer to something else
+    comms.processIncomingBytes(BoardComms::buildPacket(LE_CMD_ACK, 200, QByteArray(1, 0))); // the answer to something else
     TEST_ASSERT(comms.isUploading(), "An ACK for another command doesn't move the upload on");
     board.exchange();
     TEST_ASSERT(finished == 1 && ok, "Stored: " + message);

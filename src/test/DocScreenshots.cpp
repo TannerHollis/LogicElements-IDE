@@ -14,6 +14,7 @@
 #include "../panels/ElementDocDialog.h"
 #include "../styles/ThemeManager.h"
 #include "../widgets/TitleBar.h"
+#include "../settings/AppSettings.h"
 #include <functional>
 #include <iostream>
 

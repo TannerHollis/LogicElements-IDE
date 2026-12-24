@@ -1,5 +1,7 @@
 ﻿#include "stdafx.h"
 #include "BoardProfile.h"
+#include "../settings/AppSettings.h"
+#include "le_comms.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonArray>
 #include <QtCore/QDebug>
@@ -61,7 +63,7 @@ bool BoardProfile::hasCustomNode(const QString& typeId) const
     return findCustomNode(typeId) != nullptr;
 }
 
-BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& caps)
+BoardProfile BoardProfile::fromCapsPayload(const le_caps_payload_t& caps)
 {
     BoardProfile prof;
     char nameBuf[33] = {0};
@@ -75,10 +77,10 @@ BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& cap
     lim.digitalInputs = caps.max_digital_in;
     lim.digitalOutputs = caps.max_digital_out;
     lim.analogInputs = caps.max_analog_in;
-    lim.boolRegs = caps.max_bool_regs > 0 ? caps.max_bool_regs : LogicElements::LE_ARCH_MAX_BOOL_REGS;
+    lim.boolRegs = caps.max_bool_regs > 0 ? caps.max_bool_regs : LE_ARCH_MAX_BOOL_REGS;
     lim.intRegs = 64;
-    lim.floats = caps.max_floats > 0 ? caps.max_floats : LogicElements::LE_ARCH_MAX_FLOATS;
-    lim.complexRegs = (caps.feature_flags & LogicElements::CAP_COMPLEX) ? 32 : 0;
+    lim.floats = caps.max_floats > 0 ? caps.max_floats : LE_ARCH_MAX_FLOATS;
+    lim.complexRegs = (caps.feature_flags & LE_CAP_COMPLEX) ? 32 : 0;
     lim.workspaceBytes = caps.workspace_bytes > 0 ? caps.workspace_bytes : 2048;
     lim.configSlots = caps.config_slots;
     lim.slotSizeBytes = caps.slot_size_bytes > 0 ? caps.slot_size_bytes : 2048;
@@ -91,15 +93,15 @@ BoardProfile BoardProfile::fromCapsPayload(const LogicElements::CapsPayload& cap
     lim.analogOutputs = isKnown ? known.limits().analogOutputs : 2;
 
     BoardFeatures feat;
-    feat.protection = (caps.feature_flags & LogicElements::CAP_PROTECTION) != 0;
-    feat.serialBus = (caps.feature_flags & LogicElements::CAP_SERIAL_BUS) != 0;
-    feat.dsp = (caps.feature_flags & LogicElements::CAP_DSP) != 0;
-    feat.complex = (caps.feature_flags & LogicElements::CAP_COMPLEX) != 0;
-    feat.analog = (caps.feature_flags & LogicElements::CAP_ANALOG) != 0;
-    feat.fpu = (caps.feature_flags & LogicElements::CAP_FPU) != 0 || (caps.max_floats > 0);
-    feat.eventRecorder = (caps.feature_flags & LogicElements::CAP_EVENT_REC) != 0;
-    feat.ser = (caps.feature_flags & LogicElements::CAP_SER) != 0;
-    feat.safeOutputs = (caps.feature_flags & LogicElements::CAP_SAFE_OUTPUTS) != 0;
+    feat.protection = (caps.feature_flags & LE_CAP_PROTECTION) != 0;
+    feat.serialBus = (caps.feature_flags & LE_CAP_SERIAL_BUS) != 0;
+    feat.dsp = (caps.feature_flags & LE_CAP_DSP) != 0;
+    feat.complex = (caps.feature_flags & LE_CAP_COMPLEX) != 0;
+    feat.analog = (caps.feature_flags & LE_CAP_ANALOG) != 0;
+    feat.fpu = (caps.feature_flags & LE_CAP_FPU) != 0 || (caps.max_floats > 0);
+    feat.eventRecorder = (caps.feature_flags & LE_CAP_EVENT_REC) != 0;
+    feat.ser = (caps.feature_flags & LE_CAP_SER) != 0;
+    feat.safeOutputs = (caps.feature_flags & LE_CAP_SAFE_OUTPUTS) != 0;
     prof.setFeatures(feat);
 
     prof.setLimits(lim);
@@ -154,21 +156,21 @@ bool BoardProfile::validateCircuit(int dinUsed, int doutUsed, int boolRegsUsed, 
                       .arg(aoutUsed).arg(m_limits.analogOutputs).arg(m_name));
     }
     // Architectural Wire-Format Limits (internal registers %B, %F, %N, %C are dynamic within RAM)
-    if (boolRegsUsed > LogicElements::LE_ARCH_MAX_BOOL_REGS) {
+    if (boolRegsUsed > static_cast<int>(LE_ARCH_MAX_BOOL_REGS)) {
         errors.append(QString("Boolean Registers (%B) exceed architectural wire-format limit: %1 used, %2 max allowed")
-                      .arg(boolRegsUsed).arg(LogicElements::LE_ARCH_MAX_BOOL_REGS));
+                      .arg(boolRegsUsed).arg(LE_ARCH_MAX_BOOL_REGS));
     }
-    if (intRegsUsed > LogicElements::LE_ARCH_MAX_INT_REGS) {
+    if (intRegsUsed > static_cast<int>(LE_ARCH_MAX_INT_REGS)) {
         errors.append(QString("Integer Registers (%N) exceed architectural wire-format limit: %1 used, %2 max allowed")
-                      .arg(intRegsUsed).arg(LogicElements::LE_ARCH_MAX_INT_REGS));
+                      .arg(intRegsUsed).arg(LE_ARCH_MAX_INT_REGS));
     }
-    if (floatsUsed > LogicElements::LE_ARCH_MAX_FLOATS) {
+    if (floatsUsed > static_cast<int>(LE_ARCH_MAX_FLOATS)) {
         errors.append(QString("Float Registers (%F) exceed architectural wire-format limit: %1 used, %2 max allowed")
-                      .arg(floatsUsed).arg(LogicElements::LE_ARCH_MAX_FLOATS));
+                      .arg(floatsUsed).arg(LE_ARCH_MAX_FLOATS));
     }
-    if (complexRegsUsed > LogicElements::LE_ARCH_MAX_COMPLEX) {
+    if (complexRegsUsed > static_cast<int>(LE_ARCH_MAX_COMPLEX)) {
         errors.append(QString("Complex Registers (%C) exceed architectural wire-format limit: %1 used, %2 max allowed")
-                      .arg(complexRegsUsed).arg(LogicElements::LE_ARCH_MAX_COMPLEX));
+                      .arg(complexRegsUsed).arg(LE_ARCH_MAX_COMPLEX));
     }
     // Note: Timers and Counters are state structures allocated dynamically in the RAM workspace (state image),
     // bounded by ramWorkspaceBytesUsed <= limits.workspaceBytes, rather than an arbitrary hardware peripheral limit.

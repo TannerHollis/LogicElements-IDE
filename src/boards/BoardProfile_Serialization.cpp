@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "BoardProfile.h"
 #include "../compiler/CompilerNames.h"
-#include "../Common.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
@@ -171,35 +170,35 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
 
     // Dynamic internal registers default to architectural limits unless explicitly specified
     if (lim.contains("coils")) {
-        m_limits.boolRegs = lim["coils"].toInt(LogicElements::LE_ARCH_MAX_BOOL_REGS);
+        m_limits.boolRegs = lim["coils"].toInt(LE_ARCH_MAX_BOOL_REGS);
     } else if (lim.contains("bool_registers")) {
-        m_limits.boolRegs = lim["bool_registers"].toInt(LogicElements::LE_ARCH_MAX_BOOL_REGS);
+        m_limits.boolRegs = lim["bool_registers"].toInt(LE_ARCH_MAX_BOOL_REGS);
     } else if (lim.contains("bool_regs")) {
-        m_limits.boolRegs = lim["bool_regs"].toInt(LogicElements::LE_ARCH_MAX_BOOL_REGS);
+        m_limits.boolRegs = lim["bool_regs"].toInt(LE_ARCH_MAX_BOOL_REGS);
     } else {
-        m_limits.boolRegs = LogicElements::LE_ARCH_MAX_BOOL_REGS;
+        m_limits.boolRegs = LE_ARCH_MAX_BOOL_REGS;
     }
 
     if (lim.contains("int_regs")) {
-        m_limits.intRegs = lim["int_regs"].toInt(LogicElements::LE_ARCH_MAX_INT_REGS);
+        m_limits.intRegs = lim["int_regs"].toInt(LE_ARCH_MAX_INT_REGS);
     } else {
-        m_limits.intRegs = LogicElements::LE_ARCH_MAX_INT_REGS;
+        m_limits.intRegs = LE_ARCH_MAX_INT_REGS;
     }
 
     if (lim.contains("floats")) {
-        m_limits.floats = lim["floats"].toInt(LogicElements::LE_ARCH_MAX_FLOATS);
+        m_limits.floats = lim["floats"].toInt(LE_ARCH_MAX_FLOATS);
     } else if (lim.contains("float_registers")) {
-        m_limits.floats = lim["float_registers"].toInt(LogicElements::LE_ARCH_MAX_FLOATS);
+        m_limits.floats = lim["float_registers"].toInt(LE_ARCH_MAX_FLOATS);
     } else {
-        m_limits.floats = LogicElements::LE_ARCH_MAX_FLOATS;
+        m_limits.floats = LE_ARCH_MAX_FLOATS;
     }
 
     if (lim.contains("complex_registers")) {
-        m_limits.complexRegs = lim["complex_registers"].toInt(LogicElements::LE_ARCH_MAX_COMPLEX);
+        m_limits.complexRegs = lim["complex_registers"].toInt(LE_ARCH_MAX_COMPLEX);
     } else if (lim.contains("complex_regs")) {
-        m_limits.complexRegs = lim["complex_regs"].toInt(LogicElements::LE_ARCH_MAX_COMPLEX);
+        m_limits.complexRegs = lim["complex_regs"].toInt(LE_ARCH_MAX_COMPLEX);
     } else {
-        m_limits.complexRegs = LogicElements::LE_ARCH_MAX_COMPLEX;
+        m_limits.complexRegs = LE_ARCH_MAX_COMPLEX;
     }
 
     m_limits.timers = lim["timers"].toInt(16);

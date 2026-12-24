@@ -1,6 +1,18 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtWidgets/QGraphicsView>
+#include <QtGui/QKeyEvent>
+#include <QtCore/QList>
+#include <QtGui/QMouseEvent>
+#include <QtGui/QPainter>
+#include <QtCore/QPoint>
+#include <QtCore/QPointF>
+#include <QtCore/QRectF>
+#include <QtCore/QTimer>
+#include <QtGui/QWheelEvent>
+#include <QtWidgets/QWidget>
+
+class NodeGraphicsScene;
 
 class NodeGraphicsView : public QGraphicsView
 {

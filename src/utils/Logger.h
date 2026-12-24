@@ -1,6 +1,10 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QFile>
+#include <QtCore/QMutex>
+#include <QtCore/QSet>
+#include <QtCore/QString>
+#include <QtCore/QTextStream>
 
 /**
  * @brief Centralized logging system for LogicElementsIDE

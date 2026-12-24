@@ -4,6 +4,7 @@
 #include "src/test/GuideScreenshots.h"
 #include "src/test/SelfTest.h"
 #include "src/widgets/TitleBar.h"
+#include "src/settings/AppSettings.h"
 #include <QtWidgets/QApplication>
 #include <QtGui/QSurfaceFormat>
 #include <QtCore/QString>

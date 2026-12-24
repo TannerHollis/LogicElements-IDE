@@ -18,6 +18,7 @@
 #include "../elements/LogicNodes.h"
 #include "../utils/Logger.h"
 #include "../styles/ThemeManager.h"
+#include "OverlayMode.h"
 #include <QtWidgets/QGraphicsSceneMouseEvent>
 #include <QtWidgets/QGraphicsSceneContextMenuEvent>
 #include <QtWidgets/QGraphicsLineItem>

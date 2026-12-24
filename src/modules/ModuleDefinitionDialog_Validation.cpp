@@ -7,7 +7,7 @@
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 #include "../serialization/JsonSerializer.h"
-#include "../Common.h"
+#include "../circuit/DataType.h"
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QTextEdit>

@@ -4,6 +4,8 @@
 #include "../nodes/NodeBase.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleNode.h"
+#include "RecordingConfig.h"
+#include "ProjectInfo.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>

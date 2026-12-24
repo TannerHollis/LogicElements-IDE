@@ -1,6 +1,10 @@
 #pragma once
 
-#include "../Common.h"
+#include "../../circuit/DataType.h"
+#include <QtCore/QString>
+#include <QtCore/QVariant>
+
+class NodeBase;
 
 /**
  * @brief Trait class for nodes that can edit their value

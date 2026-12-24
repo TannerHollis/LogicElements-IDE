@@ -2,6 +2,7 @@
 #include "NodeGraphicsScene.h"
 #include "GridRenderer.h"
 #include "../styles/ThemeManager.h"
+#include "../settings/AppSettings.h"
 #include <QtGui/QPainter>
 #include <QtGui/QPaintEngine>
 

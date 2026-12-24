@@ -1,6 +1,23 @@
 #pragma once
 
-#include "../Common.h"
+#include "../settings/AppSettings.h"
+#include "OverlayMode.h"
+#include <QtGui/QPaintEngine>
+#include <QtGui/QColor>
+#include <QtWidgets/QGraphicsScene>
+#include <QtWidgets/QGraphicsSceneContextMenuEvent>
+#include <QtWidgets/QGraphicsSceneDragDropEvent>
+#include <QtWidgets/QGraphicsSceneMouseEvent>
+#include <QtGui/QKeyEvent>
+#include <QtCore/QList>
+#include <QtCore/QObject>
+#include <QtGui/QPainter>
+#include <QtCore/QPointF>
+#include <QtCore/QRectF>
+#include <QtCore/QString>
+
+class NodeBase;
+class NodeConnection;
 
 // Forward declarations
 class NodePin;

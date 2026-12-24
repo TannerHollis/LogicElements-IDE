@@ -2,6 +2,7 @@
 #include "RecordedLevel.h"
 #include "../circuit/Circuit.h"
 #include "le_loader.h"
+#include "../models/RecordingConfig.h"
 #include <algorithm>
 
 namespace {

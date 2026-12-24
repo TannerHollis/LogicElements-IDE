@@ -5,6 +5,7 @@
 #include "../boards/BoardPanel.h"
 #include "../compiler/ElementExpansion.h"
 #include "../panels/ConsolePanel.h"
+#include "../utils/FormatBytes.h"
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QComboBox>
@@ -69,10 +70,10 @@ BoardMatch HardwareController::checkProgram(const CompileResult& program) const
     BoardProfile connected = m_comms->lastProfile();
     BoardMatch match = BoardMatch::compare(project, connected);
     match.checkCustomElements(program, connected);
-    if (program.eventRecorderBytes > 0 && !connected.features().eventRecorder) {
+    if (program.memory.eventRecorder > 0 && !connected.features().eventRecorder) {
         match.differences << tr("This board has no event recorder, so it won't record anything.");
     }
-    if (program.serBytes > 0 && !connected.features().ser) {
+    if (program.memory.ser > 0 && !connected.features().ser) {
         match.differences << tr("The firmware of this board keeps no sequence of events, so it won't list the changes of your marked signals.");
     }
 

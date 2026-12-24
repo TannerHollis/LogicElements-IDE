@@ -1,7 +1,14 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QList>
+#include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QVariantMap>
 #include <QtCore/QPointer>
+
+class NodeBase;
+class NodeConnection;
 
 class NodeGraph : public QObject
 {

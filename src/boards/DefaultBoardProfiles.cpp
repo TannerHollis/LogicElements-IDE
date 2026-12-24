@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "BoardProfile.h"
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include "le_opcode_defs.h"
 #include <QtGui/QColor>
 
 QMap<QString, BoardProfile> BoardProfile::builtinProfiles()
@@ -83,7 +84,7 @@ BoardProfile BoardProfile::createDefaultSTM32()
     pwm.category = "STM32 Peripherals";
     pwm.description = "Hardware timer-driven PWM pulse generator for motor and LED control.";
     pwm.color = QColor("#388E3C");
-    pwm.customOpcode = LogicElements::OP_EXT_CALL;
+    pwm.customOpcode = LE_OP_EXT_CALL;
     pwm.functionId = 1;
     pwm.cFunction = "bsp_stm32_pwm_set";
     pwm.cHeader = "<bsp_pwm.h>";
@@ -114,7 +115,7 @@ BoardProfile BoardProfile::createDefaultSTM32()
     enc.category = "STM32 Peripherals";
     enc.description = "Hardware timer in quadrature encoder mode for motor feedback.";
     enc.color = QColor("#0288D1");
-    enc.customOpcode = LogicElements::OP_EXT_CALL;
+    enc.customOpcode = LE_OP_EXT_CALL;
     enc.functionId = 2;
     enc.cFunction = "bsp_stm32_encoder_read";
     enc.cHeader = "<bsp_encoder.h>";
@@ -210,7 +211,7 @@ BoardProfile BoardProfile::createDefaultSTM32F746()
     lcd.displayName = "LCD Bar Graph";
     lcd.category = "DISCO Display";
     lcd.description = "Animated horizontal bar graph on 480x272 TFT LCD";
-    lcd.customOpcode = LogicElements::OP_EXT_CALL;
+    lcd.customOpcode = LE_OP_EXT_CALL;
     lcd.functionId = 1;
     lcd.color = QColor("#00838F");
     lcd.addInput("Value", DataType::Float, 0.0);
@@ -230,7 +231,7 @@ BoardProfile BoardProfile::createDefaultSTM32F746()
     buzzer.displayName = "Alarm Annunciator";
     buzzer.category = "DISCO Sound";
     buzzer.description = "Audible alarm tone generator via WM8994 audio codec";
-    buzzer.customOpcode = LogicElements::OP_EXT_CALL;
+    buzzer.customOpcode = LE_OP_EXT_CALL;
     buzzer.functionId = 3;
     buzzer.color = QColor("#D32F2F");
     buzzer.addInput("Trigger", DataType::Boolean, false);
@@ -301,7 +302,7 @@ BoardProfile BoardProfile::createDefaultRP2040()
     pio.category = "RP2040 PIO";
     pio.description = "Programmable I/O hardware pulse train generator for stepper drives.";
     pio.color = QColor("#C2185B");
-    pio.customOpcode = LogicElements::OP_EXT_CALL;
+    pio.customOpcode = LE_OP_EXT_CALL;
     pio.functionId = 10;
     pio.cFunction = "bsp_rp2040_pio_pulse";
     pio.cHeader = "<bsp_pio.h>";
@@ -316,7 +317,7 @@ BoardProfile BoardProfile::createDefaultRP2040()
     temp.category = "RP2040 Sensors";
     temp.description = "RP2040 internal ADC channel 4 temperature sensor.";
     temp.color = QColor("#E64A19");
-    temp.customOpcode = LogicElements::OP_EXT_CALL;
+    temp.customOpcode = LE_OP_EXT_CALL;
     temp.functionId = 11;
     temp.cFunction = "bsp_rp2040_read_temp";
     temp.addOutput("TempC", DataType::Float);
@@ -384,7 +385,7 @@ BoardProfile BoardProfile::createDefaultRP2350()
     stepper.category = "RP2350 Peripherals";
     stepper.description = "Deterministic PIO state machine step/dir generator";
     stepper.color = QColor("#E91E63");
-    stepper.customOpcode = LogicElements::OP_EXT_CALL;
+    stepper.customOpcode = LE_OP_EXT_CALL;
     stepper.functionId = 1;
     stepper.addInput("StepEnable", DataType::Boolean, false);
     stepper.addInput("Direction", DataType::Boolean, true);
@@ -457,7 +458,7 @@ BoardProfile BoardProfile::createDefaultSimulator()
     sig.category = "Simulator Peripherals";
     sig.description = "Virtual waveform signal generator for testing and simulation.";
     sig.color = QColor("#00897B");
-    sig.customOpcode = LogicElements::OP_EXT_CALL;
+    sig.customOpcode = LE_OP_EXT_CALL;
     sig.functionId = 30;
     sig.cFunction = "sim_signal_gen";
     sig.addInput("Enable", DataType::Boolean);

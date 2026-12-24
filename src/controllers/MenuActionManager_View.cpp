@@ -2,6 +2,8 @@
 #include "MenuActionManager.h"
 #include "../../LogicElementsIDE.h"
 #include "../styles/ThemeManager.h"
+#include "../settings/AppSettings.h"
+#include "../canvas/OverlayMode.h"
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QMenu>
 #include <QtGui/QAction>

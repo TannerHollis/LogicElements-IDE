@@ -20,6 +20,8 @@
 #include "le_compiler.h"
 #include "le_binary.h"
 #include "le_loader.h"
+#include "le_process_image.h"
+#include "../models/RecordingConfig.h"
 
 bool CircuitCompiler::generateEd25519Keypair(QString& outPublicKeyHex, QString& outSecretKeyHex, const QByteArray& seed32)
 {
@@ -308,30 +310,26 @@ CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QSt
         result.safetyMarginPct = cDoc.object().value("safety_margin_pct").toInt(150);
     }
 
-    result.registerArenaBytes = LogicElements::calculateRegisterArenaBytes(
-        static_cast<quint16>(result.dinCount),
-        static_cast<quint16>(result.doutCount),
-        static_cast<quint16>(result.boolRegCount),
-        static_cast<quint16>(result.floatCount),
-        static_cast<quint16>(result.intCount),
-        static_cast<quint16>(result.complexCount),
-        static_cast<quint16>(result.ainCount),
-        static_cast<quint16>(result.aoutCount)
-    );
-    le_header_t hdr;
-    if (result.binaryData.size() > 0 &&
-        le_loader_validate(reinterpret_cast<const uint8_t*>(result.binaryData.constData()),
-                           static_cast<size_t>(result.binaryData.size()), &hdr) == LE_OK) {
-        result.stateImageBytes = hdr.state_img_len;
-    }
-    QList<RecordedLevel> none;
-    result.eventRecorderBytes = readCompiledLevels(result.binaryData, none);
-    SerProgram noSignals;
-    result.serBytes = readCompiledSer(result.binaryData, noSignals);
-    result.totalRamWorkspaceBytes = result.registerArenaBytes + result.stateImageBytes + result.eventRecorderBytes + result.serBytes;
+    le_header_t header;
+    readMemory(result.binaryData, header, result.memory);
 
     le_compile_result_free(&res);
     return result;
+}
+
+le_status_t CircuitCompiler::readMemory(const QByteArray& program, le_header_t& header, ProgramMemory& memory)
+{
+    le_chunked_view_t view;
+    const le_status_t status = le_loader_parse_chunks(reinterpret_cast<const uint8_t*>(program.constData()), static_cast<size_t>(program.size()), &view);
+    if (status != LE_OK) return status;
+    memcpy(&header, view.head, sizeof(header));
+    memory.registers = static_cast<int>(le_process_image_regs_len(&header));
+    memory.states = static_cast<int>(header.state_img_len);
+    QList<RecordedLevel> none;
+    memory.eventRecorder = readCompiledLevels(program, none);
+    SerProgram noSignals;
+    memory.ser = readCompiledSer(program, noSignals);
+    return LE_OK;
 }
 
 QString CircuitCompiler::disassemble(const QByteArray& lebinData, int userBoolCount, int userFloatCount, int userIntCount, const QString& boardProfileJson)

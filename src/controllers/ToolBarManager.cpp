@@ -4,6 +4,7 @@
 #include "../../LogicElementsIDE.h"
 #include "../comms/BoardComms.h"
 #include "../dialogs/BoardWindow.h"
+#include "../canvas/OverlayMode.h"
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QLabel>

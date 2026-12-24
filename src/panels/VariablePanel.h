@@ -1,6 +1,11 @@
 #pragma once
 
-#include "../Common.h"
+#include "../utils/LogLevel.h"
+#include <QtWidgets/QComboBox>
+#include <QtCore/QPointF>
+#include <QtCore/QSize>
+#include <QtCore/QString>
+#include <QtCore/QTimer>
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QPushButton>

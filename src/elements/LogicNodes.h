@@ -1,6 +1,19 @@
 #pragma once
 
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include <QtWidgets/QGraphicsItem>
+#include <QtWidgets/QGraphicsSceneContextMenuEvent>
+#include <QtWidgets/QGraphicsSceneMouseEvent>
+#include <QtCore/QList>
+#include <QtGui/QPainter>
+#include <QtGui/QPainterPath>
+#include <QtCore/QPointF>
+#include <QtCore/QRectF>
+#include <QtCore/QSizeF>
+#include <QtCore/QString>
+#include <QtWidgets/QStyleOptionGraphicsItem>
+#include <QtCore/QVariant>
+#include <QtWidgets/QWidget>
 #include "../nodes/NodeBase.h"
 
 // =============================================================================

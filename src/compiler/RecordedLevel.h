@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Common.h"
+#include "../models/RecordingConfig.h"
 #include "le_event_rec.h"
 #include <QtCore/QByteArray>
 #include <QtCore/QList>

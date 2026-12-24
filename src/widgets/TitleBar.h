@@ -1,6 +1,14 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QByteArray>
+#include <QtCore/QEvent>
+#include <QtGui/QMouseEvent>
+#include <QtCore/QObject>
+#include <QtGui/QPaintEvent>
+#include <QtCore/QPoint>
+#include <QtCore/QRect>
+#include <QtCore/QSize>
+#include <QtWidgets/QWidget>
 #include <QtWidgets/QAbstractButton>
 #include <QtWidgets/QMainWindow>
 

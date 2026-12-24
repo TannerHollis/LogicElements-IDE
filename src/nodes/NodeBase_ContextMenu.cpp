@@ -4,7 +4,8 @@
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/NodeGraphicsView.h"
 #include "../utils/HelpManager.h"
-#include "../Common.h"
+#include "../canvas/OverlayMode.h"
+#include "../circuit/DataType.h"
 #include <QtWidgets/QMenu>
 #include <QtGui/QAction>
 #include <QtWidgets/QGraphicsSceneContextMenuEvent>

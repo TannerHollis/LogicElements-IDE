@@ -12,6 +12,8 @@
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleNode.h"
 #include "../compiler/CircuitCompiler.h"
+#include "../models/RecordingConfig.h"
+#include "../models/ProjectInfo.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>

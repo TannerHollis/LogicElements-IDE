@@ -23,6 +23,7 @@
 #include "src/clipboard/ClipboardManager.h"
 #include "src/variables/VariableManager.h"
 #include "src/variables/VariableDefinition.h"
+#include "src/utils/LogLevel.h"
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QLabel>

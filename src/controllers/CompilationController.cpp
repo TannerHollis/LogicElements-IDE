@@ -16,6 +16,7 @@
 #include <QtCore/QJsonDocument>
 #include "../panels/ConsolePanel.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
+#include "../models/RecordingConfig.h"
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QDockWidget>
@@ -120,7 +121,7 @@ CompileResult CompilationController::compileCircuit()
     stats.din = res.dinCount; stats.dout = res.doutCount; stats.ain = res.ainCount; stats.aout = res.aoutCount;
     stats.boolRegs = res.boolRegCount; stats.floatRegs = res.floatCount; stats.intRegs = res.intCount; stats.complexRegs = res.complexCount;
     stats.timers = res.timerCount; stats.counters = res.counterCount; stats.dspFilters = dspCount;
-    stats.programBytes = res.binaryData.size(); stats.workspaceBytes = res.totalRamWorkspaceBytes;
+    stats.programBytes = res.binaryData.size(); stats.workspaceBytes = res.memory.total();
     stats.keptRoomBytes = res.keptRoomBytes; stats.keptValuesBytes = res.keptValuesBytes;
     stats.keptChangesBytes = res.keptChangesBytes; stats.keptRecordsBytes = res.keptRecordsBytes;
     stats.keepsValues = res.keepsValues; stats.keepsChanges = res.keepsChanges; stats.keepsRecords = res.keepsRecords;
@@ -299,7 +300,7 @@ QStringList CompilationController::conflicts(const CompileResult& res, const Use
                           res.timerCount, res.counterCount, res.binaryData.size(),
                           used.protection, used.serialBus, errors, res.ainCount,
                           used.dsp, used.dspFilters,
-                          res.complexCount, res.intCount, res.totalRamWorkspaceBytes, used.complex,
+                          res.complexCount, res.intCount, res.memory.total(), used.complex,
                           res.scanRateHz, res.abstractCycles, res.safetyMarginPct, res.aoutCount);
     return errors;
 }

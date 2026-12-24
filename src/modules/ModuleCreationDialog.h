@@ -1,6 +1,18 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtWidgets/QDialog>
+#include <QtCore/QJsonObject>
+#include <QtWidgets/QLineEdit>
+#include <QtCore/QList>
+#include <QtCore/QPair>
+#include <QtCore/QPointF>
+#include <QtWidgets/QPushButton>
+#include <QtCore/QString>
+#include <QtWidgets/QTextEdit>
+#include <QtWidgets/QWidget>
+
+class NodeBase;
+class NodePin;
 
 class ModuleDefinition;
 class NodeGraphicsScene;

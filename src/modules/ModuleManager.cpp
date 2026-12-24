@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "ModuleManager.h"
 #include "ModuleDefinition.h"
+#include "../settings/AppSettings.h"
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QStandardPaths>

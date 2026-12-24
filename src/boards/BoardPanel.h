@@ -1,6 +1,8 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QList>
+#include <QtCore/QSize>
+#include <QtCore/QString>
 #include "BoardProfile.h"
 #include "../models/CompileStats.h"
 #include "../styles/ThemeManager.h"

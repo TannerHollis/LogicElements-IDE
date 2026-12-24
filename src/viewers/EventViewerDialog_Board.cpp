@@ -47,7 +47,7 @@ RecordedEventData EventViewerDialog::eventFromRecord(const BoardRecord& record, 
     QStringList keys;
     for (int c = 0; c < status.channel_count; ++c) {
         const quint16 address = status.channels[c];
-        const bool isComplex = (address & LE_ADDR_REGION_MASK) == REGION_CMPLX;
+        const bool isComplex = (address & LE_ADDR_REGION_MASK) == LE_REGION_CMPLX;
         EventSignalData real;
         real.isDigital = LE_ADDR_IS_DIN(address) || LE_ADDR_IS_DOUT(address) || LE_ADDR_IS_BOOL(address);
         real.address = registerName(address);

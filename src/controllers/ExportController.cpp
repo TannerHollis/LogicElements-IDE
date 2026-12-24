@@ -7,9 +7,9 @@
 #include "../serialization/JsonSerializer.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
 #include "../compiler/CircuitCompiler.h"
-#include "../Common.h"
+#include "../settings/AppSettings.h"
+#include "../utils/FormatBytes.h"
 #include "le_binary.h"
-#include "le_loader.h"
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QDockWidget>
@@ -140,7 +140,8 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
     file.close();
 
     le_header_t hdr;
-    le_status_t st = le_loader_validate(reinterpret_cast<const uint8_t*>(data.constData()), static_cast<size_t>(data.size()), &hdr);
+    ProgramMemory memory;
+    const le_status_t st = CircuitCompiler::readMemory(data, hdr, memory);
     if (st != LE_OK) {
         if (m_consolePanel) {
             m_consolePanel->logError(QString("Invalid binary file: validation failed (status code %1)").arg(st));
@@ -172,12 +173,9 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
         int counterCount = 0;
         int bytecodeBytes = data.size();
 
-        int regArena = LogicElements::calculateRegisterArenaBytes(dinCount, doutCount, boolCount, floatCount, intCount, cmplxCount, ainCount);
-        int totalWorkspace = regArena + hdr.state_img_len;
-
         m_boardPanel->updateUsage(dinCount, doutCount, boolCount, floatCount, timerCount, counterCount,
                                   bytecodeBytes, false, false, ainCount, intCount, cmplxCount,
-                                  totalWorkspace, false, 0, (cmplxCount > 0), hdr.analog_out_count);
+                                  memory.total(), false, 0, (cmplxCount > 0), hdr.analog_out_count);
     }
 
     QString infoMsg = QString("Imported binary program '%1' (%2, %3 instructions, CRC32: 0x%4)")

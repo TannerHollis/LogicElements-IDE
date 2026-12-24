@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "BoardChange.h"
 #include "BoardProfile.h"
-#include "../Common.h"
+#include "../utils/FormatBytes.h"
 #include <QtCore/QCoreApplication>
 #include <QtCore/QJsonDocument>
 

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../Common.h"
 #include <QtCore/QString>
 #include <QtCore/QMap>
 #include <QtCore/QSet>

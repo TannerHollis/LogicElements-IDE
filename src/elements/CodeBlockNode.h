@@ -1,6 +1,10 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtWidgets/QGraphicsItem>
+#include <QtWidgets/QGraphicsSceneContextMenuEvent>
+#include <QtWidgets/QGraphicsSceneMouseEvent>
+#include <QtCore/QString>
+#include <QtCore/QVariantList>
 #include "../nodes/NodeBase.h"
 
 class CodeBlockNode : public NodeBase

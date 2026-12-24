@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "../styles/ThemeManager.h"
 #include "ConsolePanel.h"
+#include "../utils/LogLevel.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QTextEdit>

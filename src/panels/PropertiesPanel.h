@@ -1,6 +1,10 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QList>
+#include <QtCore/QSize>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QVariant>
 #include "../boards/BoardProfile.h"
 #include "../nodes/NodeBase.h"
 #include <QtCore/QPointer>

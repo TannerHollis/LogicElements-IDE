@@ -1,6 +1,10 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtGui/QColor>
+#include <QtWidgets/QDialogButtonBox>
+#include <QtWidgets/QLineEdit>
+#include <QtCore/QString>
+#include <QtWidgets/QWidget>
 #include <QtWidgets/QDialog>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QCheckBox>

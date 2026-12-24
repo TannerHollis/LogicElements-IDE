@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "TitleBar.h"
 #include "../styles/ThemeManager.h"
+#include "../settings/AppSettings.h"
 #include <QtCore/QAbstractNativeEventFilter>
 #include <QtCore/QDataStream>
 #include <QtCore/QEvent>

@@ -25,7 +25,6 @@
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodeFactory.h"
 #include "../serialization/JsonSerializer.h"
-#include "../Common.h"
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QTabWidget>

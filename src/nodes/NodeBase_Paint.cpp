@@ -3,7 +3,8 @@
 #include "NodePin.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../styles/ThemeManager.h"
-#include "../Common.h"
+#include "../settings/AppSettings.h"
+#include "../canvas/OverlayMode.h"
 #include "../elements/ElementSpec.h"
 #include <QtGui/QPainter>
 #include <QtGui/QPainterPath>

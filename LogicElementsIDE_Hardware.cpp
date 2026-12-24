@@ -8,6 +8,7 @@
 #include "src/models/ProjectModel.h"
 #include "src/panels/ConsolePanel.h"
 #include "src/dialogs/BoardWindow.h"
+#include "src/utils/FormatBytes.h"
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPushButton>
 

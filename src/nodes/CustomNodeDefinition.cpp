@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CustomNodeDefinition.h"
+#include "le_opcode_defs.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QDebug>
@@ -190,7 +191,7 @@ CustomNodeDefinition CustomNodeDefinition::fromJson(const QJsonObject& obj)
     QString colStr = obj["color"].toString();
     if (!colStr.isEmpty()) def.color = QColor(colStr);
 
-    def.customOpcode = static_cast<quint8>(obj["custom_opcode"].toInt(obj["customOpcode"].toInt(LogicElements::OP_EXT_CALL)));
+    def.customOpcode = static_cast<quint8>(obj["custom_opcode"].toInt(obj["customOpcode"].toInt(LE_OP_EXT_CALL)));
     def.functionId = static_cast<quint8>(obj["function_id"].toInt(obj["functionId"].toInt(0)));
     def.cFunction = obj["c_function"].toString(obj["cFunction"].toString(obj["bsp_function"].toString(obj["bspFunction"].toString())));
     def.bspFunction = def.cFunction;

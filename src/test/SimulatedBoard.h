@@ -69,9 +69,9 @@ public:
         const auto match = QRegularExpression("%" + alias + "\\s+-> %([A-Z]+)\\[(\\d+)\\]").match(program.disassemblyText);
         const QString region = match.captured(1);
         const int index = match.captured(2).toInt();
-        if (region.startsWith('B')) return le_process_image_get_bool(&m_vm->image, LogicElements::ADDR_MAKE_BOOL_REG(index));
-        if (region.startsWith('N') || region.startsWith("INT")) return le_process_image_get_int(&m_vm->image, LogicElements::ADDR_MAKE_INT_REG(index));
-        if (region.startsWith('F')) return le_process_image_get_float(&m_vm->image, LogicElements::ADDR_MAKE_FLOAT(index));
+        if (region.startsWith('B')) return le_process_image_get_bool(&m_vm->image, LE_ADDR_MAKE_BOOL_REG(index));
+        if (region.startsWith('N') || region.startsWith("INT")) return le_process_image_get_int(&m_vm->image, LE_ADDR_MAKE_INT_REG(index));
+        if (region.startsWith('F')) return le_process_image_get_float(&m_vm->image, LE_ADDR_MAKE_FLOAT(index));
         return qQNaN();
     }
     void scan(int times = 1)

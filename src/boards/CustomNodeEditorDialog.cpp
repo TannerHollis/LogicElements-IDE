@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CustomNodeEditorDialog.h"
+#include "le_opcode_defs.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
@@ -67,7 +68,7 @@ void CustomNodeEditorDialog::setupUI()
 
     m_opcodeSpin = new QSpinBox(execBox);
     m_opcodeSpin->setRange(0, 255);
-    m_opcodeSpin->setValue(LogicElements::OP_EXT_CALL);
+    m_opcodeSpin->setValue(LE_OP_EXT_CALL);
     m_opcodeSpin->setDisplayIntegerBase(16);
     m_opcodeSpin->setPrefix("0x");
     execLayout->addRow("Custom Opcode:", m_opcodeSpin);

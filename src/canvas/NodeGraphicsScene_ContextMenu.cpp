@@ -11,6 +11,7 @@
 #include "../clipboard/ClipboardManager.h"
 #include "../modules/ModuleDefinition.h"
 #include "../utils/Logger.h"
+#include "OverlayMode.h"
 #include <QtWidgets/QGraphicsSceneContextMenuEvent>
 #include <QtWidgets/QGraphicsView>
 #include <QtWidgets/QMenu>

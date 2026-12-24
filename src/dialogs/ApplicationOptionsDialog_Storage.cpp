@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ApplicationOptionsDialog.h"
+#include "../settings/AppSettings.h"
 #include <QtGui/QDesktopServices>
 #include <QtCore/QUrl>
 #include <QtCore/QDir>

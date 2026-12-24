@@ -24,6 +24,7 @@
 #include "src/panels/ConsolePanel.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/canvas/NodeGraphicsView.h"
+#include "src/canvas/OverlayMode.h"
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QStatusBar>

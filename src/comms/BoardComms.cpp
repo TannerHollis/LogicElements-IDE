@@ -217,7 +217,7 @@ quint8 BoardComms::sendRequest(quint8 cmd, const QByteArray& payload)
 
 void BoardComms::ping()
 {
-    sendPacket(LogicElements::CMD_PING, ++m_seq, nullptr, 0);
+    sendPacket(LE_CMD_PING, ++m_seq, nullptr, 0);
 }
 
 void BoardComms::onStabilizeTimeout()
@@ -234,7 +234,7 @@ void BoardComms::onCapsRetryTimeout()
 
     if (m_capsRetryCount < CAPS_RETRIES) {
         m_capsRetryCount++;
-        sendPacket(LogicElements::CMD_GET_CAPS, ++m_seq, nullptr, 0);
+        sendPacket(LE_CMD_GET_CAPS, ++m_seq, nullptr, 0);
     } else {
         const QString port = currentPortName();
         disconnectFromPort();
@@ -245,7 +245,7 @@ void BoardComms::onCapsRetryTimeout()
 void BoardComms::queryCapabilities()
 {
     if (!isPortOpen()) return;
-    sendPacket(LogicElements::CMD_GET_CAPS, ++m_seq, nullptr, 0);
+    sendPacket(LE_CMD_GET_CAPS, ++m_seq, nullptr, 0);
     if (!m_haveCaps && !m_capsRetryTimer->isActive()) {
         m_capsRetryTimer->start();
     }
@@ -254,7 +254,7 @@ void BoardComms::queryCapabilities()
 void BoardComms::queryCustomNodes()
 {
     if (!isConnected()) return;
-    sendPacket(LogicElements::CMD_GET_CUSTOM_NODES, ++m_seq, nullptr, 0);
+    sendPacket(LE_CMD_GET_CUSTOM_NODES, ++m_seq, nullptr, 0);
 }
 
 // Firmware upload, CLI execution, slot activation, and upload NACK diagnosis routines
@@ -263,19 +263,19 @@ void BoardComms::queryCustomNodes()
 void BoardComms::startPLC()
 {
     quint8 action = 1; // START
-    sendPacket(LogicElements::CMD_CONTROL, ++m_seq, &action, 1);
+    sendPacket(LE_CMD_CONTROL, ++m_seq, &action, 1);
 }
 
 void BoardComms::stopPLC()
 {
     quint8 action = 2; // STOP
-    sendPacket(LogicElements::CMD_CONTROL, ++m_seq, &action, 1);
+    sendPacket(LE_CMD_CONTROL, ++m_seq, &action, 1);
 }
 
 void BoardComms::resetPLC()
 {
     quint8 action = 3; // RESET
-    sendPacket(LogicElements::CMD_CONTROL, ++m_seq, &action, 1);
+    sendPacket(LE_CMD_CONTROL, ++m_seq, &action, 1);
 }
 
 void BoardComms::forceIO(quint16 addr, bool value)
@@ -284,7 +284,7 @@ void BoardComms::forceIO(quint16 addr, bool value)
     payload[0] = static_cast<quint8>(addr & 0xFF);
     payload[1] = static_cast<quint8>((addr >> 8) & 0xFF);
     payload[2] = value ? 1 : 0;
-    sendPacket(LogicElements::CMD_FORCE_IO, ++m_seq, payload, 3);
+    sendPacket(LE_CMD_FORCE_IO, ++m_seq, payload, 3);
 }
 
 void BoardComms::pulseRegister(quint16 addr, quint32 durationMs)
@@ -297,18 +297,18 @@ void BoardComms::pulseRegister(quint16 addr, quint32 durationMs)
     payload[4] = static_cast<quint8>((durationMs >> 16) & 0xFF);
     payload[5] = static_cast<quint8>((durationMs >> 24) & 0xFF);
     m_pulseSeq = ++m_seq;
-    sendPacket(LogicElements::CMD_PULSE, m_seq, payload, 6);
+    sendPacket(LE_CMD_PULSE, m_seq, payload, 6);
 }
 
 void BoardComms::requestProcessImage()
 {
-    sendPacket(LogicElements::CMD_GET_IMAGE, ++m_seq, nullptr, 0);
+    sendPacket(LE_CMD_GET_IMAGE, ++m_seq, nullptr, 0);
 }
 
 void BoardComms::queryTiming()
 {
     m_waitingForTiming = true;
-    sendPacket(LogicElements::CMD_GET_TIMING, ++m_seq, nullptr, 0);
+    sendPacket(LE_CMD_GET_TIMING, ++m_seq, nullptr, 0);
 }
 
 void BoardComms::setLiveMonitoringEnabled(bool enabled, int intervalMs)
@@ -356,7 +356,7 @@ void BoardComms::parseIncomingByte(quint8 byte)
 {
     switch (m_rxState) {
         case STATE_SYNC:
-            if (byte == LogicElements::COMMS_SYNC_BYTE) {
+            if (byte == LE_COMMS_SYNC_BYTE) {
                 m_rxState = STATE_CMD;
             } else if (byte >= 32 || byte == '\n' || byte == '\t' || byte == 0x08) {
                 // Pass printable characters to CLI terminal

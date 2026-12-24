@@ -17,6 +17,9 @@
 #include "src/canvas/PerformanceBannerWidget.h"
 #include "src/controllers/CanvasActionController.h"
 #include "src/controllers/OverlayModeController.h"
+#include "src/settings/AppSettings.h"
+#include "src/canvas/OverlayMode.h"
+#include "le_process_image.h"
 #include <QtWidgets/QLabel>
 #include <QtCore/QTimer>
 
@@ -76,19 +79,20 @@ void LogicElementsIDE::syncCircuitUsage()
         }
     }
 
-    int estArena = LogicElements::calculateRegisterArenaBytes(
-        static_cast<quint16>(dinCount),
-        static_cast<quint16>(doutCount),
-        static_cast<quint16>(boolRegs),
-        static_cast<quint16>(floats),
-        static_cast<quint16>(intRegs),
-        static_cast<quint16>(complexRegs),
-        static_cast<quint16>(ainCount)
-    );
+    le_header_t header{};
+    header.digital_in_count = static_cast<quint16>(dinCount);
+    header.digital_out_count = static_cast<quint16>(doutCount);
+    header.bool_reg_count = static_cast<quint16>(boolRegs);
+    header.float_reg_count = static_cast<quint16>(floats);
+    header.int_reg_count = static_cast<quint16>(intRegs);
+    header.complex_reg_count = static_cast<quint16>(complexRegs);
+    header.analog_in_count = static_cast<quint16>(ainCount);
+    header.analog_out_count = static_cast<quint16>(aoutCount);
+    const int estArena = static_cast<int>(le_process_image_regs_len(&header));
     int estStateImg = timers * 16 + counters * 8 + dspCount * 24;
     int estWorkspace = estArena + estStateImg;
 
-    int estBytes = static_cast<int>(sizeof(LogicElements::BinaryHeader)) + (dinCount + doutCount + boolRegs + floats + intRegs + complexRegs + timers + counters + dspCount) * static_cast<int>(sizeof(LogicElements::BinaryInstruction));
+    int estBytes = static_cast<int>(sizeof(header)) + (dinCount + doutCount + boolRegs + floats + intRegs + complexRegs + timers + counters + dspCount) * static_cast<int>(sizeof(le_instruction_t));
 
     m_boardPanel->updateUsage(dinCount, doutCount, boolRegs, floats, timers, counters, estBytes,
                               usesProt, usesBus, ainCount,

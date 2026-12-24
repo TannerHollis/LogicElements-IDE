@@ -1,7 +1,25 @@
 #pragma once
 
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include <QtGui/QColor>
+#include <QtWidgets/QGraphicsItem>
+#include <QtWidgets/QGraphicsSceneContextMenuEvent>
+#include <QtWidgets/QGraphicsSceneHoverEvent>
+#include <QtWidgets/QGraphicsSceneMouseEvent>
+#include <QtCore/QList>
+#include <QtCore/QMap>
+#include <QtCore/QObject>
+#include <QtGui/QPainter>
+#include <QtCore/QPointF>
+#include <QtCore/QRectF>
+#include <QtCore/QSizeF>
+#include <QtCore/QString>
+#include <QtWidgets/QStyleOptionGraphicsItem>
+#include <QtCore/QVariant>
+#include <QtWidgets/QWidget>
 #include "../circuit/ElementData.h"
+
+class NodePin;
 
 class NodeGraph;
 

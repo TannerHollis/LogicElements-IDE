@@ -1,6 +1,10 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtGui/QAction>
+#include <QtWidgets/QMenuBar>
+#include <QtWidgets/QStatusBar>
+#include <QtWidgets/QToolBar>
+#include <QtWidgets/QWidget>
 #include "../widgets/TitleBar.h"
 
 class ModuleDefinition;
