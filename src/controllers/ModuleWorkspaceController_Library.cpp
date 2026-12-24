@@ -1,229 +1,166 @@
 #include "stdafx.h"
 #include "ModuleWorkspaceController.h"
-#include "../../LogicElementsIDE.h"
-#include "DockLayoutManager.h"
-#include "ToolBarManager.h"
 #include "SheetController.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
 #include "../panels/ConsolePanel.h"
 #include "../panels/NodePalettePanel.h"
-#include "../panels/ModulePanel.h"
-#include "../variables/VariableManager.h"
-#include "../variables/VariableDefinition.h"
 #include "../settings/AppSettings.h"
-#include <QtWidgets/QMessageBox>
-#include <QtWidgets/QTabWidget>
-#include <QtWidgets/QStatusBar>
-#include <QtCore/QRegularExpression>
-#include <QtCore/QJsonDocument>
-#include <QtCore/QJsonObject>
-#include <QtCore/QJsonArray>
+#include "../variables/VariableDefinition.h"
+#include "../variables/VariableManager.h"
+#include "../widgets/TitleBar.h"
 #include <QtCore/QDir>
 #include <QtCore/QFile>
+#include <QtCore/QJsonArray>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QRegularExpression>
+#include <QtCore/QSet>
+#include <QtCore/QStringList>
+#include <QtWidgets/QMessageBox>
 
-void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* modDef)
+QString ModuleWorkspaceController::fileInMyModules(const QString& moduleName)
 {
-    if (!modDef || !m_ui) return;
-
-    QString modulesDir = AppSettings::modulesDirectory();
-    QDir().mkpath(modulesDir);
-
-    QString baseName = modDef->moduleName().trimmed();
-    baseName.replace(QRegularExpression("[^a-zA-Z0-9_\\-\\.]"), "_");
-    QString fileName = baseName + ".module.json";
-    QString targetFile = QDir(modulesDir).filePath(fileName);
-
-    bool isOverwriting = QFile::exists(targetFile) || (ModuleManager::instance()->getModuleByName(modDef->moduleName()) != nullptr);
-    if (isOverwriting) {
-        QMessageBox::StandardButton reply = QMessageBox::question(
-            m_ui,
-            "Overwrite Module",
-            QString("A module named '%1' already exists in My Modules on your computer.\n\n"
-                    "Do you want to overwrite it?")
-                .arg(modDef->moduleName()),
-            QMessageBox::Yes | QMessageBox::No,
-            QMessageBox::No
-        );
-        if (reply != QMessageBox::Yes) return;
-    }
-
-    // Inspect the module for any referenced variables from project / global settings
-    QSet<QString> referencedVarNames;
-    QJsonObject graphObj = modDef->internalGraph();
-    if (graphObj.contains("nodes") && graphObj["nodes"].isArray()) {
-        QJsonArray nodesArr = graphObj["nodes"].toArray();
-        for (const QJsonValue& nVal : nodesArr) {
-            QJsonObject nObj = nVal.toObject();
-            if (nObj.contains("variable_bindings") && nObj["variable_bindings"].isObject()) {
-                QJsonObject vb = nObj["variable_bindings"].toObject();
-                for (auto it = vb.begin(); it != vb.end(); ++it) {
-                    QString vName = it.value().toString().trimmed();
-                    if (!vName.isEmpty()) referencedVarNames.insert(vName);
-                }
-            }
-            if (nObj.contains("properties") && nObj["properties"].isObject()) {
-                QJsonObject props = nObj["properties"].toObject();
-                if (props.contains("variableName")) {
-                    QString vName = props["variableName"].toString().trimmed();
-                    if (!vName.isEmpty()) referencedVarNames.insert(vName);
-                }
-            }
-            QString title = nObj["title"].toString().trimmed();
-            if (nObj["type"].toString() == "Variable" || nObj["type"].toString() == "VariableReference") {
-                if (title.endsWith(" Ref")) title = title.left(title.length() - 4).trimmed();
-                if (!title.isEmpty()) referencedVarNames.insert(title);
-            }
-        }
-    }
-
-    // Also inspect formulas in existing module variables/parameters
-    VariableManager* vm = VariableManager::instance();
-    if (vm) {
-        static const QRegularExpression idRx("[a-zA-Z_][a-zA-Z0-9_]*");
-        for (VariableDefinition* v : modDef->moduleVariables()) {
-            if (v && !v->expression().isEmpty()) {
-                auto matchIt = idRx.globalMatch(v->expression());
-                while (matchIt.hasNext()) {
-                    referencedVarNames.insert(matchIt.next().captured());
-                }
-            }
-        }
-        for (VariableDefinition* p : modDef->parameters()) {
-            if (p && !p->expression().isEmpty()) {
-                auto matchIt = idRx.globalMatch(p->expression());
-                while (matchIt.hasNext()) {
-                    referencedVarNames.insert(matchIt.next().captured());
-                }
-            }
-        }
-    }
-
-    // Check which of these are global/project variables that need to be packaged with the module
-    QList<VariableDefinition*> globalVarsToConvert;
-    if (vm) {
-        for (const QString& vName : referencedVarNames) {
-            VariableDefinition* foundVar = vm->getVariableByName(vName);
-            if (foundVar) {
-                if (foundVar->scope() == VariableScope::Project || foundVar->scope() == VariableScope::Circuit) {
-                    if (!globalVarsToConvert.contains(foundVar)) {
-                        globalVarsToConvert.append(foundVar);
-                    }
-                }
-            }
-        }
-    }
-
-    if (!globalVarsToConvert.isEmpty()) {
-        QStringList varList;
-        for (VariableDefinition* gv : globalVarsToConvert) {
-            varList.append(QString(" • %1 (%2)").arg(gv->name(), gv->defaultValue().toString()));
-        }
-        QMessageBox::information(
-            m_ui,
-            "Global Variables Converted",
-            QString("Module '%1' uses %2 global variable(s) from project settings:\n\n%3\n\n"
-                    "For exporting, these have been converted into module variables so the module is self-contained.")
-                .arg(modDef->moduleName())
-                .arg(globalVarsToConvert.size())
-                .arg(varList.join("\n"))
-        );
-    }
-
-    ModuleDefinition* globalClone = modDef->clone(modDef->moduleName());
-
-    ModuleDefinition* existingMyMod = ModuleManager::instance()->getModuleByName(modDef->moduleName());
-    if (existingMyMod) {
-        globalClone->setModuleId(existingMyMod->moduleId());
-    } else if (QFile::exists(targetFile)) {
-        QFile existingFile(targetFile);
-        if (existingFile.open(QFile::ReadOnly)) {
-            QJsonDocument exDoc = QJsonDocument::fromJson(existingFile.readAll());
-            existingFile.close();
-            if (exDoc.isObject() && exDoc.object().contains("module_id")) {
-                QString existingId = exDoc.object()["module_id"].toString();
-                if (!existingId.isEmpty()) {
-                    globalClone->setModuleId(existingId);
-                }
-            }
-        }
-    }
-
-    for (VariableDefinition* gv : globalVarsToConvert) {
-        if (!globalClone->hasModuleVariable(gv->name()) && !globalClone->hasParameter(gv->name())) {
-            globalClone->addModuleVariable(
-                gv->name(),
-                gv->dataType(),
-                gv->defaultValue(),
-                gv->description().isEmpty() ? "Converted from project settings for module export" : gv->description(),
-                gv->expression()
-            );
-        }
-    }
-
-    QFile file(targetFile);
-    if (!file.open(QFile::WriteOnly)) {
-        QMessageBox::critical(m_ui, "Save Error", QString("Failed to write module file:\n%1").arg(targetFile));
-        delete globalClone;
-        return;
-    }
-
-    QJsonDocument doc(globalClone->toJson());
-    file.write(doc.toJson(QJsonDocument::Indented));
-    file.close();
-
-    QString oldIdFile = QDir(modulesDir).filePath(globalClone->moduleId() + ".module.json");
-    if (oldIdFile != targetFile && QFile::exists(oldIdFile)) {
-        QFile::remove(oldIdFile);
-    }
-
-    ModuleManager::instance()->registerModule(globalClone);
-    if (m_ui->panels().palette) m_ui->panels().palette->populateNodeTree();
-
-    QString msg = QString("Saved module '%1' to My Modules (%2)").arg(modDef->moduleName(), targetFile);
-    if (m_ui->panels().console) m_ui->panels().console->logInfo(msg);
-    if (m_ui->statusBar()) m_ui->statusBar()->showMessage(msg, 4000);
-    QMessageBox::information(m_ui, "Module Saved", QString("Module '%1' was successfully saved to My Modules.").arg(modDef->moduleName()));
+    QString name = moduleName.trimmed();
+    name.replace(QRegularExpression("[^a-zA-Z0-9_\\-\\.]"), "_");
+    return QDir(AppSettings::modulesDirectory()).filePath(name + ".module.json");
 }
 
-void ModuleWorkspaceController::deleteMyModule(ModuleDefinition* modDef)
+/** Names that the saved elements of a module use: in bindings, as a property, or as the title of a variable */
+static QSet<QString> variableNamesIn(const QJsonObject& graph)
 {
-    if (!modDef || !m_ui) return;
-
-    QString modName = modDef->moduleName();
-    QString modId = modDef->moduleId();
-
-    QMessageBox::StandardButton reply = QMessageBox::question(
-        m_ui,
-        "Delete from My Modules",
-        QString("Are you sure you want to delete module '%1' from My Modules on your computer?\n\n"
-                "This will permanently delete the file from your computer.")
-            .arg(modName),
-            QMessageBox::Yes | QMessageBox::No,
-            QMessageBox::No
-    );
-    if (reply != QMessageBox::Yes) return;
-
-    QString modulesDir = AppSettings::modulesDirectory();
-    QString baseName = modName.trimmed();
-    baseName.replace(QRegularExpression("[^a-zA-Z0-9_\\-\\.]"), "_");
-    QString filePath = QDir(modulesDir).filePath(baseName + ".module.json");
-    if (!QFile::exists(filePath)) {
-        filePath = QDir(modulesDir).filePath(modName + ".module.json");
+    QSet<QString> names;
+    const auto add = [&names](const QString& name) {
+        if (!name.trimmed().isEmpty()) names.insert(name.trimmed());
+    };
+    for (const QJsonValue& value : graph["nodes"].toArray()) {
+        const QJsonObject node = value.toObject();
+        for (const QJsonValue& bound : node["variable_bindings"].toObject()) add(bound.toString());
+        add(node["properties"].toObject()["variableName"].toString());
+        const QString type = node["type"].toString();
+        if (type == "Variable" || type == "VariableReference") {
+            QString title = node["title"].toString().trimmed();
+            if (title.endsWith(" Ref")) title.chop(4);
+            add(title);
+        }
     }
-    if (!QFile::exists(filePath)) {
-        filePath = QDir(modulesDir).filePath(modId + ".module.json");
+    return names;
+}
+
+static QSet<QString> variableNamesIn(const QList<VariableDefinition*>& formulas)
+{
+    static const QRegularExpression name("[a-zA-Z_][a-zA-Z0-9_]*");
+    QSet<QString> names;
+    for (const VariableDefinition* variable : formulas) {
+        if (!variable) continue;
+        auto match = name.globalMatch(variable->expression());
+        while (match.hasNext()) names.insert(match.next().captured());
     }
-    if (QFile::exists(filePath)) {
-        QFile::remove(filePath);
+    return names;
+}
+
+QList<VariableDefinition*> ModuleWorkspaceController::projectVariablesOf(const ModuleDefinition* module)
+{
+    QSet<QString> names = variableNamesIn(module->internalGraph());
+    names |= variableNamesIn(module->moduleVariables());
+    names |= variableNamesIn(module->parameters());
+
+    QList<VariableDefinition*> found;
+    for (const QString& name : names) {
+        VariableDefinition* variable = VariableManager::instance()->getVariableByName(name);
+        if (!variable || found.contains(variable)) continue;
+        if (variable->scope() == VariableScope::Project || variable->scope() == VariableScope::Circuit) found.append(variable);
     }
+    return found;
+}
 
-    m_ui->sheetController()->closeModuleTab(m_ui->sheetController()->moduleTab(modId));
+bool ModuleWorkspaceController::confirmOverwrite(const ModuleDefinition* module, const QString& file)
+{
+    if (!QFile::exists(file) && !ModuleManager::instance()->getModuleByName(module->moduleName())) return true;
+    return QMessageBox::question(m_window, "Overwrite Module",
+                                 QString("A module named '%1' already exists in My Modules on your computer.\n\n"
+                                         "Do you want to overwrite it?").arg(module->moduleName()),
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+}
 
-    ModuleManager::instance()->unregisterModule(modId);
-    if (m_ui->panels().palette) m_ui->panels().palette->populateNodeTree();
+void ModuleWorkspaceController::announceConverted(const ModuleDefinition* module, const QList<VariableDefinition*>& variables)
+{
+    if (variables.isEmpty()) return;
+    QStringList lines;
+    for (const VariableDefinition* variable : variables) lines << QString(" • %1 (%2)").arg(variable->name(), variable->defaultValue().toString());
+    QMessageBox::information(m_window, "Global Variables Converted",
+                             QString("Module '%1' uses %2 global variable(s) from project settings:\n\n%3\n\n"
+                                     "For exporting, these have been converted into module variables so the module is self-contained.")
+                                 .arg(module->moduleName()).arg(variables.size()).arg(lines.join("\n")));
+}
 
-    QString msg = QString("Deleted module '%1' from My Modules.").arg(modName);
-    if (m_ui->panels().console) m_ui->panels().console->logInfo(msg);
-    if (m_ui->statusBar()) m_ui->statusBar()->showMessage(msg, 4000);
+/** With the ID that this name already has in My Modules, so that projects with the old one know the new one */
+ModuleDefinition* ModuleWorkspaceController::selfContainedCopy(const ModuleDefinition* module, const QString& file, const QList<VariableDefinition*>& variables)
+{
+    ModuleDefinition* copy = module->clone(module->moduleName());
+    QFile saved(file);
+    if (const ModuleDefinition* existing = ModuleManager::instance()->getModuleByName(module->moduleName())) {
+        copy->setModuleId(existing->moduleId());
+    } else if (saved.open(QFile::ReadOnly)) {
+        const QString id = QJsonDocument::fromJson(saved.readAll()).object()["module_id"].toString();
+        if (!id.isEmpty()) copy->setModuleId(id);
+    }
+    for (const VariableDefinition* variable : variables) {
+        if (copy->hasModuleVariable(variable->name()) || copy->hasParameter(variable->name())) continue;
+        const QString description = variable->description().isEmpty() ? "Converted from project settings for module export" : variable->description();
+        copy->addModuleVariable(variable->name(), variable->dataType(), variable->defaultValue(), description, variable->expression());
+    }
+    return copy;
+}
+
+void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* module)
+{
+    if (!module) return;
+    QDir().mkpath(AppSettings::modulesDirectory());
+    const QString path = fileInMyModules(module->moduleName());
+    if (!confirmOverwrite(module, path)) return;
+
+    const QList<VariableDefinition*> variables = projectVariablesOf(module);
+    announceConverted(module, variables);
+    ModuleDefinition* copy = selfContainedCopy(module, path, variables);
+
+    QFile file(path);
+    if (!file.open(QFile::WriteOnly)) {
+        QMessageBox::critical(m_window, "Save Error", QString("Failed to write module file:\n%1").arg(path));
+        delete copy;
+        return;
+    }
+    file.write(QJsonDocument(copy->toJson()).toJson(QJsonDocument::Indented));
+    file.close();
+
+    // Older versions named the file after the ID
+    const QString oldFile = QDir(AppSettings::modulesDirectory()).filePath(copy->moduleId() + ".module.json");
+    if (oldFile != path && QFile::exists(oldFile)) QFile::remove(oldFile);
+
+    ModuleManager::instance()->registerModule(copy);
+    m_panels.palette->populateNodeTree();
+    announce(QString("Saved module '%1' to My Modules (%2)").arg(module->moduleName(), path));
+    QMessageBox::information(m_window, "Module Saved", QString("Module '%1' was successfully saved to My Modules.").arg(module->moduleName()));
+}
+
+void ModuleWorkspaceController::deleteMyModule(ModuleDefinition* module)
+{
+    if (!module) return;
+    const QString name = module->moduleName();
+    const QString id = module->moduleId();
+    if (QMessageBox::question(m_window, "Delete from My Modules",
+                              QString("Are you sure you want to delete module '%1' from My Modules on your computer?\n\n"
+                                      "This will permanently delete the file from your computer.").arg(name),
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+
+    const QDir folder(AppSettings::modulesDirectory());
+    for (const QString& path : {fileInMyModules(name), folder.filePath(name + ".module.json"), folder.filePath(id + ".module.json")}) {
+        if (!QFile::exists(path)) continue;
+        QFile::remove(path);
+        break;
+    }
+    m_sheets->closeModuleTab(m_sheets->moduleTab(id));
+    ModuleManager::instance()->unregisterModule(id);
+    m_panels.palette->populateNodeTree();
+    announce(QString("Deleted module '%1' from My Modules.").arg(name));
 }

@@ -1,4 +1,6 @@
 #include "stdafx.h"
+#include "../controllers/PlacementController.h"
+#include "../controllers/ModuleWorkspaceController.h"
 #include "src/controllers/HardwareController.h"
 #include "GuideScreenshots.h"
 #include "SimulatedBoard.h"
@@ -555,7 +557,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             sheet.wire(a, 0, g, 0);
             sheet.wire(b, 0, g, 1);
             for (NodeBase* n : {a, b, g}) n->setSelected(true);
-            window.createRegionFromSelection({}, "Safety chain");
+            window.placementController()->createRegionFromSelection({}, "Safety chain");
             sheet.shoot(camera, "region");
         }
         {
@@ -642,7 +644,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
                 window.propertiesPanel()->setNode(made.moduleNode);
                 settle(300);
                 camera.shoot(window.dockLayoutManager()->rightTabWidget(), "module-instance");
-                window.openModuleEditor(made.moduleDefinition, made.moduleNode);
+                window.moduleWorkspaceController()->openModuleEditor(made.moduleDefinition);
                 settle(400);
                 camera.shoot(&window, "module-editor");
                 window.tabWidget()->setCurrentIndex(0);
@@ -822,7 +824,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         ModuleDefinition* phasors = nullptr;
         for (ModuleDefinition* module : window.projectModel()->modules()) if (module->moduleName() == "ThreePhase") phasors = module;
         if (phasors) {
-            window.openModuleEditor(phasors, nullptr);
+            window.moduleWorkspaceController()->openModuleEditor(phasors);
             settle(400);
             Sheet(window).shoot(camera, "feeder-phasors");
         } else camera.fail("feeder-phasors");
@@ -867,7 +869,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
         ModuleDefinition* differential = nullptr;
         for (ModuleDefinition* module : window.projectModel()->modules()) if (module->moduleName() == "Differential") differential = module;
         if (differential) {
-            window.openModuleEditor(differential, nullptr);
+            window.moduleWorkspaceController()->openModuleEditor(differential);
             settle(400);
             Sheet(window).shoot(camera, "transformer-differential");
         } else camera.fail("transformer-differential");

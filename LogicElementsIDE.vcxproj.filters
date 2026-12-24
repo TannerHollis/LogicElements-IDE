@@ -74,9 +74,6 @@
     <ClCompile Include="LogicElementsIDE_Connections.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LogicElementsIDE_Modules.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="LogicElementsIDE_Nodes.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -747,6 +744,9 @@
     <ClCompile Include="src\controllers\HardwareController_Status.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
+    <ClCompile Include="src\controllers\PlacementController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -754,6 +754,9 @@
       <Filter>Compare</Filter>
     </QtMoc>
     <QtMoc Include="src\controllers\CompareController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
+    <QtMoc Include="src\controllers\PlacementController.h">
       <Filter>Controllers</Filter>
     </QtMoc>
     <QtMoc Include="src\dialogs\BoardWindow.h">

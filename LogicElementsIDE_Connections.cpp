@@ -2,8 +2,9 @@
 #include "LogicElementsIDE.h"
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/HardwareController.h"
+#include "src/controllers/ModuleWorkspaceController.h"
+#include "src/controllers/PlacementController.h"
 #include "src/controllers/CompilationController.h"
-#include "src/modules/ModuleNode.h"
 #include "src/models/NodeGraph.h"
 #include "src/controllers/OverlayModeController.h"
 #include "src/controllers/CanvasActionController.h"
@@ -61,7 +62,7 @@ void LogicElementsIDE::setupConnections()
     connect(m_sheetController, &SheetController::canvasCreated, this, &LogicElementsIDE::connectCanvas);
     connect(m_sheetController, &SheetController::currentSceneChanged, panels().palette, &NodePalettePanel::setScene);
     connect(m_sheetController, &SheetController::sheetDuplicated, m_compilationController, &CompilationController::syncCircuitUsage);
-    connect(m_sheetController, &SheetController::moduleOpenRequested, this, [this](ModuleDefinition* module) { openModuleEditor(module); });
+    connect(m_sheetController, &SheetController::moduleOpenRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::openModuleEditor);
     connect(performanceBanner(), &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
 
     // Undo puts back another project
@@ -70,16 +71,11 @@ void LogicElementsIDE::setupConnections()
     connect(m_projectUndoController, &ProjectUndoController::restored, this, &LogicElementsIDE::updateWindowTitle);
     connect(m_compilationController, &CompilationController::usageSynced, m_sheetController, &SheetController::updateAllModuleEditorOverlays);
 
-    // Palette node creation and module actions
-    connect(panels().palette, &NodePalettePanel::nodeRequested, this, [this](const QString& nodeType, const QPointF& position) {
-        createNodeAtPosition(nodeType, position);
-    });
-    connect(panels().palette, &NodePalettePanel::editModuleRequested, this, [this](ModuleDefinition* module) {
-        openModuleEditor(module);
-    });
-    connect(panels().palette, &NodePalettePanel::deleteModuleRequested, this, &LogicElementsIDE::deleteProjectModule);
-    connect(panels().palette, &NodePalettePanel::saveModuleToComputerRequested, this, &LogicElementsIDE::saveModuleToMyModules);
-    connect(panels().palette, &NodePalettePanel::deleteMyModuleRequested, this, &LogicElementsIDE::deleteMyModule);
+    // Modules in the palette
+    connect(panels().palette, &NodePalettePanel::editModuleRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::openModuleEditor);
+    connect(panels().palette, &NodePalettePanel::deleteModuleRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::deleteProjectModule);
+    connect(panels().palette, &NodePalettePanel::saveModuleToComputerRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::saveModuleToMyModules);
+    connect(panels().palette, &NodePalettePanel::deleteMyModuleRequested, m_moduleWorkspaceController, &ModuleWorkspaceController::deleteMyModule);
 
     // Board Panel
     connect(panels().board, &BoardPanel::openProjectSettingsRequested, this, &LogicElementsIDE::openProjectSettings);
@@ -145,20 +141,9 @@ void LogicElementsIDE::connectCanvas(NodeGraphicsView* view, NodeGraph* graph)
     connect(scene, &NodeGraphicsScene::nodeSelected, m_dockLayoutManager, &DockLayoutManager::inspect);
     connect(scene, &NodeGraphicsScene::nodeDeselected, panels().properties, &PropertiesPanel::clearNode);
 
-    for (NodeBase* node : graph->nodes()) setupModuleNodeConnections(qobject_cast<ModuleNode*>(node));
-    connect(scene, &NodeGraphicsScene::nodesPasted, this, [this](const QList<NodeBase*>& pasted) {
-        for (NodeBase* node : pasted) setupModuleNodeConnections(qobject_cast<ModuleNode*>(node));
-        m_compilationController->syncCircuitUsage();
-    });
     connect(scene, &NodeGraphicsScene::nodeRemoved, m_compilationController, &CompilationController::syncCircuitUsage);
-    connect(scene, &NodeGraphicsScene::nodeDoubleClicked, this, [this](NodeBase* node) {
-        if (auto* module = qobject_cast<ModuleNode*>(node)) openModuleEditor(module->definition(), module);
-    });
-    connect(scene, &NodeGraphicsScene::createModuleRequested, this, &LogicElementsIDE::createModuleFromSelection);
-    connect(scene, &NodeGraphicsScene::createRegionRequested, this, [this](const QPointF& position) { createRegionFromSelection(position); });
-    connect(scene, &NodeGraphicsScene::navigateToNodeRequested, this, &LogicElementsIDE::navigateToNode);
-    if (!scene->isInModuleEditMode()) connect(scene, &NodeGraphicsScene::nodeRequested, this, &LogicElementsIDE::createNodeAtPosition);
-
+    m_moduleWorkspaceController->attach(scene, graph);
+    m_placementController->attach(scene);
     m_projectUndoController->attach(scene);
     m_compilationController->watchCircuit(graph);
 }
@@ -185,7 +170,7 @@ void LogicElementsIDE::connectActions()
 
     on(a.undo, [this] { m_projectUndoController->undo(); });
     on(a.redo, [this] { m_projectUndoController->redo(); });
-    on(a.createModule, [this] { createModuleFromSelection(); });
+    on(a.createModule, [this] { m_moduleWorkspaceController->createModuleFromSelection(); });
     on(a.exitModuleEdit, [this] { m_sheetController->exitModuleEditMode(); });
     on(a.alignLeft, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Left); });
     on(a.alignRight, [this] { m_canvasActionController->align(NodeGraphicsScene::AlignType::Right); });

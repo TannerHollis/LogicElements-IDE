@@ -78,6 +78,7 @@ class CanvasActionController;
 class ProjectUndoController;
 class OverlayModeController;
 class ModuleWorkspaceController;
+class PlacementController;
 class ToolBarManager;
 class SceneGraphBinder;
 
@@ -98,7 +99,6 @@ class EventViewerDialog;
 class LogicElementsIDE : public IdeWindow
 {
     Q_OBJECT
-    friend class ModuleWorkspaceController;
     friend class ProjectManager;
 
 public:
@@ -144,13 +144,12 @@ public:
     ProjectUndoController* projectUndoController() const { return m_projectUndoController; }
     OverlayModeController* overlayModeController() const { return m_overlayModeController; }
     ModuleWorkspaceController* moduleWorkspaceController() const { return m_moduleWorkspaceController; }
+    PlacementController* placementController() const { return m_placementController; }
     DockLayoutManager* dockLayoutManager() const { return m_dockLayoutManager; }
     MenuActionManager* menuActionManager() const { return m_menuActionManager; }
     ToolBarManager* toolBarManager() const { return m_toolBarManager; }
     PropertiesPanel* propertiesPanel() const { return panels().properties; }
 
-    void openModuleEditor(ModuleDefinition* module, ModuleNode* originInstance = nullptr);
-    void navigateToNode(NodeBase* targetNode);
 
     void openSerViewer();
     void openEventViewer();
@@ -173,7 +172,6 @@ public:
     void performAutosave();
     QTimer* autosaveTimer() const { return m_autosaveTimer; }
 
-    class RegionNode* createRegionFromSelection(const QPointF& fallbackPos = QPointF(), const QString& subtitleOverride = QString());
 
 public slots:
     void compileCircuit();
@@ -216,16 +214,6 @@ private:
     bool maybeSave();
     void syncCustomNodesFromProfile(const BoardProfile& profile);
     void synchronizeAllNodeAliases(const BoardProfile& prof);
-    void createNodeAtPosition(const QString& nodeType, const QPointF& position);
-    void createModuleInstance(ModuleDefinition* module, const QPointF& position);
-    void openModuleDefinitionDialog(ModuleNode* node);
-    void openModuleDefinitionDialogForDef(ModuleDefinition* def, int initialTab = 0);
-    void onModuleMakeUnique(ModuleNode* node);
-    void setupModuleNodeConnections(ModuleNode* mod);
-    void deleteProjectModule(ModuleDefinition* modDef);
-    void saveModuleToMyModules(ModuleDefinition* modDef);
-    void deleteMyModule(ModuleDefinition* modDef);
-    void createModuleFromSelection();
     void updateWindowTitle();
     void applyDarkTheme();
 
@@ -248,6 +236,7 @@ private:
     ProjectUndoController* m_projectUndoController = nullptr;
     OverlayModeController* m_overlayModeController = nullptr;
     ModuleWorkspaceController* m_moduleWorkspaceController = nullptr;
+    PlacementController* m_placementController = nullptr;
     DockLayoutManager* m_dockLayoutManager = nullptr;
     MenuActionManager* m_menuActionManager = nullptr;
     ToolBarManager* m_toolBarManager = nullptr;

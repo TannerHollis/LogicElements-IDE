@@ -132,7 +132,6 @@
     <ClInclude Include="src\Version.h" />
     <ClCompile Include="LogicElementsIDE.cpp" />
     <ClCompile Include="LogicElementsIDE_Connections.cpp" />
-    <ClCompile Include="LogicElementsIDE_Modules.cpp" />
     <ClCompile Include="LogicElementsIDE_Nodes.cpp" />
     <ClCompile Include="LogicElementsIDE_Views.cpp" />
     <ClCompile Include="LogicElementsIDE_Config.cpp" />
@@ -315,6 +314,7 @@
     <ClCompile Include="src\boards\BoardChange.cpp" />
     <ClCompile Include="src\models\CompileStats.cpp" />
     <ClCompile Include="src\dialogs\BoardWindow.cpp" />
+    <ClCompile Include="src\controllers\PlacementController.cpp" />
     <ClCompile Include="src\controllers\HardwareController_Status.cpp" />
     <ClCompile Include="src\controllers\CompilationController_Usage.cpp" />
     <ClCompile Include="src\controllers\SheetController_Modules.cpp" />
@@ -339,6 +339,7 @@
     <ClInclude Include="src\compare\ProjectSnapshot.h" />
     <ClInclude Include="src\models\CompileStats.h" />
     <QtMoc Include="src\dialogs\BoardWindow.h" />
+    <QtMoc Include="src\controllers\PlacementController.h" />
     <QtMoc Include="src\controllers\CompareController.h" />
     <QtMoc Include="src\dialogs\CompareWindow.h" />
     <!-- Custom Nodes System -->

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "ModuleWorkspaceController.h"
 #include "CompareController.h"
 #include "ProjectUndoController.h"
 #include "../../LogicElementsIDE.h"
@@ -70,13 +71,13 @@ bool CompareController::jumpTo(const QString& moduleId, const QString& elementId
     } else {
         ModuleDefinition* module = m_ui->projectModel()->getModule(moduleId);
         if (!module) return false;
-        m_ui->openModuleEditor(module);
+        m_ui->moduleWorkspaceController()->openModuleEditor(module);
         graphs << module->graph();
     }
     for (const NodeGraph* graph : graphs) {
         NodeBase* node = graph ? graph->getNode(elementId) : nullptr;
         if (!node) continue;
-        m_ui->navigateToNode(node);
+        m_ui->moduleWorkspaceController()->navigateToNode(node);
         return true;
     }
     return false;

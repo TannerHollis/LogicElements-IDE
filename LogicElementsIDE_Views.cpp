@@ -25,49 +25,6 @@
 #include <QtWidgets/QLabel>
 #include <QtCore/QTimer>
 
-void LogicElementsIDE::navigateToNode(NodeBase* targetNode)
-{
-    if (!targetNode) return;
-
-    // 1. Search existing open tabs
-    for (int i = 0; i < tabWidget()->count(); ++i) {
-        QWidget* w = tabWidget()->widget(i);
-        NodeGraphicsView* view = SheetController::viewIn(w);
-        if (view && view->scene() == targetNode->scene()) {
-            tabWidget()->setCurrentIndex(i);
-            targetNode->scene()->clearSelection();
-            targetNode->setSelected(true);
-            view->centerOn(targetNode);
-            panels().properties->setNode(targetNode);
-            if (m_toolBarManager->statusLabel()) {
-                m_toolBarManager->statusLabel()->setText(QString("Navigated to tag '%1' in tab '%2'").arg(targetNode->title(), tabWidget()->tabText(i)));
-            }
-            return;
-        }
-    }
-
-    // 2. Search un-opened module definitions in the project
-    if (m_projectModel) {
-        for (ModuleDefinition* modDef : m_projectModel->modules()) {
-            if (modDef && modDef->graph() && modDef->graph()->nodes().contains(targetNode)) {
-                openModuleEditor(modDef);
-                QWidget* w = tabWidget()->currentWidget();
-                NodeGraphicsView* view = SheetController::viewIn(w);
-                if (view && targetNode->scene()) {
-                    targetNode->scene()->clearSelection();
-                    targetNode->setSelected(true);
-                    view->centerOn(targetNode);
-                    panels().properties->setNode(targetNode);
-                }
-                if (m_toolBarManager->statusLabel()) {
-                    m_toolBarManager->statusLabel()->setText(QString("Opened module '%1' and navigated to tag '%2'").arg(modDef->moduleName(), targetNode->title()));
-                }
-                return;
-            }
-        }
-    }
-}
-
 void LogicElementsIDE::openSerViewer()
 {
     if (!m_serViewer) {

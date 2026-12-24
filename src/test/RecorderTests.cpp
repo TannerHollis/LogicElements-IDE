@@ -1,5 +1,6 @@
 // Event recorder and sequence of events: settings, reading them from a board, and the viewers
 #include "stdafx.h"
+#include "../controllers/ModuleWorkspaceController.h"
 #include "../../LogicElementsIDE.h"
 #include "../boards/BoardProfile.h"
 #include "../boards/ProjectSettingsDialog.h"
@@ -301,7 +302,7 @@ TEST(SerAndEventRecorderOverlayAndSettings)
         mg->addNode(modPortIn);
 
         // Open module editor tab
-        mainWindow.openModuleEditor(modDef);
+        mainWindow.moduleWorkspaceController()->openModuleEditor(modDef);
         TEST_ASSERT(mainWindow.tabWidget()->count() > 1, "Module editor tab opened");
 
         // Verify module tab view and scene exist

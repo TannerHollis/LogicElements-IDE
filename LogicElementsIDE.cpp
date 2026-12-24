@@ -49,6 +49,7 @@
 #include "src/controllers/ProjectUndoController.h"
 #include "src/controllers/OverlayModeController.h"
 #include "src/controllers/ModuleWorkspaceController.h"
+#include "src/controllers/PlacementController.h"
 #include "src/controllers/DockLayoutManager.h"
 #include "src/controllers/MenuActionManager.h"
 #include "src/controllers/ToolBarManager.h"
@@ -103,7 +104,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     m_exportController = new ExportController(this, this);
     m_compareController = new CompareController(this);
     m_helpController = new HelpController(this, this);
-    m_moduleWorkspaceController = new ModuleWorkspaceController(this, this);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
@@ -118,6 +118,10 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     m_projectUndoController = new ProjectUndoController(m_projectModel, m_serializer, m_sheetController, panels().properties, this);
     m_menuActionManager->followUndoStack(m_projectUndoController->undoStack());
     m_compilationController = new CompilationController(m_projectModel, m_sheetController, m_dockLayoutManager, m_toolBarManager->statusLabel(), this);
+    m_moduleWorkspaceController = new ModuleWorkspaceController(this, m_projectModel, m_serializer, m_sheetController, panels(), m_projectUndoController,
+                                                                m_compilationController, m_toolBarManager->statusLabel(), this);
+    m_placementController = new PlacementController(this, m_projectModel, m_sheetController, panels(), m_projectUndoController,
+                                                    m_compilationController, m_moduleWorkspaceController, this);
     m_hardwareController = std::make_unique<HardwareController>(this, m_comms, m_projectModel, panels(), m_compilationController, m_sheetController, m_toolBarManager);
     setupCentralWidget();
     setupConnections();

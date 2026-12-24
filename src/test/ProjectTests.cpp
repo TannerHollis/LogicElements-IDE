@@ -1,5 +1,6 @@
 // Projects: saving, opening, undo, statistics, and the wizard for new ones
 #include "stdafx.h"
+#include "../controllers/ModuleWorkspaceController.h"
 #include "../../LogicElementsIDE.h"
 #include "../boards/BoardPanel.h"
 #include "../boards/BoardProfile.h"
@@ -1356,7 +1357,7 @@ TEST(UnsavedChanges)
     for (int i = 0; i < window.tabWidget()->count(); ++i) window.tabWidget()->setCurrentIndex(i);
     if (!project->modules().isEmpty()) {
         const int tabs = window.tabWidget()->count();
-        window.openModuleEditor(project->modules().first());
+        window.moduleWorkspaceController()->openModuleEditor(project->modules().first());
         settle(100);
         TEST_ASSERT(window.tabWidget()->count() == tabs + 1 && !project->isModified(), "Nor opening a module");
         emit window.tabWidget()->tabCloseRequested(window.tabWidget()->currentIndex());
