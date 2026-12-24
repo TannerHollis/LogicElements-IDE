@@ -365,6 +365,22 @@
     <ClCompile Include="src\viewers\EventViewerDialog_Board.cpp" />
     <!-- Self Test -->
     <ClCompile Include="src\test\SelfTest.cpp" />
+    <ClCompile Include="src\test\BoardTests.cpp" />
+    <ClCompile Include="src\test\CanvasTests.cpp" />
+    <ClCompile Include="src\test\CommsTests.cpp" />
+    <ClCompile Include="src\test\CompilerTests.cpp" />
+    <ClCompile Include="src\test\ElementTests.cpp" />
+    <ClCompile Include="src\test\HdlTests.cpp" />
+    <ClCompile Include="src\test\HelpTests.cpp" />
+    <ClCompile Include="src\test\InspectorTests.cpp" />
+    <ClCompile Include="src\test\ModuleTests.cpp" />
+    <ClCompile Include="src\test\ProjectTests.cpp" />
+    <ClCompile Include="src\test\ProtectionTests.cpp" />
+    <ClCompile Include="src\test\RecorderTests.cpp" />
+    <ClCompile Include="src\test\VariableTests.cpp" />
+    <ClCompile Include="src\test\WindowTests.cpp" />
+    <ClInclude Include="src\test\ElementBench.h" />
+    <ClInclude Include="src\test\TestSupport.h" />
     <ClInclude Include="src\test\SelfTest.h" />
     <ClCompile Include="src\viewers\SerViewerDialog.cpp" />
     <ClCompile Include="src\viewers\SerViewerDialog_Session.cpp" />

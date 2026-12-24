@@ -728,7 +728,7 @@ src/viewers/
 | **`compiler/ElementExpansion.cpp`** | Runs the expansion each element's description names in `expand`, to write it with elements the compiler has: HDL blocks for Scale, the FIR filter, comparators with hysteresis and counters with PV, Reset, or Load wired; constants for the limits of a clamp and the alpha of a low-pass filter or derivative. Inverts XOR and NOT, and reports what can't work yet from the `unsupported` text of an element or a pin. | `expandElements`, `ExpandedElement`, `expandScale` and the others, `unsupportedElements`, `hasSafeOutputs` |
 | **`compiler/CompilerNames.cpp`** | Translates the older type names that the IDE still uses (`CODE_BLOCK`) into those of the compiler (`HDL_BLOCK`). Signals have the same names in both. | `withCompilerNames` |
 
-`test/SimulatedBoard.h` runs the real runtime and serial protocol in the same process. The self-tests and the guide's pictures use it.
+`test/SimulatedBoard.h` runs the real runtime and serial protocol in the same process. The self-tests and the guide's pictures use it. The self-tests have one file per area in `test`, such as `BoardTests.cpp`. [Test coverage](TEST_COVERAGE.md) lists them.
 
 ---
 
