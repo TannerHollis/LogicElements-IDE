@@ -1,135 +1,72 @@
 #include "stdafx.h"
 #include "PropertiesPanel.h"
-#include "../nodes/NodeBase.h"
-#include "../nodes/NodePin.h"
-#include "../nodes/NodeConnection.h"
-#include "../models/NodeGraph.h"
+#include "../elements/ElementSpec.h"
 #include "../elements/LogicNodes.h"
-#include "../elements/CustomNode.h"
-#include "../elements/CodeBlockNode.h"
-#include "../variables/VariableNode.h"
-#include "../variables/VariableManager.h"
-#include "../variables/VariableDefinition.h"
-#include "../modules/ModuleNode.h"
-#include "../modules/ModuleDefinition.h"
-#include "../boards/BoardProfile.h"
-#include "../styles/ThemeManager.h"
-#include <QtWidgets/QLineEdit>
-#include <QtWidgets/QSpinBox>
-#include <QtWidgets/QDoubleSpinBox>
-#include <QtWidgets/QComboBox>
-#include <QtWidgets/QCheckBox>
-#include <QtWidgets/QPushButton>
-#include <QtWidgets/QTableWidget>
-#include <QtWidgets/QLabel>
+#include "../nodes/NodeBase.h"
+#include <cmath>
 
-using namespace LogicElements;
+// The rows that change an element into another one of its family, and the value of a constant
 
-void PropertiesPanel::addComparisonRow(NodeBase* node)
+void PropertiesPanel::addTypeRow(NodeBase* node, const QString& label, const QVector<QPair<QString, QString>>& types)
 {
-    QComboBox* opCombo = new QComboBox();
-    struct CmpOption { QString type; QString label; };
-    QList<CmpOption> options = {
-        {"CMP_GT", "> (Greater Than)"},
-        {"CMP_LT", "< (Less Than)"},
-        {"CMP_GE", ">= (Greater Equal)"},
-        {"CMP_LE", "<= (Less Equal)"},
-        {"CMP_EQ", "== (Equal)"},
-        {"CMP_NE", "!= (Not Equal)"}
-    };
-    int curIdx = 0;
-    QString curType = node->nodeType().toUpper();
-    for (int i = 0; i < options.size(); ++i) {
-        opCombo->addItem(options[i].label, options[i].type);
-        if (curType == options[i].type) curIdx = i;
+    SettingSpec row;
+    row.key = "nodeType";
+    row.label = label;
+    row.kind = SettingSpec::Kind::Word;
+    row.bindable = false;
+    row.changesRows = true;
+    for (const auto& [type, name] : types) {
+        row.choices << name;
+        row.choiceValues << type;
     }
-    opCombo->setCurrentIndex(curIdx);
-    connect(opCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, opCombo](int idx) {
-        if (!m_updating && idx >= 0) {
-            QString target = opCombo->itemData(idx).toString();
-            node->switchOperation(target);
-            notifyNodeChanged("nodeType", target);
-            scheduleUpdateProperties();
-        }
-    });
-    addTableRow("Comparison", opCombo);
+    row.get = [](const NodeBase& n) { return QVariant(n.nodeType()); };
+    row.set = [](NodeBase& n, const QVariant& type) { n.switchOperation(type.toString()); };
+    addSettingRow(node, row);
 }
 
-void PropertiesPanel::populateArithmeticProperties(NodeBase* node)
+void PropertiesPanel::addArithmeticTypeRow(NodeBase* node)
 {
-    QComboBox* opCombo = new QComboBox();
-    struct MathOption { QString type; QString label; };
-    QList<MathOption> options = {
-        {"ADD", "Add (+)"},
-        {"SUBTRACT", "Subtract (-)"},
-        {"MULTIPLY", "Multiply (*)"},
-        {"DIVIDE", "Divide (/)"},
-        {"MIN", "Minimum"},
-        {"MAX", "Maximum"}
-    };
-    int curIdx = 0;
-    QString curType = node->nodeType().toUpper();
-    for (int i = 0; i < options.size(); ++i) {
-        opCombo->addItem(options[i].label, options[i].type);
-        if (curType == options[i].type || (curType == "SUB" && options[i].type == "SUBTRACT") || (curType == "MUL" && options[i].type == "MULTIPLY") || (curType == "DIV" && options[i].type == "DIVIDE")) {
-            curIdx = i;
-        }
-    }
-    opCombo->setCurrentIndex(curIdx);
-    connect(opCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, opCombo](int idx) {
-        if (!m_updating && idx >= 0) {
-            QString target = opCombo->itemData(idx).toString();
-            node->switchOperation(target);
-            notifyNodeChanged("nodeType", target);
-            scheduleUpdateProperties();
-        }
-    });
-    addTableRow("Operation", opCombo);
-
-    QComboBox* dtCombo = new QComboBox();
-    dtCombo->addItem("Float (32-bit Floating Point)", static_cast<int>(DataType::Float));
-    dtCombo->addItem("Integer (Whole Number)", static_cast<int>(DataType::Integer));
-    DataType curDt = node->arithmeticDataType();
-    dtCombo->setCurrentIndex(curDt == DataType::Integer ? 1 : 0);
-    connect(dtCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, node, dtCombo](int idx) {
-        if (!m_updating && idx >= 0) {
-            DataType dt = static_cast<DataType>(dtCombo->itemData(idx).toInt());
-            node->setArithmeticDataType(dt);
-            notifyNodeChanged("dataType", static_cast<int>(dt));
-            scheduleUpdateProperties();
-        }
-    });
-    addTableRow("Data Type", dtCombo);
+    addTypeRow(node, "Operation", {{"ADD", "Add (+)"}, {"SUBTRACT", "Subtract (-)"}, {"MULTIPLY", "Multiply (*)"}, {"DIVIDE", "Divide (/)"},
+                                   {"MIN", "Minimum"}, {"MAX", "Maximum"}});
 }
 
-// Note: Logic Gate (AND, OR, XOR, NAND, NOR) and Latch/Trigger (SR, RS, EventRecTrigger)
-// property editors (populateLogicGateProperties, populateLatchTriggerProperties)
-// have been decomposed into PropertiesPanel_Logic.cpp.
-
-// Note: I2C and SPI peripheral bus master property editors (populateI2CProperties, populateSpiProperties)
-// have been decomposed into PropertiesPanel_Bus.cpp.
-
-void PropertiesPanel::populateVariableProperties(NodeBase* node)
+void PropertiesPanel::addComparisonTypeRow(NodeBase* node)
 {
-    QLineEdit* varEdit = new QLineEdit(node->getProperty("variableName").toString());
-    connect(varEdit, &QLineEdit::textChanged, this, [this, node](const QString& t) { if (!m_updating) { node->setProperty("variableName", t); notifyNodeChanged("variableName", t); } });
-    addTableRow("Variable Name", varEdit);
+    addTypeRow(node, "Comparison", {{"CMP_GT", "> (Greater Than)"}, {"CMP_LT", "< (Less Than)"}, {"CMP_GE", ">= (Greater Equal)"},
+                                    {"CMP_LE", "<= (Less Equal)"}, {"CMP_EQ", "== (Equal)"}, {"CMP_NE", "!= (Not Equal)"}});
+}
 
-    QComboBox* typeCombo = new QComboBox(); typeCombo->addItems(QStringList() << "Boolean" << "Integer" << "Float" << "Double");
-    typeCombo->setCurrentText(node->getProperty("dataType").toString());
-    connect(typeCombo, &QComboBox::currentTextChanged, this, [this, node](const QString& t) { if (!m_updating) { node->setProperty("dataType", t); notifyNodeChanged("dataType", t); } });
-    addTableRow("Data Type", typeCombo);
+void PropertiesPanel::addGateTypeRow(NodeBase* node)
+{
+    QVector<QPair<QString, QString>> gates{{"AND", "AND Gate"}, {"OR", "OR Gate"}, {"XOR", "XOR Gate"}, {"NAND", "NAND Gate"}, {"NOR", "NOR Gate"}};
+    if (node->nodeType().toUpper() == "NOT") gates.prepend({"NOT", "NOT Gate"}); // the others have more inputs than it
+    addTypeRow(node, "Operation", gates);
+}
 
-    QLineEdit* valEdit = new QLineEdit(node->getProperty("initialValue").toString());
-    connect(valEdit, &QLineEdit::textChanged, this, [this, node](const QString& t) { if (!m_updating) { node->setProperty("initialValue", t); notifyNodeChanged("initialValue", t); } });
-    addBoundTableRow("Initial Value", "initialValue", valEdit, [node](const QVariant& v) {
-        node->setProperty("initialValue", v);
-    });
+void PropertiesPanel::addTriggerTypeRow(NodeBase* node)
+{
+    addTableRow("Trigger / Latch", node->nodeType());
+}
 
-    QCheckBox* retCheck = new QCheckBox("Retentive");
-    retCheck->setChecked(node->getProperty("retentive").toBool());
-    connect(retCheck, &QCheckBox::toggled, this, [this, node](bool c) { if (!m_updating) { node->setProperty("retentive", c); notifyNodeChanged("retentive", c); } });
-    addBoundTableRow("Retentive", "retentive", retCheck, [node](const QVariant& v) {
-        node->setProperty("retentive", v.toBool());
-    });
+void PropertiesPanel::addConstantValueRow(NodeBase* node, const SettingSpec& setting)
+{
+    const auto* constant = qobject_cast<ConstantNode*>(node);
+    if (!constant) return;
+    SettingSpec row = setting;
+    if (constant->dataType() == DataType::Boolean) {
+        row.kind = SettingSpec::Kind::Word;
+        row.choices = QStringList{"0 (False / Low)", "1 (True / High)"};
+        row.choiceValues = QVariantList{false, true};
+        row.get = [](const NodeBase& n) { return QVariant(n.getProperty("value").toInt() != 0); };
+    } else {
+        const bool isFloat = constant->dataType() == DataType::Float;
+        row.special = isFloat ? "e.g. 3.1415, @MY_VAR" : "e.g. 42, @MY_VAR";
+        row.get = [isFloat](const NodeBase& n) {
+            const QVariant value = n.getRawProperty("value"); // the name of a variable stays a name
+            if (!isFloat || (value.typeId() != QMetaType::Double && value.typeId() != QMetaType::Float)) return QVariant(value.toString());
+            const double number = value.toDouble();
+            return QVariant(std::floor(number) == number ? QString::number(number, 'f', 1) : QString::number(number, 'g', 6));
+        };
+    }
+    addSettingRow(node, row);
 }

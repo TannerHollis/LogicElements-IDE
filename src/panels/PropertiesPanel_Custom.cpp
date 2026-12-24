@@ -6,318 +6,225 @@
 #include "../modules/ModuleDefinition.h"
 #include "../elements/CustomNode.h"
 #include "../elements/CodeBlockNode.h"
+#include "../elements/ElementSpec.h"
+#include "../elements/LogicNodes.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 #include "../styles/ThemeManager.h"
-#include <QtWidgets/QLineEdit>
-#include <QtWidgets/QSpinBox>
-#include <QtWidgets/QDoubleSpinBox>
-#include <QtWidgets/QComboBox>
-#include <QtWidgets/QCheckBox>
+#include <QtWidgets/QPlainTextEdit>
 #include <QtWidgets/QPushButton>
 
-using namespace LogicElements;
+// The rows of elements that the project defines, such as modules and custom nodes, whose settings are known only here
 
-void PropertiesPanel::populateModuleProperties(ModuleNode* node)
+namespace {
+
+/** A setting of a custom node, as its definition describes it */
+SettingSpec customSetting(const CustomPropertyDef& property)
 {
-    if (!node) return;
-
-    QLineEdit* aliasEdit = new QLineEdit(node->alias());
-    aliasEdit->setPlaceholderText("e.g. L1, FEEDER2, PH_A");
-    connect(aliasEdit, &QLineEdit::textChanged, this, [this, node](const QString& text) {
-        if (!m_updating && node) {
-            node->setAlias(text);
-            notifyNodeChanged("alias", text);
-        }
-    });
-    addTableRow("Alias", aliasEdit);
-
-    // Dimensions (Width and Height)
-    QSizeF minSize = node->minimumSize();
-    qreal curWidth = node->boundingRect().width();
-    qreal curHeight = node->boundingRect().height();
-
-    QDoubleSpinBox* wSpin = new QDoubleSpinBox();
-    wSpin->setRange(minSize.width(), 5000.0);
-    wSpin->setSingleStep(20.0);
-    wSpin->setDecimals(0);
-    wSpin->setSuffix(" px");
-    wSpin->setValue(curWidth);
-    connect(wSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-        if (!m_updating && node) {
-            node->setCustomSize(v, node->boundingRect().height());
-            notifyNodeChanged("width", v);
-        }
-    });
-    addTableRow("Width", wSpin);
-
-    QDoubleSpinBox* hSpin = new QDoubleSpinBox();
-    hSpin->setRange(minSize.height(), 5000.0);
-    hSpin->setSingleStep(20.0);
-    hSpin->setDecimals(0);
-    hSpin->setSuffix(" px");
-    hSpin->setValue(curHeight);
-    connect(hSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node](double v) {
-        if (!m_updating && node) {
-            node->setCustomSize(node->boundingRect().width(), v);
-            notifyNodeChanged("height", v);
-        }
-    });
-    addTableRow("Height", hSpin);
-
-    QPushButton* resetBtn = new QPushButton("Reset to Minimum Size");
-    connect(resetBtn, &QPushButton::clicked, this, [this, node]() {
-        if (!m_updating && node) {
-            node->resetToMinimumSize();
-            notifyNodeChanged("width", node->boundingRect().width());
-            notifyNodeChanged("height", node->boundingRect().height());
-            scheduleUpdateProperties();
-        }
-    });
-    addTableRow("Dimensions", resetBtn);
-
-    ModuleDefinition* def = node->definition();
-    if (!def) return;
-
-    QList<VariableDefinition*> params = def->parameters();
-    if (params.isEmpty()) {
-        addTableRow("Parameters", "None");
+    const QString type = property.type.toLower();
+    SettingSpec s;
+    s.key = property.key;
+    s.label = property.label.isEmpty() ? property.key : property.label;
+    s.low = property.minVal;
+    s.high = property.maxVal;
+    if (type == "bool" || type == "boolean") {
+        s.kind = SettingSpec::Kind::Check;
+    } else if (type == "int" || type == "integer" || type == "float" || type == "double") {
+        s.decimals = type.startsWith("int") ? 0 : 3;
+        s.value = 0.0;
+        if (!property.unit.isEmpty()) s.suffix = " " + property.unit;
+    } else if (type == "enum" && !property.enumOptions.isEmpty()) {
+        s.kind = SettingSpec::Kind::Word;
+        s.choices = property.enumOptions;
+        s.bindable = false;
     } else {
-        for (VariableDefinition* param : params) {
-            if (!param) continue;
-            QString pName = param->name();
-            DataType dt = param->dataType();
-            QString typeStr = dataTypeToString(dt);
-
-            // Literal value: use instance override if present, else default value
-            QVariant litVal = node->instanceOverrides().contains(pName)
-                ? node->instanceOverrides().value(pName)
-                : param->defaultValue();
-
-            QString tip = QString("Parameter: %1\nType: %2\nDefault: %3").arg(pName, typeStr, param->defaultValue().toString());
-            if (!param->description().isEmpty()) {
-                tip += QString("\nDescription: %1").arg(param->description());
-            }
-
-            auto onLiteralChanged = [this, node, pName](const QVariant& v) {
-                if (!m_updating) {
-                    node->setParameterOverride(pName, v);
-                    node->setProperty(pName.toUtf8().constData(), v);
-                    notifyNodeChanged(pName, v);
-                }
-            };
-
-            if (dt == DataType::Boolean) {
-                QCheckBox* chk = new QCheckBox();
-                chk->setChecked(litVal.toBool());
-                chk->setToolTip(tip);
-                connect(chk, &QCheckBox::toggled, this, [this, node, pName](bool checked) {
-                    if (!m_updating) {
-                        node->setParameterOverride(pName, checked);
-                        node->setProperty(pName.toUtf8().constData(), checked);
-                        notifyNodeChanged(pName, checked);
-                    }
-                });
-                addBoundTableRow(pName, pName, chk, onLiteralChanged);
-            } else if (dt == DataType::Integer) {
-                QSpinBox* sb = new QSpinBox();
-                sb->setRange(-1000000000, 1000000000);
-                sb->setValue(litVal.toInt());
-                sb->setToolTip(tip);
-                connect(sb, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node, pName](int val) {
-                    if (!m_updating) {
-                        node->setParameterOverride(pName, val);
-                        node->setProperty(pName.toUtf8().constData(), val);
-                        notifyNodeChanged(pName, val);
-                    }
-                });
-                addBoundTableRow(pName, pName, sb, onLiteralChanged);
-            } else if (dt == DataType::Float) {
-                QDoubleSpinBox* dsb = new QDoubleSpinBox();
-                dsb->setRange(-1e12, 1e12);
-                dsb->setDecimals(4);
-                dsb->setValue(litVal.toDouble());
-                dsb->setToolTip(tip);
-                connect(dsb, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node, pName](double val) {
-                    if (!m_updating) {
-                        node->setParameterOverride(pName, val);
-                        node->setProperty(pName.toUtf8().constData(), val);
-                        notifyNodeChanged(pName, val);
-                    }
-                });
-                addBoundTableRow(pName, pName, dsb, onLiteralChanged);
-            } else {
-                QLineEdit* le = new QLineEdit(litVal.toString());
-                le->setToolTip(tip);
-                connect(le, &QLineEdit::textChanged, this, [this, node, pName](const QString& text) {
-                    if (!m_updating) {
-                        node->setParameterOverride(pName, text);
-                        node->setProperty(pName.toUtf8().constData(), text);
-                        notifyNodeChanged(pName, text);
-                    }
-                });
-                addBoundTableRow(pName, pName, le, onLiteralChanged);
-            }
-        }
+        s.kind = SettingSpec::Kind::Text;
     }
+    return s;
 }
 
-void PropertiesPanel::populateCustomNodeProperties(CustomNode* node)
+/** A parameter of a module, whose value belongs to the instance */
+SettingSpec parameterSetting(const VariableDefinition& parameter)
 {
-    if (!node) return;
-    const CustomNodeDefinition& def = node->definition();
-
-    if (!def.category.isEmpty()) {
-        addTableRow("Category", def.category);
+    const QString name = parameter.name();
+    SettingSpec s;
+    s.key = s.label = name;
+    switch (parameter.dataType()) {
+    case DataType::Boolean:
+        s.kind = SettingSpec::Kind::Check;
+        break;
+    case DataType::Integer:
+        s.decimals = 0;
+        s.low = -1e9;
+        s.high = 1e9;
+        break;
+    case DataType::Float:
+        s.decimals = 4;
+        s.low = -1e12;
+        s.high = 1e12;
+        break;
+    default:
+        s.kind = SettingSpec::Kind::Text;
+        break;
     }
-    if (!def.bspFunction.isEmpty()) {
-        addTableRow("BSP Function", QString("%1 (0x%2)").arg(def.bspFunction).arg(def.functionId, 2, 16, QChar('0')));
-    }
-    if (!def.targetHardware.isEmpty()) {
-        addTableRow("Target HW", def.targetHardware);
-    }
-
-    if (!def.properties.isEmpty()) {
-        addTableRow("Status", "Not sent to the board yet. Use an input for a value that the firmware needs.");
-    }
-    for (const auto& prop : def.properties) {
-        QString label = prop.label.isEmpty() ? prop.key : prop.label;
-        QString key = prop.key;
-        QString type = prop.type.toLower();
-
-        if (type == "bool" || type == "boolean") {
-            QCheckBox* chk = new QCheckBox();
-            chk->setChecked(node->customProperty(key).toBool());
-            connect(chk, &QCheckBox::toggled, this, [this, node, key](bool checked) {
-                if (!m_updating) {
-                    node->setCustomProperty(key, checked);
-                    notifyNodeChanged(key, checked);
-                }
-            });
-            addBoundTableRow(label, key, chk, [node, key](const QVariant& v) {
-                node->setCustomProperty(key, v.toBool());
-            });
-        } else if (type == "int" || type == "integer") {
-            QSpinBox* sb = new QSpinBox();
-            int minV = static_cast<int>(prop.minVal);
-            int maxV = static_cast<int>(prop.maxVal);
-            sb->setRange(minV, maxV);
-            if (!prop.unit.isEmpty()) {
-                sb->setSuffix(" " + prop.unit);
-            }
-            sb->setValue(node->customProperty(key).toInt());
-            connect(sb, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, node, key](int val) {
-                if (!m_updating) {
-                    node->setCustomProperty(key, val);
-                    notifyNodeChanged(key, val);
-                }
-            });
-            addBoundTableRow(label, key, sb);
-        } else if (type == "float" || type == "double") {
-            QDoubleSpinBox* dsb = new QDoubleSpinBox();
-            double minV = prop.minVal;
-            double maxV = prop.maxVal;
-            dsb->setRange(minV, maxV);
-            dsb->setDecimals(3);
-            if (!prop.unit.isEmpty()) {
-                dsb->setSuffix(" " + prop.unit);
-            }
-            dsb->setValue(node->customProperty(key).toDouble());
-            connect(dsb, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, node, key](double val) {
-                if (!m_updating) {
-                    node->setCustomProperty(key, val);
-                    notifyNodeChanged(key, val);
-                }
-            });
-            addBoundTableRow(label, key, dsb);
-        } else if (type == "enum" && !prop.enumOptions.isEmpty()) {
-            QComboBox* cb = new QComboBox();
-            for (const QString& opt : prop.enumOptions) {
-                cb->addItem(opt);
-            }
-            cb->setCurrentText(node->customProperty(key).toString());
-            connect(cb, &QComboBox::currentTextChanged, this, [this, node, key](const QString& text) {
-                if (!m_updating) {
-                    node->setCustomProperty(key, text);
-                    notifyNodeChanged(key, text);
-                }
-            });
-            addTableRow(label, cb);
-        } else {
-            QLineEdit* le = new QLineEdit(node->customProperty(key).toString());
-            connect(le, &QLineEdit::textChanged, this, [this, node, key](const QString& text) {
-                if (!m_updating) {
-                    node->setCustomProperty(key, text);
-                    notifyNodeChanged(key, text);
-                }
-            });
-            addBoundTableRow(label, key, le);
-        }
-    }
+    s.tip = QString("Parameter: %1\nType: %2\nDefault: %3").arg(name, dataTypeToString(parameter.dataType()), parameter.defaultValue().toString());
+    if (!parameter.description().isEmpty()) s.tip += QString("\nDescription: %1").arg(parameter.description());
+    s.get = [name, standard = parameter.defaultValue()](const NodeBase& node) { return static_cast<const ModuleNode&>(node).instanceOverrides().value(name, standard); };
+    s.set = [name](NodeBase& node, const QVariant& value) {
+        static_cast<ModuleNode&>(node).setParameterOverride(name, value);
+        node.setProperty(name, value);
+    };
+    return s;
 }
 
-void PropertiesPanel::populateCodeBlockProperties(CodeBlockNode* node)
+/** The width or height of a module, which can't be less than its pins and title need */
+SettingSpec moduleSize(const QString& key, const QString& label, double least, std::function<QVariant(const NodeBase&)> get, std::function<void(NodeBase&, const QVariant&)> set)
 {
-    const auto& theme = ThemeManager::instance()->currentTheme();
-    auto* editBtn = new QPushButton(tr("Open HDL Block Editor..."), this);
-    editBtn->setStyleSheet(QString(
-        "background-color: %1; color: #ffffff; font-weight: bold; padding: 5px 12px; border-radius: 3px; font-size: 11px; border: none;"
-    ).arg(theme.primaryAccent.name()));
-    connect(editBtn, &QPushButton::clicked, this, [node, this]() {
-        node->openCodeBlockEditor();
+    SettingSpec s;
+    s.key = key;
+    s.label = label;
+    s.low = least;
+    s.high = 5000;
+    s.step = 20;
+    s.decimals = 0;
+    s.suffix = " px";
+    s.bindable = false;
+    s.get = std::move(get);
+    s.set = std::move(set);
+    return s;
+}
+
+/** The pins of a code block, as "a (float), b (bool)" */
+QString pinList(const QVariantList& pins)
+{
+    QStringList names;
+    for (const QVariant& pin : pins) names << QString("%1 (%2)").arg(pin.toMap().value("name").toString(), pin.toMap().value("type").toString());
+    return names.isEmpty() ? PropertiesPanel::tr("(none)") : names.join(", ");
+}
+
+/** The first three lines that say something */
+QString codeSnippet(const QString& code)
+{
+    const QStringList lines = code.trimmed().split('\n');
+    QStringList snippet;
+    for (const QString& line : lines) {
+        const QString text = line.trimmed();
+        if (!text.isEmpty() && !text.startsWith("//")) snippet << text;
+        if (snippet.size() == 3) break;
+    }
+    return snippet.isEmpty() ? lines.first().trimmed() : snippet.join("; ");
+}
+
+/** The variables that the code can use */
+QString variablesInScope(const NodeBase& node)
+{
+    const QString sheet = node.graph() ? node.graph()->name() : QString();
+    const VariableManager* variables = VariableManager::instance();
+    QStringList names;
+    for (const VariableDefinition* variable : variables->getVisibleVariables(sheet.isEmpty() ? variables->activeCircuit() : sheet, variables->activeModule()))
+        if (!variable->name().isEmpty()) names << variable->name();
+    return names.isEmpty() ? PropertiesPanel::tr("(none)") : QString("%1 in scope (%2)").arg(names.size()).arg(names.join(", "));
+}
+
+} // namespace
+
+void PropertiesPanel::addCustomNodeRows(CustomNode* node)
+{
+    const CustomNodeDefinition& definition = node->definition();
+    if (!definition.category.isEmpty()) addTableRow("Category", definition.category);
+    if (!definition.bspFunction.isEmpty())
+        addTableRow("BSP Function", QString("%1 (0x%2)").arg(definition.bspFunction).arg(definition.functionId, 2, 16, QChar('0')));
+    if (!definition.targetHardware.isEmpty()) addTableRow("Target HW", definition.targetHardware);
+    if (!definition.properties.isEmpty()) addTableRow("Status", "Not sent to the board yet. Use an input for a value that the firmware needs.");
+    for (const CustomPropertyDef& property : definition.properties) addSettingRow(node, customSetting(property));
+}
+
+void PropertiesPanel::addModuleRows(NodeBase* node)
+{
+    auto* module = qobject_cast<ModuleNode*>(node);
+    if (!module) return;
+
+    const QSizeF least = module->minimumSize();
+    addSettingRow(node, moduleSize("width", "Width", least.width(), [](const NodeBase& n) { return QVariant(n.boundingRect().width()); },
+                                   [](NodeBase& n, const QVariant& v) { static_cast<ModuleNode&>(n).setCustomSize(v.toDouble(), n.boundingRect().height()); }));
+    addSettingRow(node, moduleSize("height", "Height", least.height(), [](const NodeBase& n) { return QVariant(n.boundingRect().height()); },
+                                   [](NodeBase& n, const QVariant& v) { static_cast<ModuleNode&>(n).setCustomSize(n.boundingRect().width(), v.toDouble()); }));
+
+    QPushButton* reset = new QPushButton("Reset to Minimum Size");
+    connect(reset, &QPushButton::clicked, this, [this, module]() {
+        module->resetToMinimumSize();
+        notifyNodeChanged("width", module->boundingRect().width());
+        notifyNodeChanged("height", module->boundingRect().height());
+        scheduleUpdateProperties();
+    });
+    addTableRow("Dimensions", reset);
+
+    if (!module->definition()) return;
+    const QList<VariableDefinition*> parameters = module->definition()->parameters();
+    if (parameters.isEmpty()) addTableRow("Parameters", "None");
+    for (const VariableDefinition* parameter : parameters)
+        if (parameter) addSettingRow(node, parameterSetting(*parameter));
+}
+
+void PropertiesPanel::addCodeBlockRows(NodeBase* node)
+{
+    auto* block = qobject_cast<CodeBlockNode*>(node);
+    if (!block) return;
+
+    SettingSpec title;
+    title.key = "title";
+    title.label = "Title";
+    title.kind = SettingSpec::Kind::Text;
+    title.bindable = false;
+    title.names = true;
+    addSettingRow(node, title.through(&NodeBase::title, &NodeBase::setTitle));
+
+    auto* edit = new QPushButton(tr("Open HDL Block Editor..."), this);
+    edit->setStyleSheet(QString("background-color: %1; color: #ffffff; font-weight: bold; padding: 5px 12px; border-radius: 3px; font-size: 11px; border: none;")
+                            .arg(ThemeManager::instance()->currentTheme().primaryAccent.name()));
+    connect(edit, &QPushButton::clicked, this, [this, block]() {
+        block->openCodeBlockEditor();
         updateProperties();
     });
-    addTableRow(tr("HDL Editor"), editBtn);
+    addTableRow(tr("HDL Editor"), edit);
+    addTableRow(tr("Declared Inputs"), pinList(block->inputsList()));
+    addTableRow(tr("Declared Outputs"), pinList(block->outputsList()));
+    addTableRow(tr("Code Snippet"), codeSnippet(block->code()));
+    addTableRow(tr("In-Scope Variables"), variablesInScope(*block));
+}
 
-    QVariantList ins = node->inputsList();
-    QStringList inSummary;
-    for (const auto& item : ins) {
-        QVariantMap m = item.toMap();
-        inSummary << QString("%1 (%2)").arg(m.value("name").toString(), m.value("type").toString());
-    }
-    addTableRow(tr("Declared Inputs"), inSummary.isEmpty() ? tr("(none)") : inSummary.join(", "));
+void PropertiesPanel::addVariableRows(NodeBase* node)
+{
+    // A variable on the page isn't an element for the palette, so its settings are described here
+    static const QVector<SettingSpec> settings = [] {
+        SettingSpec name, type, initial, retentive;
+        name.key = "variableName";
+        name.label = "Variable Name";
+        name.kind = SettingSpec::Kind::Text;
+        name.bindable = false;
+        type.key = "dataType";
+        type.label = "Data Type";
+        type.kind = SettingSpec::Kind::Word;
+        type.choices = QStringList{"Boolean", "Integer", "Float", "Double"};
+        type.bindable = false;
+        initial.key = "initialValue";
+        initial.label = "Initial Value";
+        initial.kind = SettingSpec::Kind::Text;
+        retentive.key = "retentive";
+        retentive.label = retentive.checkText = "Retentive";
+        retentive.kind = SettingSpec::Kind::Check;
+        return QVector<SettingSpec>{name, type, initial, retentive};
+    }();
+    for (const SettingSpec& setting : settings) addSettingRow(node, setting);
+}
 
-    QVariantList outs = node->outputsList();
-    QStringList outSummary;
-    for (const auto& item : outs) {
-        QVariantMap m = item.toMap();
-        outSummary << QString("%1 (%2)").arg(m.value("name").toString(), m.value("type").toString());
-    }
-    addTableRow(tr("Declared Outputs"), outSummary.isEmpty() ? tr("(none)") : outSummary.join(", "));
-
-    QString codeText = node->code().trimmed();
-    QStringList lines = codeText.split('\n');
-    QStringList previewLines;
-    for (const QString& line : lines) {
-        QString trimmed = line.trimmed();
-        if (!trimmed.isEmpty() && !trimmed.startsWith("//")) {
-            previewLines << trimmed;
-            if (previewLines.size() >= 3) break;
-        }
-    }
-    if (previewLines.isEmpty() && !lines.isEmpty()) {
-        previewLines << lines.first().trimmed();
-    }
-    addTableRow(tr("Code Snippet"), previewLines.join("; "));
-
-    // In-scope variables summary
-    if (VariableManager::instance()) {
-        QString circ;
-        QString mod;
-        if (node->graph()) {
-            circ = node->graph()->name();
-        }
-        if (circ.isEmpty()) circ = VariableManager::instance()->activeCircuit();
-        mod = VariableManager::instance()->activeModule();
-        QList<VariableDefinition*> vars = VariableManager::instance()->getVisibleVariables(circ, mod);
-        QStringList varNames;
-        for (VariableDefinition* vd : vars) {
-            if (vd && !vd->name().isEmpty()) {
-                varNames << vd->name();
-            }
-        }
-        QString varSummary = varNames.isEmpty() ? tr("(none)") :
-            QString("%1 in scope (%2)").arg(varNames.size()).arg(varNames.join(", "));
-        addTableRow(tr("In-Scope Variables"), varSummary);
-    }
+void PropertiesPanel::addNoteRow(NodeBase* node, const SettingSpec& setting)
+{
+    auto* edit = new QPlainTextEdit(setting.get(*node).toString());
+    edit->setObjectName("regionNote");
+    edit->setPlaceholderText(setting.special);
+    edit->setTabChangesFocus(true);
+    connect(edit, &QPlainTextEdit::textChanged, this, [this, node, setting, edit]() { applySetting(node, setting, edit->toPlainText()); });
+    addTableRow(setting.label, edit);
+    m_propertiesTable->setRowHeight(m_propertiesTable->rowCount() - 1, 110);
 }

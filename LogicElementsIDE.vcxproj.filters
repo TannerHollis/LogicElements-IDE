@@ -544,9 +544,6 @@
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp">
       <Filter>panels</Filter>
     </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Bus.cpp">
-      <Filter>panels</Filter>
-    </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Conditioning.cpp">
       <Filter>panels</Filter>
     </ClCompile>
@@ -556,25 +553,19 @@
     <ClCompile Include="src\panels\PropertiesPanel_Custom.cpp">
       <Filter>panels</Filter>
     </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp">
-      <Filter>panels</Filter>
-    </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp">
       <Filter>panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp">
       <Filter>panels</Filter>
     </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Logic.cpp">
-      <Filter>panels</Filter>
-    </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp">
       <Filter>panels</Filter>
     </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp">
+    <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp">
       <Filter>panels</Filter>
     </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp">
+    <ClCompile Include="src\panels\PropertiesPanel_Settings.cpp">
       <Filter>panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Tags.cpp">

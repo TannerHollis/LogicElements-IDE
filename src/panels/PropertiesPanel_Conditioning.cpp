@@ -2,14 +2,8 @@
 #include "../elements/ElementSpec.h"
 #include "PropertiesPanel.h"
 #include "../nodes/NodeBase.h"
-#include "../elements/LogicNodes.h"
 #include "DspPlotWidget.h"
-#include <QtWidgets/QLineEdit>
-#include <QtWidgets/QSpinBox>
-#include <QtWidgets/QDoubleSpinBox>
-#include <QtWidgets/QComboBox>
 #include <algorithm>
-#include <cmath>
 
 using namespace LogicElements;
 
