@@ -1354,12 +1354,14 @@ Variable
 /** A variable chosen in the inspector gives the value that the compiler gets */
 TEST(InspectorVariables)
 {
-    auto* variable = new VariableDefinition("id_low", "LOW", VariableManager::instance());
+    ProjectModel project;
+    auto* variable = new VariableDefinition("id_low", "LOW", project.variables());
     variable->setDefaultValue(0.5);
     variable->setCurrentValue(0.5);
-    VariableManager::instance()->registerVariable(variable);
+    project.variables()->registerVariable(variable);
 
     AnalogInputNode input;
+    input.setVariables(project.variables());
     input.setMode("float");
     PropertiesPanel panel;
     panel.setNode(&input);

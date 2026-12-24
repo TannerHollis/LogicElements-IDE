@@ -33,6 +33,7 @@ Circuit sortedByName(const Circuit& circuit)
     std::stable_sort(order.begin(), order.end(), [&circuit](int a, int b) { return circuit.elements.at(a).compilerName() < circuit.elements.at(b).compilerName(); });
 
     Circuit sorted;
+    sorted.variables = circuit.variables;
     QList<int> places(order.size()); // the new place of each element
     for (const int place : std::as_const(order)) {
         places[place] = static_cast<int>(sorted.elements.size());

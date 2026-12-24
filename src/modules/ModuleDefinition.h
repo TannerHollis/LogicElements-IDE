@@ -5,12 +5,14 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QList>
 #include <QtCore/QObject>
+#include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <QtCore/QStringList>
 #include <QtCore/QVariant>
 
 class NodeGraph;
 class VariableDefinition;
+class VariableManager;
 
 class ModuleDefinition : public QObject
 {
@@ -23,7 +25,7 @@ public:
 
     // Module identification
     QString moduleId() const { return m_moduleId; }
-    void setModuleId(const QString& id) { m_moduleId = id; }
+    void setModuleId(const QString& id); // its parameters and variables go along
     
     QString moduleName() const { return m_moduleName; }
     void setModuleName(const QString& name) { m_moduleName = name; }
@@ -31,6 +33,11 @@ public:
     QString description() const { return m_description; }
     void setDescription(const QString& description) { m_description = description; }
     
+    /** Where its parameters and variables are: with those of its project, or by themselves until it is in one */
+    VariableManager* variables() const;
+    /** Takes them to the variables of a project */
+    void setVariables(VariableManager* variables);
+
     // Custom Module Parameters
     QList<VariableDefinition*> parameters() const;
     VariableDefinition* addParameter(const QString& name, DataType type = DataType::Float, const QVariant& defaultValue = 0.0, const QString& description = QString());
@@ -105,7 +112,9 @@ signals:
 
 private:
     void updateModified();
+    QList<VariableDefinition*> parametersAndVariables() const;
 
+    QPointer<VariableManager> m_variables; ///< Empty once the project is gone
     QString m_moduleId;
     QString m_moduleName;
     QString m_description;

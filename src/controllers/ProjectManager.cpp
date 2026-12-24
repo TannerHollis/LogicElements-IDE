@@ -79,7 +79,7 @@ void ProjectManager::newProject()
         m_ui->m_tabWidget->removeTab(0);
         delete w;
     }
-    VariableManager::instance()->clearVariables();
+    m_projectModel->variables()->clearVariables();
     if (m_ui->m_variablePanel) {
         m_ui->m_variablePanel->refreshVariables();
     }
@@ -210,7 +210,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
 
     // Clear existing graphs and variables so old ones don't remain
     m_projectModel->clearProject();
-    VariableManager::instance()->clearVariables();
+    m_projectModel->variables()->clearVariables();
     if (m_ui->m_disasmText) {
         m_ui->m_disasmText->clear();
     }
@@ -274,7 +274,7 @@ bool ProjectManager::saveProject()
 {
     if (!m_ui) return false;
     m_ui->syncProjectModelFromScenes();
-    VariableManager::instance()->saveVariables();
+    m_projectModel->variables()->saveVariables();
     if (m_ui->m_boardPanel) {
         m_projectModel->setBoardProfile(m_ui->m_boardPanel->currentProfile());
         m_projectModel->setTargetDevice(m_ui->m_boardPanel->currentProfile().name());
@@ -298,7 +298,7 @@ bool ProjectManager::saveProjectAs()
 {
     if (!m_ui) return false;
     m_ui->syncProjectModelFromScenes();
-    VariableManager::instance()->saveVariables();
+    m_projectModel->variables()->saveVariables();
     if (m_ui->m_boardPanel) {
         m_projectModel->setBoardProfile(m_ui->m_boardPanel->currentProfile());
         m_projectModel->setTargetDevice(m_ui->m_boardPanel->currentProfile().name());

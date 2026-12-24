@@ -1300,7 +1300,6 @@ TEST(OutdatedStatistics)
     TEST_ASSERT(formulaCell != nullptr, "The formula is in the Variables panel");
     if (formulaCell) formulaCell->setText("WAIT + EXTRA + 7");
     TEST_ASSERT(soon(true), "Typing another formula there marks them");
-    VariableManager::instance()->clearVariables();
 }
 
 /** Which changes a project has to be saved for */
@@ -1393,9 +1392,9 @@ TEST(UnsavedChanges)
     changed("Taking a wire away");
     sheet->addConnection(wire);
     changed("Drawing a wire");
-    auto* variable = new VariableDefinition("unsaved_id", "UNSAVED", VariableManager::instance());
+    auto* variable = new VariableDefinition("unsaved_id", "UNSAVED", project->variables());
     variable->setDefaultValue("1");
-    VariableManager::instance()->registerVariable(variable);
+    project->variables()->registerVariable(variable);
     changed("A new variable");
     window.variablePanel()->refreshVariables();
     QTableWidgetItem* value = nullptr;
@@ -1404,7 +1403,7 @@ TEST(UnsavedChanges)
             if (table->item(row, 0) && table->item(row, 0)->text() == "UNSAVED") value = table->item(row, 2);
     if (value) value->setText("2");
     changed("Another value for it");
-    VariableManager::instance()->unregisterVariable("unsaved_id");
+    project->variables()->unregisterVariable("unsaved_id");
     changed("And taking it away");
 
     // Saved, and opened again

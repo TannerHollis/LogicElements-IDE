@@ -116,6 +116,7 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
 
     // From here on the circuit is plain data
     Circuit circuit = circuitOf(nodes, connections);
+    if (project) circuit.variables = project->variables();
     QString problem;
     bool ready = validateScopeAliases(circuit, "Project", aliases, problem);
     if (ready && !expandModules(circuit, moduleCircuitsOf(nodes, project), aliases, problem)) {

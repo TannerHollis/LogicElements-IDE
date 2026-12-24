@@ -41,8 +41,7 @@ int s_part = 0, s_parts = 1;
 /** Removes what the test before left, because that is another one in each part, and after a new test. */
 void startAfresh()
 {
-    VariableManager::instance()->clearVariables();
-    VariableManager::instance()->saveVariables(); // a window loads them
+    VariableManager().saveVariables(); // none, because a window loads them
     for (const CustomNodeDefinition& node : NodeFactory::instance()->getRegisteredCustomNodes()) NodeFactory::instance()->unregisterCustomNode(node.typeId);
     ThemeManager* themes = ThemeManager::instance();
     if (themes->currentThemeId() != themes->defaultTheme().id) themes->applyTheme(themes->defaultTheme().id);

@@ -2,8 +2,6 @@
 #include "LogicNodes.h"
 #include "../nodes/NodePin.h"
 #include <QtCore/QJsonObject>
-#include "../variables/VariableManager.h"
-#include "../variables/VariableDefinition.h"
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QMenu>
@@ -25,17 +23,6 @@ ConstantNode::ConstantNode(QGraphicsItem* parent)
             updateTitle();
         }
     });
-
-    if (VariableManager* vm = VariableManager::instance()) {
-        connect(vm, &VariableManager::variableChanged, this, [this](VariableDefinition* varDef) {
-            if (hasPropertyVariable("value")) {
-                QString bound = getPropertyVariable("value");
-                if (varDef && bound.compare(varDef->name(), Qt::CaseInsensitive) == 0) {
-                    updateTitle();
-                }
-            }
-        });
-    }
 
     updateTitle();
 }

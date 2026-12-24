@@ -10,6 +10,7 @@ class ProjectModel;
  * The circuit that these nodes and connections of the canvas draw.
  *
  * An element that only a wire reaches comes along, after the others. A wire without both of its ends doesn't.
+ * The variables are those of the nodes, so all of them come from one project.
  */
 Circuit circuitOf(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections);
 

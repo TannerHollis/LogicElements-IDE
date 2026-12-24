@@ -26,11 +26,13 @@ CodeBlockEditorDialog::CodeBlockEditorDialog(const QString& code,
                                              QWidget* parent,
                                              const QString& activeCircuit,
                                              const QString& activeModule,
-                                             const QString& blockTitle)
+                                             const QString& blockTitle,
+                                             const VariableManager* variables)
     : QDialog(parent)
     , m_blockTitle(blockTitle)
     , m_activeCircuit(activeCircuit)
     , m_activeModule(activeModule)
+    , m_variables(variables)
 {
     QString displayTitle = m_blockTitle.trimmed().isEmpty() ? tr("HDL BLOCK") : m_blockTitle.trimmed();
     setWindowTitle(tr("HDL Block Editor - %1").arg(displayTitle));

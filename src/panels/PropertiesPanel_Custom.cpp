@@ -119,7 +119,8 @@ QString codeSnippet(const QString& code)
 QString variablesInScope(const NodeBase& node)
 {
     const QString sheet = node.graph() ? node.graph()->name() : QString();
-    const VariableManager* variables = VariableManager::instance();
+    const VariableManager* variables = node.variables();
+    if (!variables) return PropertiesPanel::tr("(none)");
     QStringList names;
     for (const VariableDefinition* variable : variables->getVisibleVariables(sheet.isEmpty() ? variables->activeCircuit() : sheet, variables->activeModule()))
         if (!variable->name().isEmpty()) names << variable->name();

@@ -560,7 +560,7 @@ TEST(ExampleProjectsCompile)
 /// Changes one variable of the feeder relay, and compiles it.
 static CompileResult compileFeeder(ProjectModel& project, const char* name = nullptr, const QVariant& value = {})
 {
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = project.variables();
     VariableDefinition* variable = name ? vm->getVariableByName(name) : nullptr;
     const QVariant before = variable ? variable->defaultValue() : QVariant();
     if (variable) variable->setDefaultValue(value);
@@ -574,8 +574,6 @@ static CompileResult compileFeeder(ProjectModel& project, const char* name = nul
 /** Variables of the Feeder Relay */
 TEST(FeederRelayVariables)
 {
-    VariableManager* vm = VariableManager::instance();
-    vm->clearVariables();
     ProjectModel project;
     JsonSerializer serializer;
     TEST_ASSERT(serializer.loadProjectFromFile(&project, "examples/Feeder_Relay.lep"), "The feeder relay opens");
@@ -600,7 +598,7 @@ TEST(FeederRelayVariables)
 
     // A project with many variables fills the table once, and not once for each of them
     {
-        VariablePanel panel;
+        VariablePanel panel(project.variables());
         QTableWidget* table = panel.tableWidget();
         int fills = 0;
         QObject::connect(table->model(), &QAbstractItemModel::rowsInserted, &panel, [&fills]() { ++fills; });
@@ -610,6 +608,7 @@ TEST(FeederRelayVariables)
     }
 
     // A sheet takes its variables along when it gets another name
+    VariableManager* vm = project.variables();
     const int count = vm->getVariablesForScope(VariableScope::Circuit, "Reclosing").size();
     vm->renameCircuit("Reclosing", "Auto-reclose");
     TEST_ASSERT(count > 5 && vm->getVariablesForScope(VariableScope::Circuit, "Auto-reclose").size() == count
@@ -629,15 +628,11 @@ TEST(FeederRelayVariables)
     vm->clearVariables();
     TEST_ASSERT(vm->importVariables(file) && names() == all && all.contains("_51P1P"),
                 QString("An import brings back %1 of %2 names").arg(names().size()).arg(all.size()));
-    vm->clearVariables();
-    vm->saveVariables(); // a timer of an earlier test may have saved them, and the next window would load them
 }
 
 /** The Transformer Relay */
 TEST(TransformerRelay)
 {
-    VariableManager* vm = VariableManager::instance();
-    vm->clearVariables();
     ProjectModel project;
     JsonSerializer serializer;
     TEST_ASSERT(serializer.loadProjectFromFile(&project, "examples/Transformer_Relay.lep"), "The transformer relay opens");
@@ -655,8 +650,6 @@ TEST(TransformerRelay)
         if (!other.success || other.binaryData == whole.binaryData) deaf << name;
     }
     TEST_ASSERT(deaf.isEmpty(), "Every switch and site value changes the program: " + deaf.join(", "));
-    vm->clearVariables();
-    vm->saveVariables();
 }
 
 /** Protection & Control Helpers & Port Node Restrictions */

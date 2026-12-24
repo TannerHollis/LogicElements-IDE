@@ -19,10 +19,6 @@ class ClipboardManager : public QObject
 public:
     static ClipboardManager* instance();
     
-    // Project model association
-    void setProjectModel(ProjectModel* model) { m_projectModel = model; }
-    ProjectModel* projectModel() const { return m_projectModel; }
-    
     // Clipboard operations
     void copy(QList<NodeBase*> nodes, NodeGraphicsScene* scene);
     void cut(QList<NodeBase*> nodes, NodeGraphicsScene* scene);
@@ -53,11 +49,10 @@ private:
     
     ClipboardData m_clipboardData;
     static ClipboardManager* s_instance;
-    ProjectModel* m_projectModel = nullptr;
     
     // Helper methods
     QJsonObject serializeNode(NodeBase* node) const;
-    NodeBase* deserializeNode(const QJsonObject& nodeData, QGraphicsItem* parent = nullptr) const;
+    NodeBase* deserializeNode(const QJsonObject& nodeData, ProjectModel* project) const;
     QJsonObject serializeConnection(NodeConnection* connection) const;
     NodeConnection* deserializeConnection(const QJsonObject& connectionData, NodeGraphicsScene* scene) const;
     QPointF calculateCenter(const QList<NodeBase*>& nodes) const;

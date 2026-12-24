@@ -103,7 +103,7 @@ void VariableNode::processInputs()
         QVariant inputValue = getProperty("inputValue");
         if (inputValue.isValid()) {
             m_definition->setCurrentValue(inputValue);
-            VariableManager::instance()->setVariableValue(m_definition->variableId(), inputValue);
+            if (VariableManager* known = variables()) known->setVariableValue(m_definition->variableId(), inputValue);
         }
     }
 }
@@ -356,8 +356,11 @@ QString VariableNode::getDataTypeString(DataType dataType) const
 
 void VariableNode::createNewVariable()
 {
+    VariableManager* known = variables();
+    if (!known) return;
+
     // Create a new variable definition
-    QString name = "Variable" + QString::number(VariableManager::instance()->getAllVariables().size() + 1);
+    QString name = "Variable" + QString::number(known->getAllVariables().size() + 1);
     
     VariableDefinition* newVariable = new VariableDefinition();
     newVariable->setName(name);
@@ -366,7 +369,7 @@ void VariableNode::createNewVariable()
     newVariable->setCurrentValue(0.0);
     
     // Register with manager
-    VariableManager::instance()->registerVariable(newVariable);
+    known->registerVariable(newVariable);
     
     // Set as this node's definition
     setDefinition(newVariable);
@@ -382,7 +385,8 @@ void VariableNode::renameVariable()
     QString newName = QInputDialog::getText(nullptr, "Rename Variable", "Enter new variable name:", QLineEdit::Normal, currentName);
     
     if (!newName.isEmpty() && newName != currentName) {
-        if (VariableManager::instance()->isVariableNameAvailable(newName, m_definition->variableId())) {
+        const VariableManager* known = variables();
+        if (!known || known->isVariableNameAvailable(newName, m_definition->variableId())) {
             m_definition->setName(newName);
             setTitle(newName);
             update();
@@ -407,6 +411,6 @@ void VariableNode::setVariableValue()
     if (!newValueText.isEmpty() && newValueText != valueText) {
         QVariant newValue = QVariant(newValueText);
         m_definition->setCurrentValue(newValue);
-        VariableManager::instance()->setVariableValue(m_definition->variableId(), newValue);
+        if (VariableManager* known = variables()) known->setVariableValue(m_definition->variableId(), newValue);
     }
 }

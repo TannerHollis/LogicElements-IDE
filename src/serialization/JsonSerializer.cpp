@@ -71,7 +71,7 @@ QJsonDocument JsonSerializer::serializeProject(const ProjectModel* project)
     
     // Serialize project variables
     QJsonArray variablesArray;
-    for (VariableDefinition* var : VariableManager::instance()->getAllVariables()) {
+    for (VariableDefinition* var : project->variables()->getAllVariables()) {
         if (var) {
             variablesArray.append(var->toJson());
         }
@@ -223,9 +223,9 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
         QJsonArray varsArray = rootObject["variables"].toArray();
         for (const QJsonValue& val : varsArray) {
             if (val.isObject()) {
-                VariableDefinition* var = VariableDefinition::fromJson(val.toObject(), VariableManager::instance());
+                VariableDefinition* var = VariableDefinition::fromJson(val.toObject(), project->variables());
                 if (var) {
-                    VariableManager::instance()->registerVariable(var);
+                    project->variables()->registerVariable(var);
                 }
             }
         }

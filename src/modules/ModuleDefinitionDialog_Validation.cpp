@@ -116,7 +116,7 @@ bool ModuleDefinitionDialog::validateAndSave()
                 excludeId = existingParam->variableId();
             }
         }
-        if (!VariableManager::instance()->isVariableNameAvailable(name, VariableScope::ModuleParameter, m_definition->moduleId(), excludeId)) {
+        if (!m_definition->variables()->isVariableNameAvailable(name, VariableScope::ModuleParameter, m_definition->moduleId(), excludeId)) {
             QMessageBox::warning(this, "Validation Error", QString("Parameter name '%1' collides with an existing variable or parameter in the project or scope.").arg(name));
             m_tabs->setCurrentIndex(1);
             return false;
@@ -158,7 +158,7 @@ bool ModuleDefinitionDialog::validateAndSave()
         }
         m_definition->addParameter(p.name, p.dt, typedVal, p.description);
     }
-    if (VariableManager* vm = VariableManager::instance()) {
+    if (VariableManager* vm = m_definition->variables()) {
         vm->scheduleSaveVariables();
     }
 

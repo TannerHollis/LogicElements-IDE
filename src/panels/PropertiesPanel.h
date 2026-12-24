@@ -27,6 +27,7 @@ class NodeBase;
 class CustomNode;
 struct ElementSpec;
 struct SettingSpec;
+class VariableManager;
 namespace LogicElements { class DspPlotWidget; }
 
 class PropertiesPanel : public QWidget
@@ -59,6 +60,7 @@ private:
     void setupUI();
     void clearProperties();
     void scheduleUpdateProperties();
+    void followVariables(VariableManager* variables); // the values of bound settings change with them
 
     void rebuildPanel();
     QWidget* buildCompactHeader();
@@ -131,6 +133,7 @@ private:
     void notifyNodeChanged(const QString& propName, const QVariant& val);
 
     QPointer<NodeBase> m_currentNode;
+    QPointer<VariableManager> m_variables; // of the project that the element is in
     BoardProfile m_boardProfile;
     double m_scanRateHz = 1000.0;
     bool m_updating;

@@ -27,10 +27,10 @@ QString valueText(const VariableDefinition& variable)
 }
 
 /** VAR_1, or the next number that is free */
-QString freeVariableName()
+QString freeVariableName(const VariableManager& variables)
 {
     int number = 1;
-    while (!VariableManager::instance()->isVariableNameAvailable(QString("VAR_%1").arg(number))) ++number;
+    while (!variables.isVariableNameAvailable(QString("VAR_%1").arg(number))) ++number;
     return QString("VAR_%1").arg(number);
 }
 
@@ -46,9 +46,8 @@ QString plainName(QString name)
 }
 
 /** Adds a variable for the open module, the open circuit, or else the project */
-void addVariable(const QString& name, const QString& value, const QString& description)
+void addVariable(VariableManager* vm, const QString& name, const QString& value, const QString& description)
 {
-    VariableManager* vm = VariableManager::instance();
     auto* variable = new VariableDefinition(QUuid::createUuid().toString(), name, vm);
     if (!vm->activeModule().isEmpty()) {
         variable->setScope(VariableScope::Module);
@@ -72,14 +71,14 @@ void addVariable(const QString& name, const QString& value, const QString& descr
 class NewVariableDialog : public QDialog
 {
 public:
-    explicit NewVariableDialog(QWidget* parent)
+    NewVariableDialog(const VariableManager& variables, QWidget* parent)
         : QDialog(parent)
     {
         setWindowTitle("Create New Variable");
         auto* layout = new QVBoxLayout(this);
         layout->setSpacing(8);
         layout->setContentsMargins(12, 12, 12, 12);
-        name = addField(layout, "Variable Name:", freeVariableName());
+        name = addField(layout, "Variable Name:", freeVariableName(variables));
         value = addField(layout, "Expression / Value:", "100.0");
         description = addField(layout, "Description (optional):", {});
         description->setPlaceholderText("Notes or documentation...");
@@ -152,7 +151,8 @@ BoundPropertyEditor::BoundPropertyEditor(NodeBase* node,
 
 void BoundPropertyEditor::addVariableBadge(QHBoxLayout* layout, const QString& variableName)
 {
-    const VariableDefinition* variable = VariableManager::instance()->getVariableByName(variableName);
+    const VariableManager* known = m_node->variables();
+    const VariableDefinition* variable = known ? known->getVariableByName(variableName) : nullptr;
     const QString value = variable ? valueText(*variable) : "undefined";
 
     auto* badge = new QLabel(QString("@%1  (%2)").arg(variableName, value), this);
@@ -215,7 +215,8 @@ void BoundPropertyEditor::showVariableMenu(const QPoint& at)
     connect(literal, &QAction::triggered, this, &BoundPropertyEditor::unbind);
     menu.addSeparator();
 
-    const QList<VariableDefinition*> variables = VariableManager::instance()->getVisibleVariables();
+    const VariableManager* known = m_node ? m_node->variables() : nullptr;
+    const QList<VariableDefinition*> variables = known ? known->getVisibleVariables() : QList<VariableDefinition*>();
     if (variables.isEmpty()) menu.addAction("(No variables defined)")->setEnabled(false);
     for (const VariableDefinition* variable : variables) {
         const QString name = variable->name();
@@ -227,17 +228,20 @@ void BoundPropertyEditor::showVariableMenu(const QPoint& at)
     }
     menu.addSeparator();
 
-    connect(menu.addAction("+ New Variable..."), &QAction::triggered, this, &BoundPropertyEditor::createVariable);
+    QAction* create = menu.addAction("+ New Variable...");
+    create->setEnabled(known);
+    connect(create, &QAction::triggered, this, &BoundPropertyEditor::createVariable);
     menu.exec(at);
 }
 
 void BoundPropertyEditor::createVariable()
 {
-    NewVariableDialog dialog(this);
-    if (dialog.exec() != QDialog::Accepted) return;
+    if (!m_node || !m_node->variables()) return;
+    NewVariableDialog dialog(*m_node->variables(), this);
+    if (dialog.exec() != QDialog::Accepted || !m_node || !m_node->variables()) return;
     const QString name = plainName(dialog.name->text());
     if (name.isEmpty()) return;
-    addVariable(name, dialog.value->text().trimmed(), dialog.description->text().trimmed());
+    addVariable(m_node->variables(), name, dialog.value->text().trimmed(), dialog.description->text().trimmed());
     bind(name);
 }
 

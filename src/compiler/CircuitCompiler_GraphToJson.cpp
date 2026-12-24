@@ -97,11 +97,11 @@ QString CircuitCompiler::graphToJson(const Circuit& circuit,
         }
     }
     QSet<QString> ofModules;
-    if (variablesObj.isEmpty() && VariableManager::instance()) {
+    if (variablesObj.isEmpty() && circuit.variables) {
         QSet<QString> ofSheets;
         const auto inModule = [](const VariableDefinition* vd) { return vd->scope() == VariableScope::Module || vd->scope() == VariableScope::ModuleParameter; };
-        for (VariableDefinition* vd : VariableManager::instance()->getAllVariables()) if (vd && !inModule(vd)) ofSheets.insert(vd->name());
-        for (VariableDefinition* vd : VariableManager::instance()->getAllVariables()) {
+        for (VariableDefinition* vd : circuit.variables->getAllVariables()) if (vd && !inModule(vd)) ofSheets.insert(vd->name());
+        for (VariableDefinition* vd : circuit.variables->getAllVariables()) {
             if (vd && inModule(vd)) {
                 if (ofSheets.contains(vd->name())) continue;
                 ofModules.insert(vd->name());

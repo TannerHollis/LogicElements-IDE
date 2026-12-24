@@ -14,6 +14,7 @@
 
 ModuleDefinition::ModuleDefinition(QObject* parent)
     : QObject(parent)
+    , m_variables(new VariableManager(this))
     , m_moduleId(QUuid::createUuid().toString())
     , m_moduleName("New Module")
     , m_description("")
@@ -26,6 +27,7 @@ ModuleDefinition::ModuleDefinition(QObject* parent)
 
 ModuleDefinition::ModuleDefinition(const QString& moduleId, const QString& moduleName, QObject* parent)
     : QObject(parent)
+    , m_variables(new VariableManager(this))
     , m_moduleId(moduleId)
     , m_moduleName(moduleName)
     , m_description("")
@@ -38,14 +40,38 @@ ModuleDefinition::ModuleDefinition(const QString& moduleId, const QString& modul
 
 ModuleDefinition::~ModuleDefinition()
 {
-    if (VariableManager* vm = VariableManager::instance()) {
-        for (VariableDefinition* p : vm->getVariablesForScope(VariableScope::ModuleParameter, m_moduleId)) {
-            vm->unregisterVariable(p->variableId());
-        }
-        for (VariableDefinition* m : vm->getVariablesForScope(VariableScope::Module, m_moduleId)) {
-            vm->unregisterVariable(m->variableId());
-        }
-    }
+    for (const VariableDefinition* variable : parametersAndVariables()) m_variables->unregisterVariable(variable->variableId());
+}
+
+void ModuleDefinition::setModuleId(const QString& id)
+{
+    for (VariableDefinition* variable : parametersAndVariables()) variable->setScopeTarget(id);
+    m_moduleId = id;
+}
+
+VariableManager* ModuleDefinition::variables() const
+{
+    return m_variables;
+}
+
+void ModuleDefinition::setVariables(VariableManager* variables)
+{
+    if (!variables || variables == m_variables) return;
+    for (const VariableDefinition* variable : parametersAndVariables()) variables->registerVariable(m_variables->takeVariable(variable->variableId()));
+    if (m_variables && m_variables->parent() == this) delete m_variables.data(); // it was only for the time without a project
+    m_variables = variables;
+    if (m_graph) m_graph->setVariables(variables);
+}
+
+/** In the order they were made */
+QList<VariableDefinition*> ModuleDefinition::parametersAndVariables() const
+{
+    QList<VariableDefinition*> own = m_variables ? m_variables->getAllVariables() : QList<VariableDefinition*>();
+    own.removeIf([this](const VariableDefinition* variable) {
+        const bool ofModule = variable->scope() == VariableScope::ModuleParameter || variable->scope() == VariableScope::Module;
+        return !ofModule || variable->scopeTarget().compare(m_moduleId, Qt::CaseInsensitive) != 0;
+    });
+    return own;
 }
 
 void ModuleDefinition::setGraph(NodeGraph* graph)
@@ -53,6 +79,7 @@ void ModuleDefinition::setGraph(NodeGraph* graph)
     if (m_graph == graph) return;
     m_graph = graph;
     if (m_graph) {
+        m_graph->setVariables(m_variables);
         syncFromGraph(m_graph);
     }
 }
@@ -144,10 +171,7 @@ void ModuleDefinition::syncFromGraph(NodeGraph* graph)
 
 QList<VariableDefinition*> ModuleDefinition::parameters() const
 {
-    if (VariableManager* vm = VariableManager::instance()) {
-        return vm->getVariablesForScope(VariableScope::ModuleParameter, m_moduleId);
-    }
-    return QList<VariableDefinition*>();
+    return m_variables ? m_variables->getVariablesForScope(VariableScope::ModuleParameter, m_moduleId) : QList<VariableDefinition*>();
 }
 
 VariableDefinition* ModuleDefinition::addParameter(const QString& name, DataType type, const QVariant& defaultValue, const QString& description)
@@ -155,8 +179,7 @@ VariableDefinition* ModuleDefinition::addParameter(const QString& name, DataType
     QString trimmed = name.trimmed();
     if (trimmed.isEmpty()) return nullptr;
 
-    VariableManager* vm = VariableManager::instance();
-    if (!vm) return nullptr;
+    if (!m_variables) return nullptr;
 
     // Check if parameter already exists
     VariableDefinition* existing = getParameter(trimmed);
@@ -180,7 +203,7 @@ VariableDefinition* ModuleDefinition::addParameter(const QString& name, DataType
     param->setCurrentValue(defaultValue);
     param->setDescription(description);
 
-    vm->registerVariable(param);
+    m_variables->registerVariable(param);
     emit parametersChanged();
     updateModified();
     return param;
@@ -189,8 +212,8 @@ VariableDefinition* ModuleDefinition::addParameter(const QString& name, DataType
 void ModuleDefinition::removeParameter(const QString& name)
 {
     VariableDefinition* p = getParameter(name);
-    if (p && VariableManager::instance()) {
-        VariableManager::instance()->unregisterVariable(p->variableId());
+    if (p) {
+        m_variables->unregisterVariable(p->variableId());
         emit parametersChanged();
         updateModified();
     }
@@ -213,10 +236,7 @@ VariableDefinition* ModuleDefinition::getParameter(const QString& name) const
 
 QList<VariableDefinition*> ModuleDefinition::moduleVariables() const
 {
-    if (VariableManager* vm = VariableManager::instance()) {
-        return vm->getVariablesForScope(VariableScope::Module, m_moduleId);
-    }
-    return QList<VariableDefinition*>();
+    return m_variables ? m_variables->getVariablesForScope(VariableScope::Module, m_moduleId) : QList<VariableDefinition*>();
 }
 
 VariableDefinition* ModuleDefinition::addModuleVariable(const QString& name, DataType type, const QVariant& defaultValue, const QString& description, const QString& expression)
@@ -224,8 +244,7 @@ VariableDefinition* ModuleDefinition::addModuleVariable(const QString& name, Dat
     QString trimmed = name.trimmed();
     if (trimmed.isEmpty()) return nullptr;
 
-    VariableManager* vm = VariableManager::instance();
-    if (!vm) return nullptr;
+    if (!m_variables) return nullptr;
 
     VariableDefinition* existing = getModuleVariable(trimmed);
     if (existing) {
@@ -249,7 +268,7 @@ VariableDefinition* ModuleDefinition::addModuleVariable(const QString& name, Dat
     var->setCurrentValue(defaultValue);
     var->setDescription(description);
     if (!expression.isEmpty()) var->setExpression(expression);
-    vm->registerVariable(var);
+    m_variables->registerVariable(var);
 
     emit moduleChanged();
     updateModified();

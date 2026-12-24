@@ -22,7 +22,8 @@ void VariablePanel::onImportVariables()
     if (fileName.isEmpty()) return;
     AppSettings::setLastOpenLocation(fileName);
 
-    VariableManager* manager = VariableManager::instance();
+    VariableManager* manager = m_variables;
+    if (!manager) return;
     if (fileName.endsWith(".tsv", Qt::CaseInsensitive) || fileName.endsWith(".csv", Qt::CaseInsensitive)) {
         QFile file(fileName);
         if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -72,7 +73,8 @@ void VariablePanel::onExportVariables()
     if (fileName.isEmpty()) return;
     AppSettings::setLastSaveLocation(fileName);
 
-    VariableManager* manager = VariableManager::instance();
+    VariableManager* manager = m_variables;
+    if (!manager) return;
     if (fileName.endsWith(".tsv", Qt::CaseInsensitive) || fileName.endsWith(".csv", Qt::CaseInsensitive)) {
         QFile file(fileName);
         if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {

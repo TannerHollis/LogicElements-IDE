@@ -3,10 +3,10 @@
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 
-QVariant ElementData::valueOfVariable(const QString& name)
+QVariant ElementData::valueOfVariable(const QString& name) const
 {
-    VariableManager* variables = VariableManager::instance();
-    const VariableDefinition* variable = variables ? variables->getVariableByName(name) : nullptr;
+    const VariableManager* known = variables();
+    const VariableDefinition* variable = known ? known->getVariableByName(name) : nullptr;
     if (!variable) return {};
     const QVariant value = variable->currentValue();
     const bool empty = !value.isValid() || (value.typeId() == QMetaType::QString && value.toString().isEmpty());

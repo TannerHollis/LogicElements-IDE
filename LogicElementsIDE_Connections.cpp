@@ -256,14 +256,14 @@ void LogicElementsIDE::setupConnections()
         connect(sender, signal, m_projectModel, &ProjectModel::markModified);
     };
     if (m_variablePanel) watch(m_variablePanel, &VariablePanel::variableEditRequested);
-    watch(VariableManager::instance(), &VariableManager::variableRegistered);
-    watch(VariableManager::instance(), &VariableManager::variableChanged);
-    watch(VariableManager::instance(), &VariableManager::variableUnregistered);
-    connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
+    watch(m_projectModel->variables(), &VariableManager::variableRegistered);
+    watch(m_projectModel->variables(), &VariableManager::variableChanged);
+    watch(m_projectModel->variables(), &VariableManager::variableUnregistered);
+    connect(m_projectModel->variables(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
         if (m_propertiesPanel) m_propertiesPanel->updateProperties();
         if (m_currentScene) m_currentScene->update();
     });
-    connect(VariableManager::instance(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
+    connect(m_projectModel->variables(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
         if (m_propertiesPanel) m_propertiesPanel->updateProperties();
         if (m_currentScene) m_currentScene->update();
     });

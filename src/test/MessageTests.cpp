@@ -177,13 +177,14 @@ TEST(UnsavedChangesAsk)
 /** Deleting and renaming a variable in the panel */
 TEST(VariablePanelAsks)
 {
-    VariableManager* variables = VariableManager::instance();
+    ProjectModel project;
+    VariableManager* variables = project.variables();
     for (const char* name : {"level", "limit"}) {
         auto* variable = new VariableDefinition;
         variable->setName(name);
         variables->registerVariable(variable);
     }
-    VariablePanel panel;
+    VariablePanel panel(variables);
     panel.refreshVariables();
     QTableWidget* table = panel.tableWidget();
     const auto rowOf = [table](const QString& name) {

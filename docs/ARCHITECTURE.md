@@ -420,7 +420,7 @@ Some pins depend on settings, such as the number of inputs of a gate. The descri
 
 ### Comparing Two Projects (`src/compare`)
 
-**File > Compare With** works on the saved form of both projects: the open one as `JsonSerializer` would save it now, the other one as its file has it. Nothing is opened, because an open project shares its variables with the whole program through `VariableManager`.
+**File > Compare With** works on the saved form of both projects: the open one as `JsonSerializer` would save it now, the other one as its file has it. Nothing is opened, so neither needs pages, elements on a canvas, or a window.
 
 | File | What it does |
 |---|---|
@@ -851,7 +851,21 @@ src/modules/
 
 ### Scoped Variable Persistence & Directory Management Architecture (`VariableManager_Storage`)
 
-`VariableManager` acts as the central scoped symbol table for project-wide, circuit-level, and module-scoped variables. Its file persistence and export/import workflows are partitioned into:
+Each `ProjectModel` has its own `VariableManager`, with the variables of the project, its circuits and its modules: `project->variables()`. There is no global one, so several projects can be open at once. Whoever needs variables gets them from what it works on:
+
+| Who | Where its variables come from |
+| :--- | :--- |
+| `NodeGraph` | The project or the module it belongs to, through its constructor, `ProjectModel::addGraph` or `ModuleDefinition::setGraph` |
+| `NodeBase` | Its page, from `setGraph` on. The serializer and the clipboard give them earlier, because pins can depend on settings that name a variable. An element without a project, as in the palette, has none: `variables()` is `nullptr` |
+| `Circuit`, `CircuitElement` | The nodes they were copied from |
+| `ModuleDefinition` | Its project. Until `ProjectModel::addModule` it keeps its parameters in a `VariableManager` of its own, as do the modules in My Modules |
+| Panels and dialogs | An argument, or the element they show |
+
+All of these hold a `QPointer`, because an element, a circuit or a panel can outlive its project.
+
+The file in the user's folder (`saveVariables`, `loadVariables`) has the variables of the last session. Saving a project and editing variables write it; only a new window reads it, into its project, so that they are there when it starts without one.
+
+`VariableManager` has its file persistence and its export and import in a file of their own:
 
 ```
 src/variables/
@@ -861,7 +875,7 @@ src/variables/
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`VariableManager.cpp`** | In-memory registry, variable lookup by ID and name, active circuit/module context, hierarchical value resolution with instance overrides, and identifier validation. | `registerVariable`, `unregisterVariable`, `getVariable`, `resolveVariable`, `resolveVariableValue`, `validateVariableName`, `isVariableNameAvailable` |
+| **`VariableManager.cpp`** | In-memory registry of one project, variable lookup by ID and name, active circuit/module context, hierarchical value resolution with instance overrides, and identifier validation. | `registerVariable`, `unregisterVariable`, `getVariable`, `resolveVariable`, `resolveVariableValue`, `validateVariableName`, `isVariableNameAvailable` |
 | **`VariableManager_Storage.cpp`** | Safe directory creation in the user data folder, atomic JSON serialization, debounced 300 ms save scheduling, and batch JSON export/import with validation. | `saveVariables`, `scheduleSaveVariables`, `loadVariables`, `exportVariables`, `importVariables`, `getVariablesDirectory`, `ensureVariablesDirectory`, `getVariableFilePath` |
 
 ---

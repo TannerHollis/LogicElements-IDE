@@ -118,7 +118,7 @@ void ProjectSettingsDialog::setupUI()
     m_registersPage = new RegistersPage(m_stackedWidget);
     m_stackedWidget->addWidget(m_registersPage); // Index 6
 
-    m_variablesPage = new VariablesPage(m_stackedWidget);
+    m_variablesPage = new VariablesPage(m_projectModel ? m_projectModel->variables() : nullptr, m_stackedWidget);
     m_stackedWidget->addWidget(m_variablesPage); // Index 7
 
     m_tagsPage = new TagsPage(m_stackedWidget);

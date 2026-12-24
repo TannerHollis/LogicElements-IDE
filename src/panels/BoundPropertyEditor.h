@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QtWidgets/QWidget>
+#include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <QtCore/QVariant>
 #include <functional>
@@ -41,7 +42,7 @@ private:
     void createVariable();
     void tellChange();
 
-    NodeBase* m_node;
+    QPointer<NodeBase> m_node; // the dialog for a new variable can outlast it
     QString m_key;
     std::function<void(const QString&, const QVariant&)> m_onChanged;
     std::function<void()> m_onRefresh;

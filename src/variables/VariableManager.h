@@ -12,16 +12,20 @@
 #include "VariableDefinition.h"
 #include "VariableEvaluator.h"
 
+/** The variables of one project, or of a module that isn't in one. Whoever uses them gets them from the project,
+ *  graph, module or element it works on */
 class VariableManager : public QObject
 {
     Q_OBJECT
 
 public:
-    static VariableManager* instance();
-    
+    explicit VariableManager(QObject* parent = nullptr);
+    ~VariableManager() override;
+
     // Variable management
     void registerVariable(VariableDefinition* variable);
     void unregisterVariable(const QString& variableId);
+    VariableDefinition* takeVariable(const QString& variableId); // for another one, which has to register it
     void clearVariables();
     void renameCircuit(const QString& from, const QString& to); // its variables go along
     VariableDefinition* getVariable(const QString& variableId) const;
@@ -41,7 +45,8 @@ public:
     QMap<QString, VariableEvalResult> evaluateAllVariables();
     QMap<QString, VariableEvalResult> evaluateModuleInstanceVariables(const QString& moduleId, const QVariantMap& instanceParams) const;
     
-    // File operations
+    // File operations. saveVariables() and loadVariables() use a file in the user's folder: with it a window that
+    // starts without a project has the variables of the last session
     bool saveVariables();
     void scheduleSaveVariables();
     bool loadVariables();
@@ -69,14 +74,11 @@ signals:
     void variableValueChanged(const QString& variableId, const QVariant& value);
 
 private:
-    explicit VariableManager(QObject* parent = nullptr);
-    ~VariableManager();    
     QMap<QString, VariableDefinition*> m_variables;
     QList<QString> m_variableOrder;
     QMap<QString, QVariant> m_variableValues;
     QString m_activeCircuit;
     QString m_activeModule;
-    static VariableManager* s_instance;
 
     class QTimer* m_saveTimer = nullptr;
     mutable QString m_cachedVariablesDir;
