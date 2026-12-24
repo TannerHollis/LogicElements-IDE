@@ -174,6 +174,19 @@ The names that the project gives to pins stay, also for pins that the new board 
 - Elements belong together by their id, or else by name, address, and wires. **Pair** and **Separate** correct that until you compare with another file or close the program.
 - **Export** saves the list as a PDF report or as a CSV table for Excel, with or without names, notes, and positions as in the window.
 
+### Project History
+
+The **History** tab beside the inspector (**View > Panels > History**) lists what was done in the project, with the time and the author, and every save. The project file keeps it, so undo and redo go on after a restart and on another computer.
+
+- A click on a step goes there, as undo and redo do. What comes after it is gray, and goes with the next change.
+- A save that changed something is a line with a disk. Saves stay when you go back and change something, and beyond the limit of steps. A double-click or **Go There** goes back to one. If no steps lead there any more, going there is a new step, so undo leads back.
+- A selected save can get a note, such as "As commissioned". Saving never asks for one.
+- **Compare** lists what changed between two selected lines, or from one until now, with the same export as **Compare With**.
+- Settings and variables are steps too, named **Change Settings**. The compiler options and the signing keys aren't in the history.
+- The limit of steps and your name are in **File > Options > General & Storage**. Without a name there, the author of your last new project is used. The IDE never takes the name of your account.
+- **File > Save Without History** writes a copy that doesn't tell what was done before.
+- Backups that the IDE makes by itself have the history, but are no line in it. A history that is damaged is left out, and the log says so: the project still opens.
+
 ### Visual Canvas & Navigation
 
 - **Pan Canvas**: Click and hold the **Middle Mouse Button** (or hold **Spacebar + Left Click**) and drag across the canvas.
@@ -483,7 +496,7 @@ As projects grow from 10 gates to 500+ gates, organizing logic into clean hierar
 Double-clicking any `ModuleNode` opens the **Module Editor Window**:
 - **Isolated Tab**: Edit the subcircuit without cluttering your main canvas.
 - **Port Synchronization**: Adding, removing, or renaming a `PortInput` or `PortOutput` instantly updates the external pins on the parent `ModuleNode` across all sheets.
-- **Independent Undo/Redo**: Full undo/redo history scoped to the active module.
+- **Undo and Redo**: Changes in a module are steps of the project's history, like those on a sheet.
 
 ---
 

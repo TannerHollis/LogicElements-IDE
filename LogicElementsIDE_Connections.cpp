@@ -19,6 +19,7 @@
 #include "src/models/ProjectModel.h"
 #include "src/modules/ModuleManager.h"
 #include "src/panels/ConsolePanel.h"
+#include "src/panels/HistoryPanel.h"
 #include "src/panels/NodePalettePanel.h"
 #include "src/panels/PropertiesPanel.h"
 #include "src/panels/VariablePanel.h"
@@ -45,11 +46,28 @@ void LogicElementsIDE::connectSheets()
     });
 }
 
+void LogicElementsIDE::connectHistory()
+{
+    connect(m_undo.get(), &ProjectUndoController::historyChanged, this, [this] {
+        m_menus->nameUndoAndRedo(m_undo->undoText(), m_undo->redoText());
+        panels().history->showHistory(m_undo->history());
+        m_compare->markOutdated();
+    });
+    connect(m_undo.get(), &ProjectUndoController::historyLost, this, [this](const QString& why) {
+        consolePanel()->logWarning(QString("The history of the project can't be used: %1. A new one starts here.").arg(why));
+    });
+    connect(m_compilation.get(), &CompilationController::circuitSettled, m_undo.get(), &ProjectUndoController::recordOtherChanges);
+    connect(panels().history, &HistoryPanel::goToRequested, m_undo.get(), &ProjectUndoController::goTo);
+    connect(panels().history, &HistoryPanel::noteChanged, m_undo.get(), &ProjectUndoController::setNote);
+    connect(panels().history, &HistoryPanel::compareRequested, this, [this](const QList<HistoryPlace>& places) { m_compare->compareHistory(places); });
+}
+
 /** What another project means for the parts that show something of it. Undo puts back another one too */
 void LogicElementsIDE::connectProject()
 {
     connect(m_projects.get(), &ProjectManager::projectChanged, this, &LogicElementsIDE::onProjectChanged);
     connect(m_boards.get(), &BoardController::projectRenamed, this, &LogicElementsIDE::onProjectChanged);
+    connect(m_undo.get(), &ProjectUndoController::restored, m_boards.get(), &BoardController::useBoardOfProject);
     connect(m_undo.get(), &ProjectUndoController::restored, panels().variables, &VariablePanel::refreshVariables);
     connect(m_undo.get(), &ProjectUndoController::restored, m_compilation.get(), &CompilationController::syncCircuitUsage);
     connect(m_undo.get(), &ProjectUndoController::restored, this, &LogicElementsIDE::onProjectChanged);
@@ -118,6 +136,7 @@ void LogicElementsIDE::connectActions()
     on(a.openProject, [this] { m_projects->openProject(); });
     on(a.save, [this] { m_projects->saveProject(); });
     on(a.saveAs, [this] { m_projects->saveProjectAs(); });
+    on(a.saveWithoutHistory, [this] { m_projects->saveWithoutHistory(); });
     on(a.changeBoard, [this] { m_boards->changeBoard(nullptr, "page"); });
     on(a.projectSettings, [this] { m_boards->changeBoard(); });
     on(a.compare, [this] { m_compare->chooseFile(); });

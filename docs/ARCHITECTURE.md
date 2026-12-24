@@ -299,7 +299,7 @@ Each part can use those above it in this table, and is destroyed before them.
 | `SheetController` | The tabs with the sheets and the open modules, and which one is in front. `canvasCreated` announces a new canvas |
 | `CanvasActionController` | Zoom, grid, alignment, hardware acceleration, and the banner about a slow canvas |
 | `OverlayModeController` | The layers: normal, SER, and the three levels of the event recorder |
-| `ProjectUndoController` | The undo stack. It keeps the whole project before and after each change, and says `restored` when it puts one back |
+| `ProjectUndoController` | Undo and redo, and going to any place of the history. It says `restored` when it puts another state back |
 | `CompilationController` | Compiles, and has the last program and header. Its `fingerprint` says which circuit a compile was of. `watchCircuit` compares it after each `NodeGraph::graphChanged` |
 | `HardwareController` | The board on the cable, and the window Connect & Upload |
 | `BoardController` | The board of the project: `changeBoard` asks, `reviewBoardChange` says what it means, `useBoard` does it. Custom elements |
@@ -307,7 +307,7 @@ Each part can use those above it in this table, and is destroyed before them.
 | `PlacementController` | Puts elements, modules and regions on the canvas |
 | `ProjectManager` | New, open and save, the recent projects, and the autosave with its timer |
 | `ExportController` | Circuit JSON, C header and disassembly to files, and a `.lebin` from a file |
-| `CompareController` | Compares the open project with another file |
+| `CompareController` | Compares the open project with another file, or two places of its history |
 | `HelpController` | The guides, the help for an element, and About |
 
 To add a command: add its action to `IdeActions`, create it in the `MenuActionManager_*.cpp` of its menu, and connect it to a method of the part that does it in `connectActions()`.
@@ -388,6 +388,23 @@ A `Circuit` is a copy: a later change on the canvas doesn't change it, and it ca
 Some pins depend on settings, such as the number of inputs of a gate. The description of the element says how, in `ElementSpec::pinsOf`: it changes the pins the element has now into those its settings ask for. `NodeBase::matchPins` applies it on the canvas, where a pin that stays keeps its wires, and `expandModules` applies it to a copy whose settings got values from its instance.
 
 ---
+
+### The History of a Project (`src/history`)
+
+The history is plain data. A state is what `JsonSerializer` makes of the project, without what isn't the user's work, such as the time of saving and the statistics (`ProjectHistory::stateOf`). Only the present state is there as a whole.
+
+| File | What it does |
+|---|---|
+| `JsonDifference` | What differs between two JSON values, as small JSON that leads both ways. Items of a list are matched by their id |
+| `StateChain` | States that follow each other: the present one, and the differences to the others |
+| `ProjectHistory` | The steps with their action, time, author, and sheet, and the saves (marks) with their note. Each has a chain of its own, so saves stay when the steps around them go |
+
+In the file it is the key `history`. The names and times are readable JSON. The differences are one compressed text, which is only unpacked when something needs it. A checksum covers them and the state of the project, so a file that something else has changed starts a new history. 100 steps in the feeder relay add about 19 KB to its 703 KB.
+
+- `ProjectUndoController` writes steps. `recordUndoPreState()` and `commitUndoPostState()` go around a change that has a name. Whatever else has changed becomes a step by `recordOtherChanges()`: before the next one, before going somewhere, and after a pause.
+- `ProjectManager` adds a mark when it saves. An autosave has the history without a new mark. The compiler, the fingerprint, and Compare never see it.
+- After loading and after going somewhere, `ProjectHistory::settle()` takes the state as this program writes it. So a new setting in a new version isn't a step.
+- `HistoryPanel` shows the places of `ProjectHistory::timeline()`.
 
 ### Comparing Two Projects (`src/compare`)
 
@@ -1164,7 +1181,7 @@ Each menu has its own file, which creates its actions in `IdeActions` with their
 | File | Menu |
 | :--- | :--- |
 | `MenuActionManager.cpp` | File, with the recent projects |
-| `MenuActionManager_Edit.cpp` | Edit. `followUndoStack()` keeps the texts of Undo and Redo up to date |
+| `MenuActionManager_Edit.cpp` | Edit. `nameUndoAndRedo()` says what Undo and Redo would do |
 | `MenuActionManager_View.cpp` | View: zoom, grid, layers, viewers and panels |
 | `MenuActionManager_Microcontroller.cpp` | Microcontroller |
 | `MenuActionManager_Help.cpp` | Help |

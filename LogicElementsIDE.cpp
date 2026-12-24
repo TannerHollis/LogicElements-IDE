@@ -21,6 +21,7 @@
 #include "src/models/ProjectModel.h"
 #include "src/modules/ModuleManager.h"
 #include "src/panels/ConsolePanel.h"
+#include "src/panels/HistoryPanel.h"
 #include "src/panels/PropertiesPanel.h"
 #include "src/serialization/JsonSerializer.h"
 #include "src/settings/AppSettings.h"
@@ -68,6 +69,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget* parent)
     setupCentralWidget();
     connectSheets();
     connectProject();
+    connectHistory();
     connectPalette();
     connectVariables();
     connectActions();
@@ -76,10 +78,11 @@ LogicElementsIDE::LogicElementsIDE(QWidget* parent)
 
     if (!openLastProject()) {
         m_startedEmpty = true;
+        m_boards->useBoard(boardPanel()->currentProfile());
         m_sheets->createSheet();
         m_projectModel->setModified(false);
+        m_undo->reset();
     }
-    m_undo->reset();
     ThemeManager::instance()->applyTheme(AppSettings::currentThemeId(), this);
     m_boards->syncCustomNodes(boardPanel()->currentProfile());
     m_hardware->refreshPorts();
@@ -96,7 +99,6 @@ void LogicElementsIDE::createParts()
     m_canvas = std::make_unique<CanvasActionController>(this, m_sheets.get(), actions());
     m_overlay = std::make_unique<OverlayModeController>(m_sheets.get(), actions(), m_toolBars->layerCombo(), panels().palette, status);
     m_undo = std::make_unique<ProjectUndoController>(m_projectModel, m_serializer, m_sheets.get(), panels().properties);
-    m_menus->followUndoStack(m_undo->undoStack());
 
     m_compilation = std::make_unique<CompilationController>(m_projectModel, m_sheets.get(), m_docks.get(), status);
     m_hardware = std::make_unique<HardwareController>(this, m_comms.get(), m_projectModel, panels(), m_compilation.get(), m_sheets.get(), m_toolBars.get());
@@ -108,7 +110,7 @@ void LogicElementsIDE::createParts()
     m_projects = std::make_unique<ProjectManager>(this, m_projectModel, m_serializer, panels(), m_sheets.get(), m_undo.get(), m_boards.get(),
                                                   m_compilation.get(), m_menus->recentProjectsMenu());
     m_exports = std::make_unique<ExportController>(this, m_projectModel, m_serializer, panels(), m_sheets.get(), m_compilation.get(), m_docks->disasmDock(), status);
-    m_compare = std::make_unique<CompareController>(this, m_projectModel, boardPanel(), m_undo.get(), m_modules.get());
+    m_compare = std::make_unique<CompareController>(this, m_projectModel, m_undo.get(), m_modules.get());
     m_help = std::make_unique<HelpController>(this);
 }
 
@@ -126,7 +128,7 @@ void LogicElementsIDE::setupCentralWidget()
 bool LogicElementsIDE::openLastProject()
 {
     if (!s_autoLoadLastProject || isTestRun()) return false;
-    const QString last = QSettings("LogicElements", "LogicElementsIDE").value("lastProject").toString();
+    const QString last = AppSettings::ofThisComputer().value("lastProject").toString();
     return !last.isEmpty() && QFile::exists(last) && openProjectFile(last);
 }
 
@@ -135,7 +137,6 @@ LogicElementsIDE::~LogicElementsIDE()
     m_serViewer.reset();
     m_eventViewer.reset();
     m_hardware->shutDown();
-    m_undo->reset();
 }
 
 void LogicElementsIDE::closeEvent(QCloseEvent* event)
@@ -200,7 +201,7 @@ void LogicElementsIDE::applyOptions()
     m_projects->applyAutosaveSettings();
     m_canvas->applyHardwareAcceleration();
     m_canvas->applyGridSettings();
-    m_undo->applyUndoLimit();
+    panels().history->showHistory(m_undo->history()); // the user's name may be another one
 }
 
 void LogicElementsIDE::openDocumentation()

@@ -8,7 +8,6 @@
 class IdeWindow;
 class QActionGroup;
 class QMenu;
-class QUndoStack;
 
 /**
  * @brief Makes the actions of the main window and fills its menu bar with them.
@@ -27,8 +26,8 @@ public:
     QMenu* viewMenu() const { return m_viewMenu; }
     QMenu* panelsMenu() const { return m_panelsMenu; }
 
-    /** Undo and Redo say what they would undo, and are off while there is nothing */
-    void followUndoStack(QUndoStack* stack);
+    /** Undo and Redo say what they would undo, and are off while there is nothing: if it is empty */
+    void nameUndoAndRedo(const QString& undo, const QString& redo);
 
 private:
     void setupFileMenu();

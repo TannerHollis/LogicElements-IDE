@@ -39,6 +39,10 @@ public:
     QJsonObject exportGraphConfiguration(const NodeGraph* graph) const;
     
     // File operations
+    /** An empty document if the file can't be read, and error says why */
+    static QJsonDocument readFile(const QString& filePath, QString* error = nullptr);
+    /** The file that was there stays if this fails */
+    static bool writeFile(const QString& filePath, const QJsonDocument& document, QString* error = nullptr);
     bool saveProjectToFile(const ProjectModel* project, const QString& filePath);
     bool loadProjectFromFile(ProjectModel* project, const QString& filePath);
     bool exportConfigurationToFile(const ProjectModel* project, const QString& filePath);

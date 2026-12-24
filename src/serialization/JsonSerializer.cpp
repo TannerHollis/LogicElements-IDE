@@ -15,6 +15,7 @@
 #include "../models/RecordingConfig.h"
 #include "../models/ProjectInfo.h"
 #include <QtCore/QFile>
+#include <QtCore/QSaveFile>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
@@ -297,50 +298,46 @@ bool JsonSerializer::deserializeProject(ProjectModel* project, const QJsonDocume
 // Configuration export, schema validation, and LogicElements JSON generation
 // are decomposed into JsonSerializer_Export.cpp.
 
+QJsonDocument JsonSerializer::readFile(const QString& filePath, QString* error)
+{
+    const auto fail = [&](const QString& why) {
+        if (error) *error = why;
+        return QJsonDocument();
+    };
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return fail(file.errorString());
+    QJsonParseError parsing;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parsing);
+    return document.isNull() ? fail(parsing.errorString()) : document;
+}
+
+bool JsonSerializer::writeFile(const QString& filePath, const QJsonDocument& document, QString* error)
+{
+    QSaveFile file(filePath);
+    file.setDirectWriteFallback(true); // where only the file itself can be written, not its folder
+    const QByteArray data = document.toJson();
+    if (file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit()) return true;
+    if (error) *error = file.errorString();
+    return false;
+}
+
 bool JsonSerializer::saveProjectToFile(const ProjectModel* project, const QString& filePath)
 {
-    QJsonDocument document = serializeProject(project);
-    if (document.isNull()) {
-        return false;
-    }
-    
-    QFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly)) {
-        emit errorOccurred(QString("Failed to open file for writing: %1").arg(filePath));
-        return false;
-    }
-    
-    qint64 bytesWritten = file.write(document.toJson());
-    file.close();
-    
-    if (bytesWritten == -1) {
-        emit errorOccurred(QString("Failed to write to file: %1").arg(filePath));
-        return false;
-    }
-    
-    return true;
+    const QJsonDocument document = serializeProject(project);
+    if (document.isNull()) return false;
+    QString error;
+    if (writeFile(filePath, document, &error)) return true;
+    emit errorOccurred(QString("Failed to write to file: %1 (%2)").arg(filePath, error));
+    return false;
 }
 
 bool JsonSerializer::loadProjectFromFile(ProjectModel* project, const QString& filePath)
 {
-    QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        emit errorOccurred(QString("Failed to open file for reading: %1").arg(filePath));
-        return false;
-    }
-    
-    QByteArray data = file.readAll();
-    file.close();
-    
-    QJsonParseError error;
-    QJsonDocument document = QJsonDocument::fromJson(data, &error);
-    
-    if (error.error != QJsonParseError::NoError) {
-        emit errorOccurred(QString("JSON parse error: %1").arg(error.errorString()));
-        return false;
-    }
-    
-    return deserializeProject(project, document);
+    QString error;
+    const QJsonDocument document = readFile(filePath, &error);
+    if (!document.isNull()) return deserializeProject(project, document);
+    emit errorOccurred(QString("Failed to read file: %1 (%2)").arg(filePath, error));
+    return false;
 }
 
 QJsonObject JsonSerializer::serializeProjectInfo(const ProjectModel* project) const

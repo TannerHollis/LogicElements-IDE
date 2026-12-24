@@ -24,7 +24,7 @@
 | Page | What's there |
 |---|---|
 | Autosave | How often, how many to keep, and where they are. {p:files} |
-| General & Storage | The user data folder, opening the last project, and the number of undo steps. On Linux, also whether the system draws the title bars |
+| General & Storage | The user data folder, opening the last project, the number of undo steps, and your name for the history. {p:history} On Linux, also whether the system draws the title bars |
 | Canvas & Grid | The grid, and how the sheet is drawn |
 | Theme & Appearance | Colors |
 

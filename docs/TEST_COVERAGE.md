@@ -82,7 +82,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE self-tests
 
-`LogicElements-IDE --test` runs 242 tests with about 6,200 checks. They are in `src/test`, one file per area:
+`LogicElements-IDE --test` runs 251 tests with about 6,300 checks. They are in `src/test`, one file per area:
 
 | File | What it covers |
 | :--- | :--- |
@@ -94,6 +94,7 @@ circuit compiles into expected bytecode/state.
 | `ElementTests.cpp` | Every element compiles with all pins wired; descriptions, pins, defaults, and settings; what filters, counters, scaling, and complex numbers do on the real runtime |
 | `HdlTests.cpp` | The HDL language, its formatter, checking, highlighting, completion, search, and the ports of a block |
 | `HelpTests.cpp` | Tooltips and help pages of every element, Markdown and its diagrams, and searching the documentation |
+| `HistoryTests.cpp` | The history in the project file: differences both ways, saves that outlive steps, undo after opening, damaged histories, its size, the panel, notes, comparing two saves, and a save that fails |
 | `InspectorTests.cpp` | The rows of the inspector for each kind of element |
 | `MessageTests.cpp` | What the program tells and asks: the boxes, unsaved changes, and deleting variables, modules, and autosaves |
 | `ModuleTests.cpp` | Making, editing, linking, resizing, exporting, and expanding modules, also inside each other; their ports and parameters |

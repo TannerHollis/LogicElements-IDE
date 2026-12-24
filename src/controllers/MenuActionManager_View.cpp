@@ -99,6 +99,7 @@ void MenuActionManager::createPanelActions()
     a.palettePanel = panel("Logic &Elements Catalog", "Toggle the Logic Elements Catalog palette (Ctrl+Alt+C)", QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_C));
     a.boardPanel = panel("&Target Hardware && Pins", "Display the Target Board and Hardware Configuration panel");
     a.variablePanel = panel("Project &Variables", "Display the Project Variables and Binding panel");
+    a.historyPanel = panel("&History", "Display what was done in the project, and when it was saved");
     a.consolePanel = panel("&System Log", "Toggle the System Log and Compilation Console (Ctrl+Alt+L)", QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_L));
     a.disassemblyPanel = panel("&Disassembly (.lebin)", "Toggle the Bytecode Disassembly panel");
     a.terminalPanel = panel("Interactive Microcontroller &CLI", "Toggle the Interactive Microcontroller CLI serial terminal");
@@ -114,7 +115,7 @@ void MenuActionManager::fillGridStyleMenu(QMenu* menu)
 void MenuActionManager::fillPanelsMenu()
 {
     const IdeActions& a = m_actions;
-    m_panelsMenu->addActions({a.propertiesPanel, a.palettePanel, a.boardPanel, a.variablePanel});
+    m_panelsMenu->addActions({a.propertiesPanel, a.palettePanel, a.boardPanel, a.variablePanel, a.historyPanel});
     m_panelsMenu->addSeparator();
     m_panelsMenu->addActions({a.consolePanel, a.disassemblyPanel, a.terminalPanel});
     m_panelsMenu->addSeparator();

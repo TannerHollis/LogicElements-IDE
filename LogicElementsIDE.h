@@ -100,6 +100,7 @@ private:
 
     void connectSheets();
     void connectProject();
+    void connectHistory();
     void connectPalette();
     void connectVariables();
     void connectActions();

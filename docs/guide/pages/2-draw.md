@@ -171,20 +171,22 @@ To explain a region to the reader, select it and type a **Note** in the inspecto
 
 # What undo covers {#undo}
 
-[[Ctrl+Z]] undoes and [[Ctrl+Y]] redoes. The IDE remembers 100 steps. **Options > General & Storage** takes up to 1000. Changing that number clears the steps you have.
+[[Ctrl+Z]] undoes and [[Ctrl+Y]] redoes. The project file keeps the last 100 steps, so both also work after you open it again. **Options > General & Storage** takes up to 1000.
 
-Each step is a copy of the whole project, so undo puts back everything as it was before the change.
+Undo puts back the whole project as it was before the change. The **History** tab shows all steps and goes to any of them. {p:history}
 
 Undo is off while a recording layer is on. {p:overlay}
 
 ===
 
-| Undo covers | Undo doesn't cover |
+| Undo covers | Its step |
 |---|---|
-| Adding, deleting, cutting, pasting | Values that you type in the inspector |
-| Moving, aligning, snapping to the grid | Edits in the **Variables** tab |
-| Wires, made or removed | Project settings |
-| Regions | Anything before you changed the number of steps |
-| **Make Unique** for a module | |
+| Adding, deleting, cutting, pasting | Has the name of what you did |
+| Moving, aligning, snapping to the grid | The same |
+| Wires, regions, modules | The same |
+| Values in the inspector and the **Variables** tab | **Change Settings**, after a short pause |
+| Project settings and the board | **Change Settings**, with the next step or save |
 
-> Save before a large change to settings. If the result isn't what you wanted, open the saved project again.
+Undo doesn't cover the compiler options, the signing keys, and what is on the board.
+
+> Save before a large change. A save stays in the history, however many steps come after it.

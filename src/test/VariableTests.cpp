@@ -379,7 +379,7 @@ TEST(VariableEditingInRightTabAndProjectSettings)
         LogicElementsIDE mainWindow;
         TEST_ASSERT(mainWindow.variablePanel() != nullptr, "LogicElementsIDE::variablePanel() is instantiated");
         TEST_ASSERT(mainWindow.dockLayoutManager()->rightTabWidget() != nullptr, "LogicElementsIDE::rightTabWidget() is valid");
-        TEST_ASSERT(mainWindow.dockLayoutManager()->rightTabWidget()->count() == 3, "Right tab widget has 3 tabs: Properties, Target Board, Variables");
+        TEST_ASSERT(mainWindow.dockLayoutManager()->rightTabWidget()->count() == 4, "Right tab widget has 4 tabs: Properties, Target Board, Variables, History");
         TEST_ASSERT(mainWindow.dockLayoutManager()->rightTabWidget()->tabText(0) == "Properties", "Right tab 0 is Properties");
         TEST_ASSERT(mainWindow.dockLayoutManager()->rightTabWidget()->tabText(1) == "Target Board", "Right tab 1 is Target Board");
         TEST_ASSERT(mainWindow.dockLayoutManager()->rightTabWidget()->tabText(2) == "Variables", "Right tab 2 is Variables");

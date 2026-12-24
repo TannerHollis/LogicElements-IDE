@@ -31,4 +31,19 @@ struct ProjectInfo
 
     QDateTime createdDate;
     QDateTime modifiedDate;
+
+    /** Takes what a project file doesn't have from the project that was open: the compiler options and the keys */
+    void keepWhatFilesLack(const ProjectInfo& open)
+    {
+        emitChunkedContainer = open.emitChunkedContainer;
+        simplifyBoolean = open.simplifyBoolean;
+        fuseInstructions = open.fuseInstructions;
+        enableMultiRate = open.enableMultiRate;
+        rateMedDiv = open.rateMedDiv;
+        rateSlowDiv = open.rateSlowDiv;
+        signBinary = open.signBinary;
+        ed25519PublicKeyHex = open.ed25519PublicKeyHex;
+        ed25519SecretKeyHex = open.ed25519SecretKeyHex;
+        modifiedDate = open.modifiedDate;
+    }
 };

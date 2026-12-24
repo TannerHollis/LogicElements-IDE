@@ -34,6 +34,9 @@
     <Filter Include="elements">
       <UniqueIdentifier>{17657C60-BAE5-5CE1-9D2C-D189C8701F8D}</UniqueIdentifier>
     </Filter>
+    <Filter Include="history">
+      <UniqueIdentifier>{53F109C8-255E-50E5-BAD7-184BEA8DD0C4}</UniqueIdentifier>
+    </Filter>
     <Filter Include="models">
       <UniqueIdentifier>{E7093FF6-B436-53F1-A0E6-3EEAB16C4F95}</UniqueIdentifier>
     </Filter>
@@ -432,6 +435,15 @@
     <ClCompile Include="src\elements\PortNodes.cpp">
       <Filter>elements</Filter>
     </ClCompile>
+    <ClCompile Include="src\history\JsonDifference.cpp">
+      <Filter>history</Filter>
+    </ClCompile>
+    <ClCompile Include="src\history\ProjectHistory.cpp">
+      <Filter>history</Filter>
+    </ClCompile>
+    <ClCompile Include="src\history\StateChain.cpp">
+      <Filter>history</Filter>
+    </ClCompile>
     <ClCompile Include="src\models\CompileStats.cpp">
       <Filter>models</Filter>
     </ClCompile>
@@ -529,6 +541,9 @@
       <Filter>panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\ElementDocDialog_Nav.cpp">
+      <Filter>panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\HistoryPanel.cpp">
       <Filter>panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\ModulePanel.cpp">
@@ -652,6 +667,9 @@
       <Filter>test</Filter>
     </ClCompile>
     <ClCompile Include="src\test\HelpTests.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
+    <ClCompile Include="src\test\HistoryTests.cpp">
       <Filter>test</Filter>
     </ClCompile>
     <ClCompile Include="src\test\InspectorTests.cpp">
@@ -973,6 +991,9 @@
     <QtMoc Include="src\panels\ElementDocDialog.h">
       <Filter>panels</Filter>
     </QtMoc>
+    <QtMoc Include="src\panels\HistoryPanel.h">
+      <Filter>panels</Filter>
+    </QtMoc>
     <QtMoc Include="src\panels\ModulePanel.h">
       <Filter>panels</Filter>
     </QtMoc>
@@ -1109,6 +1130,15 @@
     </ClInclude>
     <ClInclude Include="src\elements\FilterDesign.h">
       <Filter>elements</Filter>
+    </ClInclude>
+    <ClInclude Include="src\history\JsonDifference.h">
+      <Filter>history</Filter>
+    </ClInclude>
+    <ClInclude Include="src\history\ProjectHistory.h">
+      <Filter>history</Filter>
+    </ClInclude>
+    <ClInclude Include="src\history\StateChain.h">
+      <Filter>history</Filter>
     </ClInclude>
     <ClInclude Include="src\models\CompileStats.h">
       <Filter>models</Filter>

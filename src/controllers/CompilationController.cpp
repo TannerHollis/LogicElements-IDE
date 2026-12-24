@@ -62,6 +62,7 @@ CompilationController::CompilationController(ProjectModel* project, SheetControl
     m_circuitTimer->setSingleShot(true);
     m_circuitTimer->setInterval(400); // a pause in typing: the check takes up to 0.1 s in a large project
     connect(m_circuitTimer, &QTimer::timeout, this, &CompilationController::syncCircuitUsage);
+    connect(m_circuitTimer, &QTimer::timeout, this, &CompilationController::circuitSettled);
 }
 
 CompileResult CompilationController::compileCircuit()

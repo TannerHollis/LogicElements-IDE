@@ -8,6 +8,9 @@
 class AppSettings
 {
 public:
+    /** What belongs to this computer, such as the window and the recent projects. With LOGICELEMENTS_USER_DIR, as in
+        the tests, it is a file in that folder, so that the user's own stays as it is */
+    static QSettings ofThisComputer();
     static QString defaultUserDataDirectory();
 
     /** Copies a folder of user data, without replacing files. The program was called LogicElementsUI, and then LogicElementsStudio. */
@@ -97,6 +100,10 @@ public:
     static void setLowFpsPromptEnabled(bool enabled);
     static bool suppressLowFpsPrompt();
     static void setSuppressLowFpsPrompt(bool suppress);
+
+    /** The name that the user gave, for the history of a project: in the options, or else for their last new project. Can be empty */
+    static QString userName();
+    static void setUserName(const QString& name);
 
     // Undo / Redo history limit (default 100, up to 1000)
     static int undoLimit();

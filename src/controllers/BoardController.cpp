@@ -78,6 +78,12 @@ void BoardController::useBoard(BoardProfile board)
     m_compilation->syncCircuitUsage();
 }
 
+void BoardController::useBoardOfProject()
+{
+    const BoardProfile board = m_projectModel->boardProfile();
+    if (board.toJson() != m_panels.board->currentProfile().toJson()) useBoard(board);
+}
+
 void BoardController::synchronizeAllNodeAliases(const BoardProfile& board)
 {
     for (const NodeGraph* graph : graphsOf(m_projectModel)) {

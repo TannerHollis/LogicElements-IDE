@@ -13,6 +13,7 @@ struct IdeActions
     QAction* openProject = nullptr;
     QAction* save = nullptr;
     QAction* saveAs = nullptr;
+    QAction* saveWithoutHistory = nullptr;
     QAction* changeBoard = nullptr;
     QAction* projectSettings = nullptr;
     QAction* compare = nullptr;
@@ -52,6 +53,7 @@ struct IdeActions
     QAction* palettePanel = nullptr;
     QAction* boardPanel = nullptr;
     QAction* variablePanel = nullptr;
+    QAction* historyPanel = nullptr;
     QAction* consolePanel = nullptr;
     QAction* disassemblyPanel = nullptr;
     QAction* terminalPanel = nullptr;

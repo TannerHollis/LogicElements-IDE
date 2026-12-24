@@ -52,6 +52,8 @@ public:
 signals:
     void compilationFinished(bool success, const CompileResult& result);
     void usageSynced();
+    /** A pause after changes of the circuit */
+    void circuitSettled();
 
 private:
     struct UsedFeatures {
