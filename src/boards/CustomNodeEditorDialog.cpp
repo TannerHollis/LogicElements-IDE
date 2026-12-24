@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CustomNodeEditorDialog.h"
+#include "../styles/ThemeColors.h"
 #include "le_opcode_defs.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
@@ -14,7 +15,7 @@
 CustomNodeEditorDialog::CustomNodeEditorDialog(const CustomNodeDefinition& def, QWidget* parent)
     : QDialog(parent)
     , m_definition(def)
-    , m_selectedColor(def.color.isValid() ? def.color : QColor("#7B1FA2"))
+    , m_selectedColor(def.color.isValid() ? def.color : CustomNodeDefinition().color)
 {
     setWindowTitle(def.typeId.isEmpty() ? "Board Designer: New Custom Node" : QString("Edit Custom Node - %1").arg(def.displayName));
     resize(700, 600);
@@ -51,7 +52,7 @@ void CustomNodeEditorDialog::setupUI()
     form->addRow("Palette Category*:", m_categoryEdit);
 
     m_colorBtn = new QPushButton("Pick Color...", genTab);
-    m_colorBtn->setStyleSheet(QString("background-color: %1; color: white; font-weight: bold;").arg(m_selectedColor.name()));
+    m_colorBtn->setStyleSheet(QString("background-color: %1; color: %2; font-weight: bold;").arg(m_selectedColor.name(), ThemeColors::inkOn(m_selectedColor).name()));
     connect(m_colorBtn, &QPushButton::clicked, this, &CustomNodeEditorDialog::onChooseColor);
     form->addRow("Accent Color:", m_colorBtn);
 
@@ -198,7 +199,7 @@ void CustomNodeEditorDialog::loadFromDefinition()
     m_descriptionEdit->setPlainText(m_definition.description);
     if (m_definition.color.isValid()) {
         m_selectedColor = m_definition.color;
-        m_colorBtn->setStyleSheet(QString("background-color: %1; color: white; font-weight: bold;").arg(m_selectedColor.name()));
+        m_colorBtn->setStyleSheet(QString("background-color: %1; color: %2; font-weight: bold;").arg(m_selectedColor.name(), ThemeColors::inkOn(m_selectedColor).name()));
     }
     m_opcodeSpin->setValue(m_definition.customOpcode);
     m_fnIdSpin->setValue(m_definition.functionId & 0x7F); // older definitions counted from 128
@@ -403,7 +404,7 @@ void CustomNodeEditorDialog::onChooseColor()
     QColor c = QColorDialog::getColor(m_selectedColor, this, "Select Node Accent Color");
     if (c.isValid()) {
         m_selectedColor = c;
-        m_colorBtn->setStyleSheet(QString("background-color: %1; color: white; font-weight: bold;").arg(m_selectedColor.name()));
+        m_colorBtn->setStyleSheet(QString("background-color: %1; color: %2; font-weight: bold;").arg(m_selectedColor.name(), ThemeColors::inkOn(m_selectedColor).name()));
     }
 }
 

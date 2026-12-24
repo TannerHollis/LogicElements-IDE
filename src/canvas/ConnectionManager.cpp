@@ -3,6 +3,7 @@
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodePin.h"
 #include "../nodes/NodeConnection.h"
+#include "../styles/ThemeManager.h"
 #include "../utils/Logger.h"
 #include <QtWidgets/QGraphicsScene>
 #include <QtWidgets/QGraphicsPathItem>
@@ -274,7 +275,7 @@ void ConnectionManager::createTemporaryLine()
     
     m_tempConnectionLine = new QGraphicsPathItem();
     QColor col = m_connectionStartPin->color();
-    if (!col.isValid() || col.alpha() == 0) col = QColor(100, 180, 255);
+    if (!col.isValid() || col.alpha() == 0) col = ThemeManager::instance()->currentTheme().info();
     QPen pen(col, 2.5, Qt::DashLine, Qt::RoundCap, Qt::RoundJoin);
     m_tempConnectionLine->setPen(pen);
     m_tempConnectionLine->setBrush(Qt::NoBrush);

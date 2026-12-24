@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "EventTabWidget.h"
+#include "../styles/ThemeManager.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QPushButton>
@@ -119,7 +120,7 @@ void EventTabWidget::setupUi()
         auto* notice = new QLabel(warning, this);
         notice->setObjectName("eventNotice");
         notice->setWordWrap(true);
-        notice->setStyleSheet("background-color: #FFF3CD; color: #664D03; padding: 6px 10px;");
+        setRole(notice, "notice");
         mainLayout->addWidget(notice);
     }
 

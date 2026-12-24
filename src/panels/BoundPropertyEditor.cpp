@@ -44,7 +44,8 @@ QIcon BoundPropertyEditor::getLinkVariableIcon(bool isBound)
         p.translate(12.0, 12.0);
         p.rotate(-45.0); // 45-degree diagonal tilt
 
-        QColor color = isBound ? QColor("#ffffff") : QColor("#d0d0d0");
+        const ThemeColors& theme = ThemeManager::instance()->currentTheme();
+        QColor color = isBound ? theme.onAccent() : theme.textPrimary;
         QPen pen(color, 2.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
         p.setPen(pen);
         p.setBrush(Qt::NoBrush);
@@ -109,17 +110,18 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
         if (valStr.isEmpty() && vdef) valStr = vdef->defaultValue().toString();
 
         QLabel* badge = new QLabel(QString("@%1  (%2)").arg(boundVarName, valStr), this);
-        badge->setStyleSheet(
+        const ThemeColors& colors = ThemeManager::instance()->currentTheme();
+        badge->setStyleSheet(QString(
             "QLabel {"
-            "  background-color: #1e1e1e;"
-            "  color: #4fc1ff;"
-            "  border: 1px solid #007acc;"
+            "  background-color: %1;"
+            "  color: %2;"
+            "  border: 1px solid %3;"
             "  border-radius: 3px;"
             "  padding: 2px 6px;"
             "  font-family: Consolas, 'Segoe UI', monospace;"
             "  font-weight: bold;"
             "  font-size: 11px;"
-            "}");
+            "}").arg(colors.field().name(), colors.info().name(), colors.primaryAccent.name()));
         badge->setToolTip(QString("Bound to variable @%1\nResolved value: %2\nClick × to unbind and restore literal value.").arg(boundVarName, valStr));
         badge->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         layout->addWidget(badge);
@@ -133,21 +135,7 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
         unbindBtn->setFixedSize(18, 22);
         unbindBtn->setToolTip("Unbind variable (restore literal value)");
         unbindBtn->setCursor(Qt::PointingHandCursor);
-        unbindBtn->setStyleSheet(
-            "QPushButton {"
-            "  color: #858585;"
-            "  background: transparent;"
-            "  border: 1px solid transparent;"
-            "  border-radius: 3px;"
-            "  font-size: 13px;"
-            "  font-weight: bold;"
-            "  padding: 0px;"
-            "}"
-            "QPushButton:hover {"
-            "  color: #ffffff;"
-            "  background-color: #c62828;"
-            "  border-color: #d32f2f;"
-            "}");
+        setRole(unbindBtn, "close");
         connect(unbindBtn, &QPushButton::clicked, this, [node, propKey, onPropertyChanged, onRefreshRequested]() {
             if (node) {
                 node->clearPropertyVariable(propKey);
@@ -267,29 +255,9 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
 
             QHBoxLayout* btnLayout = new QHBoxLayout();
             QPushButton* okBtn = new QPushButton("Create & Bind", &dlg);
-            okBtn->setStyleSheet(
-                "QPushButton {"
-                "  background-color: #107c41;"
-                "  color: #ffffff;"
-                "  font-weight: bold;"
-                "  border: 1px solid #107c41;"
-                "  border-radius: 3px;"
-                "  padding: 5px 14px;"
-                "  font-size: 11px;"
-                "}"
-                "QPushButton:hover { background-color: #185a37; }");
+            setPrimary(okBtn);
 
             QPushButton* cancelBtn = new QPushButton("Cancel", &dlg);
-            cancelBtn->setStyleSheet(
-                "QPushButton {"
-                "  background-color: #2d2d30;"
-                "  color: #cccccc;"
-                "  border: 1px solid #3e3e42;"
-                "  border-radius: 3px;"
-                "  padding: 5px 14px;"
-                "  font-size: 11px;"
-                "}"
-                "QPushButton:hover { background-color: #38383c; color: #ffffff; }");
 
             btnLayout->addStretch();
             btnLayout->addWidget(cancelBtn);

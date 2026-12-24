@@ -217,7 +217,7 @@ void VariablePanel::populateTable()
                 display = "#ERR";
             }
             resultItem->setText(display);
-            resultItem->setForeground(QColor("#f44336"));
+            resultItem->setForeground(theme.error());
             QString errorMsg = res.errorMessage.isEmpty() ? display : res.errorMessage;
             resultItem->setToolTip(errorMsg);
             emit logMessageRequested(QString("Variable '%1' evaluation error: %2").arg(vd->name(), errorMsg), LogLevel::Warning);
@@ -284,7 +284,7 @@ void VariablePanel::updateRowResults()
                 display = "#ERR";
             }
             resItem->setText(display);
-            resItem->setForeground(QColor("#f44336"));
+            resItem->setForeground(ThemeManager::instance()->currentTheme().error());
             QString errorMsg = res.errorMessage.isEmpty() ? display : res.errorMessage;
             resItem->setToolTip(errorMsg);
             emit logMessageRequested(QString("Variable '%1' evaluation error: %2").arg(vd->name(), errorMsg), LogLevel::Warning);

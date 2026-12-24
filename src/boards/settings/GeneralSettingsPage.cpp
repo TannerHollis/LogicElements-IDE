@@ -325,7 +325,7 @@ void GeneralSettingsPage::updateMultiRatePreview()
     if (m_rateSlowDivSpin) m_rateSlowDivSpin->setEnabled(enabled);
 
     if (!enabled) {
-        m_multiRatePreviewLabel->setText("<span style='color:#888888;'>Single-rate execution: all logic runs at the base scan rate.</span>");
+        m_multiRatePreviewLabel->setText("Single-rate execution: all logic runs at the base scan rate.");
         return;
     }
 

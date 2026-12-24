@@ -80,7 +80,7 @@ void NodeFactory::registerCustomNode(const CustomNodeDefinition& def)
     meta.displayName = def.displayName.isEmpty() ? def.typeId : def.displayName;
     meta.category = def.category.isEmpty() ? "Board Peripherals" : def.category;
     meta.description = def.description.trimmed().isEmpty() ? QString("%1 custom peripheral").arg(meta.displayName) : def.description;
-    meta.defaultColor = def.color.isValid() ? def.color : QColor("#7B1FA2");
+    meta.defaultColor = def.color.isValid() ? def.color : CustomNodeDefinition().color;
     meta.tags = QStringList() << "custom" << "board" << "peripheral";
 
     for (const auto& prop : def.properties) {

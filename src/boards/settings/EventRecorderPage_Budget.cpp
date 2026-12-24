@@ -310,15 +310,16 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
 
     const quint32 workspace = static_cast<quint32>(profile.limits().workspaceBytes);
 
-    auto verdict = [](bool fits) {
-        return fits ? QString("<span style='color:#4caf50; font-weight:bold;'>Fits</span>")
-                    : QString("<span style='color:#f44336; font-weight:bold;'>Too large for this board</span>");
+    const ThemeColors& theme = ThemeManager::instance()->currentTheme();
+    const auto said = [](const QString& text, const QColor& color) {
+        return QString("<span style='color:%1; font-weight:bold;'>%2</span>").arg(color.name(), text);
     };
+    const auto verdict = [&](bool fits) { return fits ? said("Fits", theme.success()) : said("Too large for this board", theme.error()); };
     QString records = QString("<b>RAM for records:</b> %1 of %2 bytes (waveforms: %3, sequence of events: %4). The circuit itself uses the same memory, "
                               "so compile it to see whether both fit. %5")
                           .arg(ramBytes).arg(workspace).arg(eventRecBytes).arg(serBytes).arg(verdict(ramBytes <= workspace));
     if (ramBytes > 0 && !profile.features().eventRecorder) {
-        records = "<span style='color:#f44336; font-weight:bold;'>This board has no event recorder.</span>";
+        records = said("This board has no event recorder.", theme.error());
     }
     m_memoryBudgetLabel->setText(QString("<b>Kept values:</b> the retained registers take %1 of %2 bytes for saves. %3<br>%4")
                                      .arg(planned ? kept.values_need : 0u).arg(planned ? kept.room : 0u)

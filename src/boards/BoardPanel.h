@@ -98,6 +98,7 @@ public slots:
 private:
     void setupUI();
     void updateFeatureBadges();
+    void setLabelRoles();
     void updateSlotStatus();
 
     BoardProfile m_profile;

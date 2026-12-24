@@ -63,8 +63,6 @@ BoardPanel::BoardPanel(QWidget* parent)
 
 void BoardPanel::setupUI()
 {
-    const auto& theme = ThemeManager::instance()->currentTheme();
-
     QVBoxLayout* outerLayout = new QVBoxLayout(this);
     outerLayout->setContentsMargins(0, 0, 0, 0);
 
@@ -76,7 +74,6 @@ void BoardPanel::setupUI()
     scrollArea->setStyleSheet("QScrollArea { background: transparent; border: none; }");
 
     QWidget* container = new QWidget(scrollArea);
-    container->setStyleSheet("background: transparent;");
     QVBoxLayout* mainLayout = new QVBoxLayout(container);
     mainLayout->setContentsMargins(6, 6, 6, 6);
     mainLayout->setSpacing(8);
@@ -131,12 +128,10 @@ void BoardPanel::setupUI()
     // Header info: Board Name and Status Chip
     QHBoxLayout* nameRow = new QHBoxLayout();
     m_boardNameLabel = new QLabel(m_targetGroup);
-    m_boardNameLabel->setStyleSheet("font-size: 13px; font-weight: bold;");
     nameRow->addWidget(m_boardNameLabel, 1);
 
     QLabel* targetChip = new QLabel("CONFIGURED TARGET", m_targetGroup);
-    targetChip->setStyleSheet(QString("background-color: %1; color: %2; font-size: 9px; font-weight: bold; padding: 2px 6px; border-radius: 3px;")
-                              .arg(theme.surfaceVariantBg.name(), theme.primaryAccent.name()));
+    setRole(targetChip, "chip accent");
     nameRow->addWidget(targetChip);
     cardLayout->addLayout(nameRow);
 
@@ -294,7 +289,7 @@ void BoardPanel::setupUI()
     scrollArea->setWidget(container);
     outerLayout->addWidget(scrollArea);
 
-    applyTheme(theme);
+    setLabelRoles();
 }
 
 // Theme styling, discovery banner UI, and active slot switching
@@ -367,33 +362,13 @@ void BoardPanel::showAnalogOutputs(bool show)
 
 void BoardPanel::updateFeatureBadges()
 {
-    const auto& theme = ThemeManager::instance()->currentTheme();
     BoardFeatures feat = m_profile.features();
 
-    auto setBadge = [&theme](QLabel* badge, const QString& title, bool enabled) {
+    auto setBadge = [](QLabel* badge, const QString& title, bool enabled) {
         if (!badge) return;
         badge->setText(title);
         badge->setAlignment(Qt::AlignCenter);
-        if (enabled) {
-            badge->setStyleSheet(QString(
-                "background-color: %1;"
-                "color: %2;"
-                "border: 1px solid %3;"
-                "border-radius: 3px;"
-                "padding: 2px 4px;"
-                "font-size: 10px;"
-                "font-weight: bold;"
-            ).arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.primaryAccent.name()));
-        } else {
-            badge->setStyleSheet(QString(
-                "background-color: %1;"
-                "color: %2;"
-                "border: 1px solid %3;"
-                "border-radius: 3px;"
-                "padding: 2px 4px;"
-                "font-size: 10px;"
-            ).arg(theme.surfaceBg.name(), theme.textSecondary.name(), theme.borderColor.name()));
-        }
+        setRole(badge, enabled ? "chip on" : "chip off");
     };
 
     setBadge(m_protectionBadge, "PROT 87/21", feat.protection);
