@@ -1,12 +1,10 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QList>
+#include <QtCore/QString>
 #include "../boards/BoardProfile.h"
 #include "le_comms.h"
 #include "le_host_comms.h"
-#ifdef LE_SLOT_PHANTOM
-#undef LE_SLOT_PHANTOM
-#endif
 #include <QtCore/QObject>
 #include <QtCore/QByteArray>
 #include <QtCore/QStringList>

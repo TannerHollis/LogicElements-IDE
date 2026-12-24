@@ -1,6 +1,16 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QJsonArray>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+
+class NodeBase;
+class ProjectModel;
+class NodeGraph;
+class BoardProfile;
 
 class JsonSerializer : public QObject
 {

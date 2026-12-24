@@ -1,6 +1,11 @@
 #pragma once
 
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include <QtGui/QColor>
+#include <QtWidgets/QGraphicsItem>
+#include <QtCore/QList>
+#include <QtCore/QString>
+#include <QtCore/QVector>
 #include <QtCore/QObject>
 #include <QtCore/QMap>
 #include <QtCore/QStringList>
@@ -10,8 +15,20 @@
 #include <functional>
 #include "CustomNodeDefinition.h"
 
+class NodeBase;
+class NodeFactory;
+
 class BoardProfile;
 class ProjectModel;
+
+struct NodeInfo
+{
+    QString name;
+    QString category;
+    QString description;
+    std::function<NodeBase*(QGraphicsItem*)> createFunc;
+    QColor color;
+};
 
 struct PinDef
 {

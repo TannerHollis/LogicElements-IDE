@@ -1,7 +1,11 @@
 #pragma once
 
-#include "../../Common.h"
+#include "../../circuit/DataType.h"
+#include <QtCore/QString>
+#include <QtCore/QStringList>
 #include <functional>
+
+class NodeBase;
 
 /**
  * @brief Trait class for nodes that can manage their data type

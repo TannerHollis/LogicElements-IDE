@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "NewProjectWizard.h"
-#include "../Common.h"
+#include "../utils/FormatBytes.h"
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>

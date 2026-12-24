@@ -8,6 +8,7 @@
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodePin.h"
 #include "../styles/ThemeManager.h"
+#include "le_addr.h"
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QPushButton>
@@ -156,7 +157,7 @@ void HardwareController::pulseOutput(const QString& address, float seconds)
     const QString output = BoardProfile::pinAddress(kind, channel);
     if (!confirmPulse(output, seconds)) return;
     if (!m_comms->isConnected()) return; // the cable can come off while the question is open
-    m_comms->pulseRegister(LogicElements::ADDR_MAKE_DOUT(static_cast<quint16>(channel)), static_cast<quint32>(seconds * 1000.0f));
+    m_comms->pulseRegister(LE_ADDR_MAKE_DOUT(static_cast<quint16>(channel)), static_cast<quint32>(seconds * 1000.0f));
     m_consolePanel->logInfo(tr("Sent a pulse of %1 s to %2.").arg(seconds).arg(output));
 }
 

@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "DockLayoutManager.h"
 #include "LogicElementsIDE.h"
-#include "src/Common.h"
+#include "../settings/AppSettings.h"
 #include "src/panels/InspectorDockWidget.h"
 #include "src/panels/NodePalettePanel.h"
 #include "src/panels/PropertiesPanel.h"

@@ -1,6 +1,8 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtWidgets/QGraphicsItem>
+#include <QtCore/QString>
+#include <QtCore/QVariant>
 #include "../nodes/NodeBase.h"
 #include "../nodes/CustomNodeDefinition.h"
 

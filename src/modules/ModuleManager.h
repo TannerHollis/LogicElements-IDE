@@ -1,6 +1,10 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QList>
+#include <QtCore/QMap>
+#include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
 
 class ModuleDefinition;
 

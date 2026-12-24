@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QtCore/QObject>
-#include "../Common.h"
+#include "../canvas/OverlayMode.h"
 
 class LogicElementsIDE;
 

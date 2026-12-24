@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "ThemeManager.h"
+#include "../settings/AppSettings.h"
 #include <QtCore/QSettings>
 
 void ThemeManager::initPresets()

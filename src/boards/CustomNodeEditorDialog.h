@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtGui/QColor>
+#include <QtWidgets/QWidget>
 #include "../nodes/CustomNodeDefinition.h"
 #include <QtWidgets/QDialog>
 #include <QtWidgets/QLineEdit>

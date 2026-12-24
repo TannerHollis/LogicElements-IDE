@@ -20,7 +20,7 @@
 #include "src/serialization/JsonSerializer.h"
 #include "src/controllers/CompilationController.h"
 #include "src/dialogs/NewProjectWizard.h"
-#include "src/Common.h"
+#include "../models/ProjectInfo.h"
 
 #include <QtCore/QSettings>
 #include <QtCore/QFileInfo>

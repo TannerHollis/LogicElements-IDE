@@ -5,7 +5,7 @@
 #include "src/modules/ModuleDefinition.h"
 #include "src/serialization/JsonSerializer.h"
 #include "src/panels/ConsolePanel.h"
-#include "src/Common.h"
+#include "../settings/AppSettings.h"
 
 #include <QtCore/QSettings>
 #include <QtCore/QFileInfo>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QList>
 #include <QtCore/QObject>
 #include <QtCore/QPointF>
 #include <QtWidgets/QGraphicsPathItem>

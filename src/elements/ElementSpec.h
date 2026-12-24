@@ -1,6 +1,14 @@
 #pragma once
 
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include <QtGui/QColor>
+#include <QtWidgets/QGraphicsItem>
+#include <QtCore/QPair>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QVariant>
+#include <QtCore/QVariantList>
+#include <QtCore/QVector>
 #include "../nodes/NodeBase.h"
 
 #include <QtCore/QJsonObject>

@@ -11,6 +11,7 @@
 #include "src/panels/PropertiesPanel.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/nodes/NodeConnection.h"
+#include "src/canvas/OverlayMode.h"
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QApplication>

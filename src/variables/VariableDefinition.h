@@ -1,6 +1,12 @@
 #pragma once
 
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include <QtCore/QDateTime>
+#include <QtCore/QJsonObject>
+#include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QVariant>
 
 enum class VariableScope
 {

@@ -1,6 +1,13 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QList>
+#include <QtCore/QMap>
+#include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QTimer>
+#include <QtCore/QVariant>
+#include <QtCore/QVariantMap>
 
 #include "VariableDefinition.h"
 #include "VariableEvaluator.h"

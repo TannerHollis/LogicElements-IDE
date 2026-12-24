@@ -1,8 +1,17 @@
 #pragma once
 
-#include "../Common.h"
+#include "RecordingConfig.h"
+#include "ProjectInfo.h"
+#include <QtCore/QList>
+#include <QtCore/QMap>
+#include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QVariantMap>
 #include "../boards/BoardProfile.h"
 #include "CompileStats.h"
+
+class NodeGraph;
 
 class ModuleDefinition;
 class ModuleNode;

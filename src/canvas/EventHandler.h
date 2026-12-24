@@ -1,6 +1,8 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QList>
+#include <QtCore/QSet>
+#include <QtCore/QString>
 #include <QtCore/QObject>
 #include <QtCore/QTimer>
 #include <QtCore/QPointF>
@@ -38,10 +40,6 @@ public:
     void setThrottleInterval(int intervalMs);
     int throttleInterval() const { return m_throttleInterval; }
     
-    // Hit testing optimization
-    void enableHitTestingCache(bool enable);
-    bool isHitTestingCacheEnabled() const { return m_hitTestingCacheEnabled; }
-    
     // Event filtering
     void setEventFilter(const QString& eventType, bool enabled);
     bool isEventFiltered(const QString& eventType) const;
@@ -70,12 +68,6 @@ private:
     QTimer* m_throttleTimer;
     QGraphicsSceneMouseEvent* m_pendingEvent;
     
-    // Hit testing cache
-    bool m_hitTestingCacheEnabled;
-    QHash<QPointF, QGraphicsItem*> m_hitTestCache;
-    QElapsedTimer m_cacheTimer;
-    static const int CACHE_DURATION_MS = 16; // ~60fps
-    
     // Event filtering
     QSet<QString> m_filteredEvents;
     
@@ -91,10 +83,6 @@ private:
     QPointF m_lastMousePos;
     
     // Helper methods
-    QGraphicsItem* optimizedHitTest(const QPointF& scenePos);
-    void updateHitTestCache(const QPointF& scenePos, QGraphicsItem* item);
-    QGraphicsItem* getCachedHitTest(const QPointF& scenePos);
-    void clearHitTestCache();
     bool shouldThrottleEvent() const;
     void processPendingEvent();
     void recordEventTime(qint64 timeMs);

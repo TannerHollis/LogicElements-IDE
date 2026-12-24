@@ -8,7 +8,7 @@
 #include "../panels/ModulePanel.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
-#include "../Common.h"
+#include "../settings/AppSettings.h"
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QStatusBar>

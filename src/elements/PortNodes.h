@@ -1,6 +1,11 @@
 #pragma once
 
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include <QtWidgets/QGraphicsItem>
+#include <QtGui/QPainter>
+#include <QtCore/QString>
+#include <QtWidgets/QStyleOptionGraphicsItem>
+#include <QtWidgets/QWidget>
 #include "../nodes/NodeBase.h"
 
 class PortInputNode : public NodeBase

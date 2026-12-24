@@ -4,6 +4,7 @@
 #include "SerReader.h"
 #include "../boards/BoardProfile.h"
 #include "../elements/CustomNode.h"
+#include "le_comms.h"
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
@@ -15,10 +16,10 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
     if (m_eventRecords->handlePacket(cmd, seq, payload) || m_serReader->handlePacket(cmd, seq, payload)) return;
 
     switch (cmd) {
-        case LogicElements::CMD_CAPS_DATA: {
-            if (payload.size() >= static_cast<int>(sizeof(LogicElements::CapsPayload))) {
+        case LE_CMD_CAPS_DATA: {
+            if (payload.size() >= static_cast<int>(sizeof(le_caps_payload_t))) {
                 m_capsRetryTimer->stop();
-                const LogicElements::CapsPayload* caps = reinterpret_cast<const LogicElements::CapsPayload*>(payload.constData());
+                const le_caps_payload_t* caps = reinterpret_cast<const le_caps_payload_t*>(payload.constData());
                 BoardProfile prof = BoardProfile::fromCapsPayload(*caps);
                 prof.setCustomNodes(m_lastProfile.customNodes()); // they arrive separately
                 m_lastProfile = prof;
@@ -40,7 +41,7 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
             break;
         }
 
-        case LogicElements::CMD_CUSTOM_NODES_DATA: {
+        case LE_CMD_CUSTOM_NODES_DATA: {
             QJsonDocument doc = QJsonDocument::fromJson(payload);
             if (!doc.isNull()) {
                 QList<CustomNodeDefinition> nodes;
@@ -59,7 +60,7 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
             break;
         }
 
-        case LogicElements::CMD_IMAGE_DATA: {
+        case LE_CMD_IMAGE_DATA: {
             if (m_waitingForTiming && payload.size() >= 21) {
                 m_waitingForTiming = false;
                 LiveTimingReport rep;
@@ -121,7 +122,7 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
             break;
         }
 
-        case LogicElements::CMD_ACK: {
+        case LE_CMD_ACK: {
             emit packetAckReceived(cmd, 0);
             if (seq == m_pulseSeq) m_pulseSeq = -1;
             // Other commands get an ACK too. It must not move the upload on.
@@ -136,7 +137,7 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
             break;
         }
 
-        case LogicElements::CMD_NACK: {
+        case LE_CMD_NACK: {
             quint8 nackCode = payload.isEmpty() ? 0 : static_cast<quint8>(payload.at(0));
             quint8 subCode = (payload.size() >= 2) ? static_cast<quint8>(payload.at(1)) : 0;
             QString desc = uploadNackDescription(nackCode, subCode);

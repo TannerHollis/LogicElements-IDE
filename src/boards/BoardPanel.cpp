@@ -1,6 +1,7 @@
 ﻿#include "stdafx.h"
 #include "BoardPanel.h"
 #include "../styles/ThemeManager.h"
+#include "../utils/FormatBytes.h"
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QMessageBox>

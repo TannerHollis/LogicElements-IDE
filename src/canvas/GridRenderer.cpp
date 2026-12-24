@@ -3,8 +3,16 @@
 #include "NodeGraphicsScene.h"
 #include "../styles/ThemeManager.h"
 #include "../utils/Logger.h"
+#include "../settings/AppSettings.h"
 #include <QtWidgets/QGraphicsScene>
 #include <QtGui/QPainter>
+
+// QSet needs it for the lines of the grid
+template<>
+struct std::hash<QLineF>
+{
+    size_t operator()(const QLineF& line) const noexcept { return qHashMulti(0, line.x1(), line.y1(), line.x2(), line.y2()); }
+};
 
 GridRenderer::GridRenderer(QGraphicsScene* scene, QObject* parent)
     : QObject(parent)

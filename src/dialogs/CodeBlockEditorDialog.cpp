@@ -8,6 +8,7 @@
 #include "../variables/VariableDefinition.h"
 #include "../panels/ElementDocDialog.h"
 #include "le_compiler.h"
+#include "../settings/AppSettings.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QHeaderView>

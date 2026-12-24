@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../Common.h"
+#include "le_comms.h"
+#include <QtCore/QList>
 #include "../nodes/CustomNodeDefinition.h"
 #include <QtCore/QString>
 #include <QtCore/QMap>
@@ -159,7 +160,7 @@ public:
     }
     QJsonObject toJson() const;
 
-    static BoardProfile fromCapsPayload(const LogicElements::CapsPayload& caps);
+    static BoardProfile fromCapsPayload(const le_caps_payload_t& caps);
 
     // Standard Reference Profiles
     static QMap<QString, BoardProfile> builtinProfiles();

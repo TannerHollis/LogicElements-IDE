@@ -1,6 +1,11 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QDateTime>
+#include <QtWidgets/QGraphicsItem>
+#include <QtCore/QJsonObject>
+#include <QtCore/QList>
+#include <QtCore/QObject>
+#include <QtCore/QPointF>
 
 class NodeGraphicsScene;
 class NodeBase;

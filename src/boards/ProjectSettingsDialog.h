@@ -3,7 +3,12 @@
 #include "BoardChange.h"
 #include <functional>
 
-#include "../Common.h"
+#include <QtCore/QList>
+#include <QtCore/QMap>
+#include <QtGui/QShowEvent>
+#include <QtCore/QString>
+#include <QtWidgets/QTableWidget>
+#include <QtWidgets/QWidget>
 #include "BoardProfile.h"
 #include <QtWidgets/QDialog>
 #include <QtWidgets/QLineEdit>

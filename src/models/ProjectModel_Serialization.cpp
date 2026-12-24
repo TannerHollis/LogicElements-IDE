@@ -3,6 +3,7 @@
 #include "NodeGraph.h"
 #include "../nodes/NodeBase.h"
 #include "../modules/ModuleDefinition.h"
+#include "RecordingConfig.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>

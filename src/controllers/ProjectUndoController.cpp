@@ -11,7 +11,7 @@
 #include "../panels/NodePalettePanel.h"
 #include "../panels/VariablePanel.h"
 #include "../panels/ProjectTreePanel.h"
-#include "../Common.h"
+#include "../settings/AppSettings.h"
 #include <QtGui/QUndoStack>
 #include <QtGui/QUndoCommand>
 #include <QtWidgets/QTabWidget>
@@ -62,7 +62,7 @@ ProjectUndoController::ProjectUndoController(LogicElementsIDE* ui, QObject* pare
     , m_ui(ui)
 {
     m_undoStack = new QUndoStack(this);
-    m_undoStack->setUndoLimit(AppSettings::instance()->undoLimit());
+    m_undoStack->setUndoLimit(AppSettings::undoLimit());
 }
 
 void ProjectUndoController::setUndoLimit(int limit)

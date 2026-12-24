@@ -1,6 +1,9 @@
 #pragma once
 
-#include "../Common.h"
+#include "../settings/AppSettings.h"
+#include <QtCore/QLineF>
+#include <QtCore/QList>
+#include <QtCore/QPointF>
 #include <QtCore/QObject>
 #include <QtGui/QPen>
 #include <QtCore/QRectF>

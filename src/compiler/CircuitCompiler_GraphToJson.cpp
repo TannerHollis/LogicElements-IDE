@@ -9,6 +9,7 @@
 #include "../circuit/Circuit.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
+#include "../models/RecordingConfig.h"
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>

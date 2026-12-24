@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "VariableManager.h"
 #include "VariableDefinition.h"
-#include "../Common.h"
+#include "../settings/AppSettings.h"
 #include <QtCore/QFile>
 #include <QtCore/QDir>
 #include <QtCore/QJsonDocument>

@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "LowFpsPromptDialog.h"
-#include "../Common.h"
+#include "../settings/AppSettings.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 

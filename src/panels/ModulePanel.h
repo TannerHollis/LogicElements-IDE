@@ -1,6 +1,12 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtWidgets/QHBoxLayout>
+#include <QtCore/QMap>
+#include <QtCore/QPoint>
+#include <QtCore/QPointF>
+#include <QtCore/QString>
+#include <QtWidgets/QVBoxLayout>
+#include <QtWidgets/QWidget>
 
 class ModuleDefinition;
 class QTreeWidget;

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "TargetBoardPage.h"
-#include "../../Common.h"
+#include "../../utils/FormatBytes.h"
+#include "le_addr.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
@@ -233,8 +234,9 @@ void TargetBoardPage::updateSpecsPreview(const BoardProfile& profile)
     m_ainLabel->setText(QString("%1 Analog Inputs, %2 Analog Outputs")
                         .arg(lim.analogInputs)
                         .arg(lim.analogOutputs));
-    m_registersLabel->setText(QString("Dynamic Registers (bounded by RAM Workspace %1) • Wire Limits: 8192 %B, 16384 %F, 4096 %N, 4096 %C")
-                              .arg(LogicElements::formatBytes(lim.workspaceBytes)));
+    m_registersLabel->setText(QString("Dynamic Registers (bounded by RAM Workspace %1) • Wire Limits: %2 %B, %3 %F, %4 %N, %5 %C")
+                              .arg(LogicElements::formatBytes(lim.workspaceBytes))
+                              .arg(LE_ARCH_MAX_BOOL_REGS).arg(LE_ARCH_MAX_FLOATS).arg(LE_ARCH_MAX_INT_REGS).arg(LE_ARCH_MAX_COMPLEX));
     m_timersLabel->setText(QString("Allocated dynamically in RAM Workspace (%1) • TON, TOF, TP, CTU, CTD, CTUD")
                            .arg(LogicElements::formatBytes(lim.workspaceBytes)));
 

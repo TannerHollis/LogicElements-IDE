@@ -1,6 +1,14 @@
 #pragma once
 
-#include "../Common.h"
+#include "../utils/LogLevel.h"
+#include <QtGui/QColor>
+#include <QtWidgets/QComboBox>
+#include <QtWidgets/QHBoxLayout>
+#include <QtWidgets/QPushButton>
+#include <QtCore/QString>
+#include <QtWidgets/QTextEdit>
+#include <QtWidgets/QVBoxLayout>
+#include <QtWidgets/QWidget>
 
 class ConsolePanel : public QWidget
 {

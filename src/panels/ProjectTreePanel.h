@@ -1,6 +1,16 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtGui/QAction>
+#include <QtWidgets/QMenu>
+#include <QtCore/QPoint>
+#include <QtWidgets/QPushButton>
+#include <QtCore/QString>
+#include <QtWidgets/QTreeWidget>
+#include <QtWidgets/QTreeWidgetItem>
+#include <QtWidgets/QVBoxLayout>
+#include <QtWidgets/QWidget>
+
+class ProjectModel;
 
 class ProjectTreePanel : public QWidget
 {

@@ -20,6 +20,8 @@
 #include "src/elements/LogicNodes.h"
 #include "src/models/NodeGraph.h"
 #include "src/modules/ModuleDefinition.h"
+#include "src/settings/AppSettings.h"
+#include "src/models/ProjectInfo.h"
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtCore/QTimer>
@@ -282,8 +284,8 @@ void LogicElementsIDE::openApplicationOptions(int initialTabIndex)
         setupAutosaveTimer();
         applyHardwareAccelerationToAllViews();
         applyGridSettingsToAllViews();
-        if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::instance()->undoLimit()) {
-            m_projectUndoController->setUndoLimit(AppSettings::instance()->undoLimit());
+        if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::undoLimit()) {
+            m_projectUndoController->setUndoLimit(AppSettings::undoLimit());
         }
         if (m_consolePanel) {
             m_consolePanel->logInfo("Application options updated.");
@@ -293,8 +295,8 @@ void LogicElementsIDE::openApplicationOptions(int initialTabIndex)
         setupAutosaveTimer();
         applyHardwareAccelerationToAllViews();
         applyGridSettingsToAllViews();
-        if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::instance()->undoLimit()) {
-            m_projectUndoController->setUndoLimit(AppSettings::instance()->undoLimit());
+        if (m_projectUndoController && m_undoStack && m_undoStack->undoLimit() != AppSettings::undoLimit()) {
+            m_projectUndoController->setUndoLimit(AppSettings::undoLimit());
         }
     }
 }

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "BoardComms.h"
 #include "../utils/Logger.h"
+#include "le_comms.h"
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
@@ -319,7 +320,7 @@ void BoardComms::uploadProgram(const QByteArray& lebinData, int targetSlot, bool
     qToLittleEndian(static_cast<quint32>(m_uploadBuffer.size()), begin.data());
     begin[4] = static_cast<char>(m_uploadTargetSlot);
     emit uploadProgress(0, QString("Initiating transfer to slot %1...").arg(m_uploadTargetSlot));
-    sendUploadStep(UPLOAD_WAITING_BEGIN_ACK, LogicElements::CMD_PROG_BEGIN, begin, 4000);
+    sendUploadStep(UPLOAD_WAITING_BEGIN_ACK, LE_CMD_PROG_BEGIN, begin, 4000);
 }
 
 void BoardComms::sendUploadStep(UploadState next, quint8 cmd, const QByteArray& payload, int timeoutMs)
@@ -341,20 +342,20 @@ void BoardComms::continueUpload()
                 m_uploadOffset += data.size();
                 const int percent = (m_uploadOffset * 100) / m_uploadBuffer.size();
                 emit uploadProgress(percent, QString("Uploading: %1 / %2 bytes (%3%)").arg(m_uploadOffset).arg(m_uploadBuffer.size()).arg(percent));
-                sendUploadStep(UPLOAD_WAITING_CHUNK_ACK, LogicElements::CMD_PROG_CHUNK, chunk + data);
+                sendUploadStep(UPLOAD_WAITING_CHUNK_ACK, LE_CMD_PROG_CHUNK, chunk + data);
                 break;
             }
             if (m_uploadStopFirst) {
                 // Everything has arrived. Only now does the program in the only slot have to stop.
                 emit uploadProgress(100, "Stopping the program that this one replaces...");
-                sendUploadStep(UPLOAD_WAITING_STOP_ACK, LogicElements::CMD_CONTROL, QByteArray(1, 2));
+                sendUploadStep(UPLOAD_WAITING_STOP_ACK, LE_CMD_CONTROL, QByteArray(1, 2));
                 break;
             }
             [[fallthrough]];
         case UPLOAD_WAITING_STOP_ACK:
             m_uploadStopped = m_uploadStopFirst;
             emit uploadProgress(100, "Verifying CRC32 and committing to flash...");
-            sendUploadStep(UPLOAD_WAITING_END_ACK, LogicElements::CMD_PROG_END, {});
+            sendUploadStep(UPLOAD_WAITING_END_ACK, LE_CMD_PROG_END, {});
             break;
         case UPLOAD_WAITING_END_ACK:
             if (!m_uploadRun) {
@@ -364,11 +365,11 @@ void BoardComms::continueUpload()
                 break;
             }
             emit uploadProgress(100, QString("Activating config slot %1...").arg(m_uploadTargetSlot));
-            sendUploadStep(UPLOAD_WAITING_ACTIVATE_ACK, LogicElements::CMD_SELECT_SLOT, QByteArray(1, static_cast<char>(m_uploadTargetSlot)));
+            sendUploadStep(UPLOAD_WAITING_ACTIVATE_ACK, LE_CMD_SELECT_SLOT, QByteArray(1, static_cast<char>(m_uploadTargetSlot)));
             break;
         case UPLOAD_WAITING_ACTIVATE_ACK:
             emit uploadProgress(100, "Starting PLC execution...");
-            sendUploadStep(UPLOAD_WAITING_START_ACK, LogicElements::CMD_CONTROL, QByteArray(1, 1));
+            sendUploadStep(UPLOAD_WAITING_START_ACK, LE_CMD_CONTROL, QByteArray(1, 1));
             break;
         case UPLOAD_WAITING_START_ACK:
             m_uploadStopped = false;
@@ -430,7 +431,7 @@ void BoardComms::activateSlot(quint8 slot)
     }
 
     m_pendingSlotActivation = slot;
-    m_slotSeq = sendRequest(LogicElements::CMD_SELECT_SLOT, QByteArray(1, static_cast<char>(slot)));
+    m_slotSeq = sendRequest(LE_CMD_SELECT_SLOT, QByteArray(1, static_cast<char>(slot)));
 }
 
 void BoardComms::activateSlotViaCli(const QString& portName, quint8 slot, quint32 baudRate)

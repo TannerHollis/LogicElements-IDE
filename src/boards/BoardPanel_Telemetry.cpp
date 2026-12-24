@@ -3,6 +3,7 @@
 #include "le_nvram.h"
 #include "BudgetProgressBar.h"
 #include "../styles/ThemeManager.h"
+#include "../utils/FormatBytes.h"
 #include <QtCore/QStringList>
 #include <QtCore/QLocale>
 #include <QtWidgets/QGroupBox>

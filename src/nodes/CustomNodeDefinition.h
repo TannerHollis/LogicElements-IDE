@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include "le_opcode_defs.h"
 #include <QtCore/QString>
 #include <QtCore/QStringList>
 #include <QtCore/QVariant>
@@ -53,7 +54,7 @@ struct CustomNodeDefinition
     QString category = "Board Peripherals";              // Node palette grouping
     QString description;                                 // Tooltip / reference description
     QColor color = QColor("#7B1FA2");                     // Accent node color
-    quint8 customOpcode = LogicElements::OP_EXT_CALL;    // Bytecode opcode (default 0x80)
+    quint8 customOpcode = LE_OP_EXT_CALL;    // Bytecode opcode (default 0x80)
     quint8 functionId = 0;                               // Board peripheral / function ID (0-127)
     QString cFunction;                                   // C runtime function name, e.g. "bsp_pwm_set"
     QString cHeader;                                     // Include header, e.g. "<bsp_pwm.h>"

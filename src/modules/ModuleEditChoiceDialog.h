@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtCore/QString>
+#include <QtWidgets/QWidget>
 #include <QtWidgets/QDialog>
 
 class ModuleDefinition;

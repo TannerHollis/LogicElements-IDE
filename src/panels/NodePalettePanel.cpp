@@ -7,6 +7,7 @@
 #include "../modules/ModuleManager.h"
 #include "../utils/HelpManager.h"
 #include "../styles/ThemeManager.h"
+#include "../settings/AppSettings.h"
 #include <QtWidgets/QTreeWidget>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QVBoxLayout>

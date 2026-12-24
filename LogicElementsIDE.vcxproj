@@ -141,7 +141,13 @@
     <ClCompile Include="LogicElementsIDE_Help.cpp" />
     <ClCompile Include="main.cpp" />
     <ClInclude Include="stdafx.h" />
-    <ClInclude Include="src\Common.h" />
+    <ClInclude Include="src\settings\AppSettings.h" />
+    <ClInclude Include="src\utils\LogLevel.h" />
+    <ClInclude Include="src\utils\FormatBytes.h" />
+    <ClInclude Include="src\canvas\OverlayMode.h" />
+    <ClInclude Include="src\models\RecordingConfig.h" />
+    <ClInclude Include="src\models\ProjectInfo.h" />
+    <ClCompile Include="src\settings\AppSettings.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">Create</PrecompiledHeader>

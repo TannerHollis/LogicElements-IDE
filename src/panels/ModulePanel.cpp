@@ -2,6 +2,7 @@
 #include "ModulePanel.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
+#include "../settings/AppSettings.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QTreeWidget>

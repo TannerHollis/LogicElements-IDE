@@ -1,7 +1,9 @@
 #pragma once
 
 #include <QtWidgets/QDialog>
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include <QtCore/QString>
+#include <QtWidgets/QWidget>
 
 class ModuleDefinition;
 class QLineEdit;

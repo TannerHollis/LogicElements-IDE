@@ -2,6 +2,7 @@
 #include "GeneralSettingsPage.h"
 #include "../../models/ProjectModel.h"
 #include "../../compiler/CircuitCompiler.h"
+#include "../../models/ProjectInfo.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>

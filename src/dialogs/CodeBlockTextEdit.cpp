@@ -10,6 +10,7 @@
 #include <QtGui/QMouseEvent>
 #include <QtWidgets/QScrollBar>
 #include "CodeBlockHighlighter.h"
+#include "../settings/AppSettings.h"
 #include <algorithm>
 #include <utility>
 

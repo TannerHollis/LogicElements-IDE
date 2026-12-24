@@ -4,6 +4,7 @@
 #include "../canvas/NodeGraphicsView.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../panels/NodePalettePanel.h"
+#include "../canvas/OverlayMode.h"
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QLabel>
 #include <QtGui/QAction>

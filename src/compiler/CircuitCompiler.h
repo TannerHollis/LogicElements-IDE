@@ -1,9 +1,13 @@
 #pragma once
 
-#include "../Common.h"
+#include "../models/RecordingConfig.h"
+#include <QtCore/QStringList>
+#include <QtCore/QVariant>
 #include "../boards/BoardProfile.h"
 #include "RecordedLevel.h"
 #include "SerProgram.h"
+#include "le_binary.h"
+#include "le_types.h"
 #include <QtCore/QString>
 #include <QtCore/QByteArray>
 #include <QtCore/QJsonObject>
@@ -15,6 +19,16 @@ class NodeBase;
 class NodeConnection;
 class QGraphicsItem;
 struct Circuit;
+
+/** What a program takes of the board's RAM workspace, in bytes. */
+struct ProgramMemory
+{
+    int registers = 0;
+    int states = 0; // timers, filters, and other elements that remember something
+    int eventRecorder = 0;
+    int ser = 0;
+    int total() const { return registers + states + eventRecorder + ser; }
+};
 
 struct CompileResult {
     bool success = false;
@@ -51,12 +65,7 @@ struct CompileResult {
     int userIntCount = 0;
     int tempIntCount = 0;
 
-    // Unified RAM Workspace metrics
-    int registerArenaBytes = 0;
-    int stateImageBytes = 0;
-    int eventRecorderBytes = 0;
-    int serBytes = 0;
-    int totalRamWorkspaceBytes = 0;
+    ProgramMemory memory;
 
     // What the board keeps through a restart (le_nvram_plan), and the room for it
     int keptRoomBytes = 0;
@@ -137,5 +146,11 @@ public:
                                int userFloatCount = -1,
                                int userIntCount = -1,
                                const QString& boardProfileJson = QString());
+    /**
+     * The memory that a compiled program takes on its board, or a status other than LE_OK if it's damaged.
+     * Unlike le_loader_validate, it doesn't compare the program with the limits of the library in this program.
+     */
+    static le_status_t readMemory(const QByteArray& program, le_header_t& header, ProgramMemory& memory);
+
     static quint32 computeCrc32(const quint8* data, size_t length);
 };

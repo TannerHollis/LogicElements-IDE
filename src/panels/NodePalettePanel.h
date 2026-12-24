@@ -1,8 +1,18 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtWidgets/QLineEdit>
+#include <QtCore/QMap>
+#include <QtCore/QPointF>
+#include <QtCore/QString>
+#include <QtWidgets/QTreeWidget>
+#include <QtWidgets/QTreeWidgetItem>
+#include <QtWidgets/QVBoxLayout>
+#include <QtWidgets/QWidget>
 #include "../boards/BoardProfile.h"
 #include <QtWidgets/QPushButton>
+
+class NodeGraphicsScene;
+class NodeFactory;
 
 class ProjectModel;
 class ModuleDefinition;

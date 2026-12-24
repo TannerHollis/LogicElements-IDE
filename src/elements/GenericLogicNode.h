@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../Common.h"
+#include <QtWidgets/QGraphicsItem>
+#include <QtCore/QString>
 #include "../nodes/NodeBase.h"
 
 class GenericLogicNode : public NodeBase

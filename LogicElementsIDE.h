@@ -19,7 +19,23 @@
 #include <QtGui/QUndoStack>
 #include <QtGui/QUndoCommand>
 #include "ui_LogicElementsIDE.h"
-#include "src/Common.h"
+#include "src/settings/AppSettings.h"
+#include "src/canvas/OverlayMode.h"
+#include <QtCore/QByteArray>
+#include <QtCore/QEvent>
+#include <QtCore/QJsonObject>
+#include <QtGui/QKeyEvent>
+#include <QtWidgets/QLabel>
+#include <QtCore/QList>
+#include <QtWidgets/QMenu>
+#include <QtCore/QObject>
+#include <QtCore/QPoint>
+#include <QtCore/QPointF>
+#include <QtGui/QResizeEvent>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QTimer>
+#include <QtWidgets/QWidget>
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/panels/ProjectTreePanel.h"
@@ -36,6 +52,9 @@
 #include "src/comms/BoardComms.h"
 #include "src/panels/VariablePanel.h"
 #include "src/panels/InspectorDockWidget.h"
+
+class NodeBase;
+class NodeGraph;
 
 class ModuleDefinition;
 class PerformanceBannerWidget;

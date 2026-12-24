@@ -31,6 +31,9 @@
 #include "../viewers/SerViewerDialog.h"
 #include "../viewers/WaveformPlotWidget.h"
 #include "../widgets/TitleBar.h"
+#include "../settings/AppSettings.h"
+#include "../canvas/OverlayMode.h"
+#include "../models/RecordingConfig.h"
 #include <cmath>
 #include <iostream>
 

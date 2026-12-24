@@ -5,6 +5,7 @@
 #include "../boards/BoardProfile.h"
 #include "../nodes/NodeBase.h"
 #include "../compiler/CircuitCompiler.h"
+#include "../models/ProjectInfo.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>

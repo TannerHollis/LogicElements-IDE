@@ -10,6 +10,7 @@
 #include "../../compiler/RecordedLevel.h"
 #include "le_ser.h"
 #include "le_nvram.h"
+#include "../../models/RecordingConfig.h"
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QTableWidgetItem>
 #include <QtWidgets/QHeaderView>

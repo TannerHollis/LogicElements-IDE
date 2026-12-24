@@ -1,6 +1,20 @@
 #pragma once
 
-#include "../Common.h"
+#include "../circuit/DataType.h"
+#include <QtGui/QColor>
+#include <QtWidgets/QGraphicsItem>
+#include <QtWidgets/QGraphicsSceneHoverEvent>
+#include <QtWidgets/QGraphicsSceneMouseEvent>
+#include <QtCore/QList>
+#include <QtCore/QObject>
+#include <QtGui/QPainter>
+#include <QtGui/QPainterPath>
+#include <QtCore/QPointF>
+#include <QtCore/QRectF>
+#include <QtCore/QString>
+#include <QtWidgets/QStyleOptionGraphicsItem>
+#include <QtCore/QVariant>
+#include <QtWidgets/QWidget>
 
 class NodeBase;
 

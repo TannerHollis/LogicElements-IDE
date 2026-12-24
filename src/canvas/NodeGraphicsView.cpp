@@ -4,6 +4,7 @@
 #include "ConnectionManager.h"
 #include "../nodes/NodePin.h"
 #include "../nodes/NodeBase.h"
+#include "../settings/AppSettings.h"
 #include <QtGui/QWheelEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPainter>
