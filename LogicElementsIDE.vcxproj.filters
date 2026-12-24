@@ -960,6 +960,9 @@
     <ClCompile Include="src\test\ModuleTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\test\MessageTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\test\ProjectTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
