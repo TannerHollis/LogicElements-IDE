@@ -48,9 +48,8 @@ QString pinOfPort(const QList<CircuitPin>& pins, const CircuitElement& port)
 }
 
 /** The value a variable of the sheet gives to a parameter */
-QVariant valueForParameter(const QString& variable)
+QVariant valueForParameter(const QString& variable, const VariableManager* variables)
 {
-    const VariableManager* variables = VariableManager::instance();
     if (!variables) return {};
     const VariableDefinition* definition = variables->getVariableByName(variable);
     if (!definition) return variables->resolveVariableValue(variable);
@@ -64,12 +63,12 @@ QVariantMap valuesOf(const CircuitElement& instance, const ModuleCircuit& module
     parameters.insert(instance.parameters);
     const QMap<QString, QString> variables = instance.propertyVariableBindings();
     for (auto it = variables.begin(); it != variables.end(); ++it) {
-        const QVariant value = valueForParameter(it.value());
+        const QVariant value = valueForParameter(it.value(), instance.variables());
         if (value.isValid()) parameters[it.key()] = value;
     }
 
     QVariantMap values = parameters;
-    if (const VariableManager* manager = VariableManager::instance()) {
+    if (const VariableManager* manager = module.circuit.variables) {
         const auto results = manager->evaluateModuleInstanceVariables(instance.instanceOf, parameters);
         for (auto it = results.begin(); it != results.end(); ++it) {
             if (it->isValid) values[it.key()] = it->numericValue;
@@ -107,7 +106,7 @@ void applyValues(CircuitElement& element, const QVariantMap& values)
 
     if (element.nodeType() == "CODE_BLOCK" || element.nodeType() == "HDL_BLOCK") {
         QVariantMap seen; // The code can use the variables of the project, and those of the instance before them
-        if (const VariableManager* manager = VariableManager::instance()) {
+        if (const VariableManager* manager = element.variables()) {
             for (const VariableDefinition* variable : manager->getVariablesForScope(VariableScope::Project)) {
                 if (variable && !variable->name().isEmpty()) seen[variable->name()] = manager->resolveVariableValue(variable->name());
             }

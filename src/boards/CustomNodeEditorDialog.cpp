@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "CustomNodeEditorDialog.h"
+#include "../styles/ThemeColors.h"
+#include "../widgets/Messages.h"
 #include "../widgets/Tables.h"
 #include "le_opcode_defs.h"
 #include <QtWidgets/QVBoxLayout>
@@ -10,7 +12,6 @@
 #include <QtWidgets/QDialogButtonBox>
 #include <QtWidgets/QColorDialog>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <functional>
 #include <utility>
 
@@ -133,7 +134,7 @@ void addTableWithButtons(QVBoxLayout* layout, QTableWidget* table, const QString
 CustomNodeEditorDialog::CustomNodeEditorDialog(const CustomNodeDefinition& def, QWidget* parent)
     : QDialog(parent)
     , m_definition(def)
-    , m_selectedColor(def.color.isValid() ? def.color : QColor("#7B1FA2"))
+    , m_selectedColor(def.color.isValid() ? def.color : CustomNodeDefinition().color)
 {
     setWindowTitle(def.typeId.isEmpty() ? "Board Designer: New Custom Node" : QString("Edit Custom Node - %1").arg(def.displayName));
     resize(700, 600);
@@ -190,7 +191,7 @@ QWidget* CustomNodeEditorDialog::makeGeneralTab()
     form->addRow("Palette Category*:", m_categoryEdit);
 
     m_colorBtn = new QPushButton("Pick Color...", genTab);
-    m_colorBtn->setStyleSheet(QString("background-color: %1; color: white; font-weight: bold;").arg(m_selectedColor.name()));
+    m_colorBtn->setStyleSheet(QString("background-color: %1; color: %2; font-weight: bold;").arg(m_selectedColor.name(), ThemeColors::inkOn(m_selectedColor).name()));
     connect(m_colorBtn, &QPushButton::clicked, this, &CustomNodeEditorDialog::onChooseColor);
     form->addRow("Accent Color:", m_colorBtn);
 
@@ -278,7 +279,7 @@ void CustomNodeEditorDialog::loadFromDefinition()
     m_descriptionEdit->setPlainText(m_definition.description);
     if (m_definition.color.isValid()) {
         m_selectedColor = m_definition.color;
-        m_colorBtn->setStyleSheet(QString("background-color: %1; color: white; font-weight: bold;").arg(m_selectedColor.name()));
+        m_colorBtn->setStyleSheet(QString("background-color: %1; color: %2; font-weight: bold;").arg(m_selectedColor.name(), ThemeColors::inkOn(m_selectedColor).name()));
     }
     m_opcodeSpin->setValue(m_definition.customOpcode);
     m_fnIdSpin->setValue(m_definition.functionId & 0x7F); // older definitions counted from 128
@@ -319,7 +320,7 @@ void CustomNodeEditorDialog::accept()
 {
     saveToDefinition();
     if (!m_definition.isValid()) {
-        QMessageBox::warning(this, "Validation Error", m_definition.validationErrors().join("\n"));
+        Messages::warn(this, "Validation Error", m_definition.validationErrors().join("\n"));
         return;
     }
     QDialog::accept();
@@ -330,7 +331,7 @@ void CustomNodeEditorDialog::onChooseColor()
     QColor c = QColorDialog::getColor(m_selectedColor, this, "Select Node Accent Color");
     if (c.isValid()) {
         m_selectedColor = c;
-        m_colorBtn->setStyleSheet(QString("background-color: %1; color: white; font-weight: bold;").arg(m_selectedColor.name()));
+        m_colorBtn->setStyleSheet(QString("background-color: %1; color: %2; font-weight: bold;").arg(m_selectedColor.name(), ThemeColors::inkOn(m_selectedColor).name()));
     }
 }
 
@@ -344,7 +345,7 @@ void CustomNodeEditorDialog::onImportJson()
             m_definition = d;
             loadFromDefinition();
         } else {
-            QMessageBox::warning(this, "Import Failed", "Failed to parse valid custom node definition from JSON.");
+            Messages::warn(this, "Import Failed", "Failed to parse valid custom node definition from JSON.");
         }
     }
 }
@@ -353,13 +354,13 @@ void CustomNodeEditorDialog::onExportJson()
 {
     saveToDefinition();
     if (!m_definition.isValid()) {
-        QMessageBox::warning(this, "Validation Error", m_definition.validationErrors().join("\n"));
+        Messages::warn(this, "Validation Error", m_definition.validationErrors().join("\n"));
         return;
     }
     QString file = QFileDialog::getSaveFileName(this, "Export Custom Node Definition", QString("%1.json").arg(m_definition.typeId), "Node JSON (*.json)");
     if (!file.isEmpty()) {
         if (m_definition.saveToFile(file)) {
-            QMessageBox::information(this, "Export Complete", QString("Exported node definition to:\n%1").arg(file));
+            Messages::inform(this, "Export Complete", QString("Exported node definition to:\n%1").arg(file));
         }
     }
 }

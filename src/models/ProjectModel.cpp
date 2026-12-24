@@ -4,6 +4,7 @@
 #include "../nodes/NodeBase.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleNode.h"
+#include "../variables/VariableManager.h"
 #include "RecordingConfig.h"
 #include "ProjectInfo.h"
 #include <QtCore/QFile>
@@ -14,6 +15,7 @@
 
 ProjectModel::ProjectModel(QObject* parent)
     : QObject(parent)
+    , m_variables(std::make_unique<VariableManager>())
     , m_currentGraph(nullptr)
     , m_modified(false)
     , m_newProject(true)
@@ -29,8 +31,11 @@ ProjectModel::ProjectModel(QObject* parent)
 
 ProjectModel::~ProjectModel()
 {
+    // Nobody has to hear of each variable that goes: the inspector would build itself anew every time
+    m_variables->blockSignals(true);
     qDeleteAll(m_graphs);
     m_graphs.clear();
+    m_variables->clearVariables(); // at once, and not module by module with the others worked out again in between
     qDeleteAll(m_modules);
     m_modules.clear();
 }
@@ -127,6 +132,7 @@ void ProjectModel::addGraph(NodeGraph* graph)
         return;
     }
     
+    graph->setVariables(variables());
     m_graphs.append(graph);
     emit graphAdded(graph);
     setModified(true);
@@ -302,6 +308,7 @@ void ProjectModel::addModule(ModuleDefinition* module)
     }
     
     module->setParent(this);
+    module->setVariables(variables());
     m_modules.append(module);
     
     connect(module, &ModuleDefinition::moduleChanged, this, [this, module]() {

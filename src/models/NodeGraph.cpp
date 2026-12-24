@@ -1,5 +1,8 @@
 #include "stdafx.h"
 #include "NodeGraph.h"
+#include "ProjectModel.h"
+#include "../modules/ModuleDefinition.h"
+#include "../variables/VariableManager.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
@@ -10,6 +13,29 @@ NodeGraph::NodeGraph(const QString& name, QObject* parent)
     : QObject(parent)
     , m_name(name)
 {
+}
+
+NodeGraph::NodeGraph(const QString& name, ProjectModel* project)
+    : NodeGraph(name, static_cast<QObject*>(project))
+{
+    if (project) setVariables(project->variables());
+}
+
+NodeGraph::NodeGraph(const QString& name, ModuleDefinition* module)
+    : NodeGraph(name, static_cast<QObject*>(module))
+{
+    if (module) setVariables(module->variables());
+}
+
+VariableManager* NodeGraph::variables() const
+{
+    return m_variables;
+}
+
+void NodeGraph::setVariables(VariableManager* variables)
+{
+    m_variables = variables;
+    for (NodeBase* node : nodes()) node->setVariables(variables);
 }
 
 NodeGraph::~NodeGraph()

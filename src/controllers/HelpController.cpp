@@ -3,7 +3,7 @@
 #include "../Version.h"
 #include "../utils/HelpManager.h"
 #include "../nodes/NodeBase.h"
-#include <QtWidgets/QMessageBox>
+#include "../widgets/Messages.h"
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QGraphicsItem>
 
@@ -42,7 +42,7 @@ void HelpController::openDocsFolder()
 
 void HelpController::showAboutDialog()
 {
-    QMessageBox::about(m_parentWidget, "About LogicElements",
+    Messages::about(m_parentWidget, "About LogicElements",
         "<h3>LogicElements PLC CAD & Runtime</h3>"
         "<p><b>Version " LOGICELEMENTS_IDE_VERSION "</b></p>"
         "<p>A deterministic, real-time logic execution runtime and visual CAD environment "

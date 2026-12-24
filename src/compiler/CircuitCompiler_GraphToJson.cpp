@@ -83,11 +83,11 @@ struct Variables
 };
 
 /** The variables of the project. If a sheet and a module have one with the same name, it's the one of the sheet. */
-Variables projectVariables()
+Variables projectVariables(const VariableManager* project)
 {
     Variables variables;
-    if (!VariableManager::instance()) return variables;
-    const QList<VariableDefinition*> all = VariableManager::instance()->getAllVariables();
+    if (!project) return variables;
+    const QList<VariableDefinition*> all = project->getAllVariables();
     const auto inModule = [](const VariableDefinition* vd) { return vd->scope() == VariableScope::Module || vd->scope() == VariableScope::ModuleParameter; };
     QSet<QString> ofSheets;
     for (const VariableDefinition* vd : all) {
@@ -122,11 +122,11 @@ QJsonObject withoutFormulas(Variables variables)
     return written;
 }
 
-QJsonObject variablesFor(const QMap<QString, QVariant>& given)
+QJsonObject variablesFor(const QMap<QString, QVariant>& given, const VariableManager* project)
 {
     Variables variables;
     for (auto it = given.begin(); it != given.end(); ++it) variables.add(it.key(), it.value(), DataType::String);
-    return withoutFormulas(variables.values.isEmpty() ? projectVariables() : variables);
+    return withoutFormulas(variables.values.isEmpty() ? projectVariables(project) : variables);
 }
 
 /** What a name for this element stands for: a pin, a register, or nothing */
@@ -205,7 +205,7 @@ QString CircuitCompiler::graphToJson(const Circuit& circuit,
     if (scanRateHz > 0) root["scan_rate_hz"] = scanRateHz;
     if (safetyMarginPct > 0) root["safety_margin_pct"] = safetyMarginPct;
 
-    const QJsonObject variablesObj = variablesFor(variables);
+    const QJsonObject variablesObj = variablesFor(variables, circuit.variables);
     if (!variablesObj.isEmpty()) root["variables"] = variablesObj;
     const QJsonObject aliasesObj = aliasesFor(circuit, writing, aliases);
     if (!aliasesObj.isEmpty()) root["aliases"] = aliasesObj;

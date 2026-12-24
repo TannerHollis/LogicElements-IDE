@@ -32,12 +32,12 @@ VariableDefinition* VariablePanel::getVariableForRow(int row) const
     QTableWidgetItem* varItem = m_tableWidget->item(row, 0);
     if (!varItem) return nullptr;
     QString varId = varItem->data(Qt::UserRole).toString();
-    return VariableManager::instance() ? VariableManager::instance()->getVariable(varId) : nullptr;
+    return m_variables ? m_variables->getVariable(varId) : nullptr;
 }
 
 QList<VariableDefinition*> VariablePanel::variablesInScope() const
 {
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm) return {};
 
     switch (m_scopeCombo ? m_scopeCombo->currentIndex() : 0) {
@@ -63,7 +63,7 @@ void VariablePanel::populateTable()
     m_isPopulating = true;
     m_tableWidget->setRowCount(0);
 
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm) {
         m_isPopulating = false;
         return;
@@ -131,7 +131,7 @@ QComboBox* VariablePanel::makeTypeCombo(VariableDefinition* vd)
     connect(typeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this, vd, typeCombo](int index) {
         if (!m_isPopulating && vd && index >= 0) {
             vd->setDataType(static_cast<DataType>(typeCombo->itemData(index).toInt()));
-            VariableManager::instance()->scheduleSaveVariables();
+            if (m_variables) m_variables->scheduleSaveVariables();
             updateRowResults();
         }
     });
@@ -152,7 +152,7 @@ void VariablePanel::showResult(QTableWidgetItem* item, const VariableDefinition&
             display = "#ERR";
         }
         item->setText(display);
-        item->setForeground(QColor("#f44336"));
+        item->setForeground(ThemeManager::instance()->currentTheme().error());
         QString errorMsg = res.errorMessage.isEmpty() ? display : res.errorMessage;
         item->setToolTip(errorMsg);
         emit logMessageRequested(QString("Variable '%1' evaluation error: %2").arg(vd.name(), errorMsg), LogLevel::Warning);
@@ -168,7 +168,7 @@ void VariablePanel::refreshVariables()
 
 void VariablePanel::updateRowResults()
 {
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm || !m_tableWidget) return;
 
     const QMap<QString, VariableEvalResult> evalResults = vm->evaluateAllVariables();

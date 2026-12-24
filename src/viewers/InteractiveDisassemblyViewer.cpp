@@ -58,19 +58,7 @@ void InteractiveDisassemblyViewer::applyTheme(const ThemeColors& theme)
 {
     m_currentTheme = theme;
 
-    QString bgCol = theme.surfaceBg.name();
-    QString fgCol = theme.textPrimary.name();
-    QString borderCol = theme.borderColor.name();
-
-    setStyleSheet(QString(
-        "QTextBrowser {"
-        "  background-color: %1;"
-        "  color: %2;"
-        "  border: 1px solid %3;"
-        "  border-radius: 4px;"
-        "  padding: 4px;"
-        "}"
-    ).arg(bgCol, fgCol, borderCol));
+    setStyleSheet(framedStyle(theme) + "QAbstractScrollArea { padding: 4px; }");
 
     if (!m_rawText.isEmpty()) {
         int scrollVal = verticalScrollBar() ? verticalScrollBar()->value() : 0;
@@ -119,23 +107,13 @@ void InteractiveDisassemblyViewer::highlightRegister(const QString& reg)
     }
 
     QList<QTextEdit::ExtraSelection> selections;
-    QColor hlBg;
-    QColor hlFg;
-    if (m_currentTheme.isDark) {
-        hlBg = QColor(40, 85, 140); // High-contrast VS Code / Visual Studio token highlight blue
-        hlFg = QColor(255, 255, 255);
-    } else {
-        hlBg = QColor(195, 222, 250); // Crisp sky blue highlight
-        hlFg = QColor(10, 20, 40);
-    }
-
     for (const auto& r : ranges) {
         QTextEdit::ExtraSelection sel;
         sel.cursor = QTextCursor(document());
         sel.cursor.setPosition(r.start);
         sel.cursor.setPosition(r.end, QTextCursor::KeepAnchor);
-        sel.format.setBackground(hlBg);
-        sel.format.setForeground(hlFg);
+        sel.format.setBackground(m_currentTheme.highlight());
+        sel.format.setForeground(ThemeColors::inkOn(m_currentTheme.highlight()));
         sel.format.setFontWeight(QFont::Bold);
         sel.format.setUnderlineStyle(QTextCharFormat::NoUnderline);
         selections.append(sel);

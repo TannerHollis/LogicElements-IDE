@@ -2,8 +2,10 @@
 
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QTableWidget>
+#include <QtCore/QPointer>
 
 class ProjectModel;
+class VariableManager;
 
 class RegistersPage : public QWidget
 {
@@ -27,7 +29,7 @@ class VariablesPage : public QWidget
     Q_OBJECT
 
 public:
-    explicit VariablesPage(QWidget* parent = nullptr);
+    explicit VariablesPage(VariableManager* variables, QWidget* parent = nullptr);
     ~VariablesPage() override = default;
 
     void populateVariablesTable();
@@ -40,6 +42,7 @@ public slots:
 
 private:
     void setupUI();
+    QPointer<VariableManager> m_variables;
     QTableWidget* m_variablesTable;
 };
 

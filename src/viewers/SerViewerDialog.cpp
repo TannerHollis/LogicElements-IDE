@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "SerViewerDialog.h"
+#include "../styles/ThemeManager.h"
 #include "../comms/BoardComms.h"
 #include "../comms/SerReader.h"
 #include "../models/ProjectModel.h"
@@ -10,7 +11,6 @@
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
@@ -65,10 +65,7 @@ void SerViewerDialog::setupUi()
     topBar->setSpacing(8);
 
     m_statusBadge = new QLabel("Live Mode", this);
-    m_statusBadge->setStyleSheet(
-        "background-color: #0E639C; color: #FFFFFF; font-weight: bold; "
-        "padding: 4px 10px; border-radius: 3px; font-size: 11px;"
-    );
+    setRole(m_statusBadge, "badge info");
     topBar->addWidget(m_statusBadge);
 
     auto* rateLabel = new QLabel("Polling Rate:", this);
@@ -461,24 +458,15 @@ void SerViewerDialog::updateStatusBar()
     if (m_statusBadge) {
         if (m_isOffline) {
             m_statusBadge->setText(QString("Offline Session%1").arg(m_sessionName.isEmpty() ? "" : QString(": %1").arg(m_sessionName)));
-            m_statusBadge->setStyleSheet(
-                "background-color: #6C757D; color: #FFFFFF; font-weight: bold; "
-                "padding: 4px 10px; border-radius: 3px; font-size: 11px;"
-            );
+            setRole(m_statusBadge, "badge");
         } else if (m_isPaused) {
             m_statusBadge->setText("Live (Paused)");
-            m_statusBadge->setStyleSheet(
-                "background-color: #D32F2F; color: #FFFFFF; font-weight: bold; "
-                "padding: 4px 10px; border-radius: 3px; font-size: 11px;"
-            );
+            setRole(m_statusBadge, "badge problem");
         } else {
             bool connected = m_comms && m_comms->isConnected();
             const QString port = connected ? m_comms->currentPortName() : tr("Disconnected");
             m_statusBadge->setText(port.isEmpty() ? tr("Live") : tr("Live (%1)").arg(port));
-            m_statusBadge->setStyleSheet(
-                QString("background-color: %1; color: #FFFFFF; font-weight: bold; padding: 4px 10px; border-radius: 3px; font-size: 11px;")
-                .arg(connected ? "#0E639C" : "#E65100")
-            );
+            setRole(m_statusBadge, connected ? "badge info" : "badge warning");
         }
     }
 

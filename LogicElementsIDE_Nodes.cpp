@@ -25,7 +25,7 @@
 #include "src/canvas/NodeGraphicsScene.h"
 #include "src/canvas/NodeGraphicsView.h"
 #include "src/canvas/OverlayMode.h"
-#include <QtWidgets/QMessageBox>
+#include "src/widgets/Messages.h"
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QStatusBar>
 #include <QtCore/QDir>
@@ -184,7 +184,7 @@ void LogicElementsIDE::importCustomNodes()
     }
 
     if (imported.isEmpty()) {
-        QMessageBox::critical(this, "Import Error", QString("Failed to load custom node(s):\n%1").arg(error.isEmpty() ? "No valid definitions found." : error));
+        Messages::error(this, "Import Error", QString("Failed to load custom node(s):\n%1").arg(error.isEmpty() ? "No valid definitions found." : error));
         return;
     }
 
@@ -198,7 +198,7 @@ void LogicElementsIDE::importCustomNodes()
     syncCustomNodesFromProfile(prof);
 
     m_consolePanel->logInfo(QString("Imported %1 custom node(s) into current board profile '%2'.").arg(addedCount).arg(prof.name()));
-    QMessageBox::information(this, "Import Successful", QString("Successfully imported %1 custom node(s).").arg(addedCount));
+    Messages::inform(this, "Import Successful", QString("Successfully imported %1 custom node(s).").arg(addedCount));
 }
 
 void LogicElementsIDE::exportCustomNodes()
@@ -206,7 +206,7 @@ void LogicElementsIDE::exportCustomNodes()
     const BoardProfile& prof = m_boardPanel->currentProfile();
     const QList<CustomNodeDefinition>& nodes = prof.customNodes();
     if (nodes.isEmpty()) {
-        QMessageBox::information(this, "Export Custom Nodes", "The current board profile has no custom nodes to export.");
+        Messages::inform(this, "Export Custom Nodes", "The current board profile has no custom nodes to export.");
         return;
     }
 
@@ -219,9 +219,9 @@ void LogicElementsIDE::exportCustomNodes()
     QString error;
     if (CustomNodeDefinition::savePackageToFile(fileName, nodes, &error)) {
         m_consolePanel->logInfo(QString("Exported %1 custom node(s) to %2").arg(nodes.size()).arg(fileName));
-        QMessageBox::information(this, "Export Successful", QString("Successfully exported %1 custom node(s) to:\n%2").arg(nodes.size()).arg(fileName));
+        Messages::inform(this, "Export Successful", QString("Successfully exported %1 custom node(s) to:\n%2").arg(nodes.size()).arg(fileName));
     } else {
-        QMessageBox::critical(this, "Export Error", QString("Failed to export custom nodes:\n%1").arg(error));
+        Messages::error(this, "Export Error", QString("Failed to export custom nodes:\n%1").arg(error));
     }
 }
 

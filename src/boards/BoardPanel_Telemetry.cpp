@@ -15,7 +15,6 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
                              bool usesDsp, int dspFiltersUsed, bool usesComplex,
                              int aoutUsed)
 {
-    const auto& theme = ThemeManager::instance()->currentTheme();
     BoardLimits lim = m_profile.limits();
 
     auto updateMeter = [](BudgetProgressBar* bar, const QString& title, int used, int maxVal) {
@@ -77,10 +76,10 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
     if (m_validationStatusLabel) {
         if (valid) {
             m_validationStatusLabel->setText(QString("Circuit within %1 hardware budget").arg(m_profile.name()));
-            m_validationStatusLabel->setStyleSheet(QString("color: %1; font-weight: bold; font-size: 11px;").arg(theme.textSecondary.name()));
+            setRole(m_validationStatusLabel, "muted small strong");
         } else {
             m_validationStatusLabel->setText(QString("Hardware Limit Exceeded:\n- %1").arg(errors.join("\n- ")));
-            m_validationStatusLabel->setStyleSheet("color: #f44336; font-weight: bold; font-size: 11px;");
+            setRole(m_validationStatusLabel, "problem small strong");
         }
     }
 }
@@ -101,8 +100,6 @@ static QString formatTimingDuration(quint32 us)
 void BoardPanel::updateTimingReport(quint32 scanPeriodUs, quint32 worstCaseUs, quint32 marginUs,
                                     quint32 abstractCycles, quint16 marginPct, quint16 safetyMarginPct, bool feasible)
 {
-    const auto& theme = ThemeManager::instance()->currentTheme();
-
     if (m_timingPeriodLabel) {
         if (scanPeriodUs > 0) {
             double hz = 1000000.0 / static_cast<double>(scanPeriodUs);
@@ -125,11 +122,11 @@ void BoardPanel::updateTimingReport(quint32 scanPeriodUs, quint32 worstCaseUs, q
     if (m_timingMarginLabel) {
         if (scanPeriodUs == 0) {
             m_timingMarginLabel->setText("Continuous");
-            m_timingMarginLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-family: Consolas, monospace;").arg(theme.textPrimary.name()));
+            setRole(m_timingMarginLabel, "small mono");
             m_timingMarginLabel->setToolTip("Microcontroller executes continuously at maximum speed");
         } else if (feasible) {
             m_timingMarginLabel->setText(QString("%1% free (%2 spare)").arg(marginPct).arg(formatTimingDuration(marginUs)));
-            m_timingMarginLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-family: Consolas, monospace;").arg(theme.textPrimary.name()));
+            setRole(m_timingMarginLabel, "small mono");
             m_timingMarginLabel->setToolTip(QString("Headroom: %1% free (%2 idle time remaining)\nConfigured safety factor: %3%")
                                             .arg(marginPct).arg(formatTimingDuration(marginUs)).arg(safetyMarginPct));
         } else {
@@ -139,7 +136,7 @@ void BoardPanel::updateTimingReport(quint32 scanPeriodUs, quint32 worstCaseUs, q
             } else {
                 m_timingMarginLabel->setText("Overrun");
             }
-            m_timingMarginLabel->setStyleSheet("color: #f44336; font-size: 11px; font-family: Consolas, monospace; font-weight: bold;");
+            setRole(m_timingMarginLabel, "problem small mono strong");
             m_timingMarginLabel->setToolTip(QString("Scan duration exceeds target period by %1\nConfigured safety factor: %2%")
                                             .arg(formatTimingDuration(overrunUs)).arg(safetyMarginPct));
         }
@@ -147,17 +144,15 @@ void BoardPanel::updateTimingReport(quint32 scanPeriodUs, quint32 worstCaseUs, q
     if (m_timingFeasibleBadge) {
         if (scanPeriodUs == 0) {
             m_timingFeasibleBadge->setText("CONTINUOUS");
-            m_timingFeasibleBadge->setStyleSheet(QString("background-color: %1; color: %2; border: 1px solid %3; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: bold;")
-                                                 .arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.borderColor.name()));
+            setRole(m_timingFeasibleBadge, "chip");
             m_timingFeasibleBadge->setToolTip("Loop runs continuously at maximum processor speed");
         } else if (feasible) {
             m_timingFeasibleBadge->setText("TIMING OK");
-            m_timingFeasibleBadge->setStyleSheet(QString("background-color: %1; color: %2; border: 1px solid %3; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: bold;")
-                                                 .arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.primaryAccent.name()));
+            setRole(m_timingFeasibleBadge, "chip on");
             m_timingFeasibleBadge->setToolTip("Execution completes safely within the configured scan period");
         } else {
             m_timingFeasibleBadge->setText("TIMING OVERRUN");
-            m_timingFeasibleBadge->setStyleSheet("background-color: #b71c1c; color: #ffcdd2; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: bold;");
+            setRole(m_timingFeasibleBadge, "chip problem");
             m_timingFeasibleBadge->setToolTip("Execution time exceeds the configured scan period");
         }
     }
@@ -165,13 +160,10 @@ void BoardPanel::updateTimingReport(quint32 scanPeriodUs, quint32 worstCaseUs, q
 
 void BoardPanel::updateSecurityStatus(bool isSigned, bool isChunkedContainer)
 {
-    const auto& theme = ThemeManager::instance()->currentTheme();
     if (m_containerBadge) {
         m_containerBadge->setText(isChunkedContainer ? "LEB2 CHUNKED" : "LEB1 FLAT");
         m_containerBadge->setAlignment(Qt::AlignCenter);
-        m_containerBadge->setStyleSheet(QString(
-            "background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: 2px 4px; font-size: 10px; font-weight: bold;"
-        ).arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.borderColor.name()));
+        setRole(m_containerBadge, "chip");
         m_containerBadge->setToolTip(isChunkedContainer
             ? "v13 Extensible Chunked Container format with FourCC headers"
             : "Legacy v12 flat binary format");
@@ -180,14 +172,10 @@ void BoardPanel::updateSecurityStatus(bool isSigned, bool isChunkedContainer)
         m_securityBadge->setText(isSigned ? "SIGNED [ED25519]" : "UNSIGNED");
         m_securityBadge->setAlignment(Qt::AlignCenter);
         if (isSigned) {
-            m_securityBadge->setStyleSheet(
-                "background-color: #1b5e20; color: #a5d6a7; border: 1px solid #4caf50; border-radius: 3px; padding: 2px 4px; font-size: 10px; font-weight: bold;"
-            );
+            setRole(m_securityBadge, "chip success");
             m_securityBadge->setToolTip("Cryptographically verified container signed with Ed25519 digital signature.");
         } else {
-            m_securityBadge->setStyleSheet(QString(
-                "background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: 2px 4px; font-size: 10px;"
-            ).arg(theme.surfaceBg.name(), theme.textSecondary.name(), theme.borderColor.name()));
+            setRole(m_securityBadge, "chip off");
             m_securityBadge->setToolTip("Container has no cryptographic digital signature attached.");
         }
     }
@@ -320,7 +308,6 @@ static QString when(const QDateTime& time)
 
 void BoardPanel::renderStatisticsState()
 {
-    const auto& theme = ThemeManager::instance()->currentTheme();
     const QString star = m_statsOutdated ? " *" : "";
     if (m_meterGroup) m_meterGroup->setTitle("Hardware Budget && Capacities" + star);
     if (m_timingGroup) m_timingGroup->setTitle("Execution && Cycle Timing" + star);
@@ -347,9 +334,7 @@ void BoardPanel::renderStatisticsState()
     }
     m_statsLabel->setText(text);
     m_statsLabel->setToolTip(tip);
-    m_statsLabel->setStyleSheet(QString("font-size: 10px; color: %1;%2")
-                                    .arg(m_statsOutdated ? QString("#c98a14") : theme.textSecondary.name(),
-                                         m_statsOutdated ? QString(" font-weight: bold;") : QString()));
+    setRole(m_statsLabel, m_statsOutdated ? "warning tiny strong" : "muted tiny");
 
     if (m_timingSourceLabel) {
         QString source;
@@ -360,6 +345,6 @@ void BoardPanel::renderStatisticsState()
         }
         m_timingSourceLabel->setText(source);
         m_timingSourceLabel->setVisible(!source.isEmpty());
-        m_timingSourceLabel->setStyleSheet(QString("font-size: 10px; color: %1;").arg(m_statsOutdated ? QString("#c98a14") : theme.textSecondary.name()));
+        setRole(m_timingSourceLabel, m_statsOutdated ? "warning tiny" : "muted tiny");
     }
 }

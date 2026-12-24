@@ -6,7 +6,6 @@
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
 #include "../styles/ThemeManager.h"
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QApplication>
 #include <QtGui/QClipboard>
@@ -20,8 +19,9 @@
 //  VariablePanel
 // ============================================================================
 
-VariablePanel::VariablePanel(QWidget* parent)
+VariablePanel::VariablePanel(VariableManager* variables, QWidget* parent)
     : QWidget(parent)
+    , m_variables(variables)
     , m_mainLayout(nullptr)
     , m_toolbarLayout(nullptr)
     , m_searchEdit(nullptr)
@@ -98,7 +98,7 @@ void VariablePanel::setupUI()
     connect(m_tableWidget, &VariableTableWidget::deleteSelectedRequested, this, &VariablePanel::onDeleteVariable);
 
     // Connect VariableManager updates
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (vm) {
         connect(vm, &VariableManager::variableRegistered, this, [this](VariableDefinition*) {
             if (!m_isPopulating) m_refreshTimer->start(0);
@@ -171,8 +171,8 @@ void VariablePanel::setActiveContext(const QString& circuitName, const QString& 
         updateButtonDisplayMode(width());
     }
 
-    if (VariableManager::instance()) {
-        VariableManager::instance()->setActiveContext(circuitName, moduleId);
+    if (m_variables) {
+        m_variables->setActiveContext(circuitName, moduleId);
     }
 
     if (m_scopeCombo) {

@@ -2,94 +2,33 @@
 #include "BoardPanel.h"
 #include "../styles/ThemeManager.h"
 #include "BudgetProgressBar.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QInputDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QMenu>
 #include <QtCore/QDir>
 #include <QtCore/QRegularExpression>
 
-void BoardPanel::applyTheme(const ThemeColors& theme)
+/// The style sheet of the application does the rest, also after a change of theme.
+void BoardPanel::setLabelRoles()
 {
-    if (m_discoveryBanner) {
-        m_discoveryBanner->setStyleSheet(QString(
-            "#discoveryBanner {"
-            "    background-color: %1;"
-            "    border: 1px solid %2;"
-            "    border-radius: 4px;"
-            "    padding: 4px;"
-            "}"
-        ).arg(theme.surfaceVariantBg.name(), theme.primaryAccent.name()));
-    }
-    if (m_discoveryLabel) {
-        m_discoveryLabel->setStyleSheet(QString("color: %1; font-weight: bold; font-size: 11px;").arg(theme.textPrimary.name()));
-    }
-    if (m_dismissDiscoveredBtn) {
-        m_dismissDiscoveredBtn->setStyleSheet(QString("background: transparent; color: %1; font-size: 14px; font-weight: bold; border: none;").arg(theme.textSecondary.name()));
-    }
+    setRole(m_discoveryLabel, "small strong");
+    setRole(m_dismissDiscoveredBtn, "close");
+    setRole(m_boardNameLabel, "accent strong");
+    setRole(m_boardArchLabel, "muted small");
+    setRole(m_slotStatusLabel, "small strong");
+    for (QLabel* label : m_meterTitleLabels) setRole(label, "muted small");
+    setRole(m_dynamicRegsLabel, "boxed muted tiny mono");
+    setRole(m_validationStatusLabel, "muted small strong");
+    for (QLabel* label : m_timingTitleLabels) setRole(label, "muted small");
+    setRole(m_timingModelLabel, "small strong");
+    for (QLabel* label : {m_timingPeriodLabel, m_timingWorstLabel, m_timingMarginLabel, m_multiRateDomainsLabel}) setRole(label, "small mono");
+    setRole(m_timingFeasibleBadge, "chip muted");
+}
 
-    if (m_boardNameLabel) {
-        m_boardNameLabel->setStyleSheet(QString("color: %1; font-size: 13px; font-weight: bold; margin-top: 2px;").arg(theme.primaryAccent.name()));
-    }
-    if (m_boardArchLabel) {
-        m_boardArchLabel->setStyleSheet(QString("color: %1; font-size: 11px;").arg(theme.textSecondary.name()));
-    }
-    if (m_slotStatusLabel) {
-        m_slotStatusLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-weight: bold;").arg(theme.textPrimary.name()));
-    }
-
-    updateFeatureBadges();
-
-    for (QLabel* label : m_meterTitleLabels) {
-        if (label) {
-            label->setStyleSheet(QString("color: %1; font-size: 11px;").arg(theme.textSecondary.name()));
-        }
-    }
-
-    if (m_dynamicRegsLabel) {
-        m_dynamicRegsLabel->setStyleSheet(QString("color: %1; font-family: Consolas, monospace; font-size: 10px; padding: 2px 4px; background-color: %2; border: 1px solid %3; border-radius: 3px;")
-                                          .arg(theme.textSecondary.name(), theme.surfaceBg.name(), theme.borderColor.name()));
-    }
-
-    if (m_validationStatusLabel) {
-        m_validationStatusLabel->setStyleSheet(QString("color: %1; font-weight: bold; margin-top: 4px; font-size: 11px;").arg(theme.textSecondary.name()));
-    }
-
-    for (QLabel* label : m_timingTitleLabels) {
-        if (label) {
-            label->setStyleSheet(QString("color: %1; font-size: 11px;").arg(theme.textSecondary.name()));
-        }
-    }
-
-    if (m_timingModelLabel) {
-        m_timingModelLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-weight: bold;").arg(theme.textPrimary.name()));
-    }
-    if (m_timingPeriodLabel) {
-        m_timingPeriodLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-family: Consolas, monospace;").arg(theme.textPrimary.name()));
-    }
-    if (m_timingWorstLabel) {
-        m_timingWorstLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-family: Consolas, monospace;").arg(theme.textPrimary.name()));
-    }
-    if (m_timingMarginLabel) {
-        m_timingMarginLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-family: Consolas, monospace;").arg(theme.textPrimary.name()));
-    }
-    if (m_multiRateDomainsLabel) {
-        m_multiRateDomainsLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-family: Consolas, monospace;").arg(theme.textPrimary.name()));
-    }
-
-    if (m_timingFeasibleBadge) {
-        m_timingFeasibleBadge->setStyleSheet(QString("background-color: %1; color: %2; border: 1px solid %3; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: bold;")
-                                             .arg(theme.surfaceVariantBg.name(), theme.textSecondary.name(), theme.borderColor.name()));
-    }
-
-    // Force all progress bars to repaint with updated theme colors
-    BudgetProgressBar* bars[] = {
-        m_slotBar, m_workspaceBar, m_nvramBar, m_dinBar, m_doutBar, m_ainBar, m_aoutBar
-    };
-    for (auto* bar : bars) {
-        if (bar) {
-            bar->update();
-        }
-    }
+void BoardPanel::applyTheme(const ThemeColors&)
+{
+    // The bars paint themselves in the colors of the theme
+    for (BudgetProgressBar* bar : findChildren<BudgetProgressBar*>()) bar->update();
 }
 
 void BoardPanel::refreshBoardSelector()
@@ -173,11 +112,11 @@ void BoardPanel::onSaveDiscoveredClicked()
 
     if (BoardProfile::saveUserConfig(toSave, fileName)) {
         emit userConfigSaved(name.trimmed(), QDir(BoardProfile::userConfigsDirectory()).filePath(fileName));
-        QMessageBox::information(
+        Messages::inform(
             this, "Saved Board Config",
             QString("Saved '%1' to your configs. To use it in this project, click Use in Project.").arg(name.trimmed()));
     } else {
-        QMessageBox::warning(this, "Save Failed", "Failed to write board configuration file.");
+        Messages::warn(this, "Save Failed", "Failed to write board configuration file.");
     }
 }
 

@@ -1,198 +1,123 @@
 #include "stdafx.h"
-#include "../elements/ElementSpec.h"
 #include "PropertiesPanel.h"
-#include "BoundPropertyEditor.h"
+#include "../elements/CustomNode.h"
+#include "../elements/ElementSpec.h"
 #include "../nodes/NodeBase.h"
 #include "../nodes/NodePin.h"
-#include "../nodes/NodeConnection.h"
-#include "../elements/LogicNodes.h"
-#include "../elements/CodeBlockNode.h"
-#include "../elements/CustomNode.h"
-#include "../elements/PortNodes.h"
 #include "../variables/VariableNode.h"
-#include "../styles/ThemeManager.h"
-#include <QtWidgets/QLineEdit>
+#include <QtCore/QHash>
+#include <QtCore/QSet>
 #include <QtWidgets/QTableWidget>
 
-// ============================================================================
-// Property Builder Dispatch Registration & Generic Inspect Generators
-// ============================================================================
+// Which rows an element has. They come from its description (ElementSpec), one for each setting with a label.
+// What can't be data, such as a plot, is a function of the panel, and the tables below say where it goes.
 
-void PropertiesPanel::initializePropertyBuilders()
+struct PropertiesPanel::RowHooks
 {
-    m_typeBuilders.clear();
-    m_predicateBuilders.clear();
+    using Rows = void (PropertiesPanel::*)(NodeBase*);
+    using SettingRow = void (PropertiesPanel::*)(NodeBase*, const SettingSpec&);
 
-    auto reg = [this](const QString& type, std::function<void(NodeBase*)> fn) {
-        m_typeBuilders.insert(type, fn);
-    };
+    static Rows before(const QString& type);                         ///< Rows above those of the settings
+    static SettingRow inPlaceOf(const QString& type, const QString& key); ///< The row of a setting that needs an editor of its own
+    static Rows after(const QString& type);                          ///< Rows below them
+};
 
-    // Tag
-    reg("TAG", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
-    reg("TAG_IN", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
-    reg("TAG_OUT", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
-    reg("BoolTag", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
-    reg("IntTag", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
-    reg("FloatTag", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
-    reg("ComplexTag", [this](NodeBase* n) { if (auto* t = qobject_cast<TagNode*>(n)) populateTagProperties(t); });
-
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<TagNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateTagProperties(qobject_cast<TagNode*>(n)); }
-    });
-
-    // Registers
-    reg("BOOL_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<BoolRegisterNode*>(n)) populateBoolRegisterProperties(r); });
-    reg("INT_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<IntRegisterNode*>(n)) populateIntRegisterProperties(r); });
-    reg("FLOAT_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<FloatRegisterNode*>(n)) populateFloatRegisterProperties(r); });
-    reg("COMPLEX_REG", [this](NodeBase* n) { if (auto* r = qobject_cast<ComplexRegisterNode*>(n)) populateComplexRegisterProperties(r); });
-
-    // Constant
-    reg("Constant", [this](NodeBase* n) { if (auto* c = qobject_cast<ConstantNode*>(n)) populateConstantProperties(c); });
-    reg("CONST", [this](NodeBase* n) { if (auto* c = qobject_cast<ConstantNode*>(n)) populateConstantProperties(c); });
-    reg("CONSTANT", [this](NodeBase* n) { if (auto* c = qobject_cast<ConstantNode*>(n)) populateConstantProperties(c); });
-
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<ConstantNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateConstantProperties(qobject_cast<ConstantNode*>(n)); }
-    });
-
-    // Control & Protection
-    // The elements with a description: their rows, with what can't be described before or after them, such as a plot.
-    // Under the type of the node too, and under each type it can switch to
-    using Hook = void (PropertiesPanel::*)(NodeBase*);
-    // A family's rows that switch between its types come first
-    static const QMap<QString, Hook> before{
-        {"ADD", &PropertiesPanel::populateArithmeticProperties}, {"SUB", &PropertiesPanel::populateArithmeticProperties},
-        {"MUL", &PropertiesPanel::populateArithmeticProperties}, {"DIV", &PropertiesPanel::populateArithmeticProperties},
-        {"MIN", &PropertiesPanel::populateArithmeticProperties}, {"MAX", &PropertiesPanel::populateArithmeticProperties},
-        {"CMP_GT", &PropertiesPanel::addComparisonRow}, {"CMP_LT", &PropertiesPanel::addComparisonRow}, {"CMP_GE", &PropertiesPanel::addComparisonRow},
-        {"CMP_LE", &PropertiesPanel::addComparisonRow}, {"CMP_EQ", &PropertiesPanel::addComparisonRow}, {"CMP_NE", &PropertiesPanel::addComparisonRow},
-        {"AND", &PropertiesPanel::populateLogicGateProperties}, {"OR", &PropertiesPanel::populateLogicGateProperties},
-        {"XOR", &PropertiesPanel::populateLogicGateProperties}, {"NAND", &PropertiesPanel::populateLogicGateProperties},
-        {"NOR", &PropertiesPanel::populateLogicGateProperties}, {"NOT", &PropertiesPanel::populateLogicGateProperties},
-        {"RTRIG", &PropertiesPanel::addTriggerTypeRow}, {"FTRIG", &PropertiesPanel::addTriggerTypeRow},
+PropertiesPanel::RowHooks::Rows PropertiesPanel::RowHooks::before(const QString& type)
+{
+    using P = PropertiesPanel;
+    static const QHash<QString, Rows> rows{
+        // The rows that change an element into another one of its family
+        {"ADD", &P::addArithmeticTypeRow}, {"SUB", &P::addArithmeticTypeRow}, {"MUL", &P::addArithmeticTypeRow},
+        {"DIV", &P::addArithmeticTypeRow}, {"MIN", &P::addArithmeticTypeRow}, {"MAX", &P::addArithmeticTypeRow},
+        {"CMP_GT", &P::addComparisonTypeRow}, {"CMP_LT", &P::addComparisonTypeRow}, {"CMP_GE", &P::addComparisonTypeRow},
+        {"CMP_LE", &P::addComparisonTypeRow}, {"CMP_EQ", &P::addComparisonTypeRow}, {"CMP_NE", &P::addComparisonTypeRow},
+        {"AND", &P::addGateTypeRow}, {"OR", &P::addGateTypeRow}, {"XOR", &P::addGateTypeRow},
+        {"NAND", &P::addGateTypeRow}, {"NOR", &P::addGateTypeRow}, {"NOT", &P::addGateTypeRow},
+        {"RTRIG", &P::addTriggerTypeRow}, {"FTRIG", &P::addTriggerTypeRow},
         // The filters design their coefficients in editors of their own
-        {"LPF", &PropertiesPanel::addLpfRows}, {"BIQUAD", &PropertiesPanel::addBiquadRows}, {"FIR_FILTER", &PropertiesPanel::addFirRows}};
-    static const QMap<QString, Hook> after{
-        {"DISTANCE_21", &PropertiesPanel::addDistancePlot},
-        {"PID", &PropertiesPanel::addPidPlot}, {"OVERCURRENT_51", &PropertiesPanel::addOvercurrentPlot},
-        {"DIFF_87", &PropertiesPanel::addDifferentialPlot}, {"DIST_21", &PropertiesPanel::addMhoPlot},
-        {"RATE_LIMITER", &PropertiesPanel::addRateLimiterPlot}, {"DEADBAND", &PropertiesPanel::addDeadbandPlot},
-        {"WASHOUT", &PropertiesPanel::addWashoutPlot}, {"MOVING_AVG", &PropertiesPanel::addMovingAveragePlot},
-        {"LUT_1D", &PropertiesPanel::addLutPlot}};
-    for (const ElementSpec& spec : ElementSpecs::all()) {
-        if (spec.make) continue; // a class of its own, with rows of its own below
-        const Hook first = before.value(spec.type), last = after.value(spec.type);
-        auto build = [this, &spec, first, last](NodeBase* n) {
-            if (!n) return;
-            if (first) (this->*first)(n);
-            populateSpecProperties(n, spec);
-            if (last) (this->*last)(n);
-        };
-        reg(spec.type, build);
-        if (!spec.nodeType.isEmpty()) reg(spec.nodeType, build);
-    }
-
-    // Comm
-    reg("I2C_MASTER", [this](NodeBase* n) { populateI2CProperties(n); });
-    reg("I2C", [this](NodeBase* n) { populateI2CProperties(n); });
-    reg("SPI_MASTER", [this](NodeBase* n) { populateSpiProperties(n); });
-    reg("SPI", [this](NodeBase* n) { populateSpiProperties(n); });
-
-    // Predicate builders
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<I2CNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateI2CProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<SpiNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateSpiProperties(n); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<CustomNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateCustomNodeProperties(qobject_cast<CustomNode*>(n)); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<CodeBlockNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateCodeBlockProperties(qobject_cast<CodeBlockNode*>(n)); }
-    });
-    m_predicateBuilders.append({
-        [](NodeBase* n) { return n && (qobject_cast<VariableNode*>(n) != nullptr); },
-        [this](NodeBase* n) { populateVariableProperties(n); }
-    });
+        {"LPF", &P::addLpfRows}, {"BIQUAD", &P::addBiquadRows}, {"FIR_FILTER", &P::addFirRows},
+        {"I2C", &P::addI2cDeviceRows}, {"SPI", &P::addSpiDeviceRows},
+        {"HDL_BLOCK", &P::addCodeBlockRows}, {"CODE_BLOCK", &P::addCodeBlockRows}};
+    return rows.value(type, nullptr);
 }
 
-void PropertiesPanel::populateGenericProperties()
+PropertiesPanel::RowHooks::SettingRow PropertiesPanel::RowHooks::inPlaceOf(const QString& type, const QString& key)
 {
-    if (!m_currentNode) return;
+    using P = PropertiesPanel;
+    static const QHash<QString, SettingRow> rows{
+        {"DigitalInput.address", &P::addPinRow}, {"DigitalOutput.address", &P::addPinRow},
+        {"AnalogInput.address", &P::addPinRow}, {"AnalogOutput.address", &P::addPinRow},
+        {"Constant.value", &P::addConstantValueRow},
+        {"REGION.note", &P::addNoteRow}};
+    return rows.value(type + "." + key, nullptr);
+}
 
-    auto* cnode = qobject_cast<CustomNode*>(m_currentNode);
+PropertiesPanel::RowHooks::Rows PropertiesPanel::RowHooks::after(const QString& type)
+{
+    using P = PropertiesPanel;
+    static const QHash<QString, Rows> rows{
+        {"DISTANCE_21", &P::addDistancePlot}, {"DIST_21", &P::addMhoPlot}, {"DIFF_87", &P::addDifferentialPlot},
+        {"OVERCURRENT_51", &P::addOvercurrentPlot}, {"PID", &P::addPidPlot}, {"RATE_LIMITER", &P::addRateLimiterPlot},
+        {"DEADBAND", &P::addDeadbandPlot}, {"WASHOUT", &P::addWashoutPlot}, {"MOVING_AVG", &P::addMovingAveragePlot},
+        {"LUT_1D", &P::addLutPlot},
+        {"DigitalOutput", &P::addPulseRow},
+        {"BoolTag", &P::addTagLinkRows}, {"IntTag", &P::addTagLinkRows}, {"FloatTag", &P::addTagLinkRows},
+        {"ComplexTag", &P::addTagLinkRows}, {"Tag", &P::addTagLinkRows},
+        {"Module", &P::addModuleRows}};
+    return rows.value(type, nullptr);
+}
 
-    QVariantMap props = m_currentNode->properties();
-    for (auto it = props.begin(); it != props.end(); ++it) {
-        QString key = it.key();
-        if (key == "title" || key == "nodeId" || key == "nodeType" ||
-            key == "address" || key == "alias" || key == "debounceMs" ||
-            key == "mode" || key == "outputType" || key == "channel" ||
-            key == "safe_state" || key == "raw_min" || key == "raw_max" ||
-            key == "rawMin" || key == "rawMax" || key == "scaleMin" || key == "scaleMax" ||
-            key == "scale_min" || key == "scale_max" || key == "units" ||
-            key == "clamp" || key == "inverted" || key == "initial_value" ||
-            key == "initialValue" || key == "register_mode" || key == "registerMode" ||
-            key == "retentive" || key == "tag_name" || key == "tagName" ||
-            key == "data_type" || key == "tagDataType" || key == "dataType" || key == "value") {
-            continue;
-        }
+void PropertiesPanel::populateTable()
+{
+    NodeBase* node = m_currentNode;
+    if (!node || !m_propertiesTable) return;
 
-        if (cnode) {
-            bool isCustomProp = false;
-            for (const auto& cp : cnode->definition().properties) {
-                if (cp.key == key) {
-                    isCustomProp = true;
-                    break;
-                }
-            }
-            if (isCustomProp) continue;
-        }
+    const ElementSpec* spec = ElementSpecs::find(node->nodeType());
+    if (auto* custom = qobject_cast<CustomNode*>(node)) addCustomNodeRows(custom);
+    else if (spec) addElementRows(node, *spec);
+    else if (qobject_cast<VariableNode*>(node)) addVariableRows(node);
+    else addPropertyRows(node);
 
-        // Check if key is already an item in column 0
-        bool exists = false;
-        for (int r = 0; r < m_propertiesTable->rowCount(); ++r) {
-            if (m_propertiesTable->item(r, 0) && m_propertiesTable->item(r, 0)->text().compare(key, Qt::CaseInsensitive) == 0) {
-                exists = true;
-                break;
-            }
-        }
-        if (exists) continue;
+    if (spec && spec->type == "REGION") return; // a box on the page: no signal to record, and no pins
+    addRecorderRows(node);
+    addPinSummary(node);
+}
 
-        QLineEdit* valEdit = new QLineEdit(m_currentNode->getRawProperty(key).toString());
-        connect(valEdit, &QLineEdit::textChanged, this, [this, key](const QString& text) {
-            if (!m_updating && m_currentNode) {
-                m_currentNode->setProperty(key.toUtf8().constData(), text);
-                notifyNodeChanged(key, text);
-            }
-        });
-        addBoundTableRow(key, key, valEdit);
-        m_propertyRows[key] = m_propertiesTable->rowCount() - 1;
+void PropertiesPanel::addElementRows(NodeBase* node, const ElementSpec& spec)
+{
+    if (const auto rows = RowHooks::before(spec.type)) (this->*rows)(node);
+    for (const SettingSpec& setting : spec.settings) {
+        if (setting.label.isEmpty() || (setting.shown && !setting.shown(*node))) continue;
+        if (const auto row = RowHooks::inPlaceOf(spec.type, setting.key)) (this->*row)(node, setting);
+        else addSettingRow(node, setting);
+    }
+    if (const auto rows = RowHooks::after(spec.type)) (this->*rows)(node);
+}
+
+void PropertiesPanel::addPropertyRows(NodeBase* node)
+{
+    // What the page shows already, or what makes no sense without its element
+    static const QSet<QString> hidden{"title", "nodeId", "nodeType", "address", "alias", "debounceMs", "mode", "outputType", "channel", "safe_state",
+                                      "raw_min", "raw_max", "rawMin", "rawMax", "scaleMin", "scaleMax", "scale_min", "scale_max", "units", "clamp", "inverted",
+                                      "initial_value", "initialValue", "register_mode", "registerMode", "retentive", "tag_name", "tagName",
+                                      "data_type", "tagDataType", "dataType", "value"};
+    for (const QString& key : node->properties().keys()) {
+        if (hidden.contains(key)) continue;
+        SettingSpec setting;
+        setting.key = setting.label = key;
+        setting.kind = SettingSpec::Kind::Text;
+        setting.get = [key](const NodeBase& n) { return n.getRawProperty(key); };
+        addSettingRow(node, setting);
     }
 }
 
-void PropertiesPanel::populatePinSummary()
+void PropertiesPanel::addPinSummary(NodeBase* node)
 {
-    if (!m_currentNode) return;
-
-    // Inputs summary
-    QStringList inPins;
-    for (NodePin* p : m_currentNode->inputPins()) {
-        inPins.append(QString("%1 [%2]").arg(p->name(), dataTypeToString(p->dataType())));
-    }
-    addTableRow("Input Pins", inPins.isEmpty() ? "None" : inPins.join(", "));
-
-    // Outputs summary
-    QStringList outPins;
-    for (NodePin* p : m_currentNode->outputPins()) {
-        outPins.append(QString("%1 [%2]").arg(p->name(), dataTypeToString(p->dataType())));
-    }
-    addTableRow("Output Pins", outPins.isEmpty() ? "None" : outPins.join(", "));
+    const auto summary = [](const QList<NodePin*>& pins) {
+        QStringList names;
+        for (NodePin* pin : pins) names << QString("%1 [%2]").arg(pin->name(), dataTypeToString(pin->dataType()));
+        return names.isEmpty() ? QString("None") : names.join(", ");
+    };
+    addTableRow("Input Pins", summary(node->inputPins()));
+    addTableRow("Output Pins", summary(node->outputPins()));
 }

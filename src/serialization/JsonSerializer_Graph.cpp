@@ -98,7 +98,7 @@ QJsonObject JsonSerializer::serializeNode(const NodeBase* node) const
     return nodeObject;
 }
 
-NodeBase* JsonSerializer::deserializeNode(const QJsonObject& object)
+NodeBase* JsonSerializer::deserializeNode(const QJsonObject& object, VariableManager* variables)
 {
     if (object.isEmpty()) {
         return nullptr;
@@ -118,6 +118,7 @@ NodeBase* JsonSerializer::deserializeNode(const QJsonObject& object)
         emit errorOccurred(QString("Failed to create node of type: %1").arg(nodeType));
         return nullptr;
     }
+    node->setVariables(variables);
 
     if (auto* modNode = qobject_cast<ModuleNode*>(node)) {
         QString modId = object["module_id"].toString();
@@ -337,7 +338,7 @@ bool JsonSerializer::deserializeNodes(NodeGraph* graph, const QJsonArray& array)
 {
     for (const QJsonValue& value : array) {
         QJsonObject nodeObject = value.toObject();
-        NodeBase* node = deserializeNode(nodeObject);
+        NodeBase* node = deserializeNode(nodeObject, graph->variables());
         
         if (!node) {
             return false;

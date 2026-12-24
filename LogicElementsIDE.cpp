@@ -26,7 +26,6 @@
 #include "src/nodes/NodeConnection.h"
 #include "src/elements/LogicNodes.h"
 #include "src/nodes/CustomNodeDefinition.h"
-#include "src/clipboard/ClipboardManager.h"
 #include "src/boards/ProjectSettingsDialog.h"
 #include "src/panels/VariablePanel.h"
 #include "src/variables/VariableManager.h"
@@ -60,7 +59,6 @@
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QLabel>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QInputDialog>
@@ -146,7 +144,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     
     // Core models & engines
     m_projectModel = new ProjectModel(this);
-    ClipboardManager::instance()->setProjectModel(m_projectModel);
     m_serializer = new JsonSerializer(this);
     m_comms = new BoardComms(this);
     m_compiler = new CircuitCompiler();
@@ -172,7 +169,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
-    VariableManager::instance()->loadVariables();
+    m_projectModel->variables()->loadVariables();
 
     createActions();
     setupToolBar();
@@ -263,8 +260,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
 
 LogicElementsIDE::~LogicElementsIDE()
 {
-    // The variables of the project go one by one, and each would build the inspector of the selected element again
-    VariableManager::instance()->disconnect(this);
     if (m_serViewer) {
         delete m_serViewer;
         m_serViewer = nullptr;

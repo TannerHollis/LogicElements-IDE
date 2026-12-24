@@ -7,11 +7,11 @@
 #include "settings/CustomNodesPage.h"
 #include "settings/EventRecorderPage.h"
 #include "../models/ProjectModel.h"
+#include "../widgets/Messages.h"
 #include <QtGui/QShowEvent>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QTreeWidget>
 
@@ -129,7 +129,7 @@ void ProjectSettingsDialog::addPages()
         m_stackedWidget->addWidget(m_pinPages.last());
     }
     m_stackedWidget->addWidget(m_registersPage = new RegistersPage(m_stackedWidget));
-    m_stackedWidget->addWidget(m_variablesPage = new VariablesPage(m_stackedWidget));
+    m_stackedWidget->addWidget(m_variablesPage = new VariablesPage(m_projectModel ? m_projectModel->variables() : nullptr, m_stackedWidget));
     m_stackedWidget->addWidget(m_tagsPage = new TagsPage(m_stackedWidget));
     m_stackedWidget->addWidget(m_customNodesPage = new CustomNodesPage(m_stackedWidget));
     m_stackedWidget->addWidget(m_eventRecorderPage = new EventRecorderPage(m_stackedWidget));
@@ -262,26 +262,22 @@ void ProjectSettingsDialog::updateReview()
 
 bool ProjectSettingsDialog::confirmBoardChange()
 {
-    // Title and text after the parent: a title in the constructor comes before the frame is replaced
-    QMessageBox box(this);
-    box.setObjectName("changeBoardDialog");
-    box.setIcon(QMessageBox::Question);
-    box.setWindowTitle("Change the Board");
-    box.setText(m_projectBoard.name() == m_profile.name()
-                    ? QString("Replace the profile of %1 with another one of the same name?").arg(m_profile.name())
-                    : QString("Change the board of this project from %1 to %2?").arg(m_projectBoard.name(), m_profile.name()));
+    Messages::Message question;
+    question.name = "changeBoardDialog";
+    question.icon = Messages::Icon::Question;
+    question.title = "Change the Board";
+    question.text = m_projectBoard.name() == m_profile.name()
+                        ? QString("Replace the profile of %1 with another one of the same name?").arg(m_profile.name())
+                        : QString("Change the board of this project from %1 to %2?").arg(m_projectBoard.name(), m_profile.name());
     QStringList details;
     if (!m_change.problems.isEmpty()) {
         details << QString("The circuit doesn't fit on it yet (%1). The log lists what to change.")
                        .arg(m_change.problems.size() == 1 ? QString("1 problem") : QString("%1 problems").arg(m_change.problems.size()));
     }
     details << m_change.resets;
-    box.setInformativeText(details.join("\n\n"));
-    QPushButton* change = box.addButton("Change Board", QMessageBox::AcceptRole);
-    box.addButton(QMessageBox::Cancel);
-    box.setDefaultButton(change);
-    box.exec();
-    return box.clickedButton() == change;
+    question.details = details.join("\n\n");
+    question.buttons = {"Change Board", "Cancel"};
+    return Messages::ask(this, question) == "Change Board";
 }
 
 void ProjectSettingsDialog::proposeBoard(const BoardProfile& board, const QString& kind)

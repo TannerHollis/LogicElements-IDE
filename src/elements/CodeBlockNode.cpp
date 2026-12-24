@@ -144,16 +144,16 @@ void CodeBlockNode::openCodeBlockEditor()
         }
     }
 
-    if (VariableManager::instance()) {
+    if (const VariableManager* known = variables()) {
         if (activeCircuit.isEmpty()) {
-            activeCircuit = VariableManager::instance()->activeCircuit();
+            activeCircuit = known->activeCircuit();
         }
         if (activeModule.isEmpty()) {
-            activeModule = VariableManager::instance()->activeModule();
+            activeModule = known->activeModule();
         }
     }
 
-    CodeBlockEditorDialog dlg(code(), inputsList(), outputsList(), parentWidget, activeCircuit, activeModule, title());
+    CodeBlockEditorDialog dlg(code(), inputsList(), outputsList(), parentWidget, activeCircuit, activeModule, title(), variables());
     if (dlg.exec() == QDialog::Accepted) {
         bool codeChanged = (code() != dlg.code());
         bool inputsChanged = !areIoListsEquivalent(inputsList(), dlg.inputs());

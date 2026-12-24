@@ -27,8 +27,8 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
+# LogicElementsIDE.vcxproj lists the same files. After adding or deleting one, run packaging/project_files.py.
 file(GLOB_RECURSE IDE_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
-list(FILTER IDE_SOURCES EXCLUDE REGEX "/traits/ValueEditable") # unused, and not in LogicElementsIDE.sln either
 file(GLOB IDE_MAIN_SOURCES CONFIGURE_DEPENDS main.cpp LogicElementsIDE*.cpp LogicElementsIDE*.h LogicElementsIDE.ui LogicElementsIDE.qrc)
 
 add_executable(LogicElements-IDE ${IDE_MAIN_SOURCES} ${IDE_SOURCES})

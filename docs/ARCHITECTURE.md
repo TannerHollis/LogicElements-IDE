@@ -335,29 +335,40 @@ src/controllers/
 
 ---
 
+### Message Boxes (`src/widgets/Messages`)
+
+Everything the program tells or asks in a message box goes through the functions of `Messages`: `inform`, `warn`, `error`, `about`, `askYesNo`, `askYesCancel`, `askToSave`, and `ask` for a question with buttons of its own. No other file uses `QMessageBox`. The answers are plain values, so a caller doesn't know about buttons or roles.
+
+A self-test never shows a box to a person. It answers with `TestAnswers` (`test/TestSupport.h`), which also keeps what was asked. A box that a test doesn't expect fails that test and counts as closed, so it can't stop the run. `Messages::setResponder` is what makes this possible.
+
+---
+
 ### Properties Inspector Architecture (`PropertiesPanel`)
 
-The `PropertiesPanel` dock widget provides real-time property inspection, parameter editing, and dynamic hardware binding across all node categories. To maintain low compilation latency and cohesive component design, its implementation is partitioned across six translation units:
+The inspector shows one table of rows for the selected element. The rows come from the description of the element (see One Description per Element): each setting with a label has one, in the order of the description. `PropertiesPanel::populateTable` is the only place that chooses them:
 
-```
-PropertiesPanel (QWidget)
-â”œâ”€â”€ PropertiesPanel.cpp            (Core table widget, header layout, cell change dispatch, live signaling)
-â”œâ”€â”€ PropertiesPanel_Builders.cpp   (Property builder dispatch catalog across all 78 element types, generic fallback, pin summary)
-â”œâ”€â”€ PropertiesPanel_Hardware.cpp   (Hardware I/O pins, digital/analog channels, registers, tags, constants)
-â”œâ”€â”€ PropertiesPanel_Control.cpp    (Timers, counters, arithmetic, logic gates, latches, scale, clamp, bus, vars, code block)
-â”œâ”€â”€ PropertiesPanel_Dsp.cpp        (DSP filters, LPF/Biquad plots, interactive FIR windowed designer, moving averages, LUT 1D)
-â””â”€â”€ PropertiesPanel_Protection.cpp (SER/Event recorder, PID, Overcurrent 51, Diff 87, Dist 21, Phasors, FreqEst, PhaseComp)
-```
+1. An element with a description gets the rows of its settings, from `addElementRows`.
+2. A custom node, the parameters of a module, and a variable on the page have settings that only the project knows. They are described as they are shown, as `SettingSpec`s too, so they have the same editors.
+3. Anything else gets one row for each property.
+4. Then come the marks for the recorders and the list of pins.
 
-| Module | Primary Responsibilities | Handled Elements & Key Methods |
-| :--- | :--- | :--- |
-| **`PropertiesPanel.cpp`** | Panel lifecycle, compact header widget, dynamic property cell change dispatcher, and property mutation signaling. | `setupUI`, `rebuildPanel`, `updateProperties`, `clearProperties`, `onCellChanged`, `notifyNodeChanged` |
-| **`PropertiesPanel_Builders.cpp`** | Dispatch mapping for all 78 element types, generic property fallback table generator, and input/output pin connection summary. | `initializePropertyBuilders`, `populateGenericProperties`, `populatePinSummary` |
-| **`PropertiesPanel_Hardware.cpp`** | Physical I/O and register configurations, address mapping, invert flags, debounce, scaling/calibration ranges, retentive flags. | `populateTagProperties`, `populatePortInputProperties`, `populatePortOutputProperties`, `populateDigitalInputProperties`, `populateDigitalOutputProperties`, `populateAnalogInputProperties`, `populateAnalogOutputProperties`, `populateBoolRegisterProperties`, `populateIntRegisterProperties`, `populateFloatRegisterProperties`, `populateComplexRegisterProperties`, `populateConstantProperties` |
-| **`PropertiesPanel_Control.cpp`** | Discrete and arithmetic logic controls, preset times, accumulator limits, scale/clamp boundaries, bus peripheral definitions, variable scoping, and custom node/code block editors. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateArithmeticProperties`, `populateLogicGateProperties`, `populateLatchTriggerProperties`, `populateI2CProperties`, `populateSpiProperties`, `populateVariableProperties`, `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
-| **`PropertiesPanel_Dsp.cpp`** | Digital Signal Processing (DSP) filter inspections, frequency response plots, FIR coefficient design, and time-series data hold/limiters. | `populateDspProperties` (LPF, BIQUAD, FIR, MOVING_AVG, RATE_LIMITER, DEADBAND, WASHOUT, PEAK_DETECTOR, RMS, MEDIAN_FILTER, DERIVATIVE, ZERO_CROSSING, LUT_1D, TOTALIZER, MIN_MAX_HOLD) |
-| **`PropertiesPanel_Protection.cpp`** | Sequence of Events Recording (SER), high-speed transient oscillography levels, protective relays, and power system estimation. | `populateSerAndEventRecorderProperties`, `populatePidProperties`, `populateOvercurrentProperties`, `populateDiff87Properties`, `populateDist21Properties`, `populatePhasorProperties`, `populateFreqEstProperties`, `populatePhaseCompProperties` |
-| **`BoundPropertyEditor.cpp`** | Standalone editor widget for binding CAD node parameters to scoped variables (`@VAR_NAME`), managing chain-link icons, variable suggestion menus, and inline creation dialogs. | `create`, `setupUI`, `getLinkVariableIcon` |
+What can't be data is a function of the panel. Three small tables at the top of `PropertiesPanel_Builders.cpp` say where it goes: `before` the settings (such as the operation of a gate), `inPlaceOf` one setting (such as the pin of an input, which depends on the board), or `after` them (such as a plot).
+
+| File in `src/panels` | What it has |
+| :--- | :--- |
+| `PropertiesPanel.cpp` | The panel, its header, the help card, and adding a row to the table |
+| `PropertiesPanel_Builders.cpp` | Which rows an element has |
+| `PropertiesPanel_Settings.cpp` | The editor of each kind of setting, and `applySetting`, which gives the element what someone chose |
+| `PropertiesPanel_Hardware.cpp` | Rows that depend on the board: pins, the pulse button, I2C and SPI devices |
+| `PropertiesPanel_Control.cpp` | Rows that change an element into another of its family, and the value of a constant |
+| `PropertiesPanel_Custom.cpp` | Custom nodes, modules, code blocks, variables, and the note of a region |
+| `PropertiesPanel_Tags.cpp` | Links to the other ends of a tag |
+| `PropertiesPanel_Dsp.cpp` | The filters, which design their coefficients |
+| `PropertiesPanel_Conditioning.cpp`, `PropertiesPanel_Protection.cpp` | Plots |
+| `PropertiesPanel_Ser.cpp` | The marks for the list of events and the event recorder |
+| `BoundPropertyEditor.cpp` | An editor whose value a variable can give instead: the link button, its menu, and the new variable dialog |
+
+`TEST(InspectorRows)` in `src/test/InspectorTests.cpp` keeps the rows of the elements as text. A change of a row shows there.
 
 ---
 
@@ -409,7 +420,7 @@ Some pins depend on settings, such as the number of inputs of a gate. The descri
 
 ### Comparing Two Projects (`src/compare`)
 
-**File > Compare With** works on the saved form of both projects: the open one as `JsonSerializer` would save it now, the other one as its file has it. Nothing is opened, because an open project shares its variables with the whole program through `VariableManager`.
+**File > Compare With** works on the saved form of both projects: the open one as `JsonSerializer` would save it now, the other one as its file has it. Nothing is opened, so neither needs pages, elements on a canvas, or a window.
 
 | File | What it does |
 |---|---|
@@ -559,7 +570,7 @@ BoardPanel (QWidget)
 src/viewers/
 â”œâ”€â”€ EventViewerDialog.h/.cpp (Session import/export, offline/live telemetry capture, event filtering, rate controls)
 â”œâ”€â”€ EventTabWidget.h/.cpp     (Modular waveform displays, "+ Add Graph" dynamic plotting, marker synchronization, JSON state)
-â””â”€â”€ WaveformPlotWidget.h/.cpp (OpenGL/QPainter oscillogram traces, signal selection, measurement cursors)
+â””â”€â”€ WaveformPlotWidget.h/.cpp (One graph: its title, its legend, and which signals it shows in which color)
 ```
 
 
@@ -683,8 +694,8 @@ src/utils/
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`MarkdownRenderer.cpp`** | GFM headings, alert callouts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), code blocks, inline styling, and CAD theme palette HTML integration. | `toRichHtml`, `renderElementHtml`, `renderRichTooltip`, `processInline` |
-| **`MarkdownRenderer_Mermaid.cpp`** | Flowchart and graph AST parsing (`graph LR`, `flowchart TD`), node label extraction, edge label parsing, arrow generation (`&#9654;`, `&#9660;`), and theme-aware HTML table generation. | `renderMermaidDiagram` |
+| **`MarkdownRenderer.cpp`** | The document: `HtmlWriter` reads it line by line, and each kind of block has its own step (headings, lists, tables, quotes, callouts, code). Callouts are a table of a word, a title, and a tone. | `toRichHtml`, `processInline` |
+| **`MarkdownRenderer_Mermaid.cpp`** | `FlowchartReader` reads a `graph LR` or `flowchart TD` into boxes and arrows; `rowHtml` and `columnHtml` draw them as a table. | `renderMermaidDiagram` |
 
 ---
 
@@ -840,7 +851,21 @@ src/modules/
 
 ### Scoped Variable Persistence & Directory Management Architecture (`VariableManager_Storage`)
 
-`VariableManager` acts as the central scoped symbol table for project-wide, circuit-level, and module-scoped variables. Its file persistence and export/import workflows are partitioned into:
+Each `ProjectModel` has its own `VariableManager`, with the variables of the project, its circuits and its modules: `project->variables()`. There is no global one, so several projects can be open at once. Whoever needs variables gets them from what it works on:
+
+| Who | Where its variables come from |
+| :--- | :--- |
+| `NodeGraph` | The project or the module it belongs to, through its constructor, `ProjectModel::addGraph` or `ModuleDefinition::setGraph` |
+| `NodeBase` | Its page, from `setGraph` on. The serializer and the clipboard give them earlier, because pins can depend on settings that name a variable. An element without a project, as in the palette, has none: `variables()` is `nullptr` |
+| `Circuit`, `CircuitElement` | The nodes they were copied from |
+| `ModuleDefinition` | Its project. Until `ProjectModel::addModule` it keeps its parameters in a `VariableManager` of its own, as do the modules in My Modules |
+| Panels and dialogs | An argument, or the element they show |
+
+All of these hold a `QPointer`, because an element, a circuit or a panel can outlive its project.
+
+The file in the user's folder (`saveVariables`, `loadVariables`) has the variables of the last session. Saving a project and editing variables write it; only a new window reads it, into its project, so that they are there when it starts without one.
+
+`VariableManager` has its file persistence and its export and import in a file of their own:
 
 ```
 src/variables/
@@ -850,7 +875,7 @@ src/variables/
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`VariableManager.cpp`** | In-memory registry, variable lookup by ID and name, active circuit/module context, hierarchical value resolution with instance overrides, and identifier validation. | `registerVariable`, `unregisterVariable`, `getVariable`, `resolveVariable`, `resolveVariableValue`, `validateVariableName`, `isVariableNameAvailable` |
+| **`VariableManager.cpp`** | In-memory registry of one project, variable lookup by ID and name, active circuit/module context, hierarchical value resolution with instance overrides, and identifier validation. | `registerVariable`, `unregisterVariable`, `getVariable`, `resolveVariable`, `resolveVariableValue`, `validateVariableName`, `isVariableNameAvailable` |
 | **`VariableManager_Storage.cpp`** | Safe directory creation in the user data folder, atomic JSON serialization, debounced 300 ms save scheduling, and batch JSON export/import with validation. | `saveVariables`, `scheduleSaveVariables`, `loadVariables`, `exportVariables`, `importVariables`, `getVariablesDirectory`, `ensureVariablesDirectory`, `getVariableFilePath` |
 
 ---
@@ -872,22 +897,6 @@ src/dialogs/
 
 ---
 
-### Modular & Custom Node Property Inspector Architecture (`PropertiesPanel_Custom`)
-
-`PropertiesPanel` provides property inspection and live parameter binding across all element families. Custom hardware elements, user-defined modules, and HDL code blocks are partitioned into:
-
-```
-src/panels/
-â”œâ”€â”€ PropertiesPanel_Control.cpp (Core deterministic automation: timers, counters, latches, logic gates, comparators, arithmetic, scales, clamps, I2C/SPI)
-â””â”€â”€ PropertiesPanel_Custom.cpp  (Reusable subcircuit modules, custom C/C++ board elements, HDL code block parameter editors)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **`PropertiesPanel_Control.cpp`** | Timer preset times, counter presets, analog scaling formulas, saturation clamps, logic gate types, and serial bus master addresses. | `populateTimerProperties`, `populateCounterProperties`, `populateScaleProperties`, `populateClampProperties`, `populateComparatorProperties`, `populateLogicGateProperties` |
-| **`PropertiesPanel_Custom.cpp`** | User module dimension editors (width/height/reset), parameter override tables with live type-specific editors, BSP custom element properties, and HDL code block action triggers. | `populateModuleProperties`, `populateCustomNodeProperties`, `populateCodeBlockProperties` |
----
-
 ### HDL Syntax Highlighting & Token Classification Architecture (CodeBlockHighlighter)
 
 CodeBlockHighlighter decouples the lexical token classification and real-time syntax coloring engine from the line-numbered text editing container (CodeBlockTextEdit):
@@ -901,7 +910,7 @@ src/dialogs/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **CodeBlockTextEdit.cpp** | Line-numbered code gutter rendering, smart tab/backtab indentation, auto-closing delimiter pairs, type-through navigation, and cursor position tracking. | lineNumberAreaPaintEvent, lineNumberAreaWidth, handleReturn, handleTab, handleAutoClose, highlightCurrentLine |
-| **CodeBlockHighlighter.cpp** | Real-time lexical analysis across C/HDL keywords (wire, eg, complex), built-in math/DSP functions (sin, clamp, polar2rect), phasor member accessors (.real, .imag), comments, and dynamic in-scope project variable highlighting. | setupRules, setScopedVariables, setDarkMode, pplyTheme, highlightBlock |
+| **CodeBlockHighlighter.cpp** | Real-time lexical analysis across C/HDL keywords (wire, eg, complex), built-in math/DSP functions (sin, clamp, polar2rect), phasor member accessors (.real, .imag), comments, and dynamic in-scope project variable highlighting. Its colors are `CodeColors` in `src/styles`. | setupRules, setScopedVariables, setDarkMode, pplyTheme, highlightBlock |
 
 ---
 
@@ -919,7 +928,7 @@ src/utils/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **MarkdownRenderer.cpp** | Core GitHub-Flavored Markdown to rich HTML rendering, anchor slug generation, theme color mapping, and inline typography formatting. | 	oRichHtml, processInline, makeSlugs |
-| **MarkdownRenderer_Doc.cpp** | High-density rich tooltip HTML cards for canvas elements, comprehensive element documentation view generation with ANSI standard badges, operating equations, pin tables, baked runtime state properties, and lowered bytecode examples. | enderRichTooltip, enderElementHtml |
+| **MarkdownRenderer_Doc.cpp** | The tooltip of an element, and its page: badges, equations, pins, parameters, and an example of its bytecode, one function each. | renderRichTooltip, renderElementHtml |
 
 ---
 
@@ -974,30 +983,6 @@ src/panels/
 | :--- | :--- | :--- |
 | **VariablePanel.cpp** | Spreadsheet table initialization, sizing and column stretching, active circuit/module context synchronization, and row evaluation result formatting. | setupUI, populateTable, updateRowResults, setActiveContext, efreshVariables |
 | **VariablePanel_Actions.cpp** | Adding scoped variables with auto-numbering, adding module parameters, deleting variables with confirmation, in-place cell editing with identifier validation and duplicate detection, double-click result copying to clipboard, and instant search query row filtering. | onAddVariable, onAddParameter, onDeleteVariable, onCellChanged, onTableDoubleClicked, onSearchTextChanged |
-
----
-
-### Element Property Inspection Dispatch Architecture (PropertiesPanel_Dispatch)
-
-`PropertiesPanel_Dispatch` decouples runtime element type discrimination, table row construction, and specialized property routing out of `PropertiesPanel`:
-
-```
-src/panels/
-├── PropertiesPanel.cpp            (Panel lifecycle, header layout, cell change dispatch, live signaling)
-├── PropertiesPanel_Dispatch.cpp   (Dynamic element type discrimination, populateTable routing, I/O, registers, modules, regions)
-├── PropertiesPanel_Builders.cpp   (Property builder dispatch catalog across 78 element types, generic fallback, pin summary)
-├── PropertiesPanel_Hardware.cpp   (Hardware I/O pins, digital/analog channels, registers, tags, constants)
-├── PropertiesPanel_Control.cpp    (Timers, counters, arithmetic, logic gates, latches, scale, clamp, bus, vars, code block)
-├── PropertiesPanel_Custom.cpp     (Reusable subcircuit modules, custom C/C++ board elements, HDL code block parameter editors)
-├── PropertiesPanel_Dsp.cpp        (DSP filters, LPF/Biquad plots, interactive FIR windowed designer, moving averages, LUT 1D)
-└── PropertiesPanel_Protection.cpp (SER/Event recorder, PID, Overcurrent 51, Diff 87, Dist 21, Phasors, FreqEst, PhaseComp)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel.cpp** | Panel lifecycle, compact header widget, dynamic property cell change dispatcher, and property mutation signaling. | setupUI, ebuildPanel, updateProperties, clearProperties, onCellChanged, 
-otifyNodeChanged |
-| **PropertiesPanel_Dispatch.cpp** | Element type routing for hardware I/O (DigitalInputNode, DigitalOutputNode, AnalogInputNode, AnalogOutputNode, PortInputNode, PortOutputNode), constants (ConstantNode), registers (BoolRegisterNode, IntRegisterNode, FloatRegisterNode, ComplexRegisterNode), subcircuit modules (ModuleNode), boundary regions (RegionNode), common title identification, predicate builders, generic fallback, and SER/Event recorder configuration. | populateTable |
 
 ---
 
@@ -1103,13 +1088,13 @@ Every pin has two names: `PinInfo::boardAlias` comes from the config, and `PinIn
 src/boards/
 â”œâ”€â”€ BoardPanel.h / .cpp       (Panel UI layout, resource meter creation, timing report labels, profile synchronization)
 â”œâ”€â”€ BoardPanel_Telemetry.cpp  (Live telemetry updating, usage meter calculations, timing feasible badges, kept values)
-â””â”€â”€ BoardPanel_Theme.cpp      (Dynamic theme palette styling, discovery banner orchestration, active slot switching menu)
+â””â”€â”€ BoardPanel_Theme.cpp      (Roles of the labels, discovery banner orchestration, active slot switching menu)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **BoardPanel.cpp** | Scroll area layout, target hardware status group, resource meter widgets, execution timing display, and feature badge setup. | setupUI, setProfile, updateFeatureBadges |
-| **BoardPanel_Theme.cpp** | Theme color propagation across group boxes, buttons, labels, and meters; detected hardware discovery banner display and dismissal; saving detected board profiles to user configs directory; and active execution slot dropdown selection menu. | applyTheme, refreshBoardSelector, showDiscoveredBoard, hideDiscoveredBanner, onApplyDiscoveredClicked, onSaveDiscoveredClicked, onSwitchSlotClicked |
+| **BoardPanel_Theme.cpp** | The roles of the labels (the style sheet of the application colors them); the banner for a board on the cable; saving its profile; and the menu of slots. | setLabelRoles, applyTheme, refreshBoardSelector, showDiscoveredBoard, hideDiscoveredBanner, onApplyDiscoveredClicked, onSaveDiscoveredClicked, onSwitchSlotClicked |
 
 ---
 
@@ -1194,23 +1179,6 @@ src/modules/
 | :--- | :--- | :--- |
 | **ModuleDefinition.cpp** | Subcircuit module definition container, port lists, parameter lists, internal variable references, graph synchronization, and timestamp mutation tracking. | ModuleDefinition, ~ModuleDefinition, setGraph, syncFromGraph, parameters, addParameter, removeParameter, hasParameter, getParameter, moduleVariables, addModuleVariable, hasModuleVariable, getModuleVariable, updateModified |
 | **ModuleDefinition_Serialization.cpp** | Full .toJson / .fromJson JSON document serialization for user modules, recursive parameter/variable export, deep cloning with UUID generation, and pin name duplicate validation checks. | clone, toJson, fromJson, isValid, validationErrors |
-
----
-
-### Memory Register & Constant Element Properties Architecture (PropertiesPanel_Registers)
-
-PropertiesPanel_Registers decouples hardware memory registers and constant element property forms out of PropertiesPanel_Hardware:
-
-```
-src/panels/
-├── PropertiesPanel_Hardware.cpp    (Physical target board I/O pin properties: digital inputs/outputs, analog inputs/outputs, and sub-sheet ports/tags)
-└── PropertiesPanel_Registers.cpp   (Volatile memory registers: Bool, Int, Float, Complex registers; Constant literal and expression editors)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel_Hardware.cpp** | Physical board I/O pin channels, aliases, debounce timing, safe output state, and sub-sheet Port/Tag publishers/subscribers. | populateTagProperties, populatePortInputProperties, populatePortOutputProperties, populateDigitalInputProperties, populateDigitalOutputProperties, populateAnalogInputProperties, populateAnalogOutputProperties |
-| **PropertiesPanel_Registers.cpp** | Memory register aliases, header synchronizations, constant data types (Boolean, Integer, Float), live value editing, and scoped variable expression bindings (@VAR). | populateBoolRegisterProperties, populateIntRegisterProperties, populateFloatRegisterProperties, populateComplexRegisterProperties, populateConstantProperties |
 
 ---
 
@@ -1301,37 +1269,34 @@ src/panels/
 
 ---
 
-### Sequence of Events & Transient Telemetry Properties Architecture (PropertiesPanel_Ser)
+### Colors and Styles of the Interface (`src/styles`)
 
-PropertiesPanel_Ser decouples Sequence of Events Recording (SER) edge-trigger inspection and multi-level Transient Event Recorder telemetry assignment out of PropertiesPanel_Protection:
-
-```
-src/panels/
-├── PropertiesPanel_Protection.cpp  (Protective relaying: ANSI 51 Overcurrent, ANSI 87 Differential, ANSI 21 Distance, Symmetrical Components, Frequency Estimation, Phase Compensation, and PID control)
-└── PropertiesPanel_Ser.cpp         (Sequence of Events Recording [SER] edge triggers, and Level 1/2/3 Transient Event Recorder channel assignments)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel_Protection.cpp** | Protective relay forms: ANSI 51 inverse-time curves, ANSI 87 dual-slope restraint boundaries, ANSI 21 mho circle reach, phasor estimators, sequence component transforms, and PID loops. | populatePidProperties, populateOvercurrentProperties, populateDiff87Properties, populateDist21Properties, populatePhasorProperties, populateFreqEstProperties, populatePhaseCompProperties |
-| **PropertiesPanel_Ser.cpp** | Telemetry inspection: SER buffer monitoring checkbox, transition edge selection (rising, falling, both edges) for boolean registers and digital I/O, and multi-rate Transient Event Recorder channel masks (Level 1 fast 1 kHz, Level 2 medium, Level 3 slow). | populateSerAndEventRecorderProperties |
-
----
-
-### Theme Catalog Presets & Custom Theme Storage Architecture (ThemeManager_Presets)
-
-ThemeManager_Presets decouples built-in color preset palette definitions and persistent custom theme configuration storage out of ThemeManager:
+Every color of the interface comes from the current theme, and every look that more than one window shows is written once.
 
 ```
 src/styles/
-├── ThemeManager.h / .cpp      (Singleton lifecycle, active theme resolution, runtime stylesheet synthesis, and theme change signal broadcasting)
-└── ThemeManager_Presets.cpp   (Built-in theme preset catalog [VS Dark, VS Blue, Cyberpunk, Nordic Frost, Matrix, Solarized Dark, Studio Light] and QSettings custom theme storage)
+├── ThemeColors.h / .cpp       (the colors of a theme, and the colors that follow from them, one for each meaning)
+├── CodeColors.h / .cpp        (the colors of code: keywords, numbers, comments, signals)
+├── ThemeManager.h / .cpp      (which theme is current, themeChanged, icons in the colors of the theme, setRole)
+├── ThemeManager_Presets.cpp   (the seven themes that come with the IDE, and the custom one in the settings)
+└── StyleSheet.cpp             (the style sheet of the application, with a word like @muted where a color goes)
 ```
 
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **ThemeManager.cpp** | Theme singleton instance, preset retrieval (`preset`, `hasPreset`), active theme application to target windows, and full QSS Qt stylesheet string generation for buttons, menus, tables, canvas, and dock widgets. | instance, ThemeManager, hasPreset, preset, applyTheme, applyCustomTheme, generateStyleSheet |
-| **ThemeManager_Presets.cpp** | Catalog initialization of 7 high-contrast engineering palettes (surfaces, text, canvas, grid, pin data types: bool/int/float/complex, active wire), default theme fallback, and QSettings custom theme persistence. | initPresets, defaultTheme, loadCustomTheme, saveCustomTheme |
+**To color something**, ask `ThemeManager::instance()->currentTheme()`:
+
+| What it is | Where the color comes from |
+| :--- | :--- |
+| Text, panels, borders, the accent | the fields of `ThemeColors`; the user can change them in a custom theme |
+| Something that says info, success, warning, error, or special | a `Tone`: `ink(tone)` for text on a panel (also as `error()`, `warning()`, `success()`), `fill(tone)` behind a badge, `tint(tone)` behind a paragraph |
+| Text on a colored ground | `ThemeColors::inkOn(ground)`: dark or white, whichever can be read; also `onAccent()` and `onSelection()` |
+| A graph | `ThemeColors::plot()`: dark in every theme, like the screen of an oscilloscope |
+| The overlays of the canvas | `marks()` |
+
+**To style a widget**, give it a role: `setRole(label, "muted small")`. The words are listed at `setRole` in `ThemeManager.h` and drawn in `StyleSheet.cpp`. A role follows a change of theme by itself; a color in `setStyleSheet` doesn't, so keep that for colors that are data, like the one of a trace. A style sheet on a widget wins over the one of the application, also for everything inside of it.
+
+**Icons** are drawn in #E0E0E0 (with #1E1E1E for what shows through), or in `currentColor`. `themedIcon` puts the colors of the theme there.
+
+`ColorsComeFromTheTheme` in `src/test/ThemeTests.cpp` fails when a "#rrggbb" shows up in another file. The files with a reason are listed there: the elements and the example boards (their colors are data), the report of a comparison (a document to print, always light), and the close button of the title bar.
 
 ---
 
@@ -1349,23 +1314,6 @@ src/boards/
 | :--- | :--- | :--- |
 | **ProjectSettingsDialog.cpp** | Dialog shell construction, category tree setup, page stacking, splitter resizing persistence, fuzzy search query filtering, and dialog accept/apply orchestration. | ProjectSettingsDialog, setupUI, accept, onApplyClicked, showEvent, onCategoryTreeItemChanged, onFilterTextChanged |
 | **ProjectSettingsDialog_Profiles.cpp** | Board profile lifecycle: builtin vs. user profile switching (`onBoardComboChanged`), file persistence (`onLoadProfileClicked`, `onSaveProfileClicked`), live board hardware interrogation (`onQueryLiveClicked`), default restoration (`onRestoreDefaultsClicked`), custom node actions, and page accessor delegations (`projectName`, `scanRateHz`, `registersTable`, `variablesTable`, `serRegistersTable`, etc.). | populateAllPages, saveAllPages, onAddVariableClicked, onRemoveVariableClicked, onAddCustomNodeClicked, onEditCustomNodeClicked, onRemoveCustomNodeClicked, onImportCustomNodesClicked, onExportCustomNodesClicked, onBoardComboChanged, onLoadProfileClicked, onSaveProfileClicked, onQueryLiveClicked, onRestoreDefaultsClicked, projectName, projectVersion, projectDescription, selectedOptLevel, scanRateHz, safetyMarginPct, registersTable, tagsTable, variablesTable, analogOutputsTable, analogInputsTable, mainTabWidget, eventRecorderRegistersTable, eventRecorderTriggerTable, serRegistersTable |
-
----
-
-### Serial Bus Master Property Inspection Architecture (PropertiesPanel_Bus)
-
-PropertiesPanel_Bus decouples I2C Master and SPI Master peripheral communication property tables out of PropertiesPanel_Control:
-
-```
-src/panels/
-├── PropertiesPanel_Control.cpp  (Timers [TON/TOF/TP], counters [CTU/CTD/CTUD], arithmetic, comparators, boolean logic gates, latches, triggers, and variables)
-└── PropertiesPanel_Bus.cpp      (I2C Master device addressing, register hex offsets, bus speeds, SPI CS pin routing, clock speeds, and SPI modes)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel_Control.cpp** | PLC control element forms: timer preset time & resolution, counter preset counts & modes, arithmetic and comparison properties, logic gate input counts & inversion, and latches/triggers. | populateTimerProperties, populateCounterProperties, populateScaleProperties, populateClampProperties, populateComparatorProperties, populateArithmeticProperties, populateLogicGateProperties, populateLatchTriggerProperties, populateVariableProperties |
-| **PropertiesPanel_Bus.cpp** | Serial communication master element forms: I2C device index, 7-bit/10-bit hardware slave address hex string, register offset byte spinbox with @VAR binding, bus transfer speeds (100k, 400k, 1M), SPI device index, CS GPIO pin selection, SPI modes (0-3: CPOL/CPHA), clock frequencies, and polling rate timers. | populateI2CProperties, populateSpiProperties |
 
 ---
 
@@ -1424,23 +1372,6 @@ src/controllers/
 
 ---
 
-### Signal Conditioning & Non-Linear Property Inspection Architecture (PropertiesPanel_Conditioning)
-
-PropertiesPanel_Conditioning decouples non-linear and time-domain signal conditioning property forms out of PropertiesPanel_Dsp:
-
-```
-src/panels/
-├── PropertiesPanel_Dsp.cpp           (Frequency-domain digital filters: LPF, Biquad, FIR windowed designer, and moving averages)
-└── PropertiesPanel_Conditioning.cpp  (Non-linear & time-domain signal conditioning: Rate Limiter, Deadband, Washout, Peak Detector, RMS, Median, Derivative, Zero-Crossing, 1D LUT, Totalizer, Min/Max Hold)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel_Dsp.cpp** | Frequency-domain filter forms: Low-Pass Filter cutoff frequencies, Biquad filter types and Q factor, interactive FIR filter designer modal launch, and moving average sample buffer size. | populateDspProperties |
-| **PropertiesPanel_Conditioning.cpp** | Non-linear and time-domain signal conditioning element forms: rate limiter rising/falling slew rates, deadband width thresholds, washout filter time constants, peak detector decay modes, true RMS calculation windows, median filter window lengths, derivative time steps, zero-crossing threshold/hysteresis, 1D look-up table interpolation breakpoints, totalizer accumulation scale/reset, and min/max hold tracking modes. | populateConditioningProperties |
-
----
-
 ### Project Variable Table & Topological DAG Evaluation Architecture (VariablePanel_Table)
 
 VariablePanel_Table decouples spreadsheet table population, hierarchical scope sorting, topological DAG evaluation, and live cell updates out of VariablePanel:
@@ -1487,32 +1418,15 @@ src/elements/
 | Settings in the compiler's JSON | `ElementSpecs::writeSettings`, called by `writeElement`. Each setting says when it goes out (`send`: if set, always, only if changed, never), under which name (`json`), and in which form (`format`). An older property name in `oldKeys` is read too. A default that isn't `stored` is used without being written into the node. The `save` hook writes what isn't one value per setting |
 | Elements the compiler doesn't have | `expand`, one of the functions of `compiler/ElementExpansion.h`, which `expandElements` runs on the element's JSON with the inputs that have wires |
 | What can't compile yet | `unsupported`, on the element (I2C, SPI) or on one of its pins (the ACTIVE pin of EVENT_REC_TRIG), reported by `unsupportedElements` |
-| Inspector rows | `PropertiesPanel::populateSpecProperties`. A row with `shown` appears only when that holds; `changesRows` rebuilds the rows when it changes |
+| Inspector rows | `PropertiesPanel::addElementRows`, one for each setting with a label. `get` and `set` (or `through`, with two functions of the class) say how to read and change a setting to which more belongs than the property. A row with `shown` appears only when that holds; `changesRows` rebuilds the rows when it changes |
 | Help page and tooltip | `ElementSpecs::toDoc`, registered in `HelpManager::initializeCatalog` |
 | Board features (protection, complex numbers, DSP) | `ElementSpecs::usesProtection` (the category Protection & Control) / `usesComplex` (a complex pin, or the category Complex Math & Phasors) / `usesDsp` (its `dsp` flag; each counts as one of the board's DSP filters), as the runtime builds them. Used by the resource estimate and `CompilationController` |
 
-What can't be described as data stays code, in the `before` and `after` maps of `PropertiesPanel_Builders.cpp`: the rows that switch an element to another type of its family (`populateArithmeticProperties`, `addComparisonRow`, `populateLogicGateProperties`), the plots (`addDistancePlot`, `addPidPlot`, `addOvercurrentPlot`, `addDifferentialPlot`, `addMhoPlot`, and `addRateLimiterPlot` and the others through `addSpecPlot`, which draws again whenever a setting changes), and the filter editors that design coefficients (`addLpfRows`, `addBiquadRows`, `addFirRows`). A description's `made` hook finishes a new node after its defaults, as FIR_FILTER does by designing its coefficients. Its `pinsOf` hook changes the pins into those its settings ask for, as DIFF_87's number of currents: `NodeBase::matchPins` applies it when the node syncs, or at once when a setting in `pinsFrom` changes, and a pin that stays keeps its wires. The self-test `testElementSpecs` checks every description: palette, node, defaults within their range and choices, and help for each setting.
+What can't be described as data stays code: the tables in `PropertiesPanel_Builders.cpp` name the functions of the inspector for it. A description's `made` hook finishes a new node after its defaults, as FIR_FILTER does by designing its coefficients. Its `pinsOf` hook changes the pins into those its settings ask for, as DIFF_87's number of currents: `NodeBase::matchPins` applies it when the node syncs, or at once when a setting in `pinsFrom` changes, and a pin that stays keeps its wires. The self-test `TEST(ElementSpecs)` checks every description: palette, node, defaults within their range and choices, and help for each setting.
 
 To add an element: add its `ElementSpec` to an `ElementSpecs_*.cpp` file, then its section in `docs/ELEMENTS.md` and its tests. Nothing else names its type.
 
-An element whose node needs a class of its own (an address, a tag's links, a module's pins, painting, an editor) has `make`, which makes that node. Its class gives the pins and the inspector rows. Its description gives the palette entry, the help page, with `settings` and pins that only describe it there, and `write`, one of the functions of `compiler/ElementWriting.h`, which says what goes to the compiler. The self-test checks that those pins and settings are the ones the class makes.
-
----
-
-### Schematic Tag & Module Boundary Port Property Inspection Architecture (PropertiesPanel_Tags)
-
-PropertiesPanel_Tags decouples schematic tag publishers/subscribers and hierarchical module boundary port property forms out of PropertiesPanel_Hardware:
-
-```
-src/panels/
-├── PropertiesPanel_Hardware.cpp  (Bare-metal microcontroller I/O pins: DigitalInputNode, DigitalOutputNode, AnalogInputNode, AnalogOutputNode)
-└── PropertiesPanel_Tags.cpp      (Schematic wire tags and hierarchical module boundary ports: TagNode, PortInputNode, PortOutputNode)
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel_Hardware.cpp** | Physical MCU peripheral pin configuration: GPIO pin number/address, pull-up/pull-down resistor modes, debounce filtering, analog input scaling (Raw, Normalized 0-1, Engineering Units with min/max), and analog output drive parameters. | populateDigitalInputProperties, populateDigitalOutputProperties, populateAnalogInputProperties, populateAnalogOutputProperties |
-| **PropertiesPanel_Tags.cpp** | Schematic tag and subcircuit port configuration: TagNode tag name, publisher/subscriber direction toggle, tag data type selection, port name, and module boundary data type binding. | populateTagProperties, populatePortInputProperties, populatePortOutputProperties |
+An element whose node needs a class of its own (an address, a tag's links, a module's pins, painting, an editor) has `make`, which makes that node. Its class gives the first pins and properties. Its description gives the palette entry, the help page, the inspector rows, and `write`, one of the functions of `compiler/ElementWriting.h`, which says what goes to the compiler. The self-test checks that those pins and settings are the ones the class makes.
 
 ---
 
@@ -1566,23 +1480,6 @@ src/controllers/
 | :--- | :--- | :--- |
 | **MenuActionManager_Microcontroller.cpp** | Microcontroller hardware commands: circuit compilation, flashing firmware, SIL simulation, board profile loading, binary program import, PLC run/stop/reset, and SER/event viewer dialog triggers. | setupMicrocontrollerMenuActions |
 | **MenuActionManager_Help.cpp** | Help menu creation: User Manual (F1), Element Reference, DSP & Protection Guide, Modules Guide, Compiler Guide, Platform Guide, Custom Nodes Guide, Board Profiles Guide, docs folder explorer, and About LogicElements dialog. | setupHelpMenuActions |
-
----
-
-### Logic Gate & Latch/Trigger Property Inspection Architecture (PropertiesPanel_Logic)
-
-PropertiesPanel_Logic decouples boolean logic gate operations (AND/OR/XOR/NAND/NOR, arity, invert result) and latch/trigger configuration (SR/RS dominance, EventRecTrigger level/edge) out of PropertiesPanel_Control:
-
-```
-src/panels/
-├── PropertiesPanel_Control.cpp  (IEC 61131-3 timers, counters, linear scaling, clamping, arithmetic data type, and variable property forms)
-└── PropertiesPanel_Logic.cpp    (Boolean logic gates [operation switch, invert output, arity] and latch/trigger elements [dominance, edge, target level])
-```
-
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **PropertiesPanel_Control.cpp** | Property editors for timers (TON, TOF, TP), counters (CTU, CTD, CTUD), numeric scaling / clamping, arithmetic data type selection, and global / scoped variable binding. | populateTimerProperties, populateCounterProperties, populateScaleProperties, populateClampProperties, populateComparatorProperties, populateArithmeticProperties, populateVariableProperties |
-| **PropertiesPanel_Logic.cpp** | Property editors for boolean logic gates (AND, OR, XOR, NAND, NOR with dynamic operation switching, invert output toggle, dynamic pin count 2..16) and latches/triggers (SR/RS dominance, EventRecTrigger target level and trigger edge). | populateLogicGateProperties, populateLatchTriggerProperties |
 
 ---
 

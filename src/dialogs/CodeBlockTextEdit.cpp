@@ -87,11 +87,6 @@ void CodeBlockTextEdit::resizeEvent(QResizeEvent* event)
 
 void CodeBlockTextEdit::applyTheme(const ThemeColors& theme)
 {
-    QString editorBg = theme.surfaceBg.isValid() ? theme.surfaceBg.name() : (theme.isDark ? "#1E1E24" : "#F8F9FA");
-    QString editorFg = theme.textPrimary.isValid() ? theme.textPrimary.name() : (theme.isDark ? "#ECEFF1" : "#212121");
-    QString selBg = theme.selectionBg.isValid() ? theme.selectionBg.name() : theme.primaryAccent.name();
-    QString selFg = theme.onSelection().name();
-
     setStyleSheet(QString(
         "QPlainTextEdit {"
         "  background-color: %1;"
@@ -102,7 +97,7 @@ void CodeBlockTextEdit::applyTheme(const ThemeColors& theme)
         "  selection-background-color: %3;"
         "  selection-color: %4;"
         "}"
-    ).arg(editorBg, editorFg, selBg, selFg));
+    ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.selectionBg.name(), theme.onSelection().name()));
 
     highlightCurrentLine();
     if (m_lineNumberArea) {
@@ -160,7 +155,7 @@ void CodeBlockTextEdit::lineNumberAreaPaintEvent(QPaintEvent* event)
     const ThemeColors& t = ThemeManager::instance()->currentTheme();
 
     QColor gutterBg = t.surfaceBg;
-    QColor lineNumFg = t.textSecondary.isValid() ? t.textSecondary : (t.isDark ? QColor("#5C6370") : QColor("#9E9E9E"));
+    QColor lineNumFg = t.textSecondary;
     QColor currLineNumFg = t.textPrimary;
     lineNumFg.setAlphaF(0.7f);
 

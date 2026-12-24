@@ -9,6 +9,9 @@
 
 class NodeBase;
 class NodeConnection;
+class ProjectModel;
+class ModuleDefinition;
+class VariableManager;
 
 class NodeGraph : public QObject
 {
@@ -16,11 +19,18 @@ class NodeGraph : public QObject
 
 public:
     explicit NodeGraph(const QString& name, QObject* parent = nullptr);
+    /** A page of a project, or the circuit of a module. It belongs to it and has its variables */
+    NodeGraph(const QString& name, ProjectModel* project);
+    NodeGraph(const QString& name, ModuleDefinition* module);
     ~NodeGraph();
 
     // Graph properties
     QString name() const { return m_name; }
     void setName(const QString& name);
+
+    /** The variables that its elements can use. nullptr if it isn't in a project */
+    VariableManager* variables() const;
+    void setVariables(VariableManager* variables);
     
     // Node management
     void addNode(NodeBase* node);
@@ -56,6 +66,7 @@ signals:
 
 private:
     QString m_name;
+    QPointer<VariableManager> m_variables;
     QList<QPointer<NodeBase>> m_nodes;
     QList<NodeConnection*> m_connections;
 };

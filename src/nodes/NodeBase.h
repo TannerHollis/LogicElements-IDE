@@ -11,6 +11,7 @@
 #include <QtCore/QObject>
 #include <QtGui/QPainter>
 #include <QtCore/QPointF>
+#include <QtCore/QPointer>
 #include <QtCore/QRectF>
 #include <QtCore/QSizeF>
 #include <QtCore/QString>
@@ -92,7 +93,11 @@ public:
     
     // Graph association
     NodeGraph* graph() const { return m_graph; }
-    void setGraph(NodeGraph* graph) { m_graph = graph; }
+    /** Puts it on a page, whose variables its settings can name from then on */
+    void setGraph(NodeGraph* graph);
+    VariableManager* variables() const override;
+    /** For a node that needs them before it is on a page, such as one that is read from a file */
+    void setVariables(VariableManager* variables);
     
     // Geometry
     QRectF boundingRect() const override;
@@ -160,6 +165,7 @@ protected:
     
     // Layout
     NodeGraph* m_graph = nullptr;
+    QPointer<VariableManager> m_variables;
     qreal m_titleHeight;
     qreal m_pinSpacing;
     

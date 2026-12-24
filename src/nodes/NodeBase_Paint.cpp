@@ -188,115 +188,52 @@ void NodeBase::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
     NodeGraphicsScene* nScene = qobject_cast<NodeGraphicsScene*>(scene());
     OverlayMode overlay = nScene ? nScene->overlayMode() : OverlayMode::Normal;
 
+    if (overlay == OverlayMode::Normal) return;
+
+    const MarkColors colors = theme.marks();
+    // A frame around the element, and a word in its corner
+    const auto mark = [&](const QColor& color, double width, const QString& word) {
+        painter->save();
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter->drawRoundedRect(rect.adjusted(-1, -1, 1, 1), 9, 9);
+
+        const QFont font("Arial", 7, QFont::Bold);
+        const int badgeWidth = QFontMetrics(font).horizontalAdvance(word) + 8;
+        const QRectF badge(rect.width() - badgeWidth - 4, 3, badgeWidth, 15);
+        painter->setFont(font);
+        painter->setBrush(color);
+        painter->setPen(Qt::NoPen);
+        painter->drawRoundedRect(badge, 3, 3);
+        painter->setPen(ThemeColors::inkOn(color));
+        painter->drawText(badge, Qt::AlignCenter, word);
+        painter->restore();
+    };
+    const auto fade = [&]() {
+        painter->save();
+        painter->setBrush(colors.fade);
+        painter->setPen(Qt::NoPen);
+        painter->drawRoundedRect(rect, 8, 8);
+        painter->restore();
+    };
+
     if (overlay == OverlayMode::SER) {
-        if (isSerEnabled()) {
-            painter->save();
-            painter->setBrush(Qt::NoBrush);
-            // Distinct glowing amber highlight border
-            QPen serPen(QColor(255, 170, 0), 3.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-            painter->setPen(serPen);
-            painter->drawRoundedRect(rect.adjusted(-1, -1, 1, 1), 9, 9);
+        if (!isSerEnabled()) return fade();
+        const QString edge = serTrigger();
+        mark(colors.sequence, 3.0, QString("SER:%1").arg(edge == "falling" ? "FALL" : edge == "both" ? "BOTH" : "RISE"));
+        return;
+    }
 
-            // Draw SER Badge
-            QString edge = serTrigger();
-            QString edgeText = (edge == "falling") ? "FALL" : (edge == "both" ? "BOTH" : "RISE");
-            QString badge = QString("SER:%1").arg(edgeText);
-            QFont badgeFont("Arial", 7, QFont::Bold);
-            painter->setFont(badgeFont);
-            QFontMetrics fm(badgeFont);
-            int badgeW = fm.horizontalAdvance(badge) + 8;
-            int badgeH = 15;
-            QRectF badgeRect(rect.width() - badgeW - 4, 3, badgeW, badgeH);
-
-            painter->setBrush(QBrush(QColor(255, 170, 0)));
-            painter->setPen(Qt::NoPen);
-            painter->drawRoundedRect(badgeRect, 3, 3);
-
-            painter->setPen(QPen(QColor(0, 0, 0)));
-            painter->drawText(badgeRect, Qt::AlignCenter, badge);
-            painter->restore();
-        } else {
-            // De-emphasize non-SER nodes
-            painter->save();
-            painter->setBrush(QBrush(QColor(15, 15, 15, 150)));
-            painter->setPen(Qt::NoPen);
-            painter->drawRoundedRect(rect, 8, 8);
-            painter->restore();
-        }
-    } else if (overlay == OverlayMode::EventRecorderLevel1 ||
-               overlay == OverlayMode::EventRecorderLevel2 ||
-               overlay == OverlayMode::EventRecorderLevel3) {
-        int activeOverlayLevel = (overlay == OverlayMode::EventRecorderLevel1) ? 1 :
-                                 ((overlay == OverlayMode::EventRecorderLevel2) ? 2 : 3);
-
-        if (isEventRecTrigger()) {
-            int trigLvl = getProperty("target_level", 0).toInt();
-            bool applies = (trigLvl == 0 || trigLvl == activeOverlayLevel);
-            if (applies) {
-                painter->save();
-                painter->setBrush(Qt::NoBrush);
-                // Prominent glowing emerald trigger highlight
-                QPen trigPen(QColor(0, 230, 118), 3.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-                painter->setPen(trigPen);
-                painter->drawRoundedRect(rect.adjusted(-1, -1, 1, 1), 9, 9);
-
-                // Draw Trigger Badge
-                QString badge = "REC TRIG";
-                QFont badgeFont("Arial", 7, QFont::Bold);
-                painter->setFont(badgeFont);
-                QFontMetrics fm(badgeFont);
-                int badgeW = fm.horizontalAdvance(badge) + 8;
-                int badgeH = 15;
-                QRectF badgeRect(rect.width() - badgeW - 4, 3, badgeW, badgeH);
-
-                painter->setBrush(QBrush(QColor(0, 230, 118)));
-                painter->setPen(Qt::NoPen);
-                painter->drawRoundedRect(badgeRect, 3, 3);
-
-                painter->setPen(QPen(QColor(0, 0, 0)));
-                painter->drawText(badgeRect, Qt::AlignCenter, badge);
-                painter->restore();
-            } else {
-                painter->save();
-                painter->setBrush(QBrush(QColor(15, 15, 15, 150)));
-                painter->setPen(Qt::NoPen);
-                painter->drawRoundedRect(rect, 8, 8);
-                painter->restore();
-            }
-        } else if (isEventRecEnabledForLevel(activeOverlayLevel)) {
-            painter->save();
-            painter->setBrush(Qt::NoBrush);
-            // Prominent glowing purple/magenta channel highlight
-            QPen recPen(QColor(186, 104, 200), 3.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-            painter->setPen(recPen);
-            painter->drawRoundedRect(rect.adjusted(-1, -1, 1, 1), 9, 9);
-
-            // Draw Recording Level Badge showing all levels this register participates in
-            QList<int> lvls = eventRecLevels();
-            QStringList lvlStrs;
-            for (int l : lvls) lvlStrs.append(QString("L%1").arg(l));
-            QString badge = QString("REC %1").arg(lvlStrs.isEmpty() ? QString("L%1").arg(activeOverlayLevel) : lvlStrs.join(","));
-            QFont badgeFont("Arial", 7, QFont::Bold);
-            painter->setFont(badgeFont);
-            QFontMetrics fm(badgeFont);
-            int badgeW = fm.horizontalAdvance(badge) + 8;
-            int badgeH = 15;
-            QRectF badgeRect(rect.width() - badgeW - 4, 3, badgeW, badgeH);
-
-            painter->setBrush(QBrush(QColor(186, 104, 200)));
-            painter->setPen(Qt::NoPen);
-            painter->drawRoundedRect(badgeRect, 3, 3);
-
-            painter->setPen(QPen(QColor(255, 255, 255)));
-            painter->drawText(badgeRect, Qt::AlignCenter, badge);
-            painter->restore();
-        } else {
-            // De-emphasize non-Event-Recorder nodes for this level
-            painter->save();
-            painter->setBrush(QBrush(QColor(15, 15, 15, 150)));
-            painter->setPen(Qt::NoPen);
-            painter->drawRoundedRect(rect, 8, 8);
-            painter->restore();
-        }
+    const int level = overlay == OverlayMode::EventRecorderLevel1 ? 1 : overlay == OverlayMode::EventRecorderLevel2 ? 2 : 3;
+    if (isEventRecTrigger()) {
+        const int target = getProperty("target_level", 0).toInt(); // 0 for every level
+        if (target == 0 || target == level) mark(colors.trigger, 3.5, "REC TRIG");
+        else fade();
+    } else if (isEventRecEnabledForLevel(level)) {
+        QStringList levels; // all of them, not only the one that shows
+        for (const int l : eventRecLevels()) levels.append(QString("L%1").arg(l));
+        mark(colors.record, 3.0, QString("REC %1").arg(levels.isEmpty() ? QString("L%1").arg(level) : levels.join(",")));
+    } else {
+        fade();
     }
 }

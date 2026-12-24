@@ -27,13 +27,13 @@ QJsonArray portsJson(const QVariantList& ports)
 }
 
 /** The variables that the code can use on this sheet or in this module, with their values */
-QJsonObject variablesInScope(const QString& activeCircuit, const QString& activeModule)
+QJsonObject variablesInScope(const VariableManager* project, const QString& activeCircuit, const QString& activeModule)
 {
     QJsonObject values;
-    if (!VariableManager::instance()) return values;
-    for (const VariableDefinition* vd : VariableManager::instance()->getVisibleVariables(activeCircuit, activeModule)) {
+    if (!project) return values;
+    for (const VariableDefinition* vd : project->getVisibleVariables(activeCircuit, activeModule)) {
         if (!vd || vd->name().isEmpty()) continue;
-        const QJsonValue value = compilerValue(VariableManager::instance()->resolveVariableValue(vd->name(), activeCircuit, activeModule), vd->dataType());
+        const QJsonValue value = compilerValue(project->resolveVariableValue(vd->name(), activeCircuit, activeModule), vd->dataType());
         if (!value.isUndefined()) values[vd->name()] = value;
     }
     return values;
@@ -112,7 +112,8 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
                                                 QString* outStatusText,
                                                 bool* outHasWarnings,
                                                 int* outInstructionCount,
-                                                int* outBinarySize)
+                                                int* outBinarySize,
+                                                const VariableManager* variables)
 {
     // The caller can leave out what it doesn't need
     const auto report = [&](const QString& status, bool hasWarnings, int instructions, int bytes) {
@@ -128,8 +129,8 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
         return false;
     }
 
-    const QJsonObject variables = variablesInScope(activeCircuit, activeModule);
-    const QByteArray circuit = circuitWith(src, inputs, outputs, variables);
+    const QJsonObject values = variablesInScope(variables, activeCircuit, activeModule);
+    const QByteArray circuit = circuitWith(src, inputs, outputs, values);
     le_compiler_options_t opts = le_compiler_options_init(LE_OPT_NONE);
     opts.eliminate_dead_code = 0;
     le_compile_result_t res;
@@ -138,7 +139,7 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
     const bool success = rc == 0 && res.success == 1;
     if (success) {
         const QString warnings = QString::fromUtf8(res.warnings).trimmed();
-        report(successText(res, warnings, variables.size()), !warnings.isEmpty(), res.instruction_count, static_cast<int>(res.binary_size));
+        report(successText(res, warnings, values.size()), !warnings.isEmpty(), res.instruction_count, static_cast<int>(res.binary_size));
     } else {
         const QString error = QString::fromUtf8(res.error_message);
         report(QString("[ERROR] Compilation error: %1").arg(error.isEmpty() ? "Unknown compilation error" : error), false, 0, 0);
@@ -186,7 +187,7 @@ void CodeBlockEditorDialog::checkCode()
     const QString text = code();
     QString status;
     bool hasWarnings = false;
-    const bool ok = validateCodeSnippet(text, inputs(), outputs(), m_activeCircuit, m_activeModule, &status, &hasWarnings);
+    const bool ok = validateCodeSnippet(text, inputs(), outputs(), m_activeCircuit, m_activeModule, &status, &hasWarnings, nullptr, nullptr, m_variables);
 
     status.remove(QLatin1String("Code block 'HDL_VALIDATE': ")); // the name that validateCodeSnippet() gives the block
 

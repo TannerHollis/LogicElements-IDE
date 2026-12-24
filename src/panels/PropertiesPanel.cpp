@@ -2,43 +2,25 @@
 #include "PropertiesPanel.h"
 #include "BoundPropertyEditor.h"
 #include "../nodes/NodeBase.h"
-#include "../nodes/NodePin.h"
-#include "../nodes/NodeConnection.h"
 #include "../models/NodeGraph.h"
 #include "../elements/LogicNodes.h"
-#include "../elements/CodeBlockNode.h"
-#include "../elements/CustomNode.h"
 #include "../elements/PortNodes.h"
-#include "../variables/VariableNode.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
 #include "../modules/ModuleNode.h"
-#include "../modules/ModuleDefinition.h"
 #include "../boards/BoardProfile.h"
 #include "../utils/HelpManager.h"
 #include "../styles/ThemeManager.h"
-#include "DspPlotWidget.h"
-#include "DspFilterDesignerDialog.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QLabel>
-#include <QtWidgets/QLineEdit>
-#include <QtWidgets/QSpinBox>
-#include <QtWidgets/QDoubleSpinBox>
-#include <QtWidgets/QComboBox>
-#include <QtWidgets/QCheckBox>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QHeaderView>
+#include <QtWidgets/QAbstractSpinBox>
+#include <QtWidgets/QGraphicsScene>
 #include <QtWidgets/QFrame>
-#include <QtWidgets/QMenu>
-#include <QtWidgets/QDialog>
-#include <QtWidgets/QInputDialog>
-#include <QtWidgets/QToolButton>
-#include <QtGui/QPainter>
-#include <QtGui/QIcon>
-#include <QtCore/QUuid>
-#include <QtCore/QDebug>
+#include <QtCore/QHash>
 #include <QtCore/QTimer>
 
 using namespace LogicElements;
@@ -53,35 +35,12 @@ PropertiesPanel::PropertiesPanel(QWidget* parent)
     , m_propertiesTable(nullptr)
 {
     m_boardProfile = BoardProfile::createDefaultSTM32();
-    initializePropertyBuilders();
     setupUI();
 
     connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, [this]() {
         setupUI();
         if (m_currentNode) {
             updateProperties();
-        }
-    });
-
-    // Live update when project variables change
-    connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
-        if (m_currentNode && isVisible()) {
-            scheduleUpdateProperties();
-        }
-    });
-    connect(VariableManager::instance(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
-        if (m_currentNode && isVisible()) {
-            scheduleUpdateProperties();
-        }
-    });
-    connect(VariableManager::instance(), &VariableManager::variableRegistered, this, [this](VariableDefinition*) {
-        if (m_currentNode && isVisible()) {
-            scheduleUpdateProperties();
-        }
-    });
-    connect(VariableManager::instance(), &VariableManager::variableUnregistered, this, [this](const QString&) {
-        if (m_currentNode && isVisible()) {
-            scheduleUpdateProperties();
         }
     });
 }
@@ -98,6 +57,22 @@ void PropertiesPanel::setBoardProfile(const BoardProfile& profile)
     }
 }
 
+void PropertiesPanel::followVariables(VariableManager* variables)
+{
+    if (variables == m_variables) return;
+    if (m_variables) disconnect(m_variables, nullptr, this, nullptr);
+    m_variables = variables;
+    if (!variables) return;
+
+    const auto update = [this] {
+        if (m_currentNode && isVisible()) scheduleUpdateProperties();
+    };
+    connect(variables, &VariableManager::variableValueChanged, this, update);
+    connect(variables, &VariableManager::variableChanged, this, update);
+    connect(variables, &VariableManager::variableRegistered, this, update);
+    connect(variables, &VariableManager::variableUnregistered, this, update);
+}
+
 void PropertiesPanel::setNode(NodeBase* node)
 {
     if (!node) {
@@ -112,9 +87,9 @@ void PropertiesPanel::setNode(NodeBase* node)
     }
 
     m_currentNode = node;
+    followVariables(node->variables());
 
-    connect(m_currentNode.data(), &NodeBase::propertyChanged, this, &PropertiesPanel::onPropertyChanged);
-    connect(m_currentNode.data(), &NodeBase::selectionChanged, this, &PropertiesPanel::onNodeSelectionChanged);
+    connect(m_currentNode.data(), &NodeBase::selectionChanged, this, &PropertiesPanel::setNode);
     connect(m_currentNode.data(), &QObject::destroyed, this, &PropertiesPanel::clearNode);
     updateProperties();
 }
@@ -314,7 +289,6 @@ void PropertiesPanel::rebuildPanel()
     m_propertiesTable->setColumnWidth(0, optimalWidth);
 
     m_mainLayout->addWidget(m_propertiesTable);
-    connect(m_propertiesTable, &QTableWidget::cellChanged, this, &PropertiesPanel::onCellChanged);
 
     // 3. Compact Element Documentation Footer Card
     if (m_currentNode && !qobject_cast<ModuleNode*>(m_currentNode) && !qobject_cast<RegionNode*>(m_currentNode)) {
@@ -354,9 +328,9 @@ void PropertiesPanel::rebuildPanel()
             "}"
             "QPushButton:hover {"
             "    background-color: %3;"
-            "    color: #ffffff;"
+            "    color: %4;"
             "}"
-        ).arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.primaryAccent.name()));
+        ).arg(theme.surfaceVariantBg.name(), theme.textPrimary.name(), theme.primaryAccent.name(), theme.onAccent().name()));
         QString currentType = m_currentNode->nodeType();
         connect(viewDocsBtn, &QPushButton::clicked, this, [currentType]() {
             HelpManager::openElementDoc(currentType);
@@ -387,35 +361,22 @@ QWidget* PropertiesPanel::buildCompactHeader()
     layout->setContentsMargins(4, 2, 4, 2);
     layout->setSpacing(8);
 
-    QString type = m_currentNode->nodeType();
-    QString typeLabel = type.toUpper();
-
-    if (qobject_cast<DigitalInputNode*>(m_currentNode)) {
-        typeLabel = "DIGITAL IN";
-    } else if (qobject_cast<DigitalOutputNode*>(m_currentNode)) {
-        typeLabel = "DIGITAL OUT";
-    } else if (qobject_cast<AnalogInputNode*>(m_currentNode)) {
-        typeLabel = "ANALOG IN";
-    } else if (qobject_cast<AnalogOutputNode*>(m_currentNode)) {
-        typeLabel = "ANALOG OUT";
-    } else if (qobject_cast<PortInputNode*>(m_currentNode)) {
-        typeLabel = "PORT IN";
-    } else if (qobject_cast<PortOutputNode*>(m_currentNode)) {
-        typeLabel = "PORT OUT";
-    } else if (qobject_cast<RegionNode*>(m_currentNode)) {
-        typeLabel = "REGION";
-    }
+    // The names that people know from the palette, where the type isn't one
+    static const QHash<QString, QString> typeLabels{{"DigitalInput", "DIGITAL IN"}, {"DigitalOutput", "DIGITAL OUT"}, {"AnalogInput", "ANALOG IN"},
+                                                    {"AnalogOutput", "ANALOG OUT"}, {"PortInput", "PORT IN"}, {"PortOutput", "PORT OUT"}};
+    const QString type = m_currentNode->nodeType();
+    const QString typeLabel = typeLabels.value(type, type.toUpper());
 
     QLabel* badge = new QLabel(QString(" %1 ").arg(typeLabel), header);
     badge->setStyleSheet(QString(
         "background-color: %1;"
-        "color: #ffffff;"
+        "color: %2;"
         "font-weight: bold;"
         "font-size: 10px;"
         "border-radius: 2px;"
         "padding: 1px 4px;"
         "border: none;"
-    ).arg(theme.primaryAccent.name()));
+    ).arg(theme.primaryAccent.name(), theme.onAccent().name()));
 
     QString displayTitle = m_currentNode->title();
     if (auto* pinIn = qobject_cast<PortInputNode*>(m_currentNode)) {
@@ -438,8 +399,9 @@ QWidget* PropertiesPanel::buildCompactHeader()
     docBtn->setStyleSheet(QString(
         "QPushButton {"
         "    background-color: %1;"
-        "    color: #ffffff;"
+        "    color: %3;"
         "    border-radius: 9px;"
+        "    padding: 0;"
         "    font-weight: bold;"
         "    font-size: 11px;"
         "    border: none;"
@@ -447,7 +409,7 @@ QWidget* PropertiesPanel::buildCompactHeader()
         "QPushButton:hover {"
         "    background-color: %2;"
         "}"
-    ).arg(theme.primaryAccent.name(), theme.primaryAccent.lighter(115).name()));
+    ).arg(theme.primaryAccent.name(), theme.primaryAccent.lighter(115).name(), theme.onAccent().name()));
     QString nodeType = m_currentNode->nodeType();
     connect(docBtn, &QPushButton::clicked, this, [nodeType]() {
         HelpManager::openElementDoc(nodeType);
@@ -513,43 +475,13 @@ void PropertiesPanel::addPlotTableRow(QWidget* plotWidget, int height)
     m_propertiesTable->setRowHeight(row, height);
 }
 
-QWidget* PropertiesPanel::createBoundPropertyEditor(const QString& propKey, QWidget* literalEditor, std::function<void(const QVariant&)> onLiteralValueChanged)
+void PropertiesPanel::addBoundTableRow(const QString& label, const QString& propKey, QWidget* literalEditor)
 {
-    return BoundPropertyEditor::create(
-        m_currentNode.data(),
-        propKey,
-        literalEditor,
-        onLiteralValueChanged,
+    addTableRow(label, new BoundPropertyEditor(
+        m_currentNode.data(), propKey, literalEditor,
         [this](const QString& key, const QVariant& val) { notifyNodeChanged(key, val); },
         [this]() { scheduleUpdateProperties(); },
-        this
-    );
-}
-
-void PropertiesPanel::addBoundTableRow(const QString& label, const QString& propKey, QWidget* literalEditor, std::function<void(const QVariant&)> onLiteralValueChanged)
-{
-    QWidget* boundEditor = createBoundPropertyEditor(propKey, literalEditor, onLiteralValueChanged);
-    addTableRow(label, boundEditor);
-}
-
-// Note: initializePropertyBuilders(), populateGenericProperties(), and populatePinSummary()
-// are implemented in PropertiesPanel_Builders.cpp.
-
-// Note: populateTable() is implemented in PropertiesPanel_Dispatch.cpp.
-
-void PropertiesPanel::onCellChanged(int row, int column)
-{
-    if (m_updating || column != 1 || !m_currentNode || !m_propertiesTable) return;
-
-    QTableWidgetItem* keyItem = m_propertiesTable->item(row, 0);
-    QTableWidgetItem* valItem = m_propertiesTable->item(row, 1);
-    if (!keyItem || !valItem) return;
-
-    QString key = keyItem->text();
-    QString val = valItem->text();
-
-    m_currentNode->setProperty(key, val);
-    notifyNodeChanged(key, val);
+        this));
 }
 
 void PropertiesPanel::notifyNodeChanged(const QString& propName, const QVariant& val)
@@ -564,21 +496,4 @@ void PropertiesPanel::notifyNodeChanged(const QString& propName, const QVariant&
         }
     }
     emit propertyChanged(propName, val);
-}
-
-void PropertiesPanel::onPropertyChanged()
-{
-}
-
-void PropertiesPanel::onNodeSelectionChanged(NodeBase* node)
-{
-    setNode(node);
-}
-
-void PropertiesPanel::onDataTypeChanged(const QString& nodeType, const QString& newValue)
-{
-    Q_UNUSED(nodeType);
-    if (m_currentNode) {
-        m_currentNode->setProperty("dataType", newValue);
-    }
 }

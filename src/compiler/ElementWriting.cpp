@@ -267,10 +267,10 @@ void writeCodeBlock(const CircuitElement& e, QJsonObject& el, CircuitWriting& wr
                 }
             }
         }
-    } else if (VariableManager::instance()) {
-        for (VariableDefinition* vd : VariableManager::instance()->getVisibleVariables(e.sheet, e.module)) {
+    } else if (const VariableManager* known = e.variables()) {
+        for (VariableDefinition* vd : known->getVisibleVariables(e.sheet, e.module)) {
             if (!vd || vd->name().isEmpty()) continue;
-            QVariant v = VariableManager::instance()->resolveVariableValue(vd->name(), e.sheet, e.module);
+            QVariant v = known->resolveVariableValue(vd->name(), e.sheet, e.module);
             if (vd->dataType() == DataType::Boolean || v.typeId() == QMetaType::Bool) {
                 cbVars[vd->name()] = v.toBool();
             } else if (v.typeId() == QMetaType::Int || v.typeId() == QMetaType::LongLong) {

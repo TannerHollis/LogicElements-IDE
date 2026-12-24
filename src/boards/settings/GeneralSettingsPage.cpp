@@ -3,11 +3,11 @@
 #include "../../models/ProjectModel.h"
 #include "../../compiler/CircuitCompiler.h"
 #include "../../models/ProjectInfo.h"
+#include "../../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QGroupBox>
-#include <QtWidgets/QMessageBox>
 
 namespace {
 
@@ -323,13 +323,13 @@ void GeneralSettingsPage::onKeygenClicked()
         if (m_publicKeyEdit) m_publicKeyEdit->setText(pubHex);
         if (m_secretKeyEdit) m_secretKeyEdit->setText(privHex);
         if (m_signBinaryCheck) m_signBinaryCheck->setChecked(true);
-        QMessageBox::information(this, "Keypair Generated",
+        Messages::inform(this, "Keypair Generated",
             "A new Ed25519 256-bit cryptographic keypair has been generated successfully.\n\n"
             "Public Key:\n" + pubHex + "\n\n"
             "Secret Key:\n" + privHex + "\n\n"
             "The container will now be signed with this key on compilation.");
     } else {
-        QMessageBox::warning(this, "Key Generation Failed", "Failed to generate Ed25519 keypair.");
+        Messages::warn(this, "Key Generation Failed", "Failed to generate Ed25519 keypair.");
     }
 }
 
@@ -347,7 +347,7 @@ void GeneralSettingsPage::updateMultiRatePreview()
     if (m_rateSlowDivSpin) m_rateSlowDivSpin->setEnabled(enabled);
 
     if (!enabled) {
-        m_multiRatePreviewLabel->setText("<span style='color:#888888;'>Single-rate execution: all logic runs at the base scan rate.</span>");
+        m_multiRatePreviewLabel->setText("Single-rate execution: all logic runs at the base scan rate.");
         return;
     }
 

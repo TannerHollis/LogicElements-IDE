@@ -6,6 +6,8 @@
 #include <QtCore/QVariant>
 #include <cstdint>
 
+class VariableManager;
+
 /**
  * What an element is, without its drawing: its type, its names, its settings, and its marks for the recorders.
  *
@@ -29,6 +31,9 @@ public:
     bool isBooleanGate() const;
     bool isArithmeticOp() const;
     bool isComparator() const;
+
+    /** The variables that its settings can name: those of its project. nullptr if it isn't in one, as in the palette */
+    virtual const VariableManager* variables() const { return nullptr; }
 
     // Settings
     QVariantMap properties() const { return m_properties; }
@@ -64,7 +69,7 @@ protected:
     void releaseProperty(const QString& name);
 
     /** The value of a variable now, or its default. Not valid: there is no such variable */
-    static QVariant valueOfVariable(const QString& name);
+    QVariant valueOfVariable(const QString& name) const;
 
     QString m_nodeType;
     QString m_nodeId;

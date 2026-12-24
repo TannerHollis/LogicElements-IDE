@@ -72,7 +72,7 @@ void ElementDocDialog::setupUI()
     topBar->addWidget(m_searchEdit, 2);
 
     m_breadcrumbLabel = new QLabel("Documentation", this);
-    m_breadcrumbLabel->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: bold;").arg(theme.textSecondary.name()));
+    setRole(m_breadcrumbLabel, "muted strong");
     topBar->addWidget(m_breadcrumbLabel, 3);
 
     m_openExternalBtn = new QPushButton("Open Guide Externally", this);
@@ -134,47 +134,13 @@ void ElementDocDialog::showGuide(const QString& guideName)
 
 void ElementDocDialog::applyTheme(const ThemeColors& theme)
 {
-    // 1. Breadcrumb label
-    if (m_breadcrumbLabel) {
-        m_breadcrumbLabel->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: bold;").arg(theme.textSecondary.name()));
-    }
-
-    // 2. Buttons
-    QString btnStyle = QString(
-        "QPushButton { background-color: %1; color: %2; border: 1px solid %3; padding: 5px 12px; border-radius: 3px; font-size: 12px; }"
-        "QPushButton:hover { background-color: %4; }"
-    ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(), theme.surfaceVariantBg.name());
-
-    if (m_openExternalBtn) m_openExternalBtn->setStyleSheet(btnStyle);
-    if (m_copyBtn) m_copyBtn->setStyleSheet(btnStyle);
-    if (m_closeBtn) m_closeBtn->setStyleSheet(btnStyle);
-
-    // 3. Search Edit
-    if (m_searchEdit) {
-        m_searchEdit->setStyleSheet(QString(
-            "QLineEdit { background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 5px 8px; font-size: 12px; }"
-            "QLineEdit:focus { border: 1px solid %4; }"
-        ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(), theme.primaryAccent.name()));
-    }
-
-    // 4. Nav Tree
-    if (m_navTree) {
-        m_navTree->setStyleSheet(QString(
-            "QTreeWidget { background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 4px; }"
-            "QTreeWidget::item { padding: 4px 2px; border-radius: 3px; }"
-            "QTreeWidget::item:hover { background-color: %4; }"
-            "QTreeWidget::item:selected { background-color: %5; color: #FFFFFF; font-weight: bold; }"
-        ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(), theme.surfaceVariantBg.name(), theme.primaryAccent.name()));
-    }
-
-    // 5. Doc Browser
-    if (m_docBrowser) {
-        m_docBrowser->setStyleSheet(QString(
-            "QTextBrowser { background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; selection-background-color: %4; selection-color: #FFFFFF; }"
-        ).arg(theme.surfaceBg.name(), theme.textPrimary.name(), theme.borderColor.name(), theme.selectionBg.name()));
-    }
-
-    // Refresh active content styling
+    const QString framed = framedStyle(theme);
+    m_docBrowser->setStyleSheet(framed);
+    m_navTree->setStyleSheet(framed + QString(
+        "QTreeView { padding: 4px; }"
+        "QTreeView::item { border-radius: 3px; }"
+        "QTreeView::item:selected { background-color: %1; color: %2; font-weight: bold; }"
+    ).arg(theme.primaryAccent.name(), theme.onAccent().name()));
     renderCurrentSelection();
 }
 

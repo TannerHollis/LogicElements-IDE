@@ -104,6 +104,7 @@ private:
     QGroupBox* makeMeterGroup();
     QGroupBox* makeTimingGroup();
     void updateFeatureBadges();
+    void setLabelRoles();
     void updateSlotStatus();
 
     BoardProfile m_profile;

@@ -4,7 +4,7 @@
 #include "ModuleForm.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
-#include <QtWidgets/QMessageBox>
+#include "../widgets/Messages.h"
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QTextEdit>
 #include <QtWidgets/QTableWidget>
@@ -65,7 +65,7 @@ ModuleForm ModuleDefinitionDialog::form() const
 
 void ModuleDefinitionDialog::showProblem(const ModuleFormProblem& problem)
 {
-    QMessageBox::warning(this, "Validation Error", problem.message);
+    Messages::warn(this, "Validation Error", problem.message);
     m_tabs->setCurrentIndex(problem.part == ModuleFormProblem::Part::Parameters ? 1 : 0);
     if (problem.part == ModuleFormProblem::Part::Name) m_nameEdit->setFocus();
 }
@@ -77,7 +77,7 @@ bool ModuleDefinitionDialog::validateAndSave()
     const auto isTaken = [this](const ModuleForm::Parameter& parameter) {
         const VariableDefinition* existing = m_definition->getParameter(parameter.name);
         const QString excludeId = parameter.variableId.isEmpty() && existing ? existing->variableId() : parameter.variableId;
-        return !VariableManager::instance()->isVariableNameAvailable(parameter.name, VariableScope::ModuleParameter, m_definition->moduleId(), excludeId);
+        return !m_definition->variables()->isVariableNameAvailable(parameter.name, VariableScope::ModuleParameter, m_definition->moduleId(), excludeId);
     };
     const ModuleForm entered = form();
     const QList<ModuleFormProblem> problems = checkModuleForm(entered, isTaken);
@@ -87,7 +87,7 @@ bool ModuleDefinitionDialog::validateAndSave()
     }
 
     applyModuleForm(entered, *m_definition);
-    if (VariableManager* vm = VariableManager::instance()) {
+    if (VariableManager* vm = m_definition->variables()) {
         vm->scheduleSaveVariables();
     }
     return true;

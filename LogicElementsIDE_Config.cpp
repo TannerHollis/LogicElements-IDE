@@ -22,8 +22,8 @@
 #include "src/modules/ModuleDefinition.h"
 #include "src/settings/AppSettings.h"
 #include "src/models/ProjectInfo.h"
+#include "src/widgets/Messages.h"
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QTimer>
 
 void LogicElementsIDE::exportConfiguration()
@@ -195,7 +195,7 @@ void LogicElementsIDE::loadBoardConfig(const QString& filePath)
     if (prof.loadFromFile(file)) {
         changeBoard(&prof, "file");
     } else {
-        QMessageBox::warning(this, "Load Error", "Failed to load board configuration file.");
+        Messages::warn(this, "Load Error", "Failed to load board configuration file.");
     }
 }
 

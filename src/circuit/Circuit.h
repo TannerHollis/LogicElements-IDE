@@ -4,6 +4,7 @@
 #include "ElementData.h"
 #include <QtCore/QHash>
 #include <QtCore/QList>
+#include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <memory>
 
@@ -18,7 +19,9 @@ struct CircuitPin
 /** An element of a circuit: what it is, its pins, and where it came from */
 struct CircuitElement : ElementData
 {
-    explicit CircuitElement(const ElementData& data) : ElementData(data) {}
+    explicit CircuitElement(const ElementData& data);
+
+    const VariableManager* variables() const override;
 
     /** Its name for the compiler, and the name that lists show */
     void setNames(const QString& id, const QString& title) { m_nodeId = id; m_title = title; }
@@ -37,6 +40,9 @@ struct CircuitElement : ElementData
     QString sheet, module;                              ///< Where it is, which says what variables it sees
     QString instanceOf;                                 ///< Of a module on a sheet: which one, by its id in ModuleCircuits
     QVariantMap parameters;                             ///< Of a module on a sheet: the values it gives its parameters
+
+private:
+    QPointer<const VariableManager> m_variables; ///< Of the project it came from, which can be closed before the circuit goes
 };
 
 /** A wire, from an output to an input. The elements are places in Circuit::elements */
@@ -60,6 +66,7 @@ struct Circuit
 {
     QList<CircuitElement> elements;
     QList<CircuitWire> wires;
+    QPointer<const VariableManager> variables; ///< Those of its project. Empty if it has none
 
     const CircuitElement& elementAt(const CircuitWire::End& end) const { return elements.at(end.element); }
 };
