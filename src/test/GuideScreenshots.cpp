@@ -898,7 +898,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             window.dockLayoutManager()->showHistoryPanel();
             history->showHistory(exampleHistory());
             history->select({{HistoryPlace::Kind::Mark, 0}, {HistoryPlace::Kind::Mark, 2}});
-            window.resize(1360, 680);
+            window.resize(1360, 590);
             settle(300);
             camera.shoot(window.dockLayoutManager()->rightTabWidget(), "history");
             const QString report = QDir(folder.path()).filePath("report.pdf");

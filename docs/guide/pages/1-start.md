@@ -29,7 +29,7 @@ If LogicElements IDE is new to you, start with pages {p:window} to {p:files}. Af
 
 1. **Catalog.** Every element that you can place. Type to search, then drag one out. {p:catalog}
 2. **Sheet.** The drawing. Each tab is a page of the same project, and **+** adds one. {p:pages}
-3. **Inspector.** The settings of what you selected. Two more tabs hold the board and the variables. {p:inspector}
+3. **Inspector.** The settings of what you selected. More tabs hold the board, the variables, and the history. {p:inspector}
 4. **System Log.** What the IDE did and what went wrong. Behind it are the disassembly and the command line of the board. {p:compile}
 5. **Layer.** Switches the sheet to a view for choosing what to record. {p:overlay}
 6. **Target.** The serial port. The other board controls are to its right. If you can't see them, widen the window. {p:connect}
@@ -123,6 +123,27 @@ modules/       My Modules
 autosaves/     backups
 settings.ini   options
 ```
+
+# The history of a project {#history figure}
+
+The **History** tab beside the inspector lists what was done, when, and by whom, newest first. It is saved in the project file, so whoever gets the file can read it, and [[Ctrl+Z]] works there too.
+
+- **Click a step** to go there. What is after it is undone, in gray, and stays until you change something.
+- **A save** has a disk in front of it. Saves always stay. Double-click one to go back to it.
+- **Write a note** for the selected save, such as "As commissioned".
+- **Compare** lists what changed between two lines. Select the second with [[Ctrl]]. With one, it compares with the project as it is now. {p:compare}
+
+## Your name
+
+Enter it in **File > Options > General & Storage**. Until then, the IDE takes the author of the last project that you made with the wizard, or leaves the author empty.
+
+## Without the past
+
+**File > Save Without History** writes a copy that doesn't tell what was done before, such as for a customer. Your own project stays as it is.
+
+===
+
+![Two saves, selected to compare them. The last step is undone](history.png)
 
 # Comparing two projects {#compare figure}
 
