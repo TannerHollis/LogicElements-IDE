@@ -88,6 +88,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The builds here use CMake, so they wouldn't notice a file that is missing in the project for Visual Studio
+      - name: Check the list of source files
+        run: python packaging/project_files.py --check
+
       - name: Install Qt
         run: |
           sudo apt-get update
