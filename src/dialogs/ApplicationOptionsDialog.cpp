@@ -378,7 +378,8 @@ void ApplicationOptionsDialog::applySettings()
     AppSettings::setAutoLoadLastProject(m_autoLoadLastProjectCheck->isChecked());
     if (m_systemTitleBarCheck) AppSettings::setSystemTitleBar(m_systemTitleBarCheck->isChecked());
     AppSettings::setUndoLimit(m_undoLimitSpin->value());
-    AppSettings::setUserName(m_userNameEdit->text());
+    // Unchanged, it stays the one of the last new project, if it was that
+    if (m_userNameEdit->text() != AppSettings::userName()) AppSettings::setUserName(m_userNameEdit->text());
 
     // Canvas
     AppSettings::setDefaultSnapToGrid(m_defaultSnapToGridCheck->isChecked());
