@@ -1,4 +1,4 @@
-# Unpacks the zip that people download, and runs the self-tests and the command line tool from it, without Qt or a compiler on the PATH.
+# Unpacks the zip that people download, and runs the self-tests and the command line tools from it, without Qt or a compiler on the PATH.
 $ErrorActionPreference = "Stop"
 $zip = Get-ChildItem "$PSScriptRoot/../dist/*-windows-x64.zip"
 if (@($zip).Count -ne 1) { throw "Expected one zip in dist, found $(@($zip).Count)" }
@@ -15,6 +15,9 @@ try {
     $output = & "$app\le.exe" sim "$folder\smoke.lebin"
     if ($LASTEXITCODE) { throw "le.exe sim failed: $output" }
     Write-Host "le.exe compiles and simulates"
+    $output = & "$app\LogicElements-CLI.exe" compile "$app\examples\Feeder_Relay.lep" --json
+    if ($LASTEXITCODE -or -not ($output | Out-String | ConvertFrom-Json).compiles) { throw "LogicElements-CLI compile failed: $output" }
+    Write-Host "LogicElements-CLI compiles the feeder relay"
 
     $run = Start-Process "$app\LogicElements-IDE.exe" "--test" -PassThru
     $null = $run.Handle  # without it, PowerShell forgets the exit code

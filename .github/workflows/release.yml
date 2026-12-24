@@ -104,10 +104,11 @@ jobs:
           cmake -B build/cmake -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$RUNNER_TEMP/Qt/$QT/gcc_64"
           cmake --build build/cmake --target LogicElements-IDE
 
-      - name: Test the command line tool
+      - name: Test the command line tools
         run: |
           build/cmake/le compile packaging/smoke.json -o "$RUNNER_TEMP/smoke.lebin"
           build/cmake/le sim "$RUNNER_TEMP/smoke.lebin"
+          build/cmake/LogicElements-CLI compile examples/Feeder_Relay.lep
 
       - name: Test the program
         timeout-minutes: 15

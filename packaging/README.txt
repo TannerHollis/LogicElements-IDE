@@ -14,6 +14,8 @@ Examples:   examples\Line_Terminal_Protection.lep
             examples\Transformer_Relay.lep
 Problems:   https://github.com/TannerHollis/LogicElements-IDE/issues
 
+LogicElements-CLI.exe reads projects for scripts and AI agents. "LogicElements-CLI --help" lists what it can do, and the guide has a page on it.
+
 Your settings and backups are in %APPDATA%\LogicElements-IDE. They stay there when you delete this folder or replace it with a newer version.
 
 IMPORTANT: This is an early version. The protection elements aren't certified, and haven't been compared with a commercial relay. Before a circuit controls or protects real equipment, test it on the bench, and keep an independent protection in place.
