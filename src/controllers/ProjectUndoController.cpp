@@ -6,36 +6,10 @@
 #include "../panels/PropertiesPanel.h"
 #include "../serialization/JsonSerializer.h"
 #include "../settings/AppSettings.h"
+#include "../variables/VariableManager.h"
+#include <QtCore/QDateTime>
 #include <QtCore/QJsonDocument>
-#include <QtGui/QUndoCommand>
-#include <QtGui/QUndoStack>
 #include <QtWidgets/QTabWidget>
-
-class ProjectSnapshotCommand : public QUndoCommand
-{
-public:
-    ProjectSnapshotCommand(ProjectUndoController* controller, const QJsonObject& before, const QJsonObject& after, const QString& text)
-        : QUndoCommand(text)
-        , m_controller(controller)
-        , m_before(before)
-        , m_after(after)
-    {
-    }
-
-    void undo() override { m_controller->restoreProjectSnapshot(m_before); }
-
-    void redo() override
-    {
-        if (m_isFirstRedo) m_isFirstRedo = false; // the stack calls it for a change that is there already
-        else m_controller->restoreProjectSnapshot(m_after);
-    }
-
-private:
-    ProjectUndoController* m_controller;
-    QJsonObject m_before;
-    QJsonObject m_after;
-    bool m_isFirstRedo = true;
-};
 
 ProjectUndoController::ProjectUndoController(ProjectModel* project, JsonSerializer* serializer, SheetController* sheets, PropertiesPanel* properties, QObject* parent)
     : QObject(parent)
@@ -43,9 +17,7 @@ ProjectUndoController::ProjectUndoController(ProjectModel* project, JsonSerializ
     , m_serializer(serializer)
     , m_sheets(sheets)
     , m_properties(properties)
-    , m_undoStack(new QUndoStack(this))
 {
-    m_undoStack->setUndoLimit(AppSettings::undoLimit());
 }
 
 void ProjectUndoController::attach(NodeGraphicsScene* scene)
@@ -54,52 +26,136 @@ void ProjectUndoController::attach(NodeGraphicsScene* scene)
     connect(scene, &NodeGraphicsScene::stateModified, this, &ProjectUndoController::commitUndoPostState);
 }
 
-void ProjectUndoController::applyUndoLimit()
+QString ProjectUndoController::undoText() const
 {
-    if (m_undoStack->undoLimit() == AppSettings::undoLimit()) return;
-    m_undoStack->clear(); // the limit can only change on an empty stack
-    m_undoStack->setUndoLimit(AppSettings::undoLimit());
+    return canUndo() ? m_history.steps().at(m_history.index() - 1).action : QString();
 }
 
-void ProjectUndoController::reset()
+QString ProjectUndoController::redoText() const
 {
-    m_undoStack->clear();
-    m_pendingUndoPreState = QJsonObject();
+    return canRedo() ? m_history.steps().at(m_history.index()).action : QString();
 }
 
-QJsonObject ProjectUndoController::captureProjectSnapshot()
+QJsonObject ProjectUndoController::captureState()
 {
     m_sheets->syncProjectModel();
-    QJsonObject snapshot = m_serializer->serializeProject(m_projectModel).object();
-    snapshot.remove("created"); // the time of writing. A click that lasts into the next second isn't a change
-    const QTabWidget* tabs = m_sheets->tabWidget();
-    snapshot["__activeTabIndex"] = tabs->currentIndex();
-    snapshot["__activeTabName"] = tabs->tabText(tabs->currentIndex());
-    return snapshot;
+    return ProjectHistory::stateOf(m_serializer->serializeProject(m_projectModel).object());
 }
 
-void ProjectUndoController::restoreProjectSnapshot(const QJsonObject& snapshot)
-{
-    if (snapshot.isEmpty()) return;
+// --- Writing the history
 
-    m_isRestoringUndo = true;
-    m_pendingUndoPreState = QJsonObject();
+HistoryStep ProjectUndoController::stepNow(const QString& action) const
+{
+    const QTabWidget* tabs = m_sheets->tabWidget();
+    return {0, action, QDateTime::currentDateTime(), AppSettings::userName(), tabs->tabText(tabs->currentIndex())};
+}
+
+void ProjectUndoController::recordOtherChanges()
+{
+    if (m_isRestoring || m_isRecording) return;
+    const QJsonObject now = captureState();
+    if (now == m_history.state()) return;
+    m_history.addStep(stepNow(tr("Change Settings")), now, AppSettings::undoLimit());
+    emit historyChanged();
+}
+
+void ProjectUndoController::recordUndoPreState()
+{
+    if (m_isRestoring || m_isRecording) return;
+    recordOtherChanges();
+    m_isRecording = true;
+}
+
+void ProjectUndoController::commitUndoPostState(const QString& actionName)
+{
+    if (m_isRestoring || !m_isRecording) return;
+    m_isRecording = false;
+    const QJsonObject now = captureState();
+    if (now == m_history.state() || actionName.isEmpty()) return;
+    m_history.addStep(stepNow(actionName), now, AppSettings::undoLimit());
+    m_projectModel->setModified(true); // also for what only moved
+    emit historyChanged();
+}
+
+void ProjectUndoController::setNote(int mark, const QString& note)
+{
+    m_history.setNote(mark, note);
+    m_projectModel->setModified(true);
+    emit historyChanged();
+}
+
+// --- Going back and forward
+
+// Each of these first writes down what isn't in the history yet, so that it isn't lost
+
+void ProjectUndoController::undo()
+{
+    recordOtherChanges();
+    if (canUndo()) moveTo({HistoryPlace::Kind::Step, m_history.index() - 1});
+}
+
+void ProjectUndoController::redo()
+{
+    recordOtherChanges();
+    if (canRedo()) moveTo({HistoryPlace::Kind::Step, m_history.index() + 1});
+}
+
+void ProjectUndoController::goTo(const HistoryPlace& place)
+{
+    recordOtherChanges();
+    const bool isThere = place.isMark() || place.index <= m_history.steps().size(); // what was undone may be gone now
+    if (isThere) moveTo(place);
+}
+
+void ProjectUndoController::moveTo(const HistoryPlace& place)
+{
+    const int from = m_history.index(), to = m_history.indexOf(place);
+    if (to == from) return;
+    if (to >= 0) {
+        if (!m_history.goTo(to)) return lose(tr("a step can't be read"));
+        // Where the last step was done that this went through
+        show(m_history.state(), m_history.steps().at(to < from ? to : to - 1).sheet);
+    } else { // no steps lead to this save any more, so going there is a new one, after all others
+        const QJsonObject state = m_history.stateAt(place);
+        if (state.isEmpty() || !m_history.goTo(int(m_history.steps().size()))) return lose(tr("a save can't be read"));
+        const QString when = m_history.timeOf(place).toString("yyyy-MM-dd hh:mm");
+        m_history.addStep(stepNow(tr("Go Back to the Save of %1").arg(when)), state, AppSettings::undoLimit());
+        show(state, QString());
+    }
+    m_history.settle(captureState());
+    emit historyChanged();
+}
+
+void ProjectUndoController::lose(const QString& why)
+{
+    emit historyLost(why);
+    reset();
+}
+
+void ProjectUndoController::show(const QJsonObject& state, const QString& sheet)
+{
+    m_isRestoring = true;
+    m_isRecording = false;
     m_properties->clearNode();
     m_sheets->closeAll();
-    m_projectModel->clearProject();
 
-    QJsonObject project = snapshot;
-    const int activeIndex = project.take("__activeTabIndex").toInt(0);
-    const QString activeName = project.take("__activeTabName").toString();
-    m_serializer->deserializeProject(m_projectModel, QJsonDocument(project));
-    openRestoredSheets(activeIndex, activeName);
+    const ProjectInfo info = m_projectModel->projectInfo();
+    const CompileStats stats = m_projectModel->compileStats();
+    m_projectModel->clearProject();
+    m_projectModel->variables()->clearVariables();
+    m_serializer->deserializeProject(m_projectModel, QJsonDocument(state));
+    m_projectModel->setCompileStats(stats);
+    ProjectInfo restoredInfo = m_projectModel->projectInfo();
+    restoredInfo.keepWhatFilesLack(info);
+    m_projectModel->setProjectInfo(restoredInfo);
+    openRestoredSheets(sheet);
 
     emit restored();
     m_projectModel->setModified(true);
-    m_isRestoringUndo = false;
+    m_isRestoring = false;
 }
 
-void ProjectUndoController::openRestoredSheets(int activeIndex, const QString& activeName)
+void ProjectUndoController::openRestoredSheets(const QString& front)
 {
     if (!m_sheets->openProjectSheets()) {
         m_sheets->createSheet();
@@ -107,37 +163,41 @@ void ProjectUndoController::openRestoredSheets(int activeIndex, const QString& a
     }
     const QTabWidget* tabs = m_sheets->tabWidget();
     int index = 0;
-    if (!activeName.isEmpty()) {
-        while (index < tabs->count() && tabs->tabText(index) != activeName) ++index;
-    } else {
-        index = activeIndex;
-    }
-    m_sheets->makeCurrent(index >= 0 && index < tabs->count() ? index : 0);
+    while (index < tabs->count() && tabs->tabText(index) != front) ++index;
+    m_sheets->makeCurrent(index < tabs->count() ? index : 0);
 }
 
-void ProjectUndoController::recordUndoPreState()
+// --- With the project file
+
+void ProjectUndoController::reset()
 {
-    if (m_isRestoringUndo) return;
-    if (m_pendingUndoPreState.isEmpty()) m_pendingUndoPreState = captureProjectSnapshot();
+    m_history = ProjectHistory(captureState());
+    m_isRecording = false;
+    emit historyChanged();
 }
 
-void ProjectUndoController::commitUndoPostState(const QString& actionName)
+void ProjectUndoController::open(const QJsonObject& file)
 {
-    if (m_isRestoringUndo || m_pendingUndoPreState.isEmpty()) return;
-    const QJsonObject after = captureProjectSnapshot();
-    if (after != m_pendingUndoPreState && !actionName.isEmpty()) {
-        m_undoStack->push(new ProjectSnapshotCommand(this, m_pendingUndoPreState, after, actionName));
-        m_projectModel->setModified(true); // also for what only moved
-    }
-    m_pendingUndoPreState = QJsonObject();
+    const QJsonObject state = ProjectHistory::stateOf(file);
+    QString error;
+    m_history = file.contains("history") ? ProjectHistory::fromJson(file["history"].toObject(), state, &error) : ProjectHistory(state);
+    if (!error.isEmpty()) emit historyLost(error);
+    if (m_history.marks().isEmpty()) m_history.addMark(QDateTime::fromString(file["created"].toString(), Qt::ISODate), {}); // it was saved then
+    m_history.settle(captureState());
+    m_isRecording = false;
+    emit historyChanged();
 }
 
-void ProjectUndoController::undo()
+ProjectHistory ProjectUndoController::historyFor(const QJsonObject& project) const
 {
-    if (m_undoStack->canUndo()) m_undoStack->undo();
+    ProjectHistory history = m_history;
+    const QJsonObject state = ProjectHistory::stateOf(project);
+    if (state != history.state()) history.addStep(stepNow(tr("Change Settings")), state, AppSettings::undoLimit());
+    return history;
 }
 
-void ProjectUndoController::redo()
+void ProjectUndoController::saved(const ProjectHistory& history)
 {
-    if (m_undoStack->canRedo()) m_undoStack->redo();
+    m_history = history;
+    emit historyChanged();
 }

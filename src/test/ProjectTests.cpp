@@ -38,7 +38,6 @@
 #include "../controllers/SheetController.h"
 #include "TestSupport.h"
 #include "../controllers/BoardController.h"
-#include <QtGui/QUndoStack>
 #include <QtCore/QTimer>
 #include <QtCore/QByteArray>
 #include <QtCore/QJsonObject>
@@ -830,10 +829,10 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
     // 4. LogicElementsIDE Undo / Redo Execution and State Tracking
     {
         LogicElementsIDE ui;
-        TEST_ASSERT(ui.projectUndoController()->undoStack() != nullptr, "LogicElementsIDE initializes QUndoStack");
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoLimit() == 100, "QUndoStack limit matches AppSettings default (100)");
-        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canUndo(), "Initial project state cannot undo");
-        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "Initial project state cannot redo");
+        TEST_ASSERT(ui.projectUndoController()->history().index() == 0, "LogicElementsIDE starts with an empty history");
+        TEST_ASSERT(AppSettings::undoLimit() == 100, "The limit is the default of AppSettings (100)");
+        TEST_ASSERT(!ui.projectUndoController()->canUndo(), "Initial project state cannot undo");
+        TEST_ASSERT(!ui.projectUndoController()->canRedo(), "Initial project state cannot redo");
         TEST_ASSERT(ui.actions().undo != nullptr && !ui.actions().undo->isEnabled(), "m_undoAction is initially disabled");
         TEST_ASSERT(ui.actions().redo != nullptr && !ui.actions().redo->isEnabled(), "m_redoAction is initially disabled");
 
@@ -842,10 +841,10 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
         TEST_ASSERT(scene != nullptr, "currentScene exists");
         emit scene->nodeRequested("AND", QPointF(100, 100));
 
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo after adding node");
-        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack cannot redo right after new action");
+        TEST_ASSERT(ui.projectUndoController()->canUndo(), "The history canUndo after adding node");
+        TEST_ASSERT(!ui.projectUndoController()->canRedo(), "The history cannot redo right after new action");
         TEST_ASSERT(ui.actions().undo->isEnabled(), "m_undoAction is enabled after adding node");
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoText().contains("AND"), "Undo text contains action description");
+        TEST_ASSERT(ui.projectUndoController()->undoText().contains("AND"), "Undo text contains action description");
 
         // Check node exists in scene
         QList<NodeBase*> nodesAfterAdd;
@@ -857,8 +856,8 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
 
         // Perform Undo
         ui.actions().undo->trigger();
-        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo is false after undoing sole action");
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack canRedo is true after undo");
+        TEST_ASSERT(!ui.projectUndoController()->canUndo(), "The history canUndo is false after undoing sole action");
+        TEST_ASSERT(ui.projectUndoController()->canRedo(), "The history canRedo is true after undo");
         TEST_ASSERT(!ui.actions().undo->isEnabled(), "m_undoAction is disabled after undoing sole action");
         TEST_ASSERT(ui.actions().redo->isEnabled(), "m_redoAction is enabled after undo");
 
@@ -870,8 +869,8 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
 
         // Perform Redo
         ui.actions().redo->trigger();
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo is true after redo");
-        TEST_ASSERT(!ui.projectUndoController()->undoStack()->canRedo(), "QUndoStack canRedo is false after redoing latest action");
+        TEST_ASSERT(ui.projectUndoController()->canUndo(), "The history canUndo is true after redo");
+        TEST_ASSERT(!ui.projectUndoController()->canRedo(), "The history canRedo is false after redoing latest action");
         TEST_ASSERT(ui.actions().undo->isEnabled(), "m_undoAction is enabled after redo");
 
         QList<NodeBase*> nodesAfterRedo;
@@ -882,7 +881,7 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
 
         // Action 2: Add second node (OR gate)
         emit ui.currentScene()->nodeRequested("OR", QPointF(300, 200));
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack has multiple undo commands");
+        TEST_ASSERT(ui.projectUndoController()->canUndo(), "The history has multiple undo commands");
 
         // Action 3: Align selected nodes
         for (QGraphicsItem* it : ui.currentScene()->items()) {
@@ -891,18 +890,18 @@ TEST(UndoRedoSystemAndConfigurableDirectories)
             }
         }
         ui.actions().alignLeft->trigger();
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->canUndo(), "QUndoStack canUndo after align left");
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoText().contains("Align"), "Undo text reflects alignment");
+        TEST_ASSERT(ui.projectUndoController()->canUndo(), "The history canUndo after align left");
+        TEST_ASSERT(ui.projectUndoController()->undoText().contains("Align"), "Undo text reflects alignment");
 
         // Undo alignment
         ui.actions().undo->trigger();
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->canRedo(), "Can redo alignment");
+        TEST_ASSERT(ui.projectUndoController()->canRedo(), "Can redo alignment");
 
         // Test configuring undo limit up to 1000 on active UI
         AppSettings::setUndoLimit(1000);
-        ui.projectUndoController()->undoStack()->clear();
-        ui.projectUndoController()->undoStack()->setUndoLimit(AppSettings::undoLimit());
-        TEST_ASSERT(ui.projectUndoController()->undoStack()->undoLimit() == 1000, "QUndoStack supports 1000 action capacity limit");
+        const qsizetype before = ui.projectUndoController()->history().index();
+        for (int i = 0; i < 110; ++i) emit ui.currentScene()->nodeRequested("NOT", QPointF(20 * i, 400));
+        TEST_ASSERT(before == 2 && ui.projectUndoController()->history().index() == 112, "A larger limit counts at once");
         AppSettings::setUndoLimit(100);
     }
 

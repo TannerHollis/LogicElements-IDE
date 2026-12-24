@@ -109,22 +109,39 @@ bool CompareWindow::showsAll() const { return m_all->isChecked(); }
 
 void CompareWindow::compareWith(const ProjectSnapshot& other)
 {
+    m_inHistory = false;
     m_right = other;
     m_corrections.clear();
     m_filter->clear();
     compareAgain();
 }
 
+void CompareWindow::compareStates(const ProjectSnapshot& before, const ProjectSnapshot& after)
+{
+    m_inHistory = true;
+    m_left = before;
+    m_right = after;
+    m_corrections.clear();
+    m_filter->clear();
+    compare();
+}
+
 void CompareWindow::compareAgain()
 {
-    m_left = m_openProject();
+    if (!m_inHistory) m_left = m_openProject();
+    compare();
+}
+
+void CompareWindow::compare()
+{
+    m_againBtn->setVisible(!m_inHistory); // two states of the history stay what they are
     m_comparison = ProjectComparison(m_left, m_right, m_corrections);
     fill();
 }
 
 void CompareWindow::markOutdated()
 {
-    if (m_right.isValid()) say(tr("The open project has changed since. Compare Again brings the list up to date."));
+    if (m_right.isValid() && !m_inHistory) say(tr("The open project has changed since. Compare Again brings the list up to date."));
 }
 
 void CompareWindow::say(const QString& text) { m_note->setText(text); }
@@ -211,6 +228,7 @@ void CompareWindow::jumpTo(QTreeWidgetItem* item)
     if (!number.isValid()) return;
     const Difference d = m_shown.value(number.toInt());
     if (!d.leftId.isEmpty()) emit elementClicked(d.moduleId, d.leftId);
+    else if (!d.rightId.isEmpty() && m_inHistory) emit elementClicked(d.moduleId, d.rightId);
     else if (!d.rightId.isEmpty()) say(tr("%1 is only in %2, so there is nothing to jump to.").arg(d.what, m_comparison.rightName()));
 }
 

@@ -12,7 +12,7 @@ class QTreeWidget;
 class QTreeWidgetItem;
 
 /**
- * Compare With: what differs between the open project and a project file, as a list. A click on a line jumps to the
+ * What differs between the open project and a project file, or between two states of its history, as a list. A click on a line jumps to the
  * element. The window only shows: it changes neither project.
  */
 class CompareWindow : public QDialog
@@ -25,6 +25,8 @@ public:
 
     /** Compares the open project with another one */
     void compareWith(const ProjectSnapshot& other);
+    /** Compares two states of the open project, the older one first */
+    void compareStates(const ProjectSnapshot& before, const ProjectSnapshot& after);
     /** The open project has changed, so the list may be out of date */
     void markOutdated();
     /** Such as why it can't jump to an element */
@@ -56,6 +58,7 @@ signals:
 
 private:
     void compareAgain();
+    void compare();
     void fill();
     void applyFilter();
     void updateButtons();
@@ -65,6 +68,7 @@ private:
 
     std::function<ProjectSnapshot()> m_openProject;
     ProjectSnapshot m_left, m_right;
+    bool m_inHistory = false; // both are states of the open project
     MatchCorrections m_corrections;
     ProjectComparison m_comparison;
     QList<Difference> m_shown; // the lines of the list, by the number that its items keep

@@ -1,9 +1,10 @@
 #pragma once
 
+#include <QtCore/QList>
 #include <QtCore/QObject>
 #include <QtCore/QString>
 
-class BoardPanel;
+struct HistoryPlace;
 class CompareWindow;
 class ModuleWorkspaceController;
 class ProjectModel;
@@ -17,13 +18,16 @@ class CompareController : public QObject
     Q_OBJECT
 
 public:
-    CompareController(QWidget* mainWindow, ProjectModel* project, const BoardPanel* boardPanel, ProjectUndoController* undo,
-                      ModuleWorkspaceController* modules, QObject* parent = nullptr);
+    CompareController(QWidget* mainWindow, ProjectModel* project, ProjectUndoController* undo, ModuleWorkspaceController* modules, QObject* parent = nullptr);
 
     /** Asks for the file */
     void chooseFile();
     /** Shows the window with the comparison. False if the file can't be read, which the console says */
     bool compareWithFile(const QString& path, bool show = true);
+    /** Shows what changed between two places of the history, the older one first, or between one and the open project */
+    bool compareHistory(const QList<HistoryPlace>& places, bool show = true);
+    /** The open project has changed */
+    void markOutdated();
     CompareWindow* window() const { return m_window; }
 
     /** Shows an element of the open project, in a module if moduleId says so */
@@ -31,10 +35,12 @@ public:
 
 private:
     ProjectSnapshot openProject() const;
+    ProjectSnapshot stateAt(const HistoryPlace& place) const;
+    void makeWindow();
+    void showWindow();
 
     QWidget* m_mainWindow;
     ProjectModel* m_projectModel;
-    const BoardPanel* m_boardPanel;
     ProjectUndoController* m_undo;
     ModuleWorkspaceController* m_modules;
     CompareWindow* m_window = nullptr; // of the main window

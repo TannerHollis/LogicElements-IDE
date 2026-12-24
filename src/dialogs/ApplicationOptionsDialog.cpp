@@ -174,8 +174,8 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
 
     layout->addWidget(startupGroup);
 
-    // Group 3: Undo & Redo History
-    auto* undoGroup = new QGroupBox("Undo && Redo Action History", tab);
+    // Group 3: History
+    auto* undoGroup = new QGroupBox("History (Undo && Redo)", tab);
     auto* undoForm = new QFormLayout(undoGroup);
     undoForm->setContentsMargins(12, 16, 12, 12);
     undoForm->setSpacing(8);
@@ -187,7 +187,11 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
     m_undoLimitSpin->setValue(AppSettings::undoLimit());
     undoForm->addRow("Action History Capacity:", m_undoLimitSpin);
 
-    auto* undoDesc = new QLabel("Maximum number of undoable user actions retained in memory (supports up to 1000 actions, default 100).", undoGroup);
+    m_userNameEdit = new QLineEdit(AppSettings::userName(), undoGroup);
+    m_userNameEdit->setPlaceholderText("Not given");
+    undoForm->addRow("Your Name:", m_userNameEdit);
+
+    auto* undoDesc = new QLabel("The project file keeps this many of the last actions (up to 1000), and every save. Your name is written next to what you do.", undoGroup);
     setRole(undoDesc, "muted small");
     undoDesc->setWordWrap(true);
     undoForm->addRow("", undoDesc);
@@ -307,6 +311,7 @@ void ApplicationOptionsDialog::loadSettings()
     m_userDataPathEdit->setText(AppSettings::userDataDirectory());
     m_autoLoadLastProjectCheck->setChecked(AppSettings::autoLoadLastProject());
     m_undoLimitSpin->setValue(AppSettings::undoLimit());
+    m_userNameEdit->setText(AppSettings::userName());
 
     // Canvas
     m_defaultSnapToGridCheck->setChecked(AppSettings::defaultSnapToGrid());
@@ -373,6 +378,7 @@ void ApplicationOptionsDialog::applySettings()
     AppSettings::setAutoLoadLastProject(m_autoLoadLastProjectCheck->isChecked());
     if (m_systemTitleBarCheck) AppSettings::setSystemTitleBar(m_systemTitleBarCheck->isChecked());
     AppSettings::setUndoLimit(m_undoLimitSpin->value());
+    AppSettings::setUserName(m_userNameEdit->text());
 
     // Canvas
     AppSettings::setDefaultSnapToGrid(m_defaultSnapToGridCheck->isChecked());

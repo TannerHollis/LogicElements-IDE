@@ -39,7 +39,6 @@
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QWidget>
 #include <QtGui/QAction>
-#include <QtGui/QUndoStack>
 #include <QtCore/QJsonObject>
 #include <QtCore/QStringList>
 #include <algorithm>
@@ -2211,8 +2210,10 @@ TEST(DropIntoModule)
     emit window.currentScene()->nodeRequested("Module:mod-inner", QPointF(200, 40));
     auto* placed = qobject_cast<ModuleNode*>(outer->graph()->nodes().value(1));
     TEST_ASSERT(placed && placed->definition() == inner, "A module can be dropped into another one");
-    TEST_ASSERT(window.projectUndoController()->undoStack()->count() == 2,
-                QString("Each drop can be undone (%1 on the stack, the last is %2)").arg(window.projectUndoController()->undoStack()->count()).arg(window.projectUndoController()->undoStack()->undoText()));
+    QStringList steps;
+    for (const HistoryStep& step : window.projectUndoController()->history().steps()) steps << step.action;
+    TEST_ASSERT(steps == QStringList({"Change Settings", "Add PortInput", "Change Settings", "Add Module:mod-inner"}),
+                "Each drop can be undone, and so can the new modules and the name of the port: " + steps.join(", "));
 }
 
 } // namespace LogicElements

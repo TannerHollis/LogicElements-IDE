@@ -98,6 +98,10 @@ public:
     static bool suppressLowFpsPrompt();
     static void setSuppressLowFpsPrompt(bool suppress);
 
+    /** The name that the user gave, for the history of a project: in the options, or else for their last new project. Can be empty */
+    static QString userName();
+    static void setUserName(const QString& name);
+
     // Undo / Redo history limit (default 100, up to 1000)
     static int undoLimit();
     static void setUndoLimit(int limit);

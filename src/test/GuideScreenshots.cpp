@@ -46,8 +46,10 @@
 #include "../boards/BoardPanel.h"
 #include "../panels/PropertiesPanel.h"
 #include "../panels/ConsolePanel.h"
+#include "../panels/HistoryPanel.h"
 #include "../panels/VariablePanel.h"
 #include "../models/ProjectModel.h"
+#include <QtWidgets/QDockWidget>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QWidget>
 #include <QtCore/QTimer>
@@ -56,6 +58,7 @@
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtCore/QSettings>
 #include <QtCore/QTemporaryDir>
 #include <QtCore/QFile>
 #include <QtWidgets/QTreeWidget>
@@ -243,6 +246,33 @@ void writeElementList(const QString& folder)
     }
     QFile file(QDir(folder).filePath("elements.json"));
     if (file.open(QIODevice::WriteOnly)) file.write(QJsonDocument(all).toJson());
+}
+
+/// Two weeks with a relay, by two people, one of whom went back a step
+ProjectHistory exampleHistory()
+{
+    const QString office = "R. Diaz", site = "K. Moor";
+    ProjectHistory history(QJsonObject{{"state", 0}});
+    int states = 0;
+    const auto at = [](int day, int hour, int minute) { return QDateTime(QDate(2026, 3, day), QTime(hour, minute)); };
+    const auto step = [&](const QString& action, const QDateTime& time, const QString& author) {
+        history.addStep({0, action, time, author, "Feeder"}, QJsonObject{{"state", ++states}}, 100);
+    };
+    step("Add TOC", at(2, 9, 12), office);
+    step("Create Connection", at(2, 9, 13), office);
+    step("Change Settings", at(2, 9, 20), office);
+    history.addMark(at(2, 9, 31), office);
+    history.setNote(0, "For review");
+    step("Add TON", at(4, 14, 5), office);
+    step("Change Settings", at(4, 14, 8), office);
+    history.addMark(at(4, 14, 10), office);
+    step("Change Settings", at(16, 10, 42), site);
+    history.addMark(at(16, 10, 44), site);
+    history.setNote(2, "As commissioned");
+    step("Move Item", at(16, 11, 2), site);
+    step("Delete", at(16, 11, 3), site);
+    history.goTo(states - 1);
+    return history;
 }
 
 /// The project of a second feeder: the example with other settings, one register less, and one wire moved.
@@ -861,6 +891,16 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             }
             settle(300);
             camera.shoot(compare, "compare");
+            HistoryPanel* history = window.panels().history;
+            window.dockLayoutManager()->propertiesDock()->setMinimumWidth(430);
+            QSettings(AppSettings::settingsFilePath(), QSettings::IniFormat).setValue("user/name", "K. Moor"); // of these pictures only
+            for (QDockWidget* dock : {window.dockLayoutManager()->consoleDock(), window.dockLayoutManager()->disasmDock(), window.dockLayoutManager()->terminalDock()}) dock->hide();
+            window.dockLayoutManager()->showHistoryPanel();
+            history->showHistory(exampleHistory());
+            history->select({{HistoryPlace::Kind::Mark, 0}, {HistoryPlace::Kind::Mark, 2}});
+            window.resize(1360, 680);
+            settle(300);
+            camera.shoot(window.dockLayoutManager()->rightTabWidget(), "history");
             const QString report = QDir(folder.path()).filePath("report.pdf");
             if (!compare->saveReport(report)) camera.fail("compare report");
             else if (qEnvironmentVariableIsSet("LE_KEEP_REPORT")) QFile::copy(report, QDir(g_folder).filePath("compare-report.pdf"));

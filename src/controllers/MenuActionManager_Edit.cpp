@@ -4,7 +4,6 @@
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QMenu>
 #include <QtGui/QAction>
-#include <QtGui/QUndoStack>
 
 void MenuActionManager::setupEditMenu()
 {
@@ -48,16 +47,14 @@ void MenuActionManager::createAlignActions()
     a.snapSelected = add("Snap Selection to Grid", "Snap all selected nodes to nearest grid lines (Ctrl+Shift+G)", QKeySequence("Ctrl+Shift+G"), "snap_selection");
 }
 
-void MenuActionManager::followUndoStack(QUndoStack* stack)
+void MenuActionManager::nameUndoAndRedo(const QString& undo, const QString& redo)
 {
-    connect(stack, &QUndoStack::canUndoChanged, m_actions.undo, &QAction::setEnabled);
-    connect(stack, &QUndoStack::canRedoChanged, m_actions.redo, &QAction::setEnabled);
-
     const auto name = [](QAction* action, const QString& verb, const QString& shortcut, const QString& what) {
         const QString text = what.isEmpty() ? verb : verb + ' ' + what;
         action->setText('&' + text);
         action->setToolTip(QString("%1 (%2)").arg(text, shortcut));
+        action->setEnabled(!what.isEmpty());
     };
-    connect(stack, &QUndoStack::undoTextChanged, this, [this, name](const QString& what) { name(m_actions.undo, "Undo", "Ctrl+Z", what); });
-    connect(stack, &QUndoStack::redoTextChanged, this, [this, name](const QString& what) { name(m_actions.redo, "Redo", "Ctrl+Y", what); });
+    name(m_actions.undo, "Undo", "Ctrl+Z", undo);
+    name(m_actions.redo, "Redo", "Ctrl+Y", redo);
 }

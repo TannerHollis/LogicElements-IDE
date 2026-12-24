@@ -21,6 +21,8 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
 #include <QtCore/QSettings>
 #include <QtCore/QTimer>
 #include <QtWidgets/QFileDialog>
@@ -107,12 +109,12 @@ bool ProjectManager::createProject(const NewProjectSpec& spec)
     QDir().mkpath(spec.folder);
     m_projectModel->setProjectFilePath(spec.filePath());
     m_projectModel->setNewProject(false);
+    m_undo->reset(); // its history starts here, and not with the template
     const bool saved = saveProject();
     if (!saved) {
         m_projectModel->setNewProject(true); // Save asks where, then
         logError(QString("Couldn't save the new project as %1.").arg(spec.filePath()));
     }
-    m_undo->reset();
     emit projectChanged();
     logInfo(QString("New project %1 for %2.").arg(spec.name, spec.board.name()));
     return saved;
@@ -165,31 +167,34 @@ bool ProjectManager::openProjectFile(const QString& fileName)
     m_projectModel->clearProject();
     m_projectModel->variables()->clearVariables();
     m_panels.disassembly->clear();
-    if (!m_serializer->loadProjectFromFile(m_projectModel, fileName)) {
-        logError(QString("Failed to open project: %1").arg(fileName));
+    QString error = tr("This isn't a project file.");
+    const QJsonDocument file = JsonSerializer::readFile(fileName, &error);
+    if (file.isNull() || !m_serializer->deserializeProject(m_projectModel, file)) {
+        logError(QString("Failed to open project: %1 (%2)").arg(fileName, error));
         m_sheets->createSheet();
         m_panels.variables->refreshVariables();
+        m_undo->reset();
         return false;
     }
     logInfo(QString("Project opened: %1").arg(fileName));
     m_projectModel->setProjectFilePath(fileName);
     m_projectModel->setNewProject(false);
-    showOpenedProject();
+    showOpenedProject(file.object());
     addRecentProject(fileName);
     m_projectModel->setModified(false); // last, because making the sheets and setting the board count as changes
     return true;
 }
 
-void ProjectManager::showOpenedProject()
+void ProjectManager::showOpenedProject(const QJsonObject& file)
 {
     if (m_sheets->openProjectSheets()) m_sheets->makeCurrent(0);
     else m_sheets->createSheet();
-    m_undo->reset();
 
     // Loading has found the board, with the names that the project gives its pins
     BoardProfile board = m_projectModel->boardProfile();
     if (board.name().trimmed().isEmpty()) board = m_panels.board->currentProfile().withoutOverrides();
     m_boards->useBoard(board);
+    m_undo->open(file);
     m_compilation->syncCircuitUsage();
     m_panels.variables->refreshVariables();
     emit projectChanged();
@@ -204,9 +209,24 @@ void ProjectManager::collectForSaving()
     m_projectModel->setTargetDevice(m_panels.board->currentProfile().name());
 }
 
+bool ProjectManager::write(const QString& fileName, const QJsonObject& file)
+{
+    QString error;
+    if (JsonSerializer::writeFile(fileName, QJsonDocument(file), &error)) return true;
+    logError(QString("Couldn't save %1: %2").arg(fileName, error));
+    Messages::error(m_window, tr("Save Project"), tr("%1 couldn't be saved.\n\n%2\n\nThe project is still open. Save As... can save it somewhere else.")
+                                                      .arg(QDir::toNativeSeparators(fileName), error));
+    return false;
+}
+
 bool ProjectManager::writeTo(const QString& fileName)
 {
-    if (!m_serializer->saveProjectToFile(m_projectModel, fileName)) return false;
+    QJsonObject file = m_serializer->serializeProject(m_projectModel).object();
+    ProjectHistory history = m_undo->historyFor(file);
+    history.addMark(QDateTime::currentDateTime(), AppSettings::userName());
+    file["history"] = history.toJson();
+    if (!write(fileName, file)) return false;
+    m_undo->saved(history);
     m_projectModel->setProjectFilePath(fileName);
     m_projectModel->setNewProject(false);
     m_projectModel->setModified(false);
@@ -235,6 +255,22 @@ bool ProjectManager::saveProjectAs()
     AppSettings::setLastSaveLocation(fileName); // also if it fails, for the next try
     if (!writeTo(fileName)) return false;
     emit projectChanged();
+    return true;
+}
+
+void ProjectManager::saveWithoutHistory()
+{
+    const QString name = m_projectModel->isNewProject() ? QString("project") : QFileInfo(m_projectModel->projectFilePath()).completeBaseName();
+    const QString proposed = QDir(AppSettings::lastSaveLocation()).filePath(tr("%1 (without history).lep").arg(name));
+    const QString fileName = QFileDialog::getSaveFileName(m_window, tr("Save a Copy Without History"), proposed, tr("Logic Elements Project (*.lep)"));
+    if (!fileName.isEmpty()) saveCopyWithoutHistory(fileName);
+}
+
+bool ProjectManager::saveCopyWithoutHistory(const QString& fileName)
+{
+    collectForSaving();
+    if (!write(fileName, m_serializer->serializeProject(m_projectModel).object())) return false;
+    logInfo(QString("Saved a copy without history: %1").arg(fileName));
     return true;
 }
 

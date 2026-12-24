@@ -30,6 +30,8 @@ public:
     /** Makes this the board of the project, everywhere: the panels, the palette, the names of the pins and the custom elements.
         Without asking: changeBoard is the way for the user. */
     void useBoard(BoardProfile board);
+    /** Undo can bring back a project with another board, or with other names of the pins */
+    void useBoardOfProject();
     /** What changing to this board means for the circuit */
     BoardChange reviewBoardChange(const BoardProfile& to);
     /** Open while the board is being changed, for tests */

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ProjectManager.h"
+#include "ProjectUndoController.h"
 #include "../models/NodeGraph.h"
 #include "../models/ProjectModel.h"
 #include "../modules/ModuleDefinition.h"
@@ -8,6 +9,8 @@
 #include <QtCore/QDateTime>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSettings>
 #include <QtCore/QTimer>
@@ -87,7 +90,13 @@ bool ProjectManager::performAutosave()
     if (name.isEmpty()) name = "Untitled";
     name.replace(invalidChars, "_");
     const QString fileName = QString("%1_autosave_%2.leproj").arg(name, QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss"));
-    if (!m_serializer->saveProjectToFile(m_projectModel, QDir(AppSettings::autosavesDirectory()).filePath(fileName))) return false;
+    QJsonObject file = m_serializer->serializeProject(m_projectModel).object();
+    if (m_undo) file["history"] = m_undo->historyFor(file).toJson();
+    QString error;
+    if (!JsonSerializer::writeFile(QDir(AppSettings::autosavesDirectory()).filePath(fileName), QJsonDocument(file), &error)) {
+        logError(QString("Couldn't autosave the project: %1").arg(error));
+        return false;
+    }
 
     const int purged = AppSettings::pruneAutosaves();
     logInfo(QString("Autosaved project to %1").arg(fileName) + (purged > 0 ? QString(" (purged %1 older autosave(s))").arg(purged) : QString()));

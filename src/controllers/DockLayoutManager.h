@@ -5,6 +5,7 @@
 struct IdeActions;
 class BoardPanel;
 class ConsolePanel;
+class HistoryPanel;
 class IdeWindow;
 class InspectorDockWidget;
 class InteractiveDisassemblyViewer;
@@ -27,6 +28,7 @@ struct IdePanels
     PropertiesPanel* properties = nullptr;
     BoardPanel* board = nullptr;
     VariablePanel* variables = nullptr;
+    HistoryPanel* history = nullptr;
     ConsolePanel* console = nullptr;
     InteractiveDisassemblyViewer* disassembly = nullptr;
     QTextEdit* terminalOutput = nullptr;
@@ -51,12 +53,13 @@ public:
     QDockWidget* consoleDock() const { return m_consoleDock; }
     QDockWidget* disasmDock() const { return m_disasmDock; }
     QDockWidget* terminalDock() const { return m_terminalDock; }
-    /** The panels in the inspector dock: properties, board and variables */
+    /** The panels in the inspector dock: properties, board, variables and history */
     QTabWidget* rightTabWidget() const { return m_rightTabWidget; }
 
     void showPropertiesPanel();
     void showBoardPanel();
     void showVariablePanel();
+    void showHistoryPanel();
     /** Shows the properties of an element that was clicked. A hidden inspector stays hidden */
     void inspect(NodeBase* node);
 

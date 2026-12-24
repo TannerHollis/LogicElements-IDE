@@ -43,6 +43,8 @@ void MenuActionManager::setupFileMenu()
     a.openProject = add("&Open Project...", "Open Project (Ctrl+O)", QKeySequence::Open, "open");
     a.save = add("&Save", "Save Project (Ctrl+S)", QKeySequence::Save, "save");
     a.saveAs = add("Save &As...", "Save Project As (Ctrl+Shift+S)", QKeySequence::SaveAs);
+    a.saveWithoutHistory = add("Save Without &History...", "Save a copy that doesn't tell what was done before, such as for a customer");
+    a.saveWithoutHistory->setObjectName("saveWithoutHistoryAction");
     a.changeBoard = add("Change &Board...", "Choose another board for this project, and see what that means for the circuit");
     a.projectSettings = add("&Project Settings...", "Project Settings & Target Microcontroller (Ctrl+Alt+S)", QKeySequence("Ctrl+Alt+S"), "project");
     a.compare = add("&Compare With...", "List what differs between the open project and another project file");
@@ -60,7 +62,7 @@ void MenuActionManager::setupFileMenu()
     menu->addAction(a.newProject);
     menu->addAction(a.openProject);
     m_recentProjectsMenu = menu->addMenu("Open &Recent");
-    menu->addActions({a.save, a.saveAs, a.changeBoard, a.projectSettings});
+    menu->addActions({a.save, a.saveAs, a.saveWithoutHistory, a.changeBoard, a.projectSettings});
     menu->addSeparator();
     menu->addAction(a.compare);
     menu->addSeparator();

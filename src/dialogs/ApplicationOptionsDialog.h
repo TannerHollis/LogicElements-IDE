@@ -63,6 +63,7 @@ public:
     QPushButton* browseUserDataButton() const { return m_browseUserDataBtn; }
     QPushButton* resetUserDataButton() const { return m_resetUserDataBtn; }
     QSpinBox* undoLimitSpin() const { return m_undoLimitSpin; }
+    QLineEdit* userNameEdit() const { return m_userNameEdit; }
 
     // Hardware acceleration accessors
     QCheckBox* hwAccelCheck() const { return m_hwAccelCheck; }
@@ -126,6 +127,7 @@ private:
     QCheckBox* m_autoLoadLastProjectCheck;
     QCheckBox* m_systemTitleBarCheck{nullptr}; // only on Linux
     QSpinBox* m_undoLimitSpin;
+    QLineEdit* m_userNameEdit = nullptr;
 
     // Canvas & Appearance controls
     QCheckBox* m_defaultSnapToGridCheck;

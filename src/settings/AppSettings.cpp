@@ -440,6 +440,16 @@ void AppSettings::setSuppressLowFpsPrompt(bool suppress)
     setValue("canvas/suppressLowFpsPrompt", suppress);
 }
 
+QString AppSettings::userName()
+{
+    return value("user/name", value("newProject/author")).toString();
+}
+
+void AppSettings::setUserName(const QString& name)
+{
+    setValue("user/name", name.trimmed());
+}
+
 int AppSettings::undoLimit()
 {
     int limit = value("editing/undoLimit", 100).toInt();

@@ -10,6 +10,7 @@ class CompilationController;
 class JsonSerializer;
 class ProjectModel;
 class ProjectUndoController;
+class QJsonObject;
 class QMenu;
 class QTimer;
 class QWidget;
@@ -41,6 +42,9 @@ public:
     bool openProjectFile(const QString& fileName);
     bool saveProject();
     bool saveProjectAs();
+    /** Asks for the name of a copy that doesn't tell what was done before. The open project stays as it is */
+    void saveWithoutHistory();
+    bool saveCopyWithoutHistory(const QString& fileName);
 
     QStringList recentProjects() const;
     void addRecentProject(const QString& filePath);
@@ -60,9 +64,11 @@ private:
     bool openTemplate(const NewProjectSpec& spec);
     void takeInfo(const NewProjectSpec& spec);
     void closeProject();
-    void showOpenedProject();
+    void showOpenedProject(const QJsonObject& file);
     void collectForSaving();
     bool writeTo(const QString& fileName);
+    /** Tells the user if it fails */
+    bool write(const QString& fileName, const QJsonObject& file);
     bool hasContent() const;
     void logInfo(const QString& message) const;
     void logWarning(const QString& message) const;

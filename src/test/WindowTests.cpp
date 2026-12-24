@@ -46,8 +46,6 @@
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QWidget>
 #include <QtGui/QAction>
-#include <QtGui/QUndoStack>
-#include <QtGui/QUndoCommand>
 #include <QtCore/QByteArray>
 #include <QtCore/QStringList>
 #include <algorithm>
@@ -887,13 +885,15 @@ TEST(MenuActionManagerEdit)
     TEST_ASSERT(ui.actions().redo->shortcut() == QKeySequence::Redo, "Redo shortcut is Ctrl+Y");
     TEST_ASSERT(!ui.actions().redo->isEnabled(), "Redo is disabled on empty stack");
 
-    // Test QUndoStack dynamic text hook
-    TEST_ASSERT(ui.projectUndoController()->undoStack() != nullptr, "undoStack exists");
-    ui.projectUndoController()->undoStack()->push(new QUndoCommand("Add Inverter"));
-    TEST_ASSERT(ui.actions().undo->isEnabled(), "Undo is enabled after pushing command");
+    // The actions follow the history
+    TEST_ASSERT(ui.projectUndoController()->history().steps().isEmpty(), "Nothing was done yet");
+    ui.projectUndoController()->recordUndoPreState();
+    ui.projectModel()->setProjectName("With an inverter");
+    ui.projectUndoController()->commitUndoPostState("Add Inverter");
+    TEST_ASSERT(ui.actions().undo->isEnabled(), "Undo is enabled after a step");
     TEST_ASSERT(ui.actions().undo->text().contains("Add Inverter"), "Undo action text updated dynamically");
 
-    ui.projectUndoController()->undoStack()->undo();
+    ui.projectUndoController()->undo();
     TEST_ASSERT(ui.actions().redo->isEnabled(), "Redo is enabled after undo");
     TEST_ASSERT(ui.actions().redo->text().contains("Add Inverter"), "Redo action text updated dynamically");
 

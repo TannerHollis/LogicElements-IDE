@@ -4,6 +4,7 @@
 #include "../boards/BoardPanel.h"
 #include "../models/ProjectModel.h"
 #include "../panels/ConsolePanel.h"
+#include "../panels/HistoryPanel.h"
 #include "../panels/InspectorDockWidget.h"
 #include "../panels/NodePalettePanel.h"
 #include "../panels/PropertiesPanel.h"
@@ -66,9 +67,11 @@ void DockLayoutManager::setupInspector(ProjectModel* project)
     m_panels.properties = new PropertiesPanel(m_rightTabWidget);
     m_panels.board = new BoardPanel(m_rightTabWidget);
     m_panels.variables = new VariablePanel(project->variables(), m_rightTabWidget);
+    m_panels.history = new HistoryPanel(m_rightTabWidget);
     m_rightTabWidget->addTab(m_panels.properties, "Properties");
     m_rightTabWidget->addTab(m_panels.board, "Target Board");
     m_rightTabWidget->addTab(m_panels.variables, "Variables");
+    m_rightTabWidget->addTab(m_panels.history, "History");
 
     m_propertiesDock->setWidget(m_rightTabWidget);
     m_window->addDockWidget(Qt::RightDockWidgetArea, m_propertiesDock);
@@ -120,6 +123,7 @@ void DockLayoutManager::connectActions()
     connect(m_actions.propertiesPanel, &QAction::triggered, this, [this] { togglePanel(m_panels.properties); });
     connect(m_actions.boardPanel, &QAction::triggered, this, [this] { togglePanel(m_panels.board); });
     connect(m_actions.variablePanel, &QAction::triggered, this, [this] { togglePanel(m_panels.variables); });
+    connect(m_actions.historyPanel, &QAction::triggered, this, [this] { togglePanel(m_panels.history); });
 
     const auto toggles = [this](QAction* action, QDockWidget* dock) {
         connect(action, &QAction::triggered, this, [dock] {
@@ -143,6 +147,7 @@ void DockLayoutManager::connectActions()
 void DockLayoutManager::showPropertiesPanel() { showPanel(m_panels.properties); }
 void DockLayoutManager::showBoardPanel() { showPanel(m_panels.board); }
 void DockLayoutManager::showVariablePanel() { showPanel(m_panels.variables); }
+void DockLayoutManager::showHistoryPanel() { showPanel(m_panels.history); }
 
 void DockLayoutManager::togglePanel(QWidget* panel)
 {
@@ -183,6 +188,7 @@ void DockLayoutManager::updateDockActionStates()
     m_actions.propertiesPanel->setChecked(shows(m_panels.properties));
     m_actions.boardPanel->setChecked(shows(m_panels.board));
     m_actions.variablePanel->setChecked(shows(m_panels.variables));
+    m_actions.historyPanel->setChecked(shows(m_panels.history));
     m_actions.palettePanel->setChecked(!m_nodePaletteDock->isHidden());
     m_actions.consolePanel->setChecked(!m_consoleDock->isHidden());
     m_actions.disassemblyPanel->setChecked(!m_disasmDock->isHidden());

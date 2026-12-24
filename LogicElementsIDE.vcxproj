@@ -248,6 +248,9 @@
     <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
     <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
     <ClCompile Include="src\elements\PortNodes.cpp" />
+    <ClCompile Include="src\history\JsonDifference.cpp" />
+    <ClCompile Include="src\history\ProjectHistory.cpp" />
+    <ClCompile Include="src\history\StateChain.cpp" />
     <ClCompile Include="src\models\CompileStats.cpp" />
     <ClCompile Include="src\models\NodeGraph.cpp" />
     <ClCompile Include="src\models\ProjectModel.cpp" />
@@ -281,6 +284,7 @@
     <ClCompile Include="src\panels\DspPlotWidget_Protection.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog_Nav.cpp" />
+    <ClCompile Include="src\panels\HistoryPanel.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel_Menu.cpp" />
@@ -322,6 +326,7 @@
     <ClCompile Include="src\test\GuideScreenshots.cpp" />
     <ClCompile Include="src\test\HdlTests.cpp" />
     <ClCompile Include="src\test\HelpTests.cpp" />
+    <ClCompile Include="src\test\HistoryTests.cpp" />
     <ClCompile Include="src\test\InspectorTests.cpp" />
     <ClCompile Include="src\test\MessageTests.cpp" />
     <ClCompile Include="src\test\ModuleTests.cpp" />
@@ -433,6 +438,7 @@
     <QtMoc Include="src\panels\DspFilterDesignerDialog.h" />
     <QtMoc Include="src\panels\DspPlotWidget.h" />
     <QtMoc Include="src\panels\ElementDocDialog.h" />
+    <QtMoc Include="src\panels\HistoryPanel.h" />
     <QtMoc Include="src\panels\ModulePanel.h" />
     <QtMoc Include="src\panels\NodePalettePanel.h" />
     <QtMoc Include="src\panels\ProjectTreePanel.h" />
@@ -480,6 +486,9 @@
     <ClInclude Include="src\dialogs\HdlLanguage.h" />
     <ClInclude Include="src\elements\ElementSpec.h" />
     <ClInclude Include="src\elements\FilterDesign.h" />
+    <ClInclude Include="src\history\JsonDifference.h" />
+    <ClInclude Include="src\history\ProjectHistory.h" />
+    <ClInclude Include="src\history\StateChain.h" />
     <ClInclude Include="src\models\CompileStats.h" />
     <ClInclude Include="src\models\ProjectInfo.h" />
     <ClInclude Include="src\models\RecordingConfig.h" />
