@@ -318,6 +318,7 @@
     <ClCompile Include="src\boards\BoardChange.cpp" />
     <ClCompile Include="src\models\CompileStats.cpp" />
     <ClCompile Include="src\dialogs\BoardWindow.cpp" />
+    <ClCompile Include="src\panels\NodePalettePanel_Menu.cpp" />
     <ClCompile Include="src\panels\VariableOrder.cpp" />
     <ClCompile Include="src\widgets\Tables.cpp" />
     <ClCompile Include="src\modules\ModuleForm.cpp" />

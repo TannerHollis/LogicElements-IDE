@@ -753,6 +753,8 @@
     <ClCompile Include="src\panels\VariableOrder.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\NodePalettePanel_Menu.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
       <Filter>Source Files</Filter>

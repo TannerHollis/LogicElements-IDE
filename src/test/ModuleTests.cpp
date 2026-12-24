@@ -16,8 +16,10 @@
 #include "../models/ProjectModel.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleDefinitionDialog.h"
+#include "../modules/ModuleForm.h"
 #include "../modules/ModuleManager.h"
 #include "../modules/ModuleNode.h"
+#include "../modules/SubcircuitExtractor.h"
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodeFactory.h"
 #include "../nodes/NodePin.h"
@@ -1977,6 +1979,188 @@ TEST(ModuleExpansion)
     Circuit round = circuitOf(circle->nodes(), circle->connections());
     TEST_ASSERT(expandModules(round, moduleCircuitsOf(circle->nodes(), &project), {}, error) && driverOf(round, "alone__gate", "A").isEmpty(), "A circle of ports ends");
     variables->clearVariables();
+}
+
+TEST(ModuleFormChecks)
+{
+    using Part = ModuleFormProblem::Part;
+    const auto noneTaken = [](const ModuleForm::Parameter&) { return false; };
+    const auto messages = [&](const ModuleForm& form) {
+        QStringList texts;
+        for (const ModuleFormProblem& problem : checkModuleForm(form, noneTaken)) texts.append(problem.message);
+        return texts;
+    };
+
+    ModuleForm form;
+    form.name = "Interlock";
+    form.inputs = {{"Start", DataType::Boolean, ""}, {"Stop", DataType::Boolean, ""}};
+    form.outputs = {{"Run", DataType::Boolean, ""}, {"Start", DataType::Boolean, ""}};
+    form.parameters = {{"Delay_1", DataType::Float, "0.5", "", ""}};
+    TEST_ASSERT(messages(form).isEmpty(), "An output can have the name of an input");
+
+    ModuleForm bad = form;
+    bad.name.clear();
+    bad.inputs.append({"", DataType::Boolean, ""});
+    bad.inputs.append({"START", DataType::Float, ""});
+    bad.outputs.append({"run", DataType::Boolean, ""});
+    bad.parameters.append({"1st", DataType::Float, "", "", ""});
+    bad.parameters.append({"delay_1", DataType::Float, "", "", ""});
+    bad.parameters.append({"", DataType::Float, "", "", ""});
+    const QList<ModuleFormProblem> problems = checkModuleForm(bad, noneTaken);
+    TEST_ASSERT(problems.size() == 7, QString("Every problem is in the list, and not only the first: %1").arg(problems.size()));
+    if (problems.size() == 7) {
+        TEST_ASSERT(problems[0].part == Part::Name && problems[0].message == "Module name cannot be empty.", "The name comes first");
+        TEST_ASSERT(problems[1].part == Part::Inputs && problems[1].message == "Input pin in row 3 has an empty name.", "An empty name says its row: " + problems[1].message);
+        TEST_ASSERT(problems[2].message == "Duplicate input pin name 'START'.", "Upper and lower case are the same: " + problems[2].message);
+        TEST_ASSERT(problems[3].part == Part::Outputs && problems[3].message == "Duplicate output pin name 'run'.", "Outputs are checked too: " + problems[3].message);
+        TEST_ASSERT(problems[4].part == Part::Parameters && problems[4].message.startsWith("Parameter name '1st' is invalid."), "A parameter is an identifier: " + problems[4].message);
+        TEST_ASSERT(problems[5].message == "Duplicate parameter name 'delay_1'.", "Its name is there once: " + problems[5].message);
+        TEST_ASSERT(problems[6].message == "Parameter in row 4 has an empty name.", "And isn't empty: " + problems[6].message);
+    }
+
+    const auto isDelay = [](const ModuleForm::Parameter& parameter) { return parameter.name == "Delay_1"; };
+    const QList<ModuleFormProblem> taken = checkModuleForm(form, isDelay);
+    TEST_ASSERT(taken.size() == 1 && taken.first().message.contains("'Delay_1' collides"), "A variable can have the name already");
+}
+
+TEST(ModuleFormApplies)
+{
+    ModuleDefinition module("form_module", "Before");
+    ModuleForm form;
+    form.name = "After";
+    form.description = "Text";
+    form.inputs = {{"A", DataType::Boolean, ""}, {"B", DataType::Float, ""}};
+    form.outputs = {{"Q", DataType::Integer, ""}};
+    form.parameters = {{"Gain", DataType::Float, "2.5", "How much", ""}, {"Limit", DataType::Integer, "Gain * 2", "", ""}, {"On", DataType::Boolean, "TRUE", "", ""}};
+    applyModuleForm(form, module);
+
+    TEST_ASSERT(module.moduleName() == "After" && module.description() == "Text", "The name and the description");
+    const auto names = [](const QList<ModuleDefinition::ModulePin>& pins) {
+        QStringList list;
+        for (const auto& pin : pins) list.append(pin.name);
+        return list;
+    };
+    TEST_ASSERT(names(module.inputPins()) == QStringList({"A", "B"}) && names(module.outputPins()) == QStringList({"Q"}), "The pins, in their order");
+    TEST_ASSERT(module.inputPins().value(1).dataType == DataType::Float && module.outputPins().value(0).dataType == DataType::Integer, "And their types");
+    TEST_ASSERT(module.graph() && module.graph()->nodes().size() == 3, "Each pin is a port on the sheet");
+    const auto value = [&module](const QString& name) {
+        for (VariableDefinition* parameter : module.parameters()) {
+            if (parameter->name() == name) return parameter->defaultValue();
+        }
+        return QVariant();
+    };
+    TEST_ASSERT(value("Gain").toDouble() == 2.5 && value("On").toBool(), "Values have the type of the parameter");
+    TEST_ASSERT(value("Limit").toString() == "Gain * 2", "A formula stays text");
+    if (!module.graph()) return;
+
+    const auto port = [&module](const QString& name) -> NodeBase* {
+        for (NodeBase* node : module.graph()->nodes()) {
+            auto* input = dynamic_cast<PortInputNode*>(node);
+            if (input && input->portName() == name) return input;
+        }
+        return nullptr;
+    };
+    NodeBase* a = port("A");
+    NodeBase* b = port("B");
+    TEST_ASSERT(a && b, "The ports are there");
+    if (!a || !b) return;
+
+    // B above A, with another name, and without the parameters
+    form.inputs = {{"B2", DataType::Float, b->nodeId()}, {"A", DataType::Boolean, a->nodeId()}};
+    form.parameters.clear();
+    applyModuleForm(form, module);
+    TEST_ASSERT(names(module.inputPins()) == QStringList({"B2", "A"}), "The pins have a new order: " + names(module.inputPins()).join(", "));
+    TEST_ASSERT(port("B2") == b && port("A") == a, "The ports are the same ones, so their wires stay");
+    TEST_ASSERT(module.parameters().isEmpty(), "Parameters that aren't in the form are gone");
+
+    form.inputs = {{"A", DataType::Boolean, a->nodeId()}};
+    applyModuleForm(form, module);
+    TEST_ASSERT(module.graph()->nodes().size() == 2 && !port("B2"), "So is the port of a pin that isn't");
+}
+
+TEST(ExtractModuleFromSelection)
+{
+    // One input feeds both gates, the gates feed each other, and the last one feeds two outputs
+    ProjectModel project;
+    auto* graph = new NodeGraph("Main");
+    project.addGraph(graph);
+    project.setCurrentGraph(graph);
+    NodeGraphicsScene scene;
+    auto* in = new DigitalInputNode();
+    auto* first = specNode("AND");
+    auto* second = specNode("AND");
+    auto* out1 = new DigitalOutputNode();
+    auto* out2 = new DigitalOutputNode();
+    const QList<NodeBase*> nodes = {in, first, second, out1, out2};
+    for (int i = 0; i < nodes.size(); ++i) {
+        nodes[i]->setPos(200 * i, 40);
+        graph->addNode(nodes[i]);
+        scene.addNode(nodes[i]);
+    }
+    const auto wire = [&](NodePin* from, NodePin* to) {
+        auto* connection = new NodeConnection(from, to);
+        graph->addConnection(connection);
+        scene.addConnection(connection);
+    };
+    wire(in->outputPins()[0], first->inputPins()[0]);
+    wire(in->outputPins()[0], second->inputPins()[1]);
+    wire(first->outputPins()[0], second->inputPins()[0]);
+    wire(second->outputPins()[0], out1->inputPins()[0]);
+    wire(second->outputPins()[0], out2->inputPins()[0]);
+
+    const auto result = SubcircuitExtractor::extract({first, second}, "Gates", &scene, &project);
+    TEST_ASSERT(result.success && result.moduleDefinition && result.moduleNode, "The selection became a module");
+    if (!result.success) return;
+    const NodeGraph* inside = result.moduleDefinition->graph();
+    TEST_ASSERT(inside && inside->nodes().contains(first) && inside->nodes().contains(second), "Its elements moved into it");
+    TEST_ASSERT(inside && inside->nodes().size() == 5, "With a port for each input that has a wire from outside, and one for an output that has two");
+    TEST_ASSERT(inside && inside->connections().size() == 4, "The wire between them, and those of the ports");
+    TEST_ASSERT(result.moduleNode->inputPins().size() == 2 && result.moduleNode->outputPins().size() == 1, "The module has these pins");
+    QSet<QString> names;
+    for (const NodePin* pin : result.moduleNode->inputPins()) names.insert(pin->name().toLower());
+    TEST_ASSERT(names.size() == 2, "Each with its own name");
+
+    TEST_ASSERT(graph->nodes().size() == 4 && graph->nodes().contains(result.moduleNode), "The module took their place on the sheet");
+    TEST_ASSERT(in->outputPins()[0]->connections().size() == 2, "The input still feeds both");
+    TEST_ASSERT(out1->inputPins()[0]->connections().size() == 1 && out2->inputPins()[0]->connections().size() == 1, "And both outputs have a wire");
+}
+
+TEST(PaletteMenus)
+{
+    ProjectModel project;
+    auto* module = new ModuleDefinition("palette_module", "Pump", &project);
+    project.addModule(module);
+    NodePalettePanel palette;
+    palette.setProjectModel(&project);
+    palette.populateNodeTree();
+
+    const auto labels = [&palette](QTreeWidgetItem* item) {
+        QMenu menu;
+        palette.fillTreeMenu(menu, item);
+        QStringList texts;
+        for (const QAction* action : menu.actions()) {
+            if (!action->isSeparator()) texts.append(action->text());
+        }
+        return texts;
+    };
+    const auto item = [&palette](const QString& type) -> QTreeWidgetItem* {
+        for (QTreeWidgetItemIterator it(palette.nodeTree()); *it; ++it) {
+            if ((*it)->data(0, Qt::UserRole + 1).toString().compare(type, Qt::CaseInsensitive) == 0) return *it;
+        }
+        return nullptr;
+    };
+    TEST_ASSERT(labels(nullptr) == QStringList({"Refresh 'My Modules'", "Open 'My Modules' Folder"}), "Below the tree, the menu is about the user's modules");
+    QTreeWidgetItem* pump = item("Module:palette_module");
+    TEST_ASSERT(pump, "The project's module is in the tree");
+    if (pump) {
+        TEST_ASSERT(labels(pump) == QStringList({"Add 'Pump' to Canvas", "Edit Module...", "Save Module to 'My Modules'", "Delete Module"}), "What can be done with it: " + labels(pump).join(", "));
+    }
+    QTreeWidgetItem* gate = item("AND");
+    TEST_ASSERT(gate, "An element is in the tree");
+    if (gate) {
+        const QStringList texts = labels(gate);
+        TEST_ASSERT(texts.size() == 2 && texts[0].startsWith("Add ") && texts[1].startsWith("Help on "), "An element can be added, or explained: " + texts.join(", "));
+    }
 }
 
 } // namespace LogicElements
