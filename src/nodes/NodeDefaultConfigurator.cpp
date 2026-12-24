@@ -208,7 +208,7 @@ void NodeDefaultConfigurator::configureNode(NodeBase* node,
         while (existingAliases.contains(QString("C_REG%1").arg(aliasNum))) {
             aliasNum++;
         }
-        creg->setAddress(QString("%%C%1").arg(chosenIdx));
+        creg->setAddress(QString("%C%1").arg(chosenIdx));
         creg->setAlias(QString("C_REG%1").arg(aliasNum));
     }
 }

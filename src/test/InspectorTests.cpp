@@ -1395,4 +1395,30 @@ TEST(InspectorVariables)
     panel.clearNode();
 }
 
+/** New registers don't share a place or a name */
+TEST(NewRegistersAreFree)
+{
+    const BoardProfile board = BoardProfile::createDefaultSTM32();
+    const auto places = [&board](const QString& type, const QString& taken) {
+        ProjectModel project;
+        auto* graph = new NodeGraph("Sheet", &project);
+        project.addGraph(graph);
+        NodeBase* first = NodeFactory::instance()->createNode(type);
+        first->setProperty("address", taken);
+        first->setProperty("alias", "MINE");
+        graph->addNode(first);
+        QStringList list;
+        for (int i = 0; i < 3; ++i) {
+            NodeBase* node = NodeFactory::instance()->createNodeWithDefaults(type, board, &project);
+            graph->addNode(node);
+            list << node->getProperty("address").toString() + "=" + node->getProperty("alias").toString();
+        }
+        return list.join(" ");
+    };
+    TEST_ASSERT(places("BoolRegister", "%B1") == "%B0=B_REG1 %B2=B_REG2 %B3=B_REG3", places("BoolRegister", "%B1"));
+    TEST_ASSERT(places("IntRegister", "1") == "0=I_REG1 2=I_REG2 3=I_REG3", places("IntRegister", "1"));
+    TEST_ASSERT(places("FloatRegister", "1") == "%F0=F_REG1 %F2=F_REG2 %F3=F_REG3", places("FloatRegister", "1"));
+    TEST_ASSERT(places("ComplexRegister", "%C1") == "%C0=C_REG1 %C2=C_REG2 %C3=C_REG3", places("ComplexRegister", "%C1"));
+}
+
 } // namespace LogicElements
