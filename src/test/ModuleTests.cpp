@@ -863,14 +863,13 @@ TEST(ModuleEditorEnhancementsAndMultiTypePorts)
     // 6. Module Copy and Paste From Clipboard Verification
     {
         ClipboardManager* cb = ClipboardManager::instance();
-        cb->setProjectModel(&project);
-
         // Copy modNode to clipboard
         cb->copy({ modNode }, &modScene);
         TEST_ASSERT(cb->hasData(), "ClipboardManager successfully copied module node");
 
         // Paste to a new scene
         NodeGraphicsScene pasteScene;
+        pasteScene.setProjectModel(&project);
         QList<NodeBase*> pasted = cb->paste(&pasteScene, QPointF(100, 100));
         TEST_ASSERT(pasted.size() == 1, "Pasted 1 node from clipboard");
 

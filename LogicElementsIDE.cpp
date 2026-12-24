@@ -26,7 +26,6 @@
 #include "src/nodes/NodeConnection.h"
 #include "src/elements/LogicNodes.h"
 #include "src/nodes/CustomNodeDefinition.h"
-#include "src/clipboard/ClipboardManager.h"
 #include "src/boards/ProjectSettingsDialog.h"
 #include "src/panels/VariablePanel.h"
 #include "src/variables/VariableManager.h"
@@ -146,7 +145,6 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     
     // Core models & engines
     m_projectModel = new ProjectModel(this);
-    ClipboardManager::instance()->setProjectModel(m_projectModel);
     m_serializer = new JsonSerializer(this);
     m_comms = new BoardComms(this);
     m_compiler = new CircuitCompiler();

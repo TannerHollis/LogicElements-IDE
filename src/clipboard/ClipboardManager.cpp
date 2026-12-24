@@ -17,7 +17,6 @@ ClipboardManager* ClipboardManager::s_instance = nullptr;
 
 ClipboardManager::ClipboardManager(QObject* parent)
     : QObject(parent)
-    , m_projectModel(nullptr)
 {
     clear();
 }
@@ -101,7 +100,7 @@ QList<NodeBase*> ClipboardManager::paste(NodeGraphicsScene* scene, QPointF posit
     
     // Deserialize and create nodes
     for (const QJsonObject& nodeData : m_clipboardData.nodeData) {
-        NodeBase* newNode = deserializeNode(nodeData);
+        NodeBase* newNode = deserializeNode(nodeData, scene->projectModel());
         if (newNode) {
             // Calculate offset from original center to paste position
             QPointF originalPos = QPointF(nodeData["position"]["x"].toDouble(), nodeData["position"]["y"].toDouble());
@@ -242,7 +241,7 @@ QJsonObject ClipboardManager::serializeNode(NodeBase* node) const
     return nodeObject;
 }
 
-NodeBase* ClipboardManager::deserializeNode(const QJsonObject& nodeData, QGraphicsItem* parent) const
+NodeBase* ClipboardManager::deserializeNode(const QJsonObject& nodeData, ProjectModel* project) const
 {
     if (nodeData.isEmpty()) {
         return nullptr;
@@ -256,7 +255,7 @@ NodeBase* ClipboardManager::deserializeNode(const QJsonObject& nodeData, QGraphi
     
     // Create node using factory
     NodeFactory* factory = NodeFactory::instance();
-    NodeBase* node = factory->createNode(nodeType, parent);
+    NodeBase* node = factory->createNode(nodeType);
     
     if (!node) {
         qWarning() << "Failed to create node of type:" << nodeType;
@@ -271,13 +270,13 @@ NodeBase* ClipboardManager::deserializeNode(const QJsonObject& nodeData, QGraphi
         modNode->setReferencedModuleId(modId);
 
         ModuleDefinition* def = nullptr;
-        if (m_projectModel && !modId.isEmpty()) {
-            def = m_projectModel->getModule(modId);
+        if (project && !modId.isEmpty()) {
+            def = project->getModule(modId);
         }
-        if (!def && nodeData.contains("module_definition") && m_projectModel) {
-            def = ModuleDefinition::fromJson(nodeData["module_definition"].toObject(), m_projectModel);
+        if (!def && nodeData.contains("module_definition") && project) {
+            def = ModuleDefinition::fromJson(nodeData["module_definition"].toObject(), project);
             if (def) {
-                m_projectModel->addModule(def);
+                project->addModule(def);
             }
         }
         if (def) {
