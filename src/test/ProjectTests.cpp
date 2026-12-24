@@ -34,6 +34,7 @@
 #include "../controllers/MenuActionManager.h"
 #include "../controllers/IdeActions.h"
 #include "../controllers/ProjectUndoController.h"
+#include "../panels/ConsolePanel.h"
 #include "TestSupport.h"
 #include "../controllers/BoardController.h"
 #include <QtGui/QUndoStack>
@@ -1551,6 +1552,53 @@ TEST(NewProjectWizard)
     const QStringList after = window.projectManager()->recentProjects();
     TEST_ASSERT(after.value(0) == QDir::cleanPath(fromExample.filePath()), "The new one is a recent project");
     TEST_ASSERT(after.mid(1) == recent.mid(0, after.size() - 1), "The example isn't, just from being used");
+}
+
+/** The parts of the window, each owning what it does */
+TEST(WindowParts)
+{
+    LogicElementsIDE window;
+    NodeGraph* graph = window.projectModel()->graphs().first();
+    graph->addNode(NodeFactory::instance()->createNode("AND"));
+
+    // Options can be applied many times, and a tick still saves once
+    AppSettings::setAutosaveEnabled(true);
+    for (int i = 0; i < 3; ++i) window.projectManager()->applyAutosaveSettings();
+    window.consolePanel()->clear();
+    window.projectManager()->autosaveTimer()->setSingleShot(true);
+    window.projectManager()->autosaveTimer()->start(1);
+    QElapsedTimer waited;
+    waited.start();
+    while (waited.elapsed() < 200) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    TEST_ASSERT(window.consolePanel()->toPlainText().count("Autosaved project to") == 1, "One tick saves once");
+    AppSettings::clearAllAutosaves();
+
+    // The header that is exported is of the program that is there, also after the upload compiled it
+    auto* in = new DigitalInputNode;
+    in->setAddress("%DIN0");
+    window.currentScene()->addNode(in);
+    auto* out = new DigitalOutputNode;
+    out->setAddress("%DOUT0");
+    window.currentScene()->addNode(out);
+    window.compileCircuit();
+    auto* more = new DigitalOutputNode;
+    more->setAddress("%DOUT1");
+    window.currentScene()->addNode(more);
+    window.compilationController()->compileCircuit();
+    QTemporaryDir dir;
+    const QString path = dir.filePath("program.h");
+    TEST_ASSERT(window.exportController()->exportCHeader(path), "The header is exported");
+    QFile file(path);
+    TEST_ASSERT(file.open(QIODevice::ReadOnly) && file.readAll() == window.compilationController()->latestCHeader().toUtf8(), "And is that of the last compile");
+
+    // A program from a file takes the place of the compiled one
+    const QByteArray program = window.compilationController()->latestBinary();
+    QFile binary(dir.filePath("program.lebin"));
+    TEST_ASSERT(binary.open(QIODevice::WriteOnly) && binary.write(program) == program.size(), "The program is saved");
+    binary.close();
+    window.compilationController()->clearResults();
+    window.exportController()->importBinaryProgram(binary.fileName());
+    TEST_ASSERT(!program.isEmpty() && window.compilationController()->latestBinary() == program, "An imported program is the current one");
 }
 
 } // namespace LogicElements
