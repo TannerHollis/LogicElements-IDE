@@ -19,7 +19,6 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonDocument>
 
-
 CodeBlockEditorDialog::CodeBlockEditorDialog(const QString& code,
                                              const QVariantList& inputs,
                                              const QVariantList& outputs,
@@ -115,11 +114,42 @@ void CodeBlockEditorDialog::setupUI()
     auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
+    mainLayout->addWidget(makeTopBar());
 
-    // -------------------------------------------------------------------------
-    // Top Bar: Block Title Field and Commands
-    // -------------------------------------------------------------------------
-    auto* bar = new QFrame(this);
+    m_leftTabs = new QTabWidget(this);
+    m_leftTabs->setMinimumWidth(300);
+    auto* ports = new QSplitter(Qt::Vertical, m_leftTabs);
+    ports->setChildrenCollapsible(false);
+    ports->setHandleWidth(1);
+    ports->addWidget(createPortSection(tr("Inputs"), m_inputsTable, &CodeBlockEditorDialog::onAddInput, &CodeBlockEditorDialog::onRemoveInput));
+    ports->addWidget(createPortSection(tr("Outputs"), m_outputsTable, &CodeBlockEditorDialog::onAddOutput, &CodeBlockEditorDialog::onRemoveOutput));
+    m_leftTabs->addTab(ports, tr("I/O Ports"));
+    m_leftTabs->addTab(makeVariablesTab(), tr("Scoped Variables"));
+
+    auto* splitter = new QSplitter(Qt::Horizontal, this);
+    splitter->setChildrenCollapsible(false);
+    splitter->setHandleWidth(1);
+    splitter->addWidget(m_leftTabs);
+    splitter->addWidget(makeEditorPane());
+    splitter->setStretchFactor(0, 0);
+    splitter->setStretchFactor(1, 1);
+    splitter->setSizes({330, 750});
+    mainLayout->addWidget(splitter, 1);
+    mainLayout->addWidget(makeFooter());
+
+    m_checkTimer.setSingleShot(true);
+    m_checkTimer.setInterval(600); // ms after typing
+    connect(&m_checkTimer, &QTimer::timeout, this, &CodeBlockEditorDialog::checkWhileTyping);
+    connect(m_codeEditor, &QPlainTextEdit::textChanged, &m_checkTimer, qOverload<>(&QTimer::start));
+
+    connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, &CodeBlockEditorDialog::applyTheme);
+    applyTheme(ThemeManager::instance()->currentTheme());
+    m_codeEditor->setFocus();
+}
+
+QWidget* CodeBlockEditorDialog::makeTopBar()
+{
+    auto* bar = new QFrame();
     bar->setObjectName("bar");
     auto* barLayout = new QHBoxLayout(bar);
     barLayout->setContentsMargins(12, 6, 8, 6);
@@ -155,28 +185,12 @@ void CodeBlockEditorDialog::setupUI()
     auto* docs = command(tr("Documentation"), tr("Open the LogicElements HDL Block Guide and technical reference"), &CodeBlockEditorDialog::onOpenDocs);
     docs->setIcon(themedIcon("docs"));
     docs->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    mainLayout->addWidget(bar);
+    return bar;
+}
 
-    auto* splitter = new QSplitter(Qt::Horizontal, this);
-    splitter->setChildrenCollapsible(false);
-    splitter->setHandleWidth(1);
-
-    // -------------------------------------------------------------------------
-    // Left Pane: TabWidget with [I/O Ports] and [Scoped Variables]
-    // -------------------------------------------------------------------------
-    m_leftTabs = new QTabWidget(this);
-    m_leftTabs->setMinimumWidth(300);
-
-    // Tab 1: I/O Ports
-    auto* ports = new QSplitter(Qt::Vertical, m_leftTabs);
-    ports->setChildrenCollapsible(false);
-    ports->setHandleWidth(1);
-    ports->addWidget(createPortSection(tr("Inputs"), m_inputsTable, &CodeBlockEditorDialog::onAddInput, &CodeBlockEditorDialog::onRemoveInput));
-    ports->addWidget(createPortSection(tr("Outputs"), m_outputsTable, &CodeBlockEditorDialog::onAddOutput, &CodeBlockEditorDialog::onRemoveOutput));
-    m_leftTabs->addTab(ports, tr("I/O Ports"));
-
-    // Tab 2: Scoped Variables
-    auto* varWidget = new QWidget(m_leftTabs);
+QWidget* CodeBlockEditorDialog::makeVariablesTab()
+{
+    auto* varWidget = new QWidget();
     auto* varLayout = new QVBoxLayout(varWidget);
     varLayout->setContentsMargins(0, 8, 0, 0);
     varLayout->setSpacing(8);
@@ -215,14 +229,12 @@ void CodeBlockEditorDialog::setupUI()
     m_variablesTable->verticalHeader()->setVisible(false);
     m_variablesTable->setShowGrid(false);
     varLayout->addWidget(m_variablesTable, 1);
-    m_leftTabs->addTab(varWidget, tr("Scoped Variables"));
+    return varWidget;
+}
 
-    splitter->addWidget(m_leftTabs);
-
-    // -------------------------------------------------------------------------
-    // Right Pane: Code Editor
-    // -------------------------------------------------------------------------
-    auto* editorWidget = new QWidget(this);
+QWidget* CodeBlockEditorDialog::makeEditorPane()
+{
+    auto* editorWidget = new QWidget();
     auto* editorLayout = new QVBoxLayout(editorWidget);
     editorLayout->setContentsMargins(0, 0, 0, 0);
     editorLayout->setSpacing(0);
@@ -246,17 +258,12 @@ void CodeBlockEditorDialog::setupUI()
     m_statusLabel->setWordWrap(true);
     m_statusLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     editorLayout->addWidget(m_statusLabel);
+    return editorWidget;
+}
 
-    splitter->addWidget(editorWidget);
-    splitter->setStretchFactor(0, 0);
-    splitter->setStretchFactor(1, 1);
-    splitter->setSizes({330, 750});
-    mainLayout->addWidget(splitter, 1);
-
-    // -------------------------------------------------------------------------
-    // Bottom: OK and Cancel
-    // -------------------------------------------------------------------------
-    auto* foot = new QFrame(this);
+QWidget* CodeBlockEditorDialog::makeFooter()
+{
+    auto* foot = new QFrame();
     foot->setObjectName("foot");
     auto* footLayout = new QHBoxLayout(foot);
     footLayout->setContentsMargins(12, 8, 12, 8);
@@ -265,16 +272,7 @@ void CodeBlockEditorDialog::setupUI()
     connect(btnBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(btnBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     footLayout->addWidget(btnBox);
-    mainLayout->addWidget(foot);
-
-    m_checkTimer.setSingleShot(true);
-    m_checkTimer.setInterval(600); // ms after typing
-    connect(&m_checkTimer, &QTimer::timeout, this, &CodeBlockEditorDialog::checkWhileTyping);
-    connect(m_codeEditor, &QPlainTextEdit::textChanged, &m_checkTimer, qOverload<>(&QTimer::start));
-
-    connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, &CodeBlockEditorDialog::applyTheme);
-    applyTheme(ThemeManager::instance()->currentTheme());
-    m_codeEditor->setFocus();
+    return foot;
 }
 
 void CodeBlockEditorDialog::applyTheme(const ThemeColors& theme)

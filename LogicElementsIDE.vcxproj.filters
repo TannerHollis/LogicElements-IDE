@@ -460,6 +460,9 @@
     <ClCompile Include="src\modules\ModuleEditorWindow.cpp">
       <Filter>modules</Filter>
     </ClCompile>
+    <ClCompile Include="src\modules\ModuleForm.cpp">
+      <Filter>modules</Filter>
+    </ClCompile>
     <ClCompile Include="src\modules\ModuleManager.cpp">
       <Filter>modules</Filter>
     </ClCompile>
@@ -532,6 +535,9 @@
     <ClCompile Include="src\panels\NodePalettePanel.cpp">
       <Filter>panels</Filter>
     </ClCompile>
+    <ClCompile Include="src\panels\NodePalettePanel_Menu.cpp">
+      <Filter>panels</Filter>
+    </ClCompile>
     <ClCompile Include="src\panels\NodePalettePanel_Tree.cpp">
       <Filter>panels</Filter>
     </ClCompile>
@@ -569,6 +575,9 @@
       <Filter>panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Tags.cpp">
+      <Filter>panels</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\VariableOrder.cpp">
       <Filter>panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\VariablePanel.cpp">
@@ -743,6 +752,9 @@
       <Filter>viewers</Filter>
     </ClCompile>
     <ClCompile Include="src\widgets\Messages.cpp">
+      <Filter>widgets</Filter>
+    </ClCompile>
+    <ClCompile Include="src\widgets\Tables.cpp">
       <Filter>widgets</Filter>
     </ClCompile>
     <ClCompile Include="src\widgets\TitleBar.cpp">
@@ -1099,6 +1111,9 @@
     <ClInclude Include="src\models\RecordingConfig.h">
       <Filter>models</Filter>
     </ClInclude>
+    <ClInclude Include="src\modules\ModuleForm.h">
+      <Filter>modules</Filter>
+    </ClInclude>
     <ClInclude Include="src\modules\SubcircuitExtractor.h">
       <Filter>modules</Filter>
     </ClInclude>
@@ -1115,6 +1130,9 @@
       <Filter>nodes\traits</Filter>
     </ClInclude>
     <ClInclude Include="src\panels\InspectorDockWidget.h">
+      <Filter>panels</Filter>
+    </ClInclude>
+    <ClInclude Include="src\panels\VariableOrder.h">
       <Filter>panels</Filter>
     </ClInclude>
     <ClInclude Include="src\settings\AppSettings.h">
@@ -1170,6 +1188,9 @@
     </ClInclude>
     <ClInclude Include="src\Version.h" />
     <ClInclude Include="src\widgets\Messages.h">
+      <Filter>widgets</Filter>
+    </ClInclude>
+    <ClInclude Include="src\widgets\Tables.h">
       <Filter>widgets</Filter>
     </ClInclude>
     <ClInclude Include="stdafx.h" />

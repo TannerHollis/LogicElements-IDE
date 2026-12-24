@@ -56,26 +56,15 @@ void VariablePanel::updateButtonDisplayMode(int width)
     int threshold = (m_addParamButton && m_addParamButton->isVisible()) ? 360 : 320;
     bool iconOnly = (width < threshold);
 
-    if (m_addButton) {
-        m_addButton->setText(iconOnly ? QString() : " Add Var");
-        m_addButton->setToolTip(iconOnly ? "Add variable" : "Add a new variable row");
-    }
-    if (m_addParamButton) {
-        m_addParamButton->setText(iconOnly ? QString() : " Add Param");
-        m_addParamButton->setToolTip(iconOnly ? "Add parameter" : "Add a module parameter (configurable per module instance)");
-    }
-    if (m_deleteButton) {
-        m_deleteButton->setText(iconOnly ? QString() : " Delete");
-        m_deleteButton->setToolTip(iconOnly ? "Delete variable" : "Delete selected variable row");
-    }
-    if (m_importButton) {
-        m_importButton->setText(iconOnly ? QString() : " Import...");
-        m_importButton->setToolTip(iconOnly ? "Import variables" : "Import variables from file");
-    }
-    if (m_exportButton) {
-        m_exportButton->setText(iconOnly ? QString() : " Export...");
-        m_exportButton->setToolTip(iconOnly ? "Export variables" : "Export variables to file");
-    }
+    const auto label = [iconOnly](QPushButton* button, const QString& text, const QString& shortTip, const QString& tip) {
+        button->setText(iconOnly ? QString() : " " + text);
+        button->setToolTip(iconOnly ? shortTip : tip);
+    };
+    label(m_addButton, "Add Var", "Add variable", "Add a new variable row");
+    label(m_addParamButton, "Add Param", "Add parameter", "Add a module parameter (configurable per module instance)");
+    label(m_deleteButton, "Delete", "Delete variable", "Delete selected variable row");
+    label(m_importButton, "Import...", "Import variables", "Import variables from file");
+    label(m_exportButton, "Export...", "Export variables", "Export variables to file");
 }
 
 void VariablePanel::setupUI()
@@ -84,70 +73,12 @@ void VariablePanel::setupUI()
     m_mainLayout->setContentsMargins(4, 4, 4, 4);
     m_mainLayout->setSpacing(4);
 
-    // --- Toolbar (2-Row Layout to prevent horizontal cramping in dock) --------
+    // Two rows, because the dock is narrow
     m_toolbarLayout = new QVBoxLayout();
     m_toolbarLayout->setContentsMargins(0, 0, 0, 0);
     m_toolbarLayout->setSpacing(4);
-
-    // Row 1: Scope filter & Search bar
-    QHBoxLayout* row1 = new QHBoxLayout();
-    row1->setContentsMargins(0, 0, 0, 0);
-    row1->setSpacing(4);
-
-    m_scopeCombo = new QComboBox(this);
-    m_scopeCombo->addItem("Auto Scope", 0);
-    m_scopeCombo->addItem("Project Scope", 1);
-    m_scopeCombo->addItem("Circuit Scope", 2);
-    m_scopeCombo->addItem("Module Scope", 3);
-    m_scopeCombo->addItem("All Scopes", 4);
-    m_scopeCombo->setToolTip("Filter variables by scope (Auto matches current circuit or module tab)");
-    m_scopeCombo->setMinimumWidth(110);
-    connect(m_scopeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &VariablePanel::onScopeFilterChanged);
-    row1->addWidget(m_scopeCombo);
-
-    m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setPlaceholderText("Search variables or formulas...");
-    m_searchEdit->setClearButtonEnabled(true);
-    m_searchEdit->addAction(themedIcon("search"), QLineEdit::LeadingPosition);
-    connect(m_searchEdit, &QLineEdit::textChanged, this, &VariablePanel::onSearchTextChanged);
-    row1->addWidget(m_searchEdit, 1);
-    m_toolbarLayout->addLayout(row1);
-
-    // Row 2: Action buttons with modern icons
-    QHBoxLayout* row2 = new QHBoxLayout();
-    row2->setContentsMargins(0, 0, 0, 0);
-    row2->setSpacing(3);
-
-    m_addButton = new QPushButton(themedIcon("var_add"), " Add Var", this);
-    m_addButton->setIconSize(QSize(13, 13));
-    m_addButton->setToolTip("Add a new variable row");
-    connect(m_addButton, &QPushButton::clicked, this, &VariablePanel::onAddVariable);
-    row2->addWidget(m_addButton);
-
-    m_addParamButton = new QPushButton(themedIcon("param_add"), " Add Param", this);
-    m_addParamButton->setIconSize(QSize(13, 13));
-    m_addParamButton->setToolTip("Add a module parameter (configurable per module instance)");
-    m_addParamButton->setVisible(false);
-    connect(m_addParamButton, &QPushButton::clicked, this, &VariablePanel::onAddParameter);
-    row2->addWidget(m_addParamButton);
-
-    m_deleteButton = new QPushButton(themedIcon("delete"), " Delete", this);
-    m_deleteButton->setIconSize(QSize(13, 13));
-    m_deleteButton->setToolTip("Delete selected variable row");
-    connect(m_deleteButton, &QPushButton::clicked, this, &VariablePanel::onDeleteVariable);
-    row2->addWidget(m_deleteButton);
-
-    m_importButton = new QPushButton(themedIcon("import"), " Import...", this);
-    m_importButton->setIconSize(QSize(13, 13));
-    connect(m_importButton, &QPushButton::clicked, this, &VariablePanel::onImportVariables);
-    row2->addWidget(m_importButton);
-
-    m_exportButton = new QPushButton(themedIcon("export_action"), " Export...", this);
-    m_exportButton->setIconSize(QSize(13, 13));
-    connect(m_exportButton, &QPushButton::clicked, this, &VariablePanel::onExportVariables);
-    row2->addWidget(m_exportButton);
-    m_toolbarLayout->addLayout(row2);
-
+    m_toolbarLayout->addLayout(makeFilterRow());
+    m_toolbarLayout->addLayout(makeButtonRow());
     m_mainLayout->addLayout(m_toolbarLayout);
 
     // --- Spreadsheet Grid ----------------------------------------------------
@@ -178,6 +109,55 @@ void VariablePanel::setupUI()
     }
 
     updateButtonDisplayMode(width());
+}
+
+QHBoxLayout* VariablePanel::makeFilterRow()
+{
+    QHBoxLayout* row = new QHBoxLayout();
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(4);
+
+    m_scopeCombo = new QComboBox(this);
+    m_scopeCombo->addItem("Auto Scope", 0);
+    m_scopeCombo->addItem("Project Scope", 1);
+    m_scopeCombo->addItem("Circuit Scope", 2);
+    m_scopeCombo->addItem("Module Scope", 3);
+    m_scopeCombo->addItem("All Scopes", 4);
+    m_scopeCombo->setToolTip("Filter variables by scope (Auto matches current circuit or module tab)");
+    m_scopeCombo->setMinimumWidth(110);
+    connect(m_scopeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &VariablePanel::onScopeFilterChanged);
+    row->addWidget(m_scopeCombo);
+
+    m_searchEdit = new QLineEdit(this);
+    m_searchEdit->setPlaceholderText("Search variables or formulas...");
+    m_searchEdit->setClearButtonEnabled(true);
+    m_searchEdit->addAction(themedIcon("search"), QLineEdit::LeadingPosition);
+    connect(m_searchEdit, &QLineEdit::textChanged, this, &VariablePanel::onSearchTextChanged);
+    row->addWidget(m_searchEdit, 1);
+    return row;
+}
+
+QHBoxLayout* VariablePanel::makeButtonRow()
+{
+    QHBoxLayout* row = new QHBoxLayout();
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(3);
+
+    // updateButtonDisplayMode() gives them their text and tooltip
+    const auto addButton = [this, row](const QString& icon, void (VariablePanel::*clicked)()) {
+        auto* button = new QPushButton(themedIcon(icon), QString(), this);
+        button->setIconSize(QSize(13, 13));
+        connect(button, &QPushButton::clicked, this, clicked);
+        row->addWidget(button);
+        return button;
+    };
+    m_addButton = addButton("var_add", &VariablePanel::onAddVariable);
+    m_addParamButton = addButton("param_add", &VariablePanel::onAddParameter);
+    m_addParamButton->setVisible(false);
+    m_deleteButton = addButton("delete", &VariablePanel::onDeleteVariable);
+    m_importButton = addButton("import", &VariablePanel::onImportVariables);
+    m_exportButton = addButton("export_action", &VariablePanel::onExportVariables);
+    return row;
 }
 
 void VariablePanel::setActiveContext(const QString& circuitName, const QString& moduleId, const QString& moduleName)

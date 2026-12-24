@@ -74,6 +74,10 @@ private slots:
 
 private:
     void setupUI();
+    QWidget* makeTopBar();
+    QWidget* makeVariablesTab();
+    QWidget* makeEditorPane();
+    QWidget* makeFooter();
     /// Compile the code, underline what is wrong with it, and say so below it.
     void checkCode();
     void checkWhileTyping();

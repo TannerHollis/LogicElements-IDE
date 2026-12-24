@@ -12,269 +12,159 @@
 #include <QtGui/QIcon>
 #include <QtCore/QList>
 #include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <algorithm>
+
+namespace {
+
+bool isOneOf(const NodeBase& node, const QStringList& types)
+{
+    return types.contains(node.nodeType(), Qt::CaseInsensitive);
+}
+
+/** Aligns, spaces, and snaps the elements that are selected */
+void addArrangeMenus(QMenu& menu, NodeGraphicsScene* scene, qsizetype count)
+{
+    using Align = NodeGraphicsScene::AlignType;
+    using Distribute = NodeGraphicsScene::DistributeType;
+
+    QMenu* align = menu.addMenu("Align");
+    const auto addAlign = [align, scene](const QString& label, Align type) {
+        align->addAction(label, scene, [scene, type] { scene->alignSelectedNodes(type); });
+    };
+    addAlign("Align Left", Align::Left);
+    addAlign("Align Right", Align::Right);
+    addAlign("Align Top", Align::Top);
+    addAlign("Align Bottom", Align::Bottom);
+    align->addSeparator();
+    addAlign("Align Centers Horizontally", Align::CenterHorizontal);
+    addAlign("Align Centers Vertically", Align::CenterVertical);
+
+    if (count >= 3) {
+        QMenu* distribute = menu.addMenu("Distribute");
+        distribute->addAction("Distribute Horizontally", scene, [scene] { scene->distributeSelectedNodes(Distribute::Horizontal); });
+        distribute->addAction("Distribute Vertically", scene, [scene] { scene->distributeSelectedNodes(Distribute::Vertical); });
+    }
+
+    menu.addAction("Snap Selection to Grid", scene, [scene] { scene->snapSelectedNodesToGrid(); });
+    menu.addSeparator();
+}
+
+/** An action with a check mark if it's what the element has now */
+template <typename Change>
+void addChoice(QMenu* menu, const QString& label, bool isCurrent, NodeBase* node, Change change)
+{
+    QAction* action = menu->addAction(label, node, change);
+    action->setCheckable(true);
+    action->setChecked(isCurrent);
+}
+
+struct Operation
+{
+    QString type;
+    QString label;
+    QString shortType; ///< Another name of the type, in older projects
+};
+
+void addOperationMenu(QMenu& menu, const QString& title, NodeBase* node, const QList<Operation>& operations)
+{
+    QMenu* choices = menu.addMenu(title);
+    const QString current = node->nodeType().toUpper();
+    for (const Operation& operation : operations) {
+        const bool isCurrent = current == operation.type || (!operation.shortType.isEmpty() && current == operation.shortType);
+        addChoice(choices, operation.label, isCurrent, node, [node, type = operation.type] { node->switchOperation(type); });
+    }
+}
+
+/** Turns a gate, an arithmetic element, or a comparator into another one like it */
+void addSwitchMenus(QMenu& menu, NodeBase* node)
+{
+    if (node->isBooleanGate()) {
+        addOperationMenu(menu, "Operation", node, {{"AND", "AND Gate"}, {"OR", "OR Gate"}, {"XOR", "XOR Gate"}, {"NAND", "NAND Gate"}, {"NOR", "NOR Gate"}});
+        QMenu* inputs = menu.addMenu("Inputs");
+        for (int count : {2, 3, 4, 5, 6, 7, 8, 12, 16}) {
+            addChoice(inputs, QString("%1 Inputs").arg(count), node->gateInputCount() == count, node, [node, count] { node->setGateInputCount(count); });
+        }
+    } else if (node->isArithmeticOp()) {
+        addOperationMenu(menu, "Operation", node, {{"ADD", "Add (+)"}, {"SUBTRACT", "Subtract (-)", "SUB"}, {"MULTIPLY", "Multiply (*)", "MUL"},
+                                                   {"DIVIDE", "Divide (/)", "DIV"}, {"MIN", "Minimum"}, {"MAX", "Maximum"}});
+        QMenu* types = menu.addMenu("Data Type");
+        const DataType current = node->arithmeticDataType();
+        addChoice(types, "Float", current == DataType::Float, node, [node] { node->setArithmeticDataType(DataType::Float); });
+        addChoice(types, "Integer", current == DataType::Integer, node, [node] { node->setArithmeticDataType(DataType::Integer); });
+    } else if (node->isComparator()) {
+        addOperationMenu(menu, "Comparison", node, {{"CMP_GT", "> (Greater Than)"}, {"CMP_LT", "< (Less Than)"}, {"CMP_GE", ">= (Greater Equal)"},
+                                                    {"CMP_LE", "<= (Less Equal)"}, {"CMP_EQ", "== (Equal)"}, {"CMP_NE", "!= (Not Equal)"}});
+    } else {
+        return;
+    }
+    menu.addSeparator();
+}
+
+/** The sequence of events lists changes, so it takes only signals that are on or off */
+bool canBeInSer(const NodeBase& node)
+{
+    if (isOneOf(node, {"BoolRegister", "DigitalOutput", "Output", "DigitalInput", "Input"})) return true;
+    if (!isOneOf(node, {"PortInput", "PortOutput"})) return false;
+    const auto isBoolean = [](const QList<NodePin*>& pins) { return !pins.isEmpty() && pins.first()->dataType() == DataType::Boolean; };
+    return isBoolean(node.inputPins()) || isBoolean(node.outputPins());
+}
+
+void addRecorderChoices(QMenu& menu, NodeBase* node)
+{
+    const auto addToggle = [&menu, node](const QString& label, bool isOn, void (NodeBase::*set)(bool)) {
+        QAction* action = menu.addAction(label);
+        action->setCheckable(true);
+        action->setChecked(isOn);
+        QObject::connect(action, &QAction::toggled, node, set);
+    };
+    if (canBeInSer(*node)) addToggle("SER: Monitored Channel", node->isSerEnabled(), &NodeBase::setSerEnabled);
+    if (isOneOf(*node, {"BoolRegister", "IntRegister", "FloatRegister", "ComplexRegister"})) {
+        addToggle("Event Recorder: Monitored Channel", node->isEventRecEnabled(), &NodeBase::setEventRecEnabled);
+    }
+    menu.addSeparator();
+}
+
+} // namespace
+
+void NodeBase::fillContextMenu(QMenu& menu)
+{
+    auto* sheet = dynamic_cast<NodeGraphicsScene*>(scene());
+    // An overlay only marks signals, and doesn't change the circuit
+    const bool canEdit = !sheet || sheet->overlayMode() == OverlayMode::Normal;
+    const QList<QGraphicsItem*> selected = scene() ? scene()->selectedItems() : QList<QGraphicsItem*>();
+    const auto count = std::count_if(selected.begin(), selected.end(), [](QGraphicsItem* item) { return dynamic_cast<NodeBase*>(item) != nullptr; });
+
+    if (count > 1 && sheet) addArrangeMenus(menu, sheet, count);
+    if (count <= 1 && canEdit) addSwitchMenus(menu, this);
+
+    const auto addEdit = [this, &menu, canEdit](const QString& label, void (NodeBase::*requested)()) {
+        menu.addAction(label, this, requested)->setEnabled(canEdit);
+    };
+    menu.addAction("Copy", this, &NodeBase::copyRequested);
+    addEdit("Cut", &NodeBase::cutRequested);
+    menu.addSeparator();
+    addEdit("Create Module", &NodeBase::createModuleRequested);
+    addEdit("Create Region...", &NodeBase::createRegionRequested);
+    menu.addSeparator();
+    addRecorderChoices(menu, this);
+    addEdit("Delete", &NodeBase::deleteRequested);
+    menu.addSeparator();
+    menu.addAction("Properties", this, &NodeBase::propertiesRequested);
+    menu.addSeparator();
+    menu.addAction(QIcon::fromTheme("help-browser"), QString("Help on %1... (F1)").arg(m_title), this, [this] { HelpManager::openElementDoc(m_nodeType); });
+}
 
 void NodeBase::contextMenuEvent(QGraphicsSceneContextMenuEvent* event)
 {
-    // Only select this node if no nodes are currently selected
-    // This preserves multi-selection when right-clicking on a selected node
-    QList<QGraphicsItem*> selectedItems = scene()->selectedItems();
-    if (selectedItems.isEmpty()) {
+    // A click on one of several selected elements keeps the others selected
+    if (scene()->selectedItems().isEmpty()) {
         setSelected(true);
     }
-    
-    // Create context menu
+
     QMenu contextMenu;
-    
-    // Check if multiple nodes are selected
-    QList<NodeBase*> selectedNodes;
-    for (QGraphicsItem* item : selectedItems) {
-        NodeBase* node = dynamic_cast<NodeBase*>(item);
-        if (node) {
-            selectedNodes.append(node);
-        }
-    }
-    
-    bool multipleSelected = selectedNodes.size() > 1;
-    NodeGraphicsScene* nodeScene = dynamic_cast<NodeGraphicsScene*>(scene());
-    bool inOverlay = (nodeScene && nodeScene->overlayMode() != OverlayMode::Normal);
-    
-    // Multi-selection alignment and organization
-    if (multipleSelected && nodeScene) {
-        QMenu* alignMenu = contextMenu.addMenu("Align");
-        QAction* aLeft = alignMenu->addAction("Align Left");
-        QAction* aRight = alignMenu->addAction("Align Right");
-        QAction* aTop = alignMenu->addAction("Align Top");
-        QAction* aBottom = alignMenu->addAction("Align Bottom");
-        alignMenu->addSeparator();
-        QAction* aCenterH = alignMenu->addAction("Align Centers Horizontally");
-        QAction* aCenterV = alignMenu->addAction("Align Centers Vertically");
-
-        connect(aLeft, &QAction::triggered, this, [nodeScene]() {
-            nodeScene->alignSelectedNodes(NodeGraphicsScene::AlignType::Left);
-        });
-        connect(aRight, &QAction::triggered, this, [nodeScene]() {
-            nodeScene->alignSelectedNodes(NodeGraphicsScene::AlignType::Right);
-        });
-        connect(aTop, &QAction::triggered, this, [nodeScene]() {
-            nodeScene->alignSelectedNodes(NodeGraphicsScene::AlignType::Top);
-        });
-        connect(aBottom, &QAction::triggered, this, [nodeScene]() {
-            nodeScene->alignSelectedNodes(NodeGraphicsScene::AlignType::Bottom);
-        });
-        connect(aCenterH, &QAction::triggered, this, [nodeScene]() {
-            nodeScene->alignSelectedNodes(NodeGraphicsScene::AlignType::CenterHorizontal);
-        });
-        connect(aCenterV, &QAction::triggered, this, [nodeScene]() {
-            nodeScene->alignSelectedNodes(NodeGraphicsScene::AlignType::CenterVertical);
-        });
-
-        if (selectedNodes.size() >= 3) {
-            QMenu* distMenu = contextMenu.addMenu("Distribute");
-            QAction* dH = distMenu->addAction("Distribute Horizontally");
-            QAction* dV = distMenu->addAction("Distribute Vertically");
-            connect(dH, &QAction::triggered, this, [nodeScene]() {
-                nodeScene->distributeSelectedNodes(NodeGraphicsScene::DistributeType::Horizontal);
-            });
-            connect(dV, &QAction::triggered, this, [nodeScene]() {
-                nodeScene->distributeSelectedNodes(NodeGraphicsScene::DistributeType::Vertical);
-            });
-        }
-
-        QAction* snapAction = contextMenu.addAction("Snap Selection to Grid");
-        connect(snapAction, &QAction::triggered, this, [nodeScene]() {
-            nodeScene->snapSelectedNodesToGrid();
-        });
-        contextMenu.addSeparator();
-    }
-
-    // Quick-switch menus for operator blocks (disabled in overlay modes)
-    if (!inOverlay && !multipleSelected && isBooleanGate()) {
-        QMenu* opMenu = contextMenu.addMenu("Operation");
-        QString curType = m_nodeType.toUpper();
-        struct GateOption { QString type; QString label; };
-        QList<GateOption> options = {
-            {"AND", "AND Gate"},
-            {"OR", "OR Gate"},
-            {"XOR", "XOR Gate"},
-            {"NAND", "NAND Gate"},
-            {"NOR", "NOR Gate"}
-        };
-        for (const auto& opt : options) {
-            QAction* a = opMenu->addAction(opt.label);
-            a->setCheckable(true);
-            if (curType == opt.type) a->setChecked(true);
-            connect(a, &QAction::triggered, this, [this, opt]() {
-                switchOperation(opt.type);
-            });
-        }
-
-        QMenu* inMenu = contextMenu.addMenu("Inputs");
-        int curCount = gateInputCount();
-        const QList<int> countOptions = {2, 3, 4, 5, 6, 7, 8, 12, 16};
-        for (int c : countOptions) {
-            QAction* ca = inMenu->addAction(QString("%1 Inputs").arg(c));
-            ca->setCheckable(true);
-            if (curCount == c) ca->setChecked(true);
-            connect(ca, &QAction::triggered, this, [this, c]() {
-                setGateInputCount(c);
-            });
-        }
-        contextMenu.addSeparator();
-    } else if (!inOverlay && !multipleSelected && isArithmeticOp()) {
-        QMenu* opMenu = contextMenu.addMenu("Operation");
-        QString curType = m_nodeType.toUpper();
-        struct MathOption { QString type; QString label; };
-        QList<MathOption> options = {
-            {"ADD", "Add (+)"},
-            {"SUBTRACT", "Subtract (-)"},
-            {"MULTIPLY", "Multiply (*)"},
-            {"DIVIDE", "Divide (/)"},
-            {"MIN", "Minimum"},
-            {"MAX", "Maximum"}
-        };
-        for (const auto& opt : options) {
-            QAction* a = opMenu->addAction(opt.label);
-            a->setCheckable(true);
-            if (curType == opt.type || (curType == "SUB" && opt.type == "SUBTRACT") || (curType == "MUL" && opt.type == "MULTIPLY") || (curType == "DIV" && opt.type == "DIVIDE")) {
-                a->setChecked(true);
-            }
-            connect(a, &QAction::triggered, this, [this, opt]() {
-                switchOperation(opt.type);
-            });
-        }
-
-        QMenu* dtMenu = contextMenu.addMenu("Data Type");
-        DataType curDt = arithmeticDataType();
-        QAction* floatAct = dtMenu->addAction("Float");
-        floatAct->setCheckable(true);
-        if (curDt == DataType::Float) floatAct->setChecked(true);
-        connect(floatAct, &QAction::triggered, this, [this]() {
-            setArithmeticDataType(DataType::Float);
-        });
-
-        QAction* intAct = dtMenu->addAction("Integer");
-        intAct->setCheckable(true);
-        if (curDt == DataType::Integer) intAct->setChecked(true);
-        connect(intAct, &QAction::triggered, this, [this]() {
-            setArithmeticDataType(DataType::Integer);
-        });
-
-        contextMenu.addSeparator();
-    } else if (!inOverlay && !multipleSelected && isComparator()) {
-        QMenu* opMenu = contextMenu.addMenu("Comparison");
-        QString curType = m_nodeType.toUpper();
-        struct CmpOption { QString type; QString label; };
-        QList<CmpOption> options = {
-            {"CMP_GT", "> (Greater Than)"},
-            {"CMP_LT", "< (Less Than)"},
-            {"CMP_GE", ">= (Greater Equal)"},
-            {"CMP_LE", "<= (Less Equal)"},
-            {"CMP_EQ", "== (Equal)"},
-            {"CMP_NE", "!= (Not Equal)"}
-        };
-        for (const auto& opt : options) {
-            QAction* a = opMenu->addAction(opt.label);
-            a->setCheckable(true);
-            if (curType == opt.type) a->setChecked(true);
-            connect(a, &QAction::triggered, this, [this, opt]() {
-                switchOperation(opt.type);
-            });
-        }
-        contextMenu.addSeparator();
-    }
-
-    // Add menu actions
-    QAction* copyAction = contextMenu.addAction("Copy");
-    QAction* cutAction = contextMenu.addAction("Cut");
-    if (inOverlay) cutAction->setEnabled(false);
-    contextMenu.addSeparator();
-    
-    // Create Module action - available for both single and multiple selections
-    QAction* createModuleAction = contextMenu.addAction("Create Module");
-    if (inOverlay) createModuleAction->setEnabled(false);
-    connect(createModuleAction, &QAction::triggered, this, [this]() {
-        // Emit signal to create module from selection
-        emit createModuleRequested();
-    });
-
-    QAction* createRegionAction = contextMenu.addAction("Create Region...");
-    if (inOverlay) createRegionAction->setEnabled(false);
-    connect(createRegionAction, &QAction::triggered, this, [this]() {
-        emit createRegionRequested();
-    });
-    contextMenu.addSeparator();
-
-    // SER & Event Recorder quick-toggles
-    bool isBoolReg = (m_nodeType.compare("BoolRegister", Qt::CaseInsensitive) == 0);
-    bool isPort = (m_nodeType.compare("PortInput", Qt::CaseInsensitive) == 0) ||
-                  (m_nodeType.compare("PortOutput", Qt::CaseInsensitive) == 0);
-    bool isPortBool = false;
-    if (isPort) {
-        if (!m_outputPins.isEmpty() && m_outputPins.first()->dataType() == DataType::Boolean) isPortBool = true;
-        if (!m_inputPins.isEmpty() && m_inputPins.first()->dataType() == DataType::Boolean) isPortBool = true;
-    }
-    bool isDigitalIO = (m_nodeType.compare("DigitalOutput", Qt::CaseInsensitive) == 0) ||
-                       (m_nodeType.compare("Output", Qt::CaseInsensitive) == 0) ||
-                       (m_nodeType.compare("DigitalInput", Qt::CaseInsensitive) == 0) ||
-                       (m_nodeType.compare("Input", Qt::CaseInsensitive) == 0) ||
-                       isPortBool;
-    bool isRegister = isBoolReg ||
-                      (m_nodeType.compare("IntRegister", Qt::CaseInsensitive) == 0) ||
-                      (m_nodeType.compare("FloatRegister", Qt::CaseInsensitive) == 0) ||
-                      (m_nodeType.compare("ComplexRegister", Qt::CaseInsensitive) == 0);
-
-    if (isBoolReg || isDigitalIO) {
-        QAction* serAction = contextMenu.addAction("SER: Monitored Channel");
-        serAction->setCheckable(true);
-        serAction->setChecked(isSerEnabled());
-        connect(serAction, &QAction::toggled, this, [this](bool checked) {
-            setSerEnabled(checked);
-        });
-    }
-
-    if (isRegister) {
-        QAction* recAction = contextMenu.addAction("Event Recorder: Monitored Channel");
-        recAction->setCheckable(true);
-        recAction->setChecked(isEventRecEnabled());
-        connect(recAction, &QAction::toggled, this, [this](bool checked) {
-            setEventRecEnabled(checked);
-        });
-    }
-    contextMenu.addSeparator();
-    
-    QAction* deleteAction = contextMenu.addAction("Delete");
-    if (inOverlay) deleteAction->setEnabled(false);
-    contextMenu.addSeparator();
-    QAction* propertiesAction = contextMenu.addAction("Properties");
-    
-    // Connect actions
-    connect(copyAction, &QAction::triggered, this, [this]() {
-        emit copyRequested();
-    });
-    
-    connect(cutAction, &QAction::triggered, this, [this]() {
-        emit cutRequested();
-    });
-    
-    connect(deleteAction, &QAction::triggered, this, [this]() {
-        emit deleteRequested();
-    });
-    
-    connect(propertiesAction, &QAction::triggered, this, [this]() {
-        emit propertiesRequested();
-    });
-    
-    // Documentation & Help Action
-    contextMenu.addSeparator();
-    QAction* helpAction = contextMenu.addAction(QString("Help on %1... (F1)").arg(m_title));
-    helpAction->setIcon(QIcon::fromTheme("help-browser"));
-    connect(helpAction, &QAction::triggered, this, [this]() {
-        HelpManager::openElementDoc(m_nodeType);
-    });
-
-    // Show context menu
+    fillContextMenu(contextMenu);
     contextMenu.exec(event->screenPos());
-    
+
     event->accept();
 }
-

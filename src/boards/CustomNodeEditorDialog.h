@@ -14,6 +14,8 @@
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QTextEdit>
 
+class QGroupBox;
+
 class CustomNodeEditorDialog : public QDialog
 {
     Q_OBJECT
@@ -27,18 +29,16 @@ public:
     void accept() override;
 
 private slots:
-    void onAddInputPin();
-    void onRemoveInputPin();
-    void onAddOutputPin();
-    void onRemoveOutputPin();
-    void onAddProperty();
-    void onRemoveProperty();
     void onChooseColor();
     void onImportJson();
     void onExportJson();
 
 private:
     void setupUI();
+    QWidget* makeGeneralTab();
+    QGroupBox* makeExecutionGroup();
+    QWidget* makePinsTab();
+    QWidget* makePropertiesTab();
     void loadFromDefinition();
     void saveToDefinition();
 

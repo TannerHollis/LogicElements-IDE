@@ -11,26 +11,130 @@
 #include "le_ser.h"
 #include "le_nvram.h"
 #include "../../models/RecordingConfig.h"
+#include "../../widgets/Tables.h"
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QTableWidgetItem>
-#include <QtWidgets/QHeaderView>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QSpinBox>
 #include <QtWidgets/QLabel>
-#include <QtCore/QSet>
+#include <QtCore/QStringList>
 
 namespace {
 
-/** Marks and trigger blocks on the sheets turn the recorder on by themselves. */
-bool usesRecorder(const ProjectModel* model)
+/** Calls visit(graph, node) for each element on the sheets */
+template <typename Visit>
+void forEachNode(const ProjectModel& model, Visit visit)
 {
-    for (const NodeGraph* graph : model->graphs()) {
+    for (const NodeGraph* graph : model.graphs()) {
         if (!graph) continue;
-        for (const NodeBase* node : graph->nodes()) {
-            if (node && (node->isEventRecEnabled() || node->isEventRecTrigger())) return true;
+        for (NodeBase* node : graph->nodes()) {
+            if (node) visit(*graph, *node);
         }
     }
-    return false;
+}
+
+bool isTriggerBlock(const NodeBase& node)
+{
+    return node.nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0;
+}
+
+/** Marks and trigger blocks on the sheets turn the recorder on by themselves. */
+bool usesRecorder(const ProjectModel& model)
+{
+    bool uses = false;
+    forEachNode(model, [&uses](const NodeGraph&, const NodeBase& node) { uses = uses || node.isEventRecEnabled() || node.isEventRecTrigger(); });
+    return uses;
+}
+
+QString titleOf(const NodeBase& node)
+{
+    return !node.title().isEmpty() ? node.title() : node.nodeId();
+}
+
+/** What a trigger block waits for: the element that is wired to its TRIG pin */
+QString triggerSource(const NodeGraph& graph, const NodeBase& block)
+{
+    for (const NodeConnection* wire : graph.connections()) {
+        if (!wire || !wire->startPin() || !wire->endPin()) continue;
+        const NodePin* input = wire->startPin()->pinType() == PinType::Input ? wire->startPin() : wire->endPin();
+        const NodePin* output = wire->startPin()->pinType() == PinType::Output ? wire->startPin() : wire->endPin();
+        if (input->parentItem() != &block || input->name().compare("TRIG", Qt::CaseInsensitive) != 0) continue;
+
+        const auto* source = dynamic_cast<const NodeBase*>(output->parentItem());
+        if (!source) break;
+        const QString address = source->getProperty("address").toString().trimmed();
+        const QString alias = source->getProperty("alias").toString().trimmed();
+        if (address.isEmpty()) return titleOf(*source);
+        return alias.isEmpty() ? address : QString("%1 (%2)").arg(alias, address);
+    }
+    return "Unconnected";
+}
+
+/** Title, level, edge, signal, and sheet of each trigger block */
+QList<QStringList> triggerRows(const ProjectModel& model)
+{
+    QList<QStringList> rows;
+    forEachNode(model, [&rows](const NodeGraph& graph, const NodeBase& node) {
+        if (!isTriggerBlock(node)) return;
+        const QString level = node.getProperty("target_level").toString();
+        rows.append({titleOf(node), level.toInt() == 0 ? QString("All Levels") : QString("Level %1").arg(level),
+                     node.getProperty("trigger_edge", "rising").toString().toUpper(), triggerSource(graph, node), graph.name()});
+    });
+    return rows;
+}
+
+/** Type, address, name, and sheet of each register that is marked for a level, from 1 */
+QList<QStringList> recordedRows(const ProjectModel& model, int level)
+{
+    QList<QStringList> rows;
+    forEachNode(model, [&rows, level](const NodeGraph& graph, const NodeBase& node) {
+        if (!node.isEventRecEnabledForLevel(level)) return;
+        const QString type = qobject_cast<const IntRegisterNode*>(&node) ? "Integer" : qobject_cast<const FloatRegisterNode*>(&node) ? "Float"
+                           : qobject_cast<const ComplexRegisterNode*>(&node) ? "Complex" : "Boolean";
+        const QString alias = node.getProperty("alias").toString().trimmed();
+        rows.append({type, node.getProperty("address").toString().trimmed(), alias.isEmpty() ? node.title() : alias, graph.name()});
+    });
+    return rows;
+}
+
+/** Address, name, edge, and sheet of each signal that is marked for the sequence of events */
+QList<QStringList> serRows(const ProjectModel& model)
+{
+    QList<QStringList> rows;
+    forEachNode(model, [&rows, &model](const NodeGraph& graph, const NodeBase& node) {
+        if (!node.isSerEnabled()) return;
+        rows.append({node.getProperty("address").toString().trimmed(), recordedLabel(node, model.pinAliases()), node.serTrigger().toUpper(), graph.name()});
+    });
+    return rows;
+}
+
+/** The bytes of a value on the board, by the name of its type */
+quint32 valueBytes(const QString& type)
+{
+    if (type.contains("BOOL", Qt::CaseInsensitive)) return 1;
+    if (type.contains("COMPLEX", Qt::CaseInsensitive)) return 8;
+    return 4;
+}
+
+/** What the registers that the board keeps take in its storage */
+quint32 keptBytes(const ProjectModel& model)
+{
+    quint32 bytes = 0;
+    forEachNode(model, [&bytes](const NodeGraph&, const NodeBase& node) {
+        if (node.getProperty("retentive").toBool()) bytes += valueBytes(node.nodeType());
+    });
+    return bytes > 0 ? bytes + 32 : 0; // with a header
+}
+
+/** One sample of a level: the board's time, and a value for each register in the table */
+quint32 sampleBytes(const QTableWidget& registers)
+{
+    quint32 bytes = 8;
+    for (int row = 0; row < registers.rowCount(); ++row) {
+        const QTableWidgetItem* type = registers.item(row, 0);
+        bytes += valueBytes(type ? type->text() : QString());
+    }
+    return bytes;
 }
 
 } // namespace
@@ -39,181 +143,46 @@ void EventRecorderPage::populateEventRecorderSettings(ProjectModel* model, const
 {
     if (!model) return;
 
-    // 1. Populate Event Recorder Trigger elements
-    if (m_eventRecTriggerTable) {
-        m_eventRecTriggerTable->setRowCount(0);
-        struct TrigRow {
-            QString title;
-            QString targetLevel;
-            QString edge;
-            QString sourceSignal;
-            QString sheet;
-        };
-        QList<TrigRow> trigRows;
-
-        for (NodeGraph* g : model->graphs()) {
-            if (!g) continue;
-            QString sheet = g->name();
-            for (NodeBase* n : g->nodes()) {
-                if (!n) continue;
-                if (n->nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0) {
-                    QString title = !n->title().isEmpty() ? n->title() : n->nodeId();
-                    QString lvl = n->getProperty("target_level").toString();
-                    if (lvl.toInt() == 0) lvl = "All Levels";
-                    else lvl = QString("Level %1").arg(lvl);
-                    QString edge = n->getProperty("trigger_edge", "rising").toString().toUpper();
-
-                    // Find connected input to TRIG pin
-                    QString srcSig = "Unconnected";
-                    for (NodeConnection* conn : g->connections()) {
-                        if (!conn || !conn->startPin() || !conn->endPin()) continue;
-                        NodePin* inPin = (conn->startPin()->pinType() == PinType::Input) ? conn->startPin() : conn->endPin();
-                        NodePin* outPin = (conn->startPin()->pinType() == PinType::Output) ? conn->startPin() : conn->endPin();
-                        if (inPin && inPin->parentItem() == n && inPin->name().compare("TRIG", Qt::CaseInsensitive) == 0) {
-                            NodeBase* srcNode = dynamic_cast<NodeBase*>(outPin->parentItem());
-                            if (srcNode) {
-                                QString addr = srcNode->getProperty("address").toString().trimmed();
-                                QString al = srcNode->getProperty("alias").toString().trimmed();
-                                if (!al.isEmpty() && !addr.isEmpty()) srcSig = QString("%1 (%2)").arg(al, addr);
-                                else if (!addr.isEmpty()) srcSig = addr;
-                                else srcSig = !srcNode->title().isEmpty() ? srcNode->title() : srcNode->nodeId();
-                            }
-                            break;
-                        }
-                    }
-                    trigRows.append({ title, lvl, edge, srcSig, sheet });
-                }
-            }
-        }
-
-        m_eventRecTriggerTable->setRowCount(trigRows.size());
-        for (int i = 0; i < trigRows.size(); ++i) {
-            const auto& tr = trigRows[i];
-            auto* tItem = new QTableWidgetItem(tr.title);
-            tItem->setTextAlignment(Qt::AlignCenter);
-            m_eventRecTriggerTable->setItem(i, 0, tItem);
-
-            auto* lItem = new QTableWidgetItem(tr.targetLevel);
-            lItem->setTextAlignment(Qt::AlignCenter);
-            m_eventRecTriggerTable->setItem(i, 1, lItem);
-
-            auto* eItem = new QTableWidgetItem(tr.edge);
-            eItem->setTextAlignment(Qt::AlignCenter);
-            m_eventRecTriggerTable->setItem(i, 2, eItem);
-
-            auto* sItem = new QTableWidgetItem(tr.sourceSignal);
-            sItem->setTextAlignment(Qt::AlignCenter);
-            m_eventRecTriggerTable->setItem(i, 3, sItem);
-
-            auto* shItem = new QTableWidgetItem(tr.sheet);
-            shItem->setTextAlignment(Qt::AlignCenter);
-            m_eventRecTriggerTable->setItem(i, 4, shItem);
-        }
-
-        if (trigRows.isEmpty()) {
-            m_eventRecTriggerStatusLabel->setText(!model->eventRecorderConfig().trigger.isEmpty()
-                ? QString("No trigger block in the circuit. The project file names '%1' as the trigger.").arg(model->eventRecorderConfig().trigger)
-                : "No 'EVENT_REC_TRIG' element blocks in circuit. Place one from Latches & Triggers palette.");
-            setRole(m_eventRecTriggerStatusLabel, "warning");
-        } else {
-            m_eventRecTriggerStatusLabel->setText(QString("%1 Trigger Block(s) active in circuit:").arg(trigRows.size()));
-            setRole(m_eventRecTriggerStatusLabel, "success");
-        }
-    }
-
-    const auto& er = model->eventRecorderConfig();
-    m_eventRecEnableCheck->setChecked(!er.off && (er.enabled || usesRecorder(model)));
-
-    // 2. Populate Event Recorder Levels & Monitored Registers
+    showTriggers(*model);
+    const EventRecorderConfig& er = model->eventRecorderConfig();
+    m_eventRecEnableCheck->setChecked(!er.off && (er.enabled || usesRecorder(*model)));
     for (int l = 0; l < 3; ++l) {
-        if (l < er.levels.size()) {
-            const auto& lvl = er.levels[l];
-            m_levelEnableCheck[l]->setChecked(lvl.enabled);
-            m_levelRateDivSpin[l]->setValue(lvl.rateDiv > 0 ? lvl.rateDiv : 1);
-            m_levelLengthSpin[l]->setValue(lvl.length > 0 ? lvl.length : 32);
-            m_levelPreTriggerSpin[l]->setValue(lvl.preTrigger);
-        } else {
-            m_levelEnableCheck[l]->setChecked(l == 0 && er.enabled);
-            m_levelRateDivSpin[l]->setValue(l == 0 ? 1 : (l == 1 ? 4 : 8));
-            m_levelLengthSpin[l]->setValue(32);
-            m_levelPreTriggerSpin[l]->setValue(8);
-        }
-
-        if (m_levelRegistersTable[l]) {
-            m_levelRegistersTable[l]->setRowCount(0);
-            struct RegEntry {
-                QString type;
-                QString address;
-                QString alias;
-                QString sheet;
-            };
-            QList<RegEntry> entries;
-
-            // Collect all registers marked for Event Recorder on canvas
-            for (NodeGraph* g : model->graphs()) {
-                if (!g) continue;
-                QString sheet = g->name();
-                for (NodeBase* n : g->nodes()) {
-                    if (!n) continue;
-                    if (n->isEventRecEnabledForLevel(l + 1)) {
-                        QString addr = n->getProperty("address").toString().trimmed();
-                        QString al = n->getProperty("alias").toString().trimmed();
-                        if (al.isEmpty()) al = n->title();
-
-                        QString tStr = "Boolean";
-                        if (qobject_cast<IntRegisterNode*>(n)) tStr = "Integer";
-                        else if (qobject_cast<FloatRegisterNode*>(n)) tStr = "Float";
-                        else if (qobject_cast<ComplexRegisterNode*>(n)) tStr = "Complex";
-
-                        entries.append({ tStr, addr, al, sheet });
-                    }
-                }
-            }
-
-            m_levelRegistersTable[l]->setRowCount(entries.size());
-            for (int r = 0; r < entries.size(); ++r) {
-                const auto& ent = entries[r];
-                auto* it0 = new QTableWidgetItem(ent.type);
-                it0->setTextAlignment(Qt::AlignCenter);
-                m_levelRegistersTable[l]->setItem(r, 0, it0);
-
-                auto* it1 = new QTableWidgetItem(ent.address);
-                it1->setTextAlignment(Qt::AlignCenter);
-                m_levelRegistersTable[l]->setItem(r, 1, it1);
-
-                auto* it2 = new QTableWidgetItem(ent.alias);
-                m_levelRegistersTable[l]->setItem(r, 2, it2);
-
-                auto* it3 = new QTableWidgetItem(ent.sheet);
-                it3->setTextAlignment(Qt::AlignCenter);
-                m_levelRegistersTable[l]->setItem(r, 3, it3);
-            }
-        }
+        showLevel(l, er);
+        showRows(m_levelRegistersTable[l], recordedRows(*model, l + 1), 2);
     }
 
-    // 3. Sequence of events
     m_serEnableCheck->setChecked(!model->serConfig().off);
     m_serCapacitySpin->setValue(model->serConfig().capacity);
-    if (m_serRegistersTable) {
-        m_serRegistersTable->setRowCount(0);
-        for (NodeGraph* graph : model->graphs()) {
-            if (!graph) continue;
-            for (NodeBase* node : graph->nodes()) {
-                if (!node || !node->isSerEnabled()) continue;
-                const QStringList cells = {node->getProperty("address").toString().trimmed(), recordedLabel(*node, model->pinAliases()),
-                                           node->serTrigger().toUpper(), graph->name()};
-                const int row = m_serRegistersTable->rowCount();
-                m_serRegistersTable->insertRow(row);
-                for (int column = 0; column < cells.size(); ++column) {
-                    auto* item = new QTableWidgetItem(cells.at(column));
-                    if (column != 1) item->setTextAlignment(Qt::AlignCenter);
-                    m_serRegistersTable->setItem(row, column, item);
-                }
-            }
-        }
-    }
+    showRows(m_serRegistersTable, serRows(*model), 1);
 
     updateMemoryBudget(model, profile);
+}
+
+void EventRecorderPage::showTriggers(const ProjectModel& model)
+{
+    const QList<QStringList> rows = triggerRows(model);
+    showRows(m_eventRecTriggerTable, rows);
+    const QString& fromFile = model.eventRecorderConfig().trigger;
+    if (!rows.isEmpty()) m_eventRecTriggerStatusLabel->setText(QString("%1 Trigger Block(s) active in circuit:").arg(rows.size()));
+    else if (!fromFile.isEmpty()) m_eventRecTriggerStatusLabel->setText(QString("No trigger block in the circuit. The project file names '%1' as the trigger.").arg(fromFile));
+    else m_eventRecTriggerStatusLabel->setText("No 'EVENT_REC_TRIG' element blocks in circuit. Place one from Latches & Triggers palette.");
+    setRole(m_eventRecTriggerStatusLabel, rows.isEmpty() ? "warning" : "success");
+}
+
+void EventRecorderPage::showLevel(int l, const EventRecorderConfig& er)
+{
+    if (l < er.levels.size()) {
+        const auto& lvl = er.levels[l];
+        m_levelEnableCheck[l]->setChecked(lvl.enabled);
+        m_levelRateDivSpin[l]->setValue(lvl.rateDiv > 0 ? lvl.rateDiv : 1);
+        m_levelLengthSpin[l]->setValue(lvl.length > 0 ? lvl.length : 32);
+        m_levelPreTriggerSpin[l]->setValue(lvl.preTrigger);
+    } else {
+        m_levelEnableCheck[l]->setChecked(l == 0 && er.enabled);
+        m_levelRateDivSpin[l]->setValue(kUsualRateDiv[l]);
+        m_levelLengthSpin[l]->setValue(32);
+        m_levelPreTriggerSpin[l]->setValue(8);
+    }
 }
 
 void EventRecorderPage::saveEventRecorderSettings(ProjectModel* model)
@@ -222,17 +191,16 @@ void EventRecorderPage::saveEventRecorderSettings(ProjectModel* model)
 
     EventRecorderConfig er = model->eventRecorderConfig();
     er.enabled = m_eventRecEnableCheck->isChecked();
-    er.off = !er.enabled && usesRecorder(model);
+    er.off = !er.enabled && usesRecorder(*model);
 
-    // Look for any trigger blocks in circuit to update trigger/triggerEdge
-    for (NodeGraph* g : model->graphs()) {
+    // The last sheet with a trigger block says the edge, by its first one
+    for (const NodeGraph* g : model->graphs()) {
         if (!g) continue;
-        for (NodeBase* n : g->nodes()) {
-            if (n && n->nodeType().compare("EVENT_REC_TRIG", Qt::CaseInsensitive) == 0) {
-                QString edge = n->getProperty("trigger_edge", "rising").toString().toLower();
-                if (!edge.isEmpty()) er.triggerEdge = edge;
-                break;
-            }
+        for (const NodeBase* n : g->nodes()) {
+            if (!n || !isTriggerBlock(*n)) continue;
+            const QString edge = n->getProperty("trigger_edge", "rising").toString().toLower();
+            if (!edge.isEmpty()) er.triggerEdge = edge;
+            break;
         }
     }
 
@@ -258,22 +226,7 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
 {
     if (!model || !m_memoryBudgetLabel) return;
 
-    quint32 retentiveBytes = 0;
-    int retCount = 0;
-    for (NodeGraph* g : model->graphs()) {
-        if (!g) continue;
-        for (NodeBase* n : g->nodes()) {
-            if (!n) continue;
-            if (n->getProperty("retentive").toBool()) {
-                retCount++;
-                QString t = n->nodeType().toUpper();
-                if (t.contains("BOOL")) retentiveBytes += 1;
-                else if (t.contains("COMPLEX")) retentiveBytes += 8;
-                else retentiveBytes += 4;
-            }
-        }
-    }
-    if (retCount > 0) retentiveBytes += 32;
+    const quint32 retentiveBytes = keptBytes(*model);
 
     quint32 serBytes = 0;
     if (m_serEnableCheck->isChecked() && m_serRegistersTable->rowCount() > 0) {
@@ -284,21 +237,7 @@ void EventRecorderPage::updateMemoryBudget(ProjectModel* model, const BoardProfi
     if (m_eventRecEnableCheck->isChecked()) {
         for (int l = 0; l < 3; ++l) {
             if (!m_levelEnableCheck[l]->isChecked() || m_levelRegistersTable[l]->rowCount() == 0) continue;
-            quint32 rowSize = 8; // board time
-            if (m_levelRegistersTable[l]) {
-                for (int r = 0; r < m_levelRegistersTable[l]->rowCount(); ++r) {
-                    QTableWidgetItem* typeItem = m_levelRegistersTable[l]->item(r, 0);
-                    QString t = typeItem ? typeItem->text().toUpper() : "";
-                    if (t.contains("BOOL")) {
-                        rowSize += 1;
-                    } else if (t.contains("COMPLEX")) {
-                        rowSize += 8;
-                    } else {
-                        rowSize += 4;
-                    }
-                }
-            }
-            eventRecBytes += static_cast<quint32>(m_levelLengthSpin[l]->value() * rowSize);
+            eventRecBytes += static_cast<quint32>(m_levelLengthSpin[l]->value()) * sampleBytes(*m_levelRegistersTable[l]);
         }
     }
 

@@ -262,6 +262,7 @@
     <ClCompile Include="src\modules\ModuleDefinitionDialog_Validation.cpp" />
     <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
     <ClCompile Include="src\modules\ModuleEditorWindow.cpp" />
+    <ClCompile Include="src\modules\ModuleForm.cpp" />
     <ClCompile Include="src\modules\ModuleManager.cpp" />
     <ClCompile Include="src\modules\ModuleNode.cpp" />
     <ClCompile Include="src\modules\ModuleNode_Paint.cpp" />
@@ -286,6 +287,7 @@
     <ClCompile Include="src\panels\ElementDocDialog_Nav.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel.cpp" />
+    <ClCompile Include="src\panels\NodePalettePanel_Menu.cpp" />
     <ClCompile Include="src\panels\NodePalettePanel_Tree.cpp" />
     <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel.cpp" />
@@ -299,6 +301,7 @@
     <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Settings.cpp" />
     <ClCompile Include="src\panels\PropertiesPanel_Tags.cpp" />
+    <ClCompile Include="src\panels\VariableOrder.cpp" />
     <ClCompile Include="src\panels\VariablePanel.cpp" />
     <ClCompile Include="src\panels\VariablePanel_Actions.cpp" />
     <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp" />
@@ -357,6 +360,7 @@
     <ClCompile Include="src\viewers\WaveformCanvas.cpp" />
     <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
     <ClCompile Include="src\widgets\Messages.cpp" />
+    <ClCompile Include="src\widgets\Tables.cpp" />
     <ClCompile Include="src\widgets\TitleBar.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
@@ -481,12 +485,14 @@
     <ClInclude Include="src\models\CompileStats.h" />
     <ClInclude Include="src\models\ProjectInfo.h" />
     <ClInclude Include="src\models\RecordingConfig.h" />
+    <ClInclude Include="src\modules\ModuleForm.h" />
     <ClInclude Include="src\modules\SubcircuitExtractor.h" />
     <ClInclude Include="src\nodes\CustomNodeDefinition.h" />
     <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
     <ClInclude Include="src\nodes\traits\DataTypeManageable.h" />
     <ClInclude Include="src\panels\InspectorDockWidget.h" />
+    <ClInclude Include="src\panels\VariableOrder.h" />
     <ClInclude Include="src\settings\AppSettings.h" />
     <ClInclude Include="src\styles\CodeColors.h" />
     <ClInclude Include="src\styles\ThemeColors.h" />
@@ -506,6 +512,7 @@
     <ClInclude Include="src\variables\VariableParser.h" />
     <ClInclude Include="src\Version.h" />
     <ClInclude Include="src\widgets\Messages.h" />
+    <ClInclude Include="src\widgets\Tables.h" />
     <ClInclude Include="stdafx.h" />
   </ItemGroup>
   <ItemGroup>

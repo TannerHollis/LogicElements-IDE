@@ -20,6 +20,7 @@
 #include "../nodes/NodeConnection.h"
 #include "../nodes/NodePin.h"
 #include "../panels/PropertiesPanel.h"
+#include "../panels/VariableOrder.h"
 #include "../panels/VariablePanel.h"
 #include "../serialization/JsonSerializer.h"
 #include "../utils/LogLevel.h"
@@ -1669,6 +1670,39 @@ TEST(WindowsHaveTheirOwnVariables)
     TEST_ASSERT(builds.count <= 2 * once, QString("Closing builds it %1 times").arg(double(builds.count) / once));
     TEST_ASSERT(second->getProperty("preset_ms").toInt() == 200 && compiledPreset(*two.projectModel()) == 200 && valueIn(two) == "200", "The other window goes on");
     TEST_ASSERT(ClipboardManager::instance()->paste(two.currentScene(), QPointF(500, 300)).size() == 2, "So does the clipboard");
+}
+
+TEST(VariableTableOrder)
+{
+    std::vector<std::unique_ptr<VariableDefinition>> owned;
+    const auto variable = [&owned](const QString& name, const QVariant& value, VariableScope scope = VariableScope::Project) {
+        owned.push_back(std::make_unique<VariableDefinition>(name, name));
+        VariableDefinition* created = owned.back().get();
+        created->setDataType(DataType::Float);
+        created->setDefaultValue(value);
+        created->setScope(scope);
+        return created;
+    };
+    const auto names = [](const QList<VariableDefinition*>& variables) {
+        QStringList list;
+        for (const VariableDefinition* each : inTableOrder(variables)) list.append(each->name());
+        return list.join(" ");
+    };
+    VariableDefinition* sum = variable("Sum", "Left + Right");
+    VariableDefinition* left = variable("Left", 1.0);
+    VariableDefinition* right = variable("Right", "Left * 2");
+    VariableDefinition* last = variable("Another", 3.0);
+    TEST_ASSERT(names({sum, left, right, last}) == "Left Right Sum Another",
+                "A variable comes after those that it uses: " + names({sum, left, right, last}));
+
+    VariableDefinition* local = variable("Local", 1.0, VariableScope::Module);
+    VariableDefinition* sheet = variable("Sheet", 1.0, VariableScope::Circuit);
+    VariableDefinition* parameter = variable("Parameter", 1.0, VariableScope::ModuleParameter);
+    TEST_ASSERT(names({local, parameter, sheet, left}) == "Left Sheet Parameter Local", "The project's come first: " + names({local, parameter, sheet, left}));
+
+    VariableDefinition* hen = variable("Hen", "Egg + 1");
+    VariableDefinition* egg = variable("Egg", "Hen + 1");
+    TEST_ASSERT(names({hen, egg, left}) == "Left Hen Egg", "Two that need each other go last, and none is lost: " + names({hen, egg, left}));
 }
 
 } // namespace LogicElements

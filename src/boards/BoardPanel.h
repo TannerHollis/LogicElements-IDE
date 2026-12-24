@@ -97,6 +97,12 @@ public slots:
 
 private:
     void setupUI();
+    // The parts of the panel, from top to bottom
+    QFrame* makeDiscoveryBanner();
+    QGroupBox* makeTargetGroup();
+    QGridLayout* makeBadgeGrid();
+    QGroupBox* makeMeterGroup();
+    QGroupBox* makeTimingGroup();
     void updateFeatureBadges();
     void setLabelRoles();
     void updateSlotStatus();
@@ -144,10 +150,6 @@ private:
     /// Many boards have none
     void showAnalogOutputs(bool show);
     QLabel* m_dynamicRegsLabel;
-    BudgetProgressBar* m_boolRegsBar;
-    BudgetProgressBar* m_intRegsBar;
-    BudgetProgressBar* m_floatsBar;
-    BudgetProgressBar* m_complexRegsBar;
 
     // Deterministic Timing Group
     QGroupBox* m_timingGroup;

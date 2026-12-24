@@ -85,6 +85,8 @@ protected:
 private:
     void loadFromDefinition();
     void syncPinsFromDefinition();
+    /// Makes the pins of one side those of the module. A pin that stays keeps its wires, if its type stays too.
+    void syncPins(PinType side);
     void updateNodeAppearance();
     int getLinkedInstanceCount() const;
     

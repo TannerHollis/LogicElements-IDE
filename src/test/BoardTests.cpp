@@ -4,6 +4,7 @@
 #include "../boards/BoardMatch.h"
 #include "../boards/BoardPanel.h"
 #include "../boards/BoardProfile.h"
+#include "../boards/CustomNodeEditorDialog.h"
 #include "../boards/ProjectSettingsDialog.h"
 #include "../boards/settings/IoPinPages.h"
 #include "../boards/settings/TargetBoardPage.h"
@@ -1585,6 +1586,46 @@ TEST(ChangeBoard)
     emit window.boardPanel()->changeBoardRequested(nucleo);
     TEST_ASSERT(live, "Use in Project offers the board on the cable in Project Settings");
     TEST_ASSERT(window.boardPanel()->currentProfile().name() == zero.name(), "Without using it yet");
+}
+
+TEST(BoardProfileOlderConfigs)
+{
+    // The pins without "digital" and "analog", and the older names of the limits
+    const QJsonObject pin{{"alias", "Named"}, {"pin", 7}};
+    BoardProfile profile;
+    profile.loadFromJson(QJsonObject{
+        {"device", QJsonObject{{"name", "Older"}}},
+        {"pin_map", QJsonObject{{"inputs", QJsonObject{{"%DIN3", pin}}}, {"outputs", QJsonObject{{"%DOUT0", pin}}},
+                                {"analog", QJsonObject{{"%AIN1", pin}, {"%AOUT0", pin}}}}},
+        {"limits", QJsonObject{{"coils", 12}, {"float_registers", 34}, {"complex_regs", 5}}}});
+    TEST_ASSERT(profile.limits().digitalInputs == 4, "A pin that is described counts, with those below it");
+    TEST_ASSERT(profile.limits().digitalOutputs == 1 && profile.limits().analogInputs == 2 && profile.limits().analogOutputs == 1, "Of each kind");
+    TEST_ASSERT(profile.limits().boolRegs == 12 && profile.limits().floats == 34 && profile.limits().complexRegs == 5, "The older names of the limits still work");
+    TEST_ASSERT(profile.toJson() == [&] { BoardProfile again; again.loadFromJson(profile.toJson()); return again.toJson(); }(), "What it writes, it reads");
+}
+
+TEST(CustomNodeEditorKeepsPinTypes)
+{
+    CustomNodeDefinition node;
+    node.typeId = node.displayName = "Mixer";
+    node.category = "Board";
+    const QList<DataType> types = {DataType::Boolean, DataType::Float, DataType::Integer, DataType::Signal, DataType::Complex};
+    for (DataType type : types) {
+        CustomPinDef pin;
+        pin.name = "p" + QString::number(node.inputs.size());
+        pin.dataType = type;
+        pin.direction = PinType::Input;
+        node.inputs.append(pin);
+        pin.direction = PinType::Output;
+        node.outputs.append(pin);
+    }
+    CustomNodeEditorDialog dialog(node);
+    dialog.accept();
+    const CustomNodeDefinition saved = dialog.definition();
+    for (int i = 0; i < types.size(); ++i) {
+        TEST_ASSERT(saved.inputs.value(i).dataType == types[i] && saved.outputs.value(i).dataType == types[i],
+                    QString("A pin keeps its type when the element is saved: %1").arg(dataTypeToString(types[i])));
+    }
 }
 
 } // namespace LogicElements

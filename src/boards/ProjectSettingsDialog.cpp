@@ -55,13 +55,30 @@ void ProjectSettingsDialog::setupUI()
     rootLayout->setSpacing(8);
     rootLayout->setContentsMargins(10, 10, 10, 10);
 
-    // Main horizontal splitter (matching STM32CubeIDE / Eclipse Properties layout)
     m_splitter = new QSplitter(Qt::Horizontal, this);
+    m_splitter->addWidget(makeCategoryPane());
+    m_splitter->addWidget(makePagePane());
+    addPages(); // before the tree, whose first item opens the first page
 
-    // -------------------------------------------------------------------------
-    // Left Pane: Search Filter + Category Tree
-    // -------------------------------------------------------------------------
-    QWidget* leftContainer = new QWidget(m_splitter);
+    connect(m_categoryTree, &QTreeWidget::currentItemChanged, this, &ProjectSettingsDialog::onCategoryTreeItemChanged);
+    connect(m_filterEdit, &QLineEdit::textChanged, this, &ProjectSettingsDialog::onFilterTextChanged);
+    fillCategoryTree();
+
+    m_splitter->setStretchFactor(0, 0);
+    m_splitter->setStretchFactor(1, 1);
+    m_splitter->setChildrenCollapsible(false);
+    m_splitter->setCollapsible(0, false);
+    m_splitter->setCollapsible(1, false);
+    m_splitter->setSizes(QList<int>() << 230 << 710);
+    rootLayout->addWidget(m_splitter, 1);
+    rootLayout->addLayout(makeButtonRow());
+
+    connectPages();
+}
+
+QWidget* ProjectSettingsDialog::makeCategoryPane()
+{
+    QWidget* leftContainer = new QWidget();
     leftContainer->setMinimumWidth(200);
     QVBoxLayout* leftLayout = new QVBoxLayout(leftContainer);
     leftLayout->setContentsMargins(0, 0, 4, 0);
@@ -78,12 +95,12 @@ void ProjectSettingsDialog::setupUI()
     m_categoryTree->setIndentation(16);
     m_categoryTree->setAnimated(true);
     leftLayout->addWidget(m_categoryTree, 1);
-    m_splitter->addWidget(leftContainer);
+    return leftContainer;
+}
 
-    // -------------------------------------------------------------------------
-    // Right Pane: Header Title + Divider + Stacked Content Pages
-    // -------------------------------------------------------------------------
-    QWidget* rightContainer = new QWidget(m_splitter);
+QWidget* ProjectSettingsDialog::makePagePane()
+{
+    QWidget* rightContainer = new QWidget();
     QVBoxLayout* rightLayout = new QVBoxLayout(rightContainer);
     rightLayout->setContentsMargins(8, 0, 0, 0);
     rightLayout->setSpacing(8);
@@ -99,97 +116,57 @@ void ProjectSettingsDialog::setupUI()
 
     m_stackedWidget = new QStackedWidget(rightContainer);
     rightLayout->addWidget(m_stackedWidget, 1);
-    m_splitter->addWidget(rightContainer);
+    return rightContainer;
+}
 
-    // -------------------------------------------------------------------------
-    // Instantiate Modular Settings Pages (Indices 0..10)
-    // -------------------------------------------------------------------------
-    m_generalPage = new GeneralSettingsPage(m_projectModel, m_stackedWidget);
-    m_stackedWidget->addWidget(m_generalPage); // Index 0
-
-    m_targetBoardPage = new TargetBoardPage(m_profile, m_stackedWidget);
-    m_stackedWidget->addWidget(m_targetBoardPage); // Index 1
-
+void ProjectSettingsDialog::addPages()
+{
+    // In the order of Page
+    m_stackedWidget->addWidget(m_generalPage = new GeneralSettingsPage(m_projectModel, m_stackedWidget));
+    m_stackedWidget->addWidget(m_targetBoardPage = new TargetBoardPage(m_profile, m_stackedWidget));
     for (PinKind kind : {PinKind::DigitalInput, PinKind::DigitalOutput, PinKind::AnalogInput, PinKind::AnalogOutput}) {
         m_pinPages.append(new PinPage(kind, m_stackedWidget));
-        m_stackedWidget->addWidget(m_pinPages.last()); // Index 2..5
+        m_stackedWidget->addWidget(m_pinPages.last());
     }
+    m_stackedWidget->addWidget(m_registersPage = new RegistersPage(m_stackedWidget));
+    m_stackedWidget->addWidget(m_variablesPage = new VariablesPage(m_projectModel ? m_projectModel->variables() : nullptr, m_stackedWidget));
+    m_stackedWidget->addWidget(m_tagsPage = new TagsPage(m_stackedWidget));
+    m_stackedWidget->addWidget(m_customNodesPage = new CustomNodesPage(m_stackedWidget));
+    m_stackedWidget->addWidget(m_eventRecorderPage = new EventRecorderPage(m_stackedWidget));
+}
 
-    m_registersPage = new RegistersPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_registersPage); // Index 6
+void ProjectSettingsDialog::fillCategoryTree()
+{
+    // A category opens the page of its first item
+    const auto addItem = [](auto* parent, const QString& title, Page page) {
+        auto* item = new QTreeWidgetItem(parent, QStringList{title});
+        item->setData(0, Qt::UserRole, static_cast<int>(page));
+        return item;
+    };
+    QTreeWidgetItem* project = addItem(m_categoryTree, "Project", Page::General);
+    QTreeWidgetItem* first = addItem(project, "Project Metadata", Page::General);
+    m_targetItem = addItem(project, "Target Hardware", Page::TargetBoard);
 
-    m_variablesPage = new VariablesPage(m_projectModel ? m_projectModel->variables() : nullptr, m_stackedWidget);
-    m_stackedWidget->addWidget(m_variablesPage); // Index 7
+    QTreeWidgetItem* pins = addItem(m_categoryTree, "Board I/O", Page::DigitalInputs);
+    addItem(pins, "Digital Inputs", Page::DigitalInputs);
+    addItem(pins, "Digital Outputs", Page::DigitalOutputs);
+    addItem(pins, "Analog Inputs", Page::AnalogInputs);
+    addItem(pins, "Analog Outputs", Page::AnalogOutputs);
 
-    m_tagsPage = new TagsPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_tagsPage); // Index 8
+    QTreeWidgetItem* memory = addItem(m_categoryTree, "Memory & Registers", Page::Registers);
+    addItem(memory, "Dynamic Registers", Page::Registers);
+    addItem(memory, "Global Variables", Page::Variables);
+    addItem(memory, "Aliases & Tags", Page::Tags);
 
-    m_customNodesPage = new CustomNodesPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_customNodesPage); // Index 9
-
-    m_eventRecorderPage = new EventRecorderPage(m_stackedWidget);
-    m_stackedWidget->addWidget(m_eventRecorderPage); // Index 10
-
-    // Populate category tree hierarchy
-    QTreeWidgetItem* projCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Project");
-    projCat->setData(0, Qt::UserRole, 0);
-
-    QTreeWidgetItem* metaItem = new QTreeWidgetItem(projCat, QStringList() << "Project Metadata");
-    metaItem->setData(0, Qt::UserRole, 0);
-
-    QTreeWidgetItem* targetItem = new QTreeWidgetItem(projCat, QStringList() << "Target Hardware");
-    m_targetItem = targetItem;
-    targetItem->setData(0, Qt::UserRole, 1);
-
-    QTreeWidgetItem* ioCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Board I/O");
-    ioCat->setData(0, Qt::UserRole, 2);
-
-    QTreeWidgetItem* dinItem = new QTreeWidgetItem(ioCat, QStringList() << "Digital Inputs");
-    dinItem->setData(0, Qt::UserRole, 2);
-
-    QTreeWidgetItem* doutItem = new QTreeWidgetItem(ioCat, QStringList() << "Digital Outputs");
-    doutItem->setData(0, Qt::UserRole, 3);
-
-    QTreeWidgetItem* ainItem = new QTreeWidgetItem(ioCat, QStringList() << "Analog Inputs");
-    ainItem->setData(0, Qt::UserRole, 4);
-
-    QTreeWidgetItem* aoutItem = new QTreeWidgetItem(ioCat, QStringList() << "Analog Outputs");
-    aoutItem->setData(0, Qt::UserRole, 5);
-
-    QTreeWidgetItem* memCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Memory & Registers");
-    memCat->setData(0, Qt::UserRole, 6);
-
-    QTreeWidgetItem* regItem = new QTreeWidgetItem(memCat, QStringList() << "Dynamic Registers");
-    regItem->setData(0, Qt::UserRole, 6);
-
-    QTreeWidgetItem* varItem = new QTreeWidgetItem(memCat, QStringList() << "Global Variables");
-    varItem->setData(0, Qt::UserRole, 7);
-
-    QTreeWidgetItem* tagItem = new QTreeWidgetItem(memCat, QStringList() << "Aliases & Tags");
-    tagItem->setData(0, Qt::UserRole, 8);
-
-    QTreeWidgetItem* customCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Custom Nodes");
-    customCat->setData(0, Qt::UserRole, 9);
-
-    QTreeWidgetItem* recCat = new QTreeWidgetItem(m_categoryTree, QStringList() << "Event Recorder & SER");
-    recCat->setData(0, Qt::UserRole, 10);
-
-    // Tree navigation & filter connections
-    connect(m_categoryTree, &QTreeWidget::currentItemChanged, this, &ProjectSettingsDialog::onCategoryTreeItemChanged);
-    connect(m_filterEdit, &QLineEdit::textChanged, this, &ProjectSettingsDialog::onFilterTextChanged);
+    addItem(m_categoryTree, "Custom Nodes", Page::CustomNodes);
+    addItem(m_categoryTree, "Event Recorder & SER", Page::EventRecorder);
 
     m_categoryTree->expandAll();
-    m_categoryTree->setCurrentItem(metaItem);
+    m_categoryTree->setCurrentItem(first);
+}
 
-    m_splitter->setStretchFactor(0, 0);
-    m_splitter->setStretchFactor(1, 1);
-    m_splitter->setChildrenCollapsible(false);
-    m_splitter->setCollapsible(0, false);
-    m_splitter->setCollapsible(1, false);
-    m_splitter->setSizes(QList<int>() << 230 << 710);
-    rootLayout->addWidget(m_splitter, 1);
-
-    // Bottom action bar
+QHBoxLayout* ProjectSettingsDialog::makeButtonRow()
+{
     QHBoxLayout* bottomLayout = new QHBoxLayout();
     bottomLayout->setContentsMargins(0, 4, 0, 0);
     bottomLayout->setSpacing(8);
@@ -199,25 +176,23 @@ void ProjectSettingsDialog::setupUI()
     bottomLayout->addWidget(tipLabel);
     bottomLayout->addStretch();
 
-    QPushButton* restoreDefaultsBtn = new QPushButton("Restore Defaults", this);
-    QPushButton* applyBtn = new QPushButton("Apply", this);
-    QPushButton* okBtn = new QPushButton("Apply and Close", this);
+    const auto addButton = [this, bottomLayout](const QString& text, auto clicked) {
+        auto* button = new QPushButton(text, this);
+        connect(button, &QPushButton::clicked, this, clicked);
+        bottomLayout->addWidget(button);
+        return button;
+    };
+    addButton("Restore Defaults", &ProjectSettingsDialog::onRestoreDefaultsClicked);
+    addButton("Apply", &ProjectSettingsDialog::onApplyClicked);
+    QPushButton* okBtn = addButton("Apply and Close", &ProjectSettingsDialog::accept);
     okBtn->setDefault(true);
-    QPushButton* cancelBtn = new QPushButton("Cancel", this);
-
     okBtn->setProperty("primary", true);
+    addButton("Cancel", &QDialog::reject);
+    return bottomLayout;
+}
 
-    connect(restoreDefaultsBtn, &QPushButton::clicked, this, &ProjectSettingsDialog::onRestoreDefaultsClicked);
-    connect(applyBtn, &QPushButton::clicked, this, &ProjectSettingsDialog::onApplyClicked);
-    connect(okBtn, &QPushButton::clicked, this, &ProjectSettingsDialog::accept);
-    connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
-
-    bottomLayout->addWidget(restoreDefaultsBtn);
-    bottomLayout->addWidget(applyBtn);
-    bottomLayout->addWidget(okBtn);
-    bottomLayout->addWidget(cancelBtn);
-    rootLayout->addLayout(bottomLayout);
-
+void ProjectSettingsDialog::connectPages()
+{
     // Target Board signals
     connect(m_targetBoardPage, &TargetBoardPage::boardChanged, this, &ProjectSettingsDialog::onBoardComboChanged);
     connect(m_targetBoardPage, &TargetBoardPage::loadProfileClicked, this, &ProjectSettingsDialog::onLoadProfileClicked);

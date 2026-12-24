@@ -14,6 +14,176 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
 #include <QtCore/QSet>
+#include <cmath>
+
+namespace {
+
+/** An element with an inverted output becomes the opposite gate, if there is one */
+void invertOutput(QJsonObject& el)
+{
+    static const QMap<QString, QString> opposite = {{"AND", "NAND"}, {"NAND", "AND"}, {"OR", "NOR"}, {"NOR", "OR"}};
+    const QString type = el["type"].toString();
+    if (opposite.contains(type)) el["type"] = opposite[type];
+    else el["invert_out"] = true;
+}
+
+/** Works out the coefficients of a filter whose frequency comes from a variable, because that is only known now */
+void designFilter(const CircuitElement& element, QJsonObject& el, int scanRateHz)
+{
+    const auto bound = [&element](const char* key) { return element.propertyVariableBindings().contains(key) || element.properties().value(key).toString().startsWith('@'); };
+    if (element.nodeType() == "FIR_FILTER" && element.getProperty("filter_type").toString() != "Custom" && (bound("taps") || bound("cutoff_hz") || bound("cutoff2_hz"))) {
+        el["coefficients"] = FilterDesign::text(FilterDesign::fir(element.getProperty("filter_type").toString(), element.getProperty("window_type").toString(),
+                                                                 FilterDesign::firTaps(element), element.getProperty("cutoff_hz", 100.0).toDouble(),
+                                                                 element.getProperty("cutoff2_hz", 200.0).toDouble(), scanRateHz));
+    } else if (element.nodeType().toUpper() == "LPF" && bound("cutoff_hz")) {
+        el["alpha"] = qBound(0.001, 1.0 - std::exp(-2.0 * 3.141592653589793 * element.getProperty("cutoff_hz").toDouble() / qMax(1, scanRateHz)), 1.0);
+    }
+}
+
+QJsonArray elementsOf(const Circuit& circuit, CircuitWriting& writing, int scanRateHz)
+{
+    QJsonArray elements;
+    for (const CircuitElement& element : circuit.elements) {
+        const QString type = element.nodeType().toUpper();
+        if (type == "REGION") continue; // Visual organization region only
+
+        QJsonObject el;
+        el["name"] = element.compilerName();
+        writeElement(element, el, writing);
+        if ((element.isBooleanGate() || type == "NOT") && element.getProperty("invertOut").toBool()) invertOutput(el);
+        designFilter(element, el, scanRateHz);
+        elements.append(el);
+    }
+    return elements;
+}
+
+QJsonArray netsOf(const Circuit& circuit)
+{
+    QJsonArray nets;
+    for (const CircuitWire& wire : circuit.wires) {
+        const CircuitElement& source = circuit.elementAt(wire.from);
+        // The pin of an analog input is called Val on the sheet
+        const QString output = source.nodeType().compare("AnalogInput", Qt::CaseInsensitive) == 0 ? QString("out") : wire.from.pin.toLower();
+        nets.append(QJsonObject{{"output", QJsonObject{{"name", source.compilerName()}, {"port", output}}},
+                                {"inputs", QJsonArray{QJsonObject{{"name", circuit.elementAt(wire.to).compilerName()}, {"port", wire.to.pin.toLower()}}}}});
+    }
+    return nets;
+}
+
+struct Variables
+{
+    QJsonObject values;
+    QSet<QString> ofModules; ///< The ones that only modules have
+
+    void add(const QString& name, const QVariant& value, DataType type)
+    {
+        const QJsonValue written = compilerValue(value, type);
+        if (!written.isUndefined()) values[name] = written;
+    }
+};
+
+/** The variables of the project. If a sheet and a module have one with the same name, it's the one of the sheet. */
+Variables projectVariables(const VariableManager* project)
+{
+    Variables variables;
+    if (!project) return variables;
+    const QList<VariableDefinition*> all = project->getAllVariables();
+    const auto inModule = [](const VariableDefinition* vd) { return vd->scope() == VariableScope::Module || vd->scope() == VariableScope::ModuleParameter; };
+    QSet<QString> ofSheets;
+    for (const VariableDefinition* vd : all) {
+        if (vd && !inModule(vd)) ofSheets.insert(vd->name());
+    }
+    for (const VariableDefinition* vd : all) {
+        if (!vd || vd->name().isEmpty()) continue;
+        if (inModule(vd)) {
+            if (ofSheets.contains(vd->name())) continue;
+            variables.ofModules.insert(vd->name());
+        }
+        variables.add(vd->name(), vd->defaultValue().isValid() ? vd->defaultValue() : vd->currentValue(), vd->dataType());
+    }
+    return variables;
+}
+
+/**
+ * Formulas go out as values, because the compiler doesn't know conditions like "A > 5 ? 1 : 2".
+ * One that the IDE can't work out goes as it is, so that the compiler reports it.
+ */
+QJsonObject withoutFormulas(Variables variables)
+{
+    QJsonObject& written = variables.values;
+    QMap<QString, QString> formulas;
+    for (auto it = written.constBegin(); it != written.constEnd(); ++it) formulas[it.key()] = it.value().toVariant().toString();
+    const auto values = VariableEvaluator::evaluateAll(formulas);
+    for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
+        if (written[it.key()].isString() && it->isValid) written[it.key()] = it->numericValue;
+        // Each copy of a module has its own values, and its elements carry them. The compiler would prefer the ones from here.
+        if (variables.ofModules.contains(it.key()) && it->isValid) written.remove(it.key());
+    }
+    return written;
+}
+
+QJsonObject variablesFor(const QMap<QString, QVariant>& given, const VariableManager* project)
+{
+    Variables variables;
+    for (auto it = given.begin(); it != given.end(); ++it) variables.add(it.key(), it.value(), DataType::String);
+    return withoutFormulas(variables.values.isEmpty() ? projectVariables(project) : variables);
+}
+
+/** What a name for this element stands for: a pin, a register, or nothing */
+QString placeOf(const CircuitElement& element, const CircuitWriting& writing)
+{
+    const QString type = element.nodeType().toUpper();
+    if (type == "BOOLREGISTER" || type == "INTREGISTER" || type == "FLOATREGISTER" || type == "COMPLEXREGISTER") return element.compilerName();
+
+    QString address = writing.addresses.value(&element).trimmed();
+    if (address.isEmpty()) address = element.getProperty("address").toString().trimmed();
+    if (address.isEmpty() && (type == "ANALOGINPUT" || type == "ANALOG_INPUT")) address = QString("%AIN%1").arg(element.getProperty("channel").toInt());
+    if (address.isEmpty() && (type == "ANALOGOUTPUT" || type == "ANALOG_OUTPUT")) address = QString("%AOUT%1").arg(element.getProperty("channel").toInt());
+    return address.isEmpty() ? QString() : BoardProfile::normalizeAddressKey(address);
+}
+
+/** Only pins and registers have a fixed place that a name can stand for. The names of elements win over those of pins. */
+QJsonObject aliasesFor(const Circuit& circuit, const CircuitWriting& writing, const QMap<QString, QString>& pinAliases)
+{
+    const auto fits = [](const QString& alias) { return !alias.isEmpty() && alias.length() <= 7; };
+    QJsonObject aliases;
+    for (auto it = pinAliases.begin(); it != pinAliases.end(); ++it) {
+        const QString alias = it.value().trimmed();
+        if (fits(alias)) aliases[alias] = BoardProfile::normalizeAddressKey(it.key().trimmed());
+    }
+    for (const CircuitElement& element : circuit.elements) {
+        const QString alias = element.getProperty("alias").toString().trimmed();
+        if (!fits(alias)) continue;
+        const QString place = placeOf(element, writing);
+        if (!place.isEmpty()) aliases[alias] = place;
+    }
+    return aliases;
+}
+
+/** The compiler keeps the order, so channel i on the board is signal i here. */
+QJsonObject serOf(const SerProgram& ser)
+{
+    QJsonArray channels;
+    for (const SerProgram::Signal& signal : ser.watched) {
+        channels.append(QJsonObject{{"address", signal.element}, {"trigger", signal.edge}});
+    }
+    return QJsonObject{{"enabled", true}, {"capacity", ser.capacity}, {"channels", channels}};
+}
+
+/** Signals go by element name, because the compiler numbers the registers itself. */
+QJsonObject eventRecorderOf(const QList<RecordedLevel>& levels)
+{
+    QJsonArray written;
+    for (const RecordedLevel& level : levels) {
+        QJsonArray registers;
+        for (const RecordedLevel::Channel& channel : level.channels) registers.append(channel.element);
+        written.append(QJsonObject{{"level", level.levelId}, {"rate_div", level.rateDiv}, {"length", level.length}, {"pre_trigger", level.preTrigger},
+                                   {"trigger", level.trigger}, {"trigger_edge", level.triggerEdge}, {"registers", registers}});
+    }
+    return QJsonObject{{"enabled", true}, {"levels", written}};
+}
+
+} // namespace
 
 QString CircuitCompiler::graphToJson(const Circuit& circuit,
                                      const BoardProfile& board,
@@ -25,215 +195,27 @@ QString CircuitCompiler::graphToJson(const Circuit& circuit,
                                      const EventRecorderConfig& eventRecCfg,
                                      const SerConfig& serCfg)
 {
-    QJsonArray elementsArray;
     CircuitWriting writing(board);
-
-    for (const CircuitElement& element : circuit.elements) {
-        const QString type = element.nodeType().toUpper();
-        if (type == "REGION") continue; // Visual organization region only
-
-        QJsonObject el;
-        el["name"] = element.compilerName();
-
-        writeElement(element, el, writing);
-
-        if ((element.isBooleanGate() || type == "NOT") && element.getProperty("invertOut").toBool()) {
-            QString curType = el["type"].toString();
-            if (curType == "AND") el["type"] = "NAND";
-            else if (curType == "NAND") el["type"] = "AND";
-            else if (curType == "OR") el["type"] = "NOR";
-            else if (curType == "NOR") el["type"] = "OR";
-            else el["invert_out"] = true;
-        }
-
-        // A frequency that comes from a variable is only known now
-        auto bound = [&element](const char* key) { return element.propertyVariableBindings().contains(key) || element.properties().value(key).toString().startsWith('@'); };
-        if (element.nodeType() == "FIR_FILTER" && element.getProperty("filter_type").toString() != "Custom" && (bound("taps") || bound("cutoff_hz") || bound("cutoff2_hz"))) {
-            el["coefficients"] = FilterDesign::text(FilterDesign::fir(element.getProperty("filter_type").toString(), element.getProperty("window_type").toString(),
-                                                                     FilterDesign::firTaps(element), element.getProperty("cutoff_hz", 100.0).toDouble(),
-                                                                     element.getProperty("cutoff2_hz", 200.0).toDouble(), scanRateHz));
-        } else if (type == "LPF" && bound("cutoff_hz")) {
-            el["alpha"] = qBound(0.001, 1.0 - std::exp(-2.0 * 3.141592653589793 * element.getProperty("cutoff_hz").toDouble() / qMax(1, scanRateHz)), 1.0);
-        }
-
-        elementsArray.append(el);
-    }
-
-    QJsonArray netsArray;
-    for (const CircuitWire& wire : circuit.wires) {
-        const CircuitElement& source = circuit.elementAt(wire.from);
-        // The pin of an analog input is called Val on the sheet
-        const QString output = source.nodeType().compare("AnalogInput", Qt::CaseInsensitive) == 0 ? QString("out") : wire.from.pin.toLower();
-        netsArray.append(QJsonObject{{"output", QJsonObject{{"name", source.compilerName()}, {"port", output}}},
-                                     {"inputs", QJsonArray{QJsonObject{{"name", circuit.elementAt(wire.to).compilerName()}, {"port", wire.to.pin.toLower()}}}}});
-    }
-
-    // Variables
-    QJsonObject variablesObj;
-    for (auto it = variables.begin(); it != variables.end(); ++it) {
-        if (it.value().typeId() == QMetaType::Bool) {
-            variablesObj[it.key()] = it.value().toBool() ? 1 : 0;
-        } else if (it.value().typeId() == QMetaType::Double || it.value().typeId() == QMetaType::Float) {
-            variablesObj[it.key()] = it.value().toDouble();
-        } else if (it.value().typeId() == QMetaType::Int || it.value().typeId() == QMetaType::LongLong) {
-            variablesObj[it.key()] = it.value().toInt();
-        } else {
-            QString s = it.value().toString().trimmed();
-            if (s.compare("true", Qt::CaseInsensitive) == 0) {
-                variablesObj[it.key()] = 1;
-            } else if (s.compare("false", Qt::CaseInsensitive) == 0) {
-                variablesObj[it.key()] = 0;
-            } else {
-                bool ok = false;
-                double d = s.toDouble(&ok);
-                if (ok && !s.contains('.')) {
-                    variablesObj[it.key()] = static_cast<int>(d);
-                } else if (ok) {
-                    variablesObj[it.key()] = d;
-                } else if (!s.isEmpty()) {
-                    variablesObj[it.key()] = s;
-                }
-            }
-        }
-    }
-    QSet<QString> ofModules;
-    if (variablesObj.isEmpty() && circuit.variables) {
-        QSet<QString> ofSheets;
-        const auto inModule = [](const VariableDefinition* vd) { return vd->scope() == VariableScope::Module || vd->scope() == VariableScope::ModuleParameter; };
-        for (VariableDefinition* vd : circuit.variables->getAllVariables()) if (vd && !inModule(vd)) ofSheets.insert(vd->name());
-        for (VariableDefinition* vd : circuit.variables->getAllVariables()) {
-            if (vd && inModule(vd)) {
-                if (ofSheets.contains(vd->name())) continue;
-                ofModules.insert(vd->name());
-            }
-            if (vd && !vd->name().isEmpty()) {
-                QVariant v = vd->defaultValue().isValid() ? vd->defaultValue() : vd->currentValue();
-                if (vd->dataType() == DataType::Boolean || v.typeId() == QMetaType::Bool) {
-                    variablesObj[vd->name()] = v.toBool() ? 1 : 0;
-                } else if (v.typeId() == QMetaType::Double || v.typeId() == QMetaType::Float) {
-                    variablesObj[vd->name()] = v.toDouble();
-                } else if (v.typeId() == QMetaType::Int || v.typeId() == QMetaType::LongLong) {
-                    variablesObj[vd->name()] = v.toInt();
-                } else {
-                    QString s = v.toString().trimmed();
-                    if (s.compare("true", Qt::CaseInsensitive) == 0) {
-                        variablesObj[vd->name()] = 1;
-                    } else if (s.compare("false", Qt::CaseInsensitive) == 0) {
-                        variablesObj[vd->name()] = 0;
-                    } else {
-                        bool ok = false;
-                        double d = s.toDouble(&ok);
-                        if (ok && !s.contains('.')) {
-                            variablesObj[vd->name()] = static_cast<int>(d);
-                        } else if (ok) {
-                            variablesObj[vd->name()] = d;
-                        } else if (!s.isEmpty()) {
-                            variablesObj[vd->name()] = s;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Formulas go out as values, because the compiler doesn't know conditions like "A > 5 ? 1 : 2".
-    // One that the IDE can't work out goes as it is, so that the compiler reports it.
-    QMap<QString, QString> formulas;
-    for (auto it = variablesObj.constBegin(); it != variablesObj.constEnd(); ++it) formulas[it.key()] = it.value().toVariant().toString();
-    const auto values = VariableEvaluator::evaluateAll(formulas);
-    for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
-        if (variablesObj[it.key()].isString() && it->isValid) variablesObj[it.key()] = it->numericValue;
-        // Each copy of a module has its own values, and its elements carry them. The compiler would prefer the ones from here.
-        if (ofModules.contains(it.key()) && it->isValid) variablesObj.remove(it.key());
-    }
-
-    // Aliases. Only pins and registers have a fixed place that a name can stand for.
-    QJsonObject aliasesObj;
-    for (auto it = aliases.begin(); it != aliases.end(); ++it) {
-        QString addr = BoardProfile::normalizeAddressKey(it.key().trimmed());
-        QString al = it.value().trimmed();
-        if (!al.isEmpty() && al.length() <= 7) {
-            aliasesObj[al] = addr;
-        }
-    }
-    for (const CircuitElement& element : circuit.elements) {
-        QString al = element.getProperty("alias").toString().trimmed();
-        if (!al.isEmpty() && al.length() <= 7) {
-            QString typeUpper = element.nodeType().toUpper();
-            bool isRegisterNode = (typeUpper == "BOOLREGISTER" || typeUpper == "INTREGISTER" ||
-                                   typeUpper == "FLOATREGISTER" || typeUpper == "COMPLEXREGISTER");
-            if (isRegisterNode) {
-                aliasesObj[al] = element.compilerName();
-            } else {
-                QString explicitAddr = writing.addresses.value(&element).trimmed();
-                if (explicitAddr.isEmpty()) {
-                    explicitAddr = element.getProperty("address").toString().trimmed();
-                }
-                if (explicitAddr.isEmpty() && (typeUpper == "ANALOGINPUT" || typeUpper == "ANALOG_INPUT")) {
-                    explicitAddr = QString("%AIN%1").arg(element.getProperty("channel").toInt());
-                }
-                if (explicitAddr.isEmpty() && (typeUpper == "ANALOGOUTPUT" || typeUpper == "ANALOG_OUTPUT")) {
-                    explicitAddr = QString("%AOUT%1").arg(element.getProperty("channel").toInt());
-                }
-                if (!explicitAddr.isEmpty()) {
-                    aliasesObj[al] = BoardProfile::normalizeAddressKey(explicitAddr);
-                }
-            }
-        }
-    }
+    QJsonArray elements = elementsOf(circuit, writing, scanRateHz); // first, because it fills in the addresses
+    QJsonArray nets = netsOf(circuit);
+    expandElements(elements, nets);
 
     QJsonObject root;
     root["name"] = projectName;
-    if (scanRateHz > 0) {
-        root["scan_rate_hz"] = scanRateHz;
-    }
-    if (safetyMarginPct > 0) {
-        root["safety_margin_pct"] = safetyMarginPct;
-    }
-    if (!variablesObj.isEmpty()) {
-        root["variables"] = variablesObj;
-    }
-    if (!aliasesObj.isEmpty()) {
-        root["aliases"] = aliasesObj;
-    }
+    if (scanRateHz > 0) root["scan_rate_hz"] = scanRateHz;
+    if (safetyMarginPct > 0) root["safety_margin_pct"] = safetyMarginPct;
 
-    // Sequence of events. The compiler keeps the order, so channel i on the board is signal i here.
+    const QJsonObject variablesObj = variablesFor(variables, circuit.variables);
+    if (!variablesObj.isEmpty()) root["variables"] = variablesObj;
+    const QJsonObject aliasesObj = aliasesFor(circuit, writing, aliases);
+    if (!aliasesObj.isEmpty()) root["aliases"] = aliasesObj;
+
     const SerProgram ser = serProgram(circuit, serCfg, aliases);
-    if (!ser.watched.isEmpty()) {
-        QJsonArray channels;
-        for (const SerProgram::Signal& signal : ser.watched) {
-            channels.append(QJsonObject{{"address", signal.element}, {"trigger", signal.edge}});
-        }
-        root["ser"] = QJsonObject{{"enabled", true}, {"capacity", ser.capacity}, {"channels", channels}};
-    }
-
-    // Event Recorder. Signals go by element name, because the compiler numbers the registers itself.
+    if (!ser.watched.isEmpty()) root["ser"] = serOf(ser);
     const QList<RecordedLevel> levels = recordedLevels(circuit, eventRecCfg, aliases);
-    if (!levels.isEmpty()) {
-        QJsonArray levelArray;
-        for (const RecordedLevel& level : levels) {
-            QJsonArray registers;
-            for (const RecordedLevel::Channel& channel : level.channels) registers.append(channel.element);
+    if (!levels.isEmpty()) root["event_recorder"] = eventRecorderOf(levels);
 
-            QJsonObject item;
-            item["level"] = level.levelId;
-            item["rate_div"] = level.rateDiv;
-            item["length"] = level.length;
-            item["pre_trigger"] = level.preTrigger;
-            item["trigger"] = level.trigger;
-            item["trigger_edge"] = level.triggerEdge;
-            item["registers"] = registers;
-            levelArray.append(item);
-        }
-        QJsonObject recorder;
-        recorder["enabled"] = true;
-        recorder["levels"] = levelArray;
-        root["event_recorder"] = recorder;
-    }
-
-    expandElements(elementsArray, netsArray);
-    root["elements"] = elementsArray;
-    root["nets"] = netsArray;
-    QJsonDocument doc(root);
-    return QString::fromUtf8(doc.toJson(QJsonDocument::Indented));
+    root["elements"] = elements;
+    root["nets"] = nets;
+    return QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Indented));
 }

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CodeBlockEditorDialog.h"
 #include "../compiler/CompilerNames.h"
+#include "../compiler/ElementWriting.h"
 #include "../styles/ThemeManager.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
@@ -10,6 +11,98 @@
 #include <QtCore/QJsonDocument>
 #include <QtCore/QByteArray>
 #include <QtCore/QVariantMap>
+
+namespace {
+
+const char* const kBlockName = "HDL_VALIDATE";
+
+QJsonArray portsJson(const QVariantList& ports)
+{
+    QJsonArray written;
+    for (const QVariant& port : ports) {
+        const QVariantMap map = port.toMap();
+        written.append(QJsonObject{{"name", map.value("name").toString()}, {"type", map.value("type").toString()}});
+    }
+    return written;
+}
+
+/** The variables that the code can use on this sheet or in this module, with their values */
+QJsonObject variablesInScope(const VariableManager* project, const QString& activeCircuit, const QString& activeModule)
+{
+    QJsonObject values;
+    if (!project) return values;
+    for (const VariableDefinition* vd : project->getVisibleVariables(activeCircuit, activeModule)) {
+        if (!vd || vd->name().isEmpty()) continue;
+        const QJsonValue value = compilerValue(project->resolveVariableValue(vd->name(), activeCircuit, activeModule), vd->dataType());
+        if (!value.isUndefined()) values[vd->name()] = value;
+    }
+    return values;
+}
+
+/** The names of the pins that a port has: one, or one for each element of an array */
+QStringList pinsOf(const QString& name, const QString& type)
+{
+    const int open = type.indexOf('[');
+    const int close = open < 0 ? -1 : type.indexOf(']', open);
+    const int length = close < 0 ? 0 : type.mid(open + 1, close - open - 1).trimmed().toInt();
+    if (length <= 0) return {name};
+    QStringList pins;
+    for (int i = 0; i < length; ++i) pins.append(QString("%1_%2").arg(name).arg(i));
+    return pins;
+}
+
+/** A pin or register that gives an input of this type a value */
+QJsonObject driverFor(const QString& type, int number)
+{
+    if (type.contains("bool")) return {{"type", "DIGITALINPUT"}, {"address", QString("%DIN%1").arg(number)}};
+    if (type.contains("int")) return {{"type", "INTREGISTER"}, {"value", 0}};
+    if (type.contains("complex")) return {{"type", "COMPLEXREGISTER"}, {"value", 0.0}};
+    return {{"type", "ANALOGINPUT"}, {"channel", number}};
+}
+
+/** Wires something to each input of the block. Otherwise the compiler would warn that they aren't connected. */
+void driveInputs(const QVariantList& inputs, QJsonArray& elements, QJsonArray& nets)
+{
+    int count = 0;
+    for (const QVariant& input : inputs) {
+        const QVariantMap map = input.toMap();
+        const QString name = map.value("name").toString().trimmed();
+        const QString type = map.value("type").toString().trimmed().toLower();
+        if (name.isEmpty()) continue;
+        for (const QString& pin : pinsOf(name, type)) {
+            const QString driverName = QString("_vd_%1").arg(count++);
+            QJsonObject driver = driverFor(type, count);
+            driver["name"] = driverName;
+            elements.append(driver);
+            nets.append(QJsonObject{{"output", QJsonObject{{"name", driverName}, {"port", "out"}}},
+                                    {"inputs", QJsonArray{QJsonObject{{"name", kBlockName}, {"port", pin}}}}});
+        }
+    }
+}
+
+/** A circuit with only the block in it */
+QByteArray circuitWith(const QString& code, const QVariantList& inputs, const QVariantList& outputs, const QJsonObject& variables)
+{
+    QJsonArray elements{QJsonObject{{"name", kBlockName}, {"type", "HDL_BLOCK"}, {"code", code},
+                                    {"inputs", portsJson(inputs)}, {"outputs", portsJson(outputs)}, {"variables", variables}}};
+    QJsonArray nets;
+    driveInputs(inputs, elements, nets);
+
+    QJsonObject circuit{{"name", "ValidationTest"}, {"elements", elements}, {"nets", nets}};
+    if (!variables.isEmpty()) circuit["variables"] = variables;
+    return withCompilerNames(QJsonDocument(circuit).toJson(QJsonDocument::Compact));
+}
+
+/** What the user reads about a block that compiles */
+QString successText(const le_compile_result_t& res, const QString& warnings, qsizetype variables)
+{
+    const QString note = variables > 0 ? QString(" [%1 scoped variable%2 bound]").arg(variables).arg(variables == 1 ? "" : "s") : QString();
+    return QString(warnings.isEmpty() ? "Syntax valid: Lowers to %1 hardware instructions (%2 bytes binary)%3."
+                                      : "Syntax valid with warnings: Lowers to %1 hardware instructions (%2 bytes binary)%3.\n")
+        .arg(res.instruction_count).arg(res.binary_size).arg(note) + warnings;
+}
+
+} // namespace
 
 bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
                                                 const QVariantList& inputs,
@@ -22,175 +115,35 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
                                                 int* outBinarySize,
                                                 const VariableManager* variables)
 {
-    QString src = code.trimmed();
+    // The caller can leave out what it doesn't need
+    const auto report = [&](const QString& status, bool hasWarnings, int instructions, int bytes) {
+        if (outStatusText) *outStatusText = status;
+        if (outHasWarnings) *outHasWarnings = hasWarnings;
+        if (outInstructionCount) *outInstructionCount = instructions;
+        if (outBinarySize) *outBinarySize = bytes;
+    };
+
+    const QString src = code.trimmed();
     if (src.isEmpty()) {
-        if (outStatusText) *outStatusText = "Code editor is empty.";
-        if (outHasWarnings) *outHasWarnings = false;
-        if (outInstructionCount) *outInstructionCount = 0;
-        if (outBinarySize) *outBinarySize = 0;
+        report("Code editor is empty.", false, 0, 0);
         return false;
     }
 
-    QJsonObject cbEl;
-    cbEl["name"] = "HDL_VALIDATE";
-    cbEl["type"] = "HDL_BLOCK";
-    cbEl["code"] = src;
-
-    QJsonArray inArr;
-    for (const auto& item : inputs) {
-        QVariantMap m = item.toMap();
-        QJsonObject o;
-        o["name"] = m.value("name").toString();
-        o["type"] = m.value("type").toString();
-        inArr.append(o);
-    }
-    cbEl["inputs"] = inArr;
-
-    QJsonArray outArr;
-    for (const auto& item : outputs) {
-        QVariantMap m = item.toMap();
-        QJsonObject o;
-        o["name"] = m.value("name").toString();
-        o["type"] = m.value("type").toString();
-        outArr.append(o);
-    }
-    cbEl["outputs"] = outArr;
-
-    // Attach in-scope variables to validation document and element
-    QJsonObject docVars;
-    int varCount = 0;
-    if (variables) {
-        for (VariableDefinition* vd : variables->getVisibleVariables(activeCircuit, activeModule)) {
-            if (vd && !vd->name().isEmpty()) {
-                QVariant val = variables->resolveVariableValue(vd->name(), activeCircuit, activeModule);
-                if (vd->dataType() == DataType::Boolean || val.typeId() == QMetaType::Bool) {
-                    docVars[vd->name()] = val.toBool() ? 1 : 0;
-                } else if (val.typeId() == QMetaType::Double || val.typeId() == QMetaType::Float) {
-                    docVars[vd->name()] = val.toDouble();
-                } else if (val.typeId() == QMetaType::Int || val.typeId() == QMetaType::LongLong) {
-                    docVars[vd->name()] = val.toInt();
-                } else {
-                    bool ok = false;
-                    double d = val.toString().toDouble(&ok);
-                    if (ok && !val.toString().contains('.')) docVars[vd->name()] = static_cast<int>(d);
-                    else if (ok) docVars[vd->name()] = d;
-                    else docVars[vd->name()] = val.toString();
-                }
-                varCount++;
-            }
-        }
-    }
-    cbEl["variables"] = docVars;
-
-    QJsonObject doc;
-    doc["name"] = "ValidationTest";
-    QJsonArray elems;
-    elems.append(cbEl);
-    QJsonArray nets;
-
-    // Provide virtual drivers for declared input pins so standalone validation
-    // does not generate false-positive 0-input or unconnected warnings.
-    int drvIdx = 0;
-    for (const auto& item : inputs) {
-        QVariantMap m = item.toMap();
-        QString inName = m.value("name").toString().trimmed();
-        QString inType = m.value("type").toString().trimmed().toLower();
-        if (inName.isEmpty()) continue;
-
-        int arrLen = 0;
-        int bpos = inType.indexOf('[');
-        if (bpos != -1) {
-            int ep = inType.indexOf(']', bpos);
-            if (ep != -1) {
-                arrLen = inType.mid(bpos + 1, ep - bpos - 1).trimmed().toInt();
-            }
-        }
-
-        auto addDriver = [&](const QString& portName, const QString& typeStr) {
-            QString drvName = QString("_vd_%1").arg(drvIdx++);
-            QJsonObject drv;
-            drv["name"] = drvName;
-            if (typeStr.contains("bool")) {
-                drv["type"] = "DIGITALINPUT";
-                drv["address"] = QString("%DIN%1").arg(drvIdx);
-            } else if (typeStr.contains("int")) {
-                drv["type"] = "INTREGISTER";
-                drv["value"] = 0;
-            } else if (typeStr.contains("complex")) {
-                drv["type"] = "COMPLEXREGISTER";
-                drv["value"] = 0.0;
-            } else {
-                drv["type"] = "ANALOGINPUT";
-                drv["channel"] = drvIdx;
-            }
-            elems.append(drv);
-
-            QJsonObject net;
-            QJsonObject outObj;
-            outObj["name"] = drvName;
-            outObj["port"] = "out";
-            net["output"] = outObj;
-
-            QJsonArray inList;
-            QJsonObject inTarget;
-            inTarget["name"] = "HDL_VALIDATE";
-            inTarget["port"] = portName;
-            inList.append(inTarget);
-            net["inputs"] = inList;
-
-            nets.append(net);
-        };
-
-        if (arrLen > 0) {
-            for (int k = 0; k < arrLen; ++k) {
-                addDriver(QString("%1_%2").arg(inName).arg(k), inType);
-            }
-        } else {
-            addDriver(inName, inType);
-        }
-    }
-
-    doc["elements"] = elems;
-    doc["nets"] = nets;
-    if (!docVars.isEmpty()) {
-        doc["variables"] = docVars;
-    }
-
-    QByteArray jsonBytes = withCompilerNames(QJsonDocument(doc).toJson(QJsonDocument::Compact));
-
+    const QJsonObject values = variablesInScope(variables, activeCircuit, activeModule);
+    const QByteArray circuit = circuitWith(src, inputs, outputs, values);
     le_compiler_options_t opts = le_compiler_options_init(LE_OPT_NONE);
     opts.eliminate_dead_code = 0;
     le_compile_result_t res;
-    int rc = le_compile_json_ex(jsonBytes.constData(), nullptr, &opts, &res);
+    const int rc = le_compile_json_ex(circuit.constData(), nullptr, &opts, &res);
 
-    bool success = (rc == 0 && res.success == 1);
-    if (outInstructionCount) *outInstructionCount = success ? res.instruction_count : 0;
-    if (outBinarySize) *outBinarySize = success ? static_cast<int>(res.binary_size) : 0;
-
+    const bool success = rc == 0 && res.success == 1;
     if (success) {
-        QString varNote = (varCount > 0) ? QString(" [%1 scoped variable%2 bound]").arg(varCount).arg(varCount == 1 ? "" : "s") : QString();
-        QString warnStr = (res.warnings && res.warnings[0] != '\0') ? QString::fromUtf8(res.warnings).trimmed() : QString();
-        if (outHasWarnings) *outHasWarnings = !warnStr.isEmpty();
-
-        if (outStatusText) {
-            if (!warnStr.isEmpty()) {
-                *outStatusText = QString("Syntax valid with warnings: Lowers to %1 hardware instructions (%2 bytes binary)%3.\n%4")
-                    .arg(res.instruction_count).arg(res.binary_size).arg(varNote).arg(warnStr);
-            } else {
-                *outStatusText = QString("Syntax valid: Lowers to %1 hardware instructions (%2 bytes binary)%3.")
-                    .arg(res.instruction_count).arg(res.binary_size).arg(varNote);
-            }
-        }
+        const QString warnings = QString::fromUtf8(res.warnings).trimmed();
+        report(successText(res, warnings, values.size()), !warnings.isEmpty(), res.instruction_count, static_cast<int>(res.binary_size));
     } else {
-        if (outHasWarnings) *outHasWarnings = false;
-        QString err = (res.error_message && res.error_message[0] != '\0')
-            ? QString::fromUtf8(res.error_message)
-            : "Unknown compilation error";
-        if (outStatusText) {
-            *outStatusText = QString("[ERROR] Compilation error: %1").arg(err);
-        }
+        const QString error = QString::fromUtf8(res.error_message);
+        report(QString("[ERROR] Compilation error: %1").arg(error.isEmpty() ? "Unknown compilation error" : error), false, 0, 0);
     }
-
     le_compile_result_free(&res);
     return success;
 }

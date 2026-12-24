@@ -1,188 +1,152 @@
 #include "stdafx.h"
 #include "ModuleDefinitionDialog.h"
-#include "ModuleDefinition.h"
+#include "../widgets/Tables.h"
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QTableWidgetItem>
 #include <QtWidgets/QComboBox>
-#include <tuple>
+#include <QtWidgets/QGroupBox>
+#include <QtWidgets/QHBoxLayout>
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QPushButton>
+#include <QtWidgets/QVBoxLayout>
+#include <utility>
 
-// ============================================================================
-// Boundary Port & Parameter Table Operations
-// ============================================================================
+// The tables of pins and parameters: what they look like, and what their buttons do
 
-void ModuleDefinitionDialog::addInputRow(const QString& name, DataType dt, const QString& nodeId)
+namespace {
+
+struct TypeChoice
 {
-    int row = m_inputsTable->rowCount();
-    m_inputsTable->insertRow(row);
+    const char* label;
+    DataType type;
+};
+const QList<TypeChoice> kPinTypes = {{"Boolean", DataType::Boolean}, {"Integer", DataType::Integer}, {"Float", DataType::Float}, {"Complex", DataType::Complex}};
+const QList<TypeChoice> kParameterTypes = {{"Boolean", DataType::Boolean}, {"Integer", DataType::Integer}, {"Float", DataType::Float},
+                                           {"String", DataType::String}, {"Complex", DataType::Complex}};
 
-    QTableWidgetItem* nameItem = new QTableWidgetItem(name);
-    nameItem->setData(Qt::UserRole, nodeId);
-    m_inputsTable->setItem(row, 0, nameItem);
+/** Adds a row with a name, which also keeps an ID, and a type. Gives its number. */
+int addRow(QTableWidget* table, const QString& name, const QString& id, const QList<TypeChoice>& choices, DataType type)
+{
+    const int row = table->rowCount();
+    table->insertRow(row);
 
-    QComboBox* combo = new QComboBox();
-    combo->addItem("Boolean", static_cast<int>(DataType::Boolean));
-    combo->addItem("Integer", static_cast<int>(DataType::Integer));
-    combo->addItem("Float", static_cast<int>(DataType::Float));
-    combo->addItem("Complex", static_cast<int>(DataType::Complex));
-    int idx = combo->findData(static_cast<int>(dt));
-    if (idx >= 0) combo->setCurrentIndex(idx);
-    m_inputsTable->setCellWidget(row, 1, combo);
+    auto* nameItem = new QTableWidgetItem(name);
+    nameItem->setData(Qt::UserRole, id);
+    table->setItem(row, 0, nameItem);
+
+    auto* combo = new QComboBox();
+    for (const TypeChoice& choice : choices) combo->addItem(choice.label, static_cast<int>(choice.type));
+    const int index = combo->findData(static_cast<int>(type));
+    if (index >= 0) combo->setCurrentIndex(index);
+    table->setCellWidget(row, 1, combo);
+    return row;
 }
 
-void ModuleDefinitionDialog::addOutputRow(const QString& name, DataType dt, const QString& nodeId)
+void moveCurrentPin(QTableWidget* table, int by)
 {
-    int row = m_outputsTable->rowCount();
-    m_outputsTable->insertRow(row);
+    const int from = table->currentRow();
+    const int to = from + by;
+    if (from < 0 || to < 0 || to >= table->rowCount()) return;
 
-    QTableWidgetItem* nameItem = new QTableWidgetItem(name);
-    nameItem->setData(Qt::UserRole, nodeId);
-    m_outputsTable->setItem(row, 0, nameItem);
+    QTableWidgetItem* moved = table->takeItem(from, 0);
+    QTableWidgetItem* other = table->takeItem(to, 0);
+    table->setItem(to, 0, moved);
+    table->setItem(from, 0, other);
+    // The combos stay in their rows, because a table deletes a cell widget that is replaced
+    auto* fromCombo = qobject_cast<QComboBox*>(table->cellWidget(from, 1));
+    auto* toCombo = qobject_cast<QComboBox*>(table->cellWidget(to, 1));
+    if (fromCombo && toCombo) {
+        const int index = fromCombo->currentIndex();
+        fromCombo->setCurrentIndex(toCombo->currentIndex());
+        toCombo->setCurrentIndex(index);
+    }
+    table->selectRow(to);
+}
 
-    QComboBox* combo = new QComboBox();
-    combo->addItem("Boolean", static_cast<int>(DataType::Boolean));
-    combo->addItem("Integer", static_cast<int>(DataType::Integer));
-    combo->addItem("Float", static_cast<int>(DataType::Float));
-    combo->addItem("Complex", static_cast<int>(DataType::Complex));
-    int idx = combo->findData(static_cast<int>(dt));
-    if (idx >= 0) combo->setCurrentIndex(idx);
-    m_outputsTable->setCellWidget(row, 1, combo);
+void selectWholeRows(QTableWidget* table)
+{
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->verticalHeader()->setVisible(false);
+}
+
+} // namespace
+
+QGroupBox* ModuleDefinitionDialog::makePinGroup(const QString& title, const QString& nameTitle, const QString& newName, QTableWidget*& table)
+{
+    auto* group = new QGroupBox(title);
+    auto* layout = new QVBoxLayout(group);
+    layout->setContentsMargins(8, 12, 8, 8);
+    layout->setSpacing(6);
+
+    table = makeTable({{nameTitle}, {"Type", QHeaderView::ResizeToContents}}, group);
+    selectWholeRows(table);
+    layout->addWidget(table);
+
+    auto* buttons = new QHBoxLayout();
+    buttons->setSpacing(4);
+    const auto addButton = [group, buttons](const QString& text, std::function<void()> clicked) {
+        auto* button = new QPushButton(text, group);
+        QObject::connect(button, &QPushButton::clicked, group, std::move(clicked));
+        buttons->addWidget(button);
+    };
+    addButton("+ Add", [pins = table, newName] {
+        addPinRow(pins, QString("%1_%2").arg(newName).arg(pins->rowCount() + 1), DataType::Boolean);
+        pins->selectRow(pins->rowCount() - 1);
+    });
+    addButton("- Delete", [pins = table] { removeCurrentRow(pins); });
+    addButton("▲ Up", [pins = table] { moveCurrentPin(pins, -1); });
+    addButton("▼ Down", [pins = table] { moveCurrentPin(pins, 1); });
+    layout->addLayout(buttons);
+    return group;
+}
+
+QWidget* ModuleDefinitionDialog::makeParametersTab()
+{
+    auto* tab = new QWidget();
+    auto* layout = new QVBoxLayout(tab);
+    layout->setContentsMargins(10, 10, 10, 10);
+    layout->setSpacing(8);
+
+    auto* hint = new QLabel(
+        "Define customizable module parameters that can be overridden on individual module instances "
+        "or referenced in internal circuit expressions.", tab);
+    hint->setWordWrap(true);
+    hint->setProperty("role", "muted");
+    layout->addWidget(hint);
+
+    m_paramsTable = makeTable({{"Parameter Name", QHeaderView::Interactive}, {"Type", QHeaderView::ResizeToContents},
+                               {"Default Value / Expression", QHeaderView::Interactive}, {"Description"}}, tab);
+    m_paramsTable->setColumnWidth(0, 140);
+    m_paramsTable->setColumnWidth(2, 160);
+    selectWholeRows(m_paramsTable);
+    layout->addWidget(m_paramsTable);
+
+    auto* buttons = new QHBoxLayout();
+    buttons->setSpacing(6);
+    auto* add = new QPushButton("+ Add Parameter", tab);
+    auto* remove = new QPushButton("- Delete Parameter", tab);
+    buttons->addWidget(add);
+    buttons->addWidget(remove);
+    buttons->addStretch();
+    layout->addLayout(buttons);
+
+    connect(add, &QPushButton::clicked, this, [this] {
+        addParameterRow(QString("PARAM_%1").arg(m_paramsTable->rowCount() + 1), DataType::Float, "0", "");
+        m_paramsTable->selectRow(m_paramsTable->rowCount() - 1);
+    });
+    connect(remove, &QPushButton::clicked, this, [this] { removeCurrentRow(m_paramsTable); });
+    return tab;
+}
+
+void ModuleDefinitionDialog::addPinRow(QTableWidget* table, const QString& name, DataType dt, const QString& nodeId)
+{
+    addRow(table, name, nodeId, kPinTypes, dt);
 }
 
 void ModuleDefinitionDialog::addParameterRow(const QString& name, DataType dt, const QString& defaultValue, const QString& description, const QString& paramId)
 {
-    int row = m_paramsTable->rowCount();
-    m_paramsTable->insertRow(row);
-
-    QTableWidgetItem* nameItem = new QTableWidgetItem(name);
-    nameItem->setData(Qt::UserRole, paramId);
-    m_paramsTable->setItem(row, 0, nameItem);
-
-    QComboBox* combo = new QComboBox();
-    combo->addItem("Boolean", static_cast<int>(DataType::Boolean));
-    combo->addItem("Integer", static_cast<int>(DataType::Integer));
-    combo->addItem("Float", static_cast<int>(DataType::Float));
-    combo->addItem("String", static_cast<int>(DataType::String));
-    combo->addItem("Complex", static_cast<int>(DataType::Complex));
-    int idx = combo->findData(static_cast<int>(dt));
-    if (idx >= 0) combo->setCurrentIndex(idx);
-    m_paramsTable->setCellWidget(row, 1, combo);
-
-    QTableWidgetItem* valItem = new QTableWidgetItem(defaultValue);
-    m_paramsTable->setItem(row, 2, valItem);
-
-    QTableWidgetItem* descItem = new QTableWidgetItem(description);
-    m_paramsTable->setItem(row, 3, descItem);
-}
-
-void ModuleDefinitionDialog::moveTableRow(QTableWidget* table, int row, bool up)
-{
-    int targetRow = up ? row - 1 : row + 1;
-    if (row < 0 || targetRow < 0 || targetRow >= table->rowCount()) return;
-
-    auto getRowData = [table](int r) {
-        QString name = table->item(r, 0) ? table->item(r, 0)->text() : "";
-        QVariant uData = table->item(r, 0) ? table->item(r, 0)->data(Qt::UserRole) : QVariant();
-        int dtData = 0;
-        if (QComboBox* cb = qobject_cast<QComboBox*>(table->cellWidget(r, 1))) {
-            dtData = cb->currentData().toInt();
-        }
-        return std::make_tuple(name, uData, dtData);
-    };
-
-    auto data1 = getRowData(row);
-    auto data2 = getRowData(targetRow);
-
-    auto applyRowData = [table](int r, const std::tuple<QString, QVariant, int>& data) {
-        if (!table->item(r, 0)) table->setItem(r, 0, new QTableWidgetItem());
-        table->item(r, 0)->setText(std::get<0>(data));
-        table->item(r, 0)->setData(Qt::UserRole, std::get<1>(data));
-        if (QComboBox* cb = qobject_cast<QComboBox*>(table->cellWidget(r, 1))) {
-            int idx = cb->findData(std::get<2>(data));
-            if (idx >= 0) cb->setCurrentIndex(idx);
-        }
-    };
-
-    applyRowData(row, data2);
-    applyRowData(targetRow, data1);
-    table->selectRow(targetRow);
-}
-
-void ModuleDefinitionDialog::onAddInput()
-{
-    int count = m_inputsTable->rowCount() + 1;
-    QString baseName = QString("in_%1").arg(count);
-    addInputRow(baseName, DataType::Boolean);
-    m_inputsTable->selectRow(m_inputsTable->rowCount() - 1);
-}
-
-void ModuleDefinitionDialog::onDeleteInput()
-{
-    int row = m_inputsTable->currentRow();
-    if (row >= 0 && row < m_inputsTable->rowCount()) {
-        m_inputsTable->removeRow(row);
-    }
-}
-
-void ModuleDefinitionDialog::onMoveInputUp()
-{
-    int row = m_inputsTable->currentRow();
-    if (row > 0) {
-        moveTableRow(m_inputsTable, row, true);
-    }
-}
-
-void ModuleDefinitionDialog::onMoveInputDown()
-{
-    int row = m_inputsTable->currentRow();
-    if (row >= 0 && row < m_inputsTable->rowCount() - 1) {
-        moveTableRow(m_inputsTable, row, false);
-    }
-}
-
-void ModuleDefinitionDialog::onAddOutput()
-{
-    int count = m_outputsTable->rowCount() + 1;
-    QString baseName = QString("out_%1").arg(count);
-    addOutputRow(baseName, DataType::Boolean);
-    m_outputsTable->selectRow(m_outputsTable->rowCount() - 1);
-}
-
-void ModuleDefinitionDialog::onDeleteOutput()
-{
-    int row = m_outputsTable->currentRow();
-    if (row >= 0 && row < m_outputsTable->rowCount()) {
-        m_outputsTable->removeRow(row);
-    }
-}
-
-void ModuleDefinitionDialog::onMoveOutputUp()
-{
-    int row = m_outputsTable->currentRow();
-    if (row > 0) {
-        moveTableRow(m_outputsTable, row, true);
-    }
-}
-
-void ModuleDefinitionDialog::onMoveOutputDown()
-{
-    int row = m_outputsTable->currentRow();
-    if (row >= 0 && row < m_outputsTable->rowCount() - 1) {
-        moveTableRow(m_outputsTable, row, false);
-    }
-}
-
-void ModuleDefinitionDialog::onAddParameter()
-{
-    int count = m_paramsTable->rowCount() + 1;
-    QString baseName = QString("PARAM_%1").arg(count);
-    addParameterRow(baseName, DataType::Float, "0", "");
-    m_paramsTable->selectRow(m_paramsTable->rowCount() - 1);
-}
-
-void ModuleDefinitionDialog::onDeleteParameter()
-{
-    int row = m_paramsTable->currentRow();
-    if (row >= 0 && row < m_paramsTable->rowCount()) {
-        m_paramsTable->removeRow(row);
-    }
+    const int row = addRow(m_paramsTable, name, paramId, kParameterTypes, dt);
+    m_paramsTable->setItem(row, 2, new QTableWidgetItem(defaultValue));
+    m_paramsTable->setItem(row, 3, new QTableWidgetItem(description));
 }

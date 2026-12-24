@@ -11,6 +11,22 @@
 #include <QtCore/QDir>
 #include <QtCore/QRegularExpression>
 
+namespace {
+
+/** Adds a row with a title of a fixed width, and gives the title */
+QLabel* addTitledRow(QVBoxLayout* layout, const QString& text, int titleWidth, QWidget* content)
+{
+    auto* row = new QHBoxLayout();
+    auto* title = new QLabel(text);
+    title->setFixedWidth(titleWidth);
+    row->addWidget(title);
+    row->addWidget(content, 1);
+    layout->addLayout(row);
+    return title;
+}
+
+} // namespace
+
 BoardPanel::BoardPanel(QWidget* parent)
     : QWidget(parent)
     , m_profile(BoardProfile::createDefaultSTM32())
@@ -40,10 +56,6 @@ BoardPanel::BoardPanel(QWidget* parent)
     , m_doutBar(nullptr)
     , m_ainBar(nullptr)
     , m_dynamicRegsLabel(nullptr)
-    , m_boolRegsBar(nullptr)
-    , m_intRegsBar(nullptr)
-    , m_floatsBar(nullptr)
-    , m_complexRegsBar(nullptr)
     , m_timingGroup(nullptr)
     , m_timingModelLabel(nullptr)
     , m_timingPeriodLabel(nullptr)
@@ -77,10 +89,21 @@ void BoardPanel::setupUI()
     mainLayout->setContentsMargins(6, 6, 6, 6);
     mainLayout->setSpacing(8);
 
-    // =========================================================================
-    // 0. Live Hardware Discovery Banner (Shown when target board is detected)
-    // =========================================================================
-    m_discoveryBanner = new QFrame(container);
+    mainLayout->addWidget(makeDiscoveryBanner());
+    mainLayout->addWidget(makeTargetGroup());
+    mainLayout->addWidget(makeMeterGroup());
+    mainLayout->addWidget(makeTimingGroup());
+    mainLayout->addStretch(1);
+
+    scrollArea->setWidget(container);
+    outerLayout->addWidget(scrollArea);
+
+    setLabelRoles();
+}
+
+QFrame* BoardPanel::makeDiscoveryBanner()
+{
+    m_discoveryBanner = new QFrame();
     m_discoveryBanner->setObjectName("discoveryBanner");
     QVBoxLayout* bannerLayout = new QVBoxLayout(m_discoveryBanner);
     bannerLayout->setContentsMargins(8, 6, 8, 6);
@@ -114,12 +137,12 @@ void BoardPanel::setupUI()
     bannerLayout->addLayout(bannerBtnRow);
 
     m_discoveryBanner->setVisible(false);
-    mainLayout->addWidget(m_discoveryBanner);
+    return m_discoveryBanner;
+}
 
-    // =========================================================================
-    // 1. Target Hardware Status Header
-    // =========================================================================
-    m_targetGroup = new QGroupBox("Target Hardware Status", container);
+QGroupBox* BoardPanel::makeTargetGroup()
+{
+    m_targetGroup = new QGroupBox("Target Hardware Status");
     QVBoxLayout* cardLayout = new QVBoxLayout(m_targetGroup);
     cardLayout->setContentsMargins(8, 8, 8, 8);
     cardLayout->setSpacing(6);
@@ -150,119 +173,91 @@ void BoardPanel::setupUI()
     slotRow->addWidget(m_switchSlotBtn);
     cardLayout->addLayout(slotRow);
 
-    // Feature Badges Grid
-    QGridLayout* badgeLayout = new QGridLayout();
-    badgeLayout->setSpacing(4);
-    m_protectionBadge = new QLabel(m_targetGroup);
-    m_serialBusBadge = new QLabel(m_targetGroup);
-    m_dspBadge = new QLabel(m_targetGroup);
-    m_complexBadge = new QLabel(m_targetGroup);
-    m_fpuBadge = new QLabel(m_targetGroup);
-    m_analogBadge = new QLabel(m_targetGroup);
-    m_containerBadge = new QLabel(m_targetGroup);
-    m_securityBadge = new QLabel(m_targetGroup);
+    cardLayout->addLayout(makeBadgeGrid());
+    return m_targetGroup;
+}
 
-    badgeLayout->addWidget(m_protectionBadge, 0, 0);
-    badgeLayout->addWidget(m_serialBusBadge, 0, 1);
-    badgeLayout->addWidget(m_dspBadge, 0, 2);
-    badgeLayout->addWidget(m_complexBadge, 1, 0);
-    badgeLayout->addWidget(m_fpuBadge, 1, 1);
-    badgeLayout->addWidget(m_analogBadge, 1, 2);
-    badgeLayout->addWidget(m_containerBadge, 2, 0);
-    badgeLayout->addWidget(m_securityBadge, 2, 1, 1, 2);
-    cardLayout->addLayout(badgeLayout);
+QGridLayout* BoardPanel::makeBadgeGrid()
+{
+    auto* grid = new QGridLayout();
+    grid->setSpacing(4);
+    const auto addBadge = [this, grid](int row, int column, int columns = 1) {
+        auto* badge = new QLabel(m_targetGroup);
+        grid->addWidget(badge, row, column, 1, columns);
+        return badge;
+    };
+    m_protectionBadge = addBadge(0, 0);
+    m_serialBusBadge = addBadge(0, 1);
+    m_dspBadge = addBadge(0, 2);
+    m_complexBadge = addBadge(1, 0);
+    m_fpuBadge = addBadge(1, 1);
+    m_analogBadge = addBadge(1, 2);
+    m_containerBadge = addBadge(2, 0);
+    m_securityBadge = addBadge(2, 1, 2);
+    return grid;
+}
 
-    mainLayout->addWidget(m_targetGroup);
-
-    // =========================================================================
-    // 2. Hardware Resource Capacities & Budget
-    // =========================================================================
-    m_meterGroup = new QGroupBox("Hardware Budget && Capacities", container);
+QGroupBox* BoardPanel::makeMeterGroup()
+{
+    m_meterGroup = new QGroupBox("Hardware Budget && Capacities");
     QVBoxLayout* meterLayout = new QVBoxLayout(m_meterGroup);
     meterLayout->setContentsMargins(8, 8, 8, 8);
     meterLayout->setSpacing(5);
 
-    m_statsLabel = new QLabel(container);
+    m_statsLabel = new QLabel(m_meterGroup);
     m_statsLabel->setObjectName("statisticsLabel");
     m_statsLabel->setWordWrap(true);
     m_statsLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     meterLayout->addWidget(m_statsLabel);
 
-    m_meterTitleLabels.clear();
-    auto createMeterRow = [this, container, meterLayout](const QString& name, BudgetProgressBar*& bar) {
-        QHBoxLayout* row = new QHBoxLayout();
-        QLabel* title = new QLabel(name, container);
-        title->setFixedWidth(100);
-        m_meterTitleLabels.append(title);
-        bar = new BudgetProgressBar(container);
+    const auto addMeter = [this, meterLayout](const QString& name) {
+        auto* bar = new BudgetProgressBar(m_meterGroup);
         bar->setRange(0, 100);
         bar->setValue(0);
-        row->addWidget(title);
-        row->addWidget(bar, 1);
-        meterLayout->addLayout(row);
+        m_meterTitleLabels.append(addTitledRow(meterLayout, name, 100, bar));
+        return bar;
     };
-
-    createMeterRow("Flash Program:", m_slotBar);
-    createMeterRow("RAM Workspace:", m_workspaceBar);
-    if (m_workspaceBar) {
-        m_workspaceBar->setColorMode(MeterColorMode::ThreeZoneRAM);
-    }
-    createMeterRow("Kept Values:", m_nvramBar);
-    createMeterRow("Digital Inputs:", m_dinBar);
-    createMeterRow("Digital Outputs:", m_doutBar);
-    createMeterRow("Analog Inputs:", m_ainBar);
-    createMeterRow("Analog Outputs:", m_aoutBar);
+    m_slotBar = addMeter("Flash Program:");
+    m_workspaceBar = addMeter("RAM Workspace:");
+    m_workspaceBar->setColorMode(MeterColorMode::ThreeZoneRAM);
+    m_nvramBar = addMeter("Kept Values:");
+    m_dinBar = addMeter("Digital Inputs:");
+    m_doutBar = addMeter("Digital Outputs:");
+    m_ainBar = addMeter("Analog Inputs:");
+    m_aoutBar = addMeter("Analog Outputs:");
     m_aoutTitle = m_meterTitleLabels.last();
 
-    m_dynamicRegsLabel = new QLabel("Dynamic Registers: 0 %B | 0 %F | 0 %N | 0 %C (in RAM)", container);
+    m_dynamicRegsLabel = new QLabel("Dynamic Registers: 0 %B | 0 %F | 0 %N | 0 %C (in RAM)", m_meterGroup);
     m_dynamicRegsLabel->setToolTip("Internal registers (%B booleans, %F floats, %N integers, %C complex) are allocated dynamically inside unified RAM workspace.");
     meterLayout->addWidget(m_dynamicRegsLabel);
-
-    // Retain legacy meters for valid pointers
-    m_boolRegsBar = new BudgetProgressBar(container); m_boolRegsBar->setVisible(false);
-    m_intRegsBar = new BudgetProgressBar(container); m_intRegsBar->setVisible(false);
-    m_floatsBar = new BudgetProgressBar(container); m_floatsBar->setVisible(false);
-    m_complexRegsBar = new BudgetProgressBar(container); m_complexRegsBar->setVisible(false);
 
     m_validationStatusLabel = new QLabel("Design within hardware limits", m_meterGroup);
     m_validationStatusLabel->setWordWrap(true);
     m_validationStatusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     meterLayout->addWidget(m_validationStatusLabel);
+    return m_meterGroup;
+}
 
-    mainLayout->addWidget(m_meterGroup);
-
-    // =========================================================================
-    // 3. Execution & Cycle Timing Card
-    // =========================================================================
-    m_timingGroup = new QGroupBox("Execution && Cycle Timing", container);
+QGroupBox* BoardPanel::makeTimingGroup()
+{
+    m_timingGroup = new QGroupBox("Execution && Cycle Timing");
     QVBoxLayout* timingLayout = new QVBoxLayout(m_timingGroup);
     timingLayout->setContentsMargins(8, 8, 8, 8);
     timingLayout->setSpacing(5);
 
-    m_timingTitleLabels.clear();
-    auto addTimingRow = [this](QVBoxLayout* layout, const QString& titleText, QLabel*& valLabel, const QString& tooltip) {
-        QHBoxLayout* row = new QHBoxLayout();
-        QLabel* title = new QLabel(titleText, m_timingGroup);
-        title->setFixedWidth(90);
-        title->setToolTip(tooltip);
+    const auto addValue = [this, timingLayout](const QString& name, const QString& tip, const QString& text) {
+        auto* value = new QLabel(text, m_timingGroup);
+        QLabel* title = addTitledRow(timingLayout, name, 90, value);
+        title->setToolTip(tip);
         m_timingTitleLabels.append(title);
-        valLabel = new QLabel(m_timingGroup);
-        row->addWidget(title);
-        row->addWidget(valLabel, 1);
-        layout->addLayout(row);
+        return value;
     };
-
-    addTimingRow(timingLayout, "Core Speed:", m_timingModelLabel, "Target microcontroller execution speed per logic instruction/step");
-    addTimingRow(timingLayout, "Loop Rate:", m_timingPeriodLabel, "Configured scan rate frequency and loop execution interval");
-    addTimingRow(timingLayout, "Scan Duration:", m_timingWorstLabel, "Time required to execute all logic elements in one cycle");
-    addTimingRow(timingLayout, "Free Headroom:", m_timingMarginLabel, "Spare idle time remaining in each loop cycle before the next scan begins");
-    addTimingRow(timingLayout, "Cadence:", m_multiRateDomainsLabel, "Multi-rate execution cadence breakdown across Fast, Medium, and Slow domains");
-    m_multiRateDomainsLabel->setText("Single Rate (Base)");
-
+    m_timingModelLabel = addValue("Core Speed:", "Target microcontroller execution speed per logic instruction/step", "");
     m_timingModelLabel->setToolTip("Processor benchmark for the active board profile");
-    m_timingPeriodLabel->setText("Continuous (unconfigured)");
-    m_timingWorstLabel->setText("--");
-    m_timingMarginLabel->setText("--");
+    m_timingPeriodLabel = addValue("Loop Rate:", "Configured scan rate frequency and loop execution interval", "Continuous (unconfigured)");
+    m_timingWorstLabel = addValue("Scan Duration:", "Time required to execute all logic elements in one cycle", "--");
+    m_timingMarginLabel = addValue("Free Headroom:", "Spare idle time remaining in each loop cycle before the next scan begins", "--");
+    m_multiRateDomainsLabel = addValue("Cadence:", "Multi-rate execution cadence breakdown across Fast, Medium, and Slow domains", "Single Rate (Base)");
 
     m_timingSourceLabel = new QLabel(m_timingGroup);
     m_timingSourceLabel->setWordWrap(true);
@@ -281,14 +276,7 @@ void BoardPanel::setupUI()
     connect(m_queryTimingBtn, &QPushButton::clicked, this, &BoardPanel::queryTimingRequested);
     statusRow->addWidget(m_queryTimingBtn);
     timingLayout->addLayout(statusRow);
-
-    mainLayout->addWidget(m_timingGroup);
-    mainLayout->addStretch(1);
-
-    scrollArea->setWidget(container);
-    outerLayout->addWidget(scrollArea);
-
-    setLabelRoles();
+    return m_timingGroup;
 }
 
 // Theme styling, discovery banner UI, and active slot switching
@@ -347,10 +335,6 @@ void BoardPanel::setProfile(const BoardProfile& profile)
     initMeter(m_ainBar, lim.analogInputs);
     initMeter(m_aoutBar, lim.analogOutputs);
     showAnalogOutputs(lim.analogOutputs > 0);
-    initMeter(m_boolRegsBar, lim.boolRegs);
-    initMeter(m_intRegsBar, lim.intRegs);
-    initMeter(m_floatsBar, lim.floats);
-    initMeter(m_complexRegsBar, lim.complexRegs);
 }
 
 void BoardPanel::showAnalogOutputs(bool show)
@@ -381,5 +365,4 @@ void BoardPanel::updateFeatureBadges()
 
 // Telemetry monitoring, resource budget meters, timing analysis, container verification,
 // and the Kept Values meter are decomposed into BoardPanel_Telemetry.cpp.
-
 

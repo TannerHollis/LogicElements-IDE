@@ -19,6 +19,7 @@
 #include <QtCore/QPointer>
 
 class VariableDefinition;
+struct VariableEvalResult;
 class VariableManager;
 
 #include "VariableTableWidget.h"
@@ -78,7 +79,15 @@ private slots:
 
 private:
     void setupUI();
+    QHBoxLayout* makeFilterRow();
+    QHBoxLayout* makeButtonRow();
     void populateTable();
+    /// The variables that the scope filter lets through
+    QList<VariableDefinition*> variablesInScope() const;
+    void fillRow(int row, VariableDefinition* vd, const VariableEvalResult& result);
+    QComboBox* makeTypeCombo(VariableDefinition* vd);
+    /// Shows the value of a formula, or what is wrong with it, which goes to the log too
+    void showResult(QTableWidgetItem* item, const VariableDefinition& vd, const VariableEvalResult& result);
     void updateRowResults();
     void updateButtonDisplayMode(int width);
     VariableDefinition* getVariableForRow(int row) const;

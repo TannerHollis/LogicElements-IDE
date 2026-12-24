@@ -65,12 +65,6 @@ void BoardPanel::updateUsage(int dinUsed, int doutUsed, int boolRegsUsed, int fl
                                     .arg(boolRegsUsed).arg(floatsUsed).arg(intRegsUsed).arg(complexRegsUsed));
     }
 
-    // Keep hidden legacy bars in sync if needed
-    updateMeter(m_boolRegsBar, "Bool Registers", boolRegsUsed, lim.boolRegs);
-    updateMeter(m_intRegsBar, "Int Registers", intRegsUsed, lim.intRegs);
-    updateMeter(m_floatsBar, "Float Registers", floatsUsed, lim.floats);
-    updateMeter(m_complexRegsBar, "Complex Registers", complexRegsUsed, lim.complexRegs);
-
     QStringList errors;
     bool valid = m_profile.validateCircuit(dinUsed, doutUsed, boolRegsUsed, floatsUsed,
                                            timersUsed, countersUsed, bytecodeBytes,
