@@ -8,6 +8,7 @@
 #include "../controllers/CompilationController.h"
 #include "../controllers/ExportController.h"
 #include "../controllers/HardwareController.h"
+#include "../controllers/ProjectManager.h"
 #include "../dialogs/BoardWindow.h"
 #include "../elements/LogicNodes.h"
 #include "../models/NodeGraph.h"
@@ -420,6 +421,35 @@ TEST(UnifiedRamWorkspaceAndBitPackedTelemetry)
         TEST_ASSERT(checkBit(receivedBool, 11) == true, "BOOL[11] is true");
         TEST_ASSERT(checkBit(receivedBool, 19) == true, "BOOL[19] is true");
     }
+}
+
+/** The bits of the board show on the wires of its pins and registers, under current and older names */
+TEST(LiveValuesOnTheSheet)
+{
+    LogicElementsIDE window;
+    window.projectManager()->newProject();
+    auto* input = new DigitalInputNode;
+    auto* output = new DigitalOutputNode;
+    auto* flag = new BoolRegisterNode;
+    auto* oldFlag = new BoolRegisterNode;
+    input->setAddress("%DIN9");
+    output->setAddress("%DOUT1");
+    flag->setAddress("%B3");
+    oldFlag->setProperty("address", "%M4"); // as in an older project
+    for (NodeBase* node : {static_cast<NodeBase*>(input), static_cast<NodeBase*>(output), static_cast<NodeBase*>(flag), static_cast<NodeBase*>(oldFlag)})
+        window.currentScene()->addNode(node);
+    const auto shown = [&] {
+        return QString("%1%2%3%4").arg(input->getPinByName("Out", PinType::Output)->isSignalActive()).arg(output->getPinByName("In", PinType::Input)->isSignalActive())
+            .arg(flag->getPinByName("Out", PinType::Output)->isSignalActive()).arg(oldFlag->getPinByName("Out", PinType::Output)->isSignalActive());
+    };
+    const auto bits = [](int first, int second = 0) { return QByteArray(1, char(first)) + QByteArray(1, char(second)); };
+
+    emit window.comms()->processImageUpdated(bits(0, 1 << 1), bits(1 << 1), bits(1 << 3));
+    TEST_ASSERT(shown() == "1110", "Input 9, output 1 and register 3 are on: " + shown());
+    emit window.comms()->processImageUpdated(bits(0xff), bits(0xfd), bits(1 << 4));
+    TEST_ASSERT(shown() == "0001", "Only register 4 is on: " + shown());
+    emit window.comms()->processImageUpdated({}, {}, {});
+    TEST_ASSERT(shown() == "0001", "A shorter image changes nothing: " + shown());
 }
 
 /** BoardComms Safe Exit & Destruction Resiliency */

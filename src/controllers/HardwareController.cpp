@@ -3,6 +3,7 @@
 #include "CompilationController.h"
 #include "SheetController.h"
 #include "ToolBarManager.h"
+#include "../boards/BoardProfile.h"
 #include "../boards/BoardPanel.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../comms/BoardComms.h"
@@ -408,79 +409,32 @@ void HardwareController::onTimingReport(const LiveTimingReport& rep)
                 .arg(period).arg(rep.worstCaseUs).arg(rep.marginPct).arg(rep.marginUs).arg(rep.abstractCycles).arg(status));
 }
 
+namespace {
+
+/** Shows the bit of a pin or register, such as %DIN3 or %B3, on the wires of its element */
+void showBit(NodePin* pin, const QString& address, const QString& prefix, const QByteArray& bits)
+{
+    const QString name = BoardProfile::normalizeAddressKey(address).toUpper();
+    bool isNumber = false;
+    const int index = name.startsWith(prefix) ? name.mid(prefix.size()).toInt(&isNumber) : -1;
+    if (!pin || !isNumber || index < 0 || index / 8 >= bits.size()) return;
+    pin->setSignalActive(bits.at(index / 8) & (1 << (index % 8)));
+}
+
+} // namespace
+
 void HardwareController::onProcessImageUpdated(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs)
 {
     const NodeGraphicsScene* scene = m_sheets ? m_sheets->currentScene() : nullptr;
     if (!scene) return;
 
     for (QGraphicsItem* item : scene->items()) {
-        NodeBase* node = dynamic_cast<NodeBase*>(item);
+        auto* node = dynamic_cast<NodeBase*>(item);
         if (!node) continue;
-        QString type = node->nodeType().toUpper();
-
-        if (type == "INPUT" || type == "DIGITALINPUT") {
-            QString addr = node->getProperty("address").toString().trimmed();
-            while (addr.startsWith('%')) addr = addr.mid(1).trimmed();
-            int idx = -1;
-            if (addr.startsWith("I", Qt::CaseInsensitive) && addr.length() > 1 && addr[1].isDigit()) {
-                idx = addr.mid(1).toInt();
-            } else if (addr.startsWith("Input ", Qt::CaseInsensitive)) {
-                idx = addr.mid(6).trimmed().split(' ').first().toInt();
-            } else if (addr.startsWith("DIN", Qt::CaseInsensitive)) {
-                idx = addr.mid(3).toInt();
-            }
-            if (idx >= 0) {
-                int byteIdx = idx / 8;
-                int bitIdx = idx % 8;
-                if (byteIdx < din.size()) {
-                    bool active = (din.at(byteIdx) & (1 << bitIdx)) != 0;
-                    NodePin* outPin = node->getPinByName("Out", PinType::Output);
-                    if (outPin) outPin->setSignalActive(active);
-                }
-            }
-        } else if (type == "OUTPUT" || type == "DIGITALOUTPUT") {
-            QString addr = node->getProperty("address").toString().trimmed();
-            while (addr.startsWith('%')) addr = addr.mid(1).trimmed();
-            int idx = -1;
-            if (addr.startsWith("Q", Qt::CaseInsensitive) && addr.length() > 1 && addr[1].isDigit()) {
-                idx = addr.mid(1).toInt();
-            } else if (addr.startsWith("Output ", Qt::CaseInsensitive)) {
-                idx = addr.mid(7).trimmed().split(' ').first().toInt();
-            } else if (addr.startsWith("DOUT", Qt::CaseInsensitive)) {
-                idx = addr.mid(4).toInt();
-            }
-            if (idx >= 0) {
-                int byteIdx = idx / 8;
-                int bitIdx = idx % 8;
-                if (byteIdx < dout.size()) {
-                    bool active = (dout.at(byteIdx) & (1 << bitIdx)) != 0;
-                    NodePin* inPin = node->getPinByName("In", PinType::Input);
-                    if (inPin) inPin->setSignalActive(active);
-                }
-            }
-        } else if (type == "BOOLREGISTER") {
-            QString addr = node->getProperty("address").toString().trimmed();
-            while (addr.startsWith('%')) addr = addr.mid(1).trimmed();
-            int idx = -1;
-            if (addr.startsWith("M", Qt::CaseInsensitive) && addr.length() > 1 && addr[1].isDigit()) {
-                idx = addr.mid(1).toInt();
-            } else if (addr.startsWith("Bool Reg ", Qt::CaseInsensitive)) {
-                idx = addr.mid(9).trimmed().split(' ').first().toInt();
-            } else if (addr.startsWith("BOOL", Qt::CaseInsensitive)) {
-                idx = addr.mid(4).toInt();
-            } else if (!addr.isEmpty() && addr[0].isDigit()) {
-                idx = addr.toInt();
-            }
-            if (idx >= 0) {
-                int byteIdx = idx / 8;
-                int bitIdx = idx % 8;
-                if (byteIdx < boolRegs.size()) {
-                    bool active = (boolRegs.at(byteIdx) & (1 << bitIdx)) != 0;
-                    NodePin* outPin = node->getPinByName("Out", PinType::Output);
-                    if (outPin) outPin->setSignalActive(active);
-                }
-            }
-        }
+        const QString type = node->nodeType(), address = node->getProperty("address").toString();
+        if (type == "DigitalInput") showBit(node->getPinByName("Out", PinType::Output), address, "%DIN", din);
+        else if (type == "DigitalOutput") showBit(node->getPinByName("In", PinType::Input), address, "%DOUT", dout);
+        else if (type == "BoolRegister") showBit(node->getPinByName("Out", PinType::Output), address, "%B", boolRegs);
     }
 }
 
