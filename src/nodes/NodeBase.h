@@ -21,6 +21,7 @@
 
 class NodePin;
 
+class QMenu;
 class NodeGraph;
 
 /**
@@ -110,6 +111,9 @@ public:
     virtual void processInputs() {}
     virtual void updateOutputs() {}
     virtual bool validateConnections() const;
+
+    /** What can be done with this element, or with all that are selected */
+    void fillContextMenu(QMenu& menu);
 
 signals:
     void selectionChanged(NodeBase* node);
