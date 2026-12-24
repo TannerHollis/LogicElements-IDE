@@ -291,28 +291,13 @@
     <ClCompile Include="src\panels\PropertiesPanel_Control.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Logic.cpp">
-      <Filter>Panels</Filter>
-    </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Custom.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp">
-      <Filter>Panels</Filter>
-    </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp">
-      <Filter>Panels</Filter>
-    </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Bus.cpp">
-      <Filter>Panels</Filter>
-    </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp">
-      <Filter>Panels</Filter>
-    </ClCompile>
-    <ClCompile Include="src\panels\PropertiesPanel_DspProt.cpp">
       <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp">
@@ -743,6 +728,9 @@
     </ClCompile>
     <ClCompile Include="src\controllers\CompareController.cpp">
       <Filter>Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\panels\PropertiesPanel_Settings.cpp">
+      <Filter>Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
       <Filter>Source Files</Filter>
