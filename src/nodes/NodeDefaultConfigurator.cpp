@@ -4,8 +4,10 @@
 #include "../boards/BoardProfile.h"
 #include "../models/ProjectModel.h"
 #include "../models/NodeGraph.h"
+#include "../elements/ElementSpec.h"
 #include "../elements/LogicNodes.h"
 #include <QtCore/QSet>
+#include <functional>
 
 QString NodeDefaultConfigurator::getEffectiveAlias(const QString& addr,
                                                    const BoardProfile& profile,
@@ -24,191 +26,116 @@ QString NodeDefaultConfigurator::getEffectiveAlias(const QString& addr,
     return p.alias;
 }
 
+namespace {
+
+/** The registers of one data type: how a new one gets its place and its name */
+struct RegisterKind
+{
+    QString letter;    ///< %B0
+    QString alias;     ///< B_REG1
+    int count;         ///< How many the board has
+    bool plainAddress; ///< Written as a number alone, as whole numbers always were
+};
+
+/** The kind of a register. Without a letter: the type isn't a register */
+RegisterKind registerKind(const QString& type, const BoardProfile& profile)
+{
+    const auto limit = [](int count, int standard) { return count > 0 ? count : standard; };
+    if (type == "BoolRegister") return {"%B", "B_REG", limit(profile.limits().boolRegs, 256), false};
+    if (type == "IntRegister") return {"%N", "I_REG", 256, true};
+    if (type == "FloatRegister") return {"%F", "F_REG", limit(profile.limits().floats, 64), false};
+    if (type == "ComplexRegister") return {"%C", "C_REG", 64, false};
+    return {};
+}
+
+void forEachNode(const ProjectModel* project, const std::function<void(const NodeBase&)>& visit)
+{
+    if (!project) return;
+    for (const NodeGraph* graph : project->graphs()) {
+        if (!graph) continue;
+        for (const NodeBase* node : graph->nodes())
+            if (node) visit(*node);
+    }
+}
+
+int firstFree(const QSet<int>& used)
+{
+    int index = 0;
+    while (used.contains(index)) ++index;
+    return index;
+}
+
+/** The first pin that the project doesn't use yet. After the last one of the board, this is a pin that the board doesn't have,
+ *  which the inspector and the compiler report. Taking one twice would go unnoticed. */
+QString freePin(PinKind kind, const ProjectModel* project)
+{
+    QSet<int> used;
+    forEachNode(project, [&](const NodeBase& other) {
+        PinKind otherKind;
+        int index = 0;
+        if (BoardProfile::parsePinAddress(other.getProperty("address").toString(), &otherKind, &index) && otherKind == kind) used.insert(index);
+    });
+    return BoardProfile::pinAddress(kind, firstFree(used));
+}
+
+/** Gives a register the first free place and a name that no other of its type has */
+void configureRegister(NodeBase* node, const RegisterKind& kind, const ProjectModel* project)
+{
+    QSet<int> usedPlaces;
+    QSet<QString> usedNames;
+    forEachNode(project, [&](const NodeBase& other) {
+        if (other.nodeType() != node->nodeType()) return;
+        QString address = other.getProperty("address").toString();
+        if (address.startsWith(kind.letter, Qt::CaseInsensitive)) address = address.mid(kind.letter.size());
+        bool isNumber = false;
+        const int place = address.toInt(&isNumber);
+        if (isNumber) usedPlaces.insert(place);
+        usedNames.insert(other.getProperty("alias").toString().trimmed().toUpper());
+    });
+
+    int place = firstFree(usedPlaces);
+    if (place >= kind.count) place = 0;
+    int number = 1;
+    while (usedNames.contains(kind.alias + QString::number(number))) ++number;
+
+    node->setProperty("address", (kind.plainAddress ? QString() : kind.letter) + QString::number(place));
+    const SettingSpec* alias = ElementSpecs::find(node->nodeType())->setting("alias");
+    alias->set(*node, kind.alias + QString::number(number)); // the title too
+}
+
+} // namespace
+
 void NodeDefaultConfigurator::configureNode(NodeBase* node,
                                             const BoardProfile& profile,
                                             const ProjectModel* projectModel)
 {
     if (!node) return;
 
-    // The first pin that the project doesn't use yet. After the last one of the board, this is a pin that the board doesn't have,
-    // which the inspector and the compiler report. Taking one twice would go unnoticed.
-    const auto freePin = [&](PinKind kind) {
-        QSet<int> used;
-        if (projectModel) {
-            for (NodeGraph* graph : projectModel->graphs()) {
-                if (!graph) continue;
-                for (NodeBase* other : graph->nodes()) {
-                    PinKind otherKind;
-                    int index = 0;
-                    if (other && BoardProfile::parsePinAddress(other->getProperty("address").toString(), &otherKind, &index) && otherKind == kind) {
-                        used.insert(index);
-                    }
-                }
-            }
-        }
-        int index = 0;
-        while (used.contains(index)) ++index;
-        return index;
-    };
+    const RegisterKind registers = registerKind(node->nodeType(), profile);
+    if (!registers.letter.isEmpty()) {
+        configureRegister(node, registers, projectModel);
+        return;
+    }
 
     if (auto* din = qobject_cast<DigitalInputNode*>(node)) {
-        const QString addr = BoardProfile::pinAddress(PinKind::DigitalInput, freePin(PinKind::DigitalInput));
+        const QString addr = freePin(PinKind::DigitalInput, projectModel);
         const PinInfo p = profile.getPinInfo(addr);
         din->setAlias(getEffectiveAlias(addr, profile, projectModel));
         din->setProperty("debounceMs", p.debounceMs);
         din->setProperty("mode", p.mode);
         din->setAddress(addr);
     } else if (auto* dout = qobject_cast<DigitalOutputNode*>(node)) {
-        const QString addr = BoardProfile::pinAddress(PinKind::DigitalOutput, freePin(PinKind::DigitalOutput));
+        const QString addr = freePin(PinKind::DigitalOutput, projectModel);
         dout->setAlias(getEffectiveAlias(addr, profile, projectModel));
         dout->setProperty("outputType", profile.getPinInfo(addr).mode);
         dout->setAddress(addr);
     } else if (auto* ain = qobject_cast<AnalogInputNode*>(node)) {
-        const int channel = freePin(PinKind::AnalogInput);
-        ain->setAlias(getEffectiveAlias(BoardProfile::pinAddress(PinKind::AnalogInput, channel), profile, projectModel));
-        ain->setChannel(channel);
+        const QString addr = freePin(PinKind::AnalogInput, projectModel);
+        ain->setAlias(getEffectiveAlias(addr, profile, projectModel));
+        ain->setAddress(addr);
     } else if (auto* aout = qobject_cast<AnalogOutputNode*>(node)) {
-        const int channel = freePin(PinKind::AnalogOutput);
-        aout->setAlias(getEffectiveAlias(BoardProfile::pinAddress(PinKind::AnalogOutput, channel), profile, projectModel));
-        aout->setChannel(channel);
-    } else if (auto* breg = qobject_cast<BoolRegisterNode*>(node)) {
-        QSet<int> usedIndices;
-        QSet<QString> existingAliases;
-        if (projectModel) {
-            for (NodeGraph* g : projectModel->graphs()) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (auto* otherBreg = qobject_cast<BoolRegisterNode*>(n)) {
-                        QString a = otherBreg->address();
-                        if (a.startsWith("%B", Qt::CaseInsensitive)) {
-                            bool ok = false;
-                            int idx = a.mid(2).toInt(&ok);
-                            if (ok) usedIndices.insert(idx);
-                        }
-                        if (!otherBreg->alias().trimmed().isEmpty()) {
-                            existingAliases.insert(otherBreg->alias().trimmed().toUpper());
-                        }
-                    }
-                }
-            }
-        }
-        int maxM = profile.limits().boolRegs > 0 ? profile.limits().boolRegs : 256;
-        int chosenIdx = 0;
-        for (int i = 0; i < maxM; ++i) {
-            if (!usedIndices.contains(i)) {
-                chosenIdx = i;
-                break;
-            }
-        }
-        int aliasNum = 1;
-        while (existingAliases.contains(QString("B_REG%1").arg(aliasNum))) {
-            aliasNum++;
-        }
-        breg->setAddress(QString("%B%1").arg(chosenIdx));
-        breg->setAlias(QString("B_REG%1").arg(aliasNum));
-    } else if (auto* ireg = qobject_cast<IntRegisterNode*>(node)) {
-        QSet<int> usedIndices;
-        QSet<QString> existingAliases;
-        if (projectModel) {
-            for (NodeGraph* g : projectModel->graphs()) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (auto* otherIreg = qobject_cast<IntRegisterNode*>(n)) {
-                        bool ok = false;
-                        int idx = otherIreg->address().toInt(&ok);
-                        if (ok) usedIndices.insert(idx);
-                        if (!otherIreg->alias().trimmed().isEmpty()) {
-                            existingAliases.insert(otherIreg->alias().trimmed().toUpper());
-                        }
-                    }
-                }
-            }
-        }
-        int chosenIdx = 0;
-        for (int i = 0; i < 256; ++i) {
-            if (!usedIndices.contains(i)) {
-                chosenIdx = i;
-                break;
-            }
-        }
-        int aliasNum = 1;
-        while (existingAliases.contains(QString("I_REG%1").arg(aliasNum))) {
-            aliasNum++;
-        }
-        ireg->setAddress(QString::number(chosenIdx));
-        ireg->setAlias(QString("I_REG%1").arg(aliasNum));
-    } else if (auto* freg = qobject_cast<FloatRegisterNode*>(node)) {
-        QSet<int> usedIndices;
-        QSet<QString> existingAliases;
-        if (projectModel) {
-            for (NodeGraph* g : projectModel->graphs()) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (auto* otherFreg = qobject_cast<FloatRegisterNode*>(n)) {
-                        QString a = otherFreg->address();
-                        if (a.startsWith("%F", Qt::CaseInsensitive)) {
-                            bool ok = false;
-                            int idx = a.mid(2).toInt(&ok);
-                            if (ok) usedIndices.insert(idx);
-                        } else {
-                            bool ok = false;
-                            int idx = a.toInt(&ok);
-                            if (ok) usedIndices.insert(idx);
-                        }
-                        if (!otherFreg->alias().trimmed().isEmpty()) {
-                            existingAliases.insert(otherFreg->alias().trimmed().toUpper());
-                        }
-                    }
-                }
-            }
-        }
-        int maxF = profile.limits().floats > 0 ? profile.limits().floats : 64;
-        int chosenIdx = 0;
-        for (int i = 0; i < maxF; ++i) {
-            if (!usedIndices.contains(i)) {
-                chosenIdx = i;
-                break;
-            }
-        }
-        int aliasNum = 1;
-        while (existingAliases.contains(QString("F_REG%1").arg(aliasNum))) {
-            aliasNum++;
-        }
-        freg->setAddress(QString("%F%1").arg(chosenIdx));
-        freg->setAlias(QString("F_REG%1").arg(aliasNum));
-    } else if (auto* creg = qobject_cast<ComplexRegisterNode*>(node)) {
-        QSet<int> usedIndices;
-        QSet<QString> existingAliases;
-        if (projectModel) {
-            for (NodeGraph* g : projectModel->graphs()) {
-                if (!g) continue;
-                for (NodeBase* n : g->nodes()) {
-                    if (auto* otherCreg = qobject_cast<ComplexRegisterNode*>(n)) {
-                        QString a = otherCreg->address();
-                        if (a.startsWith("%C", Qt::CaseInsensitive)) {
-                            bool ok = false;
-                            int idx = a.mid(2).toInt(&ok);
-                            if (ok) usedIndices.insert(idx);
-                        }
-                        if (!otherCreg->alias().trimmed().isEmpty()) {
-                            existingAliases.insert(otherCreg->alias().trimmed().toUpper());
-                        }
-                    }
-                }
-            }
-        }
-        int chosenIdx = 0;
-        for (int i = 0; i < 64; ++i) {
-            if (!usedIndices.contains(i)) {
-                chosenIdx = i;
-                break;
-            }
-        }
-        int aliasNum = 1;
-        while (existingAliases.contains(QString("C_REG%1").arg(aliasNum))) {
-            aliasNum++;
-        }
-        creg->setAddress(QString("%C%1").arg(chosenIdx));
-        creg->setAlias(QString("C_REG%1").arg(aliasNum));
+        const QString addr = freePin(PinKind::AnalogOutput, projectModel);
+        aout->setAlias(getEffectiveAlias(addr, profile, projectModel));
+        aout->setAddress(addr);
     }
 }
