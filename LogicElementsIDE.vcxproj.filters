@@ -744,6 +744,12 @@
     <ClCompile Include="src\controllers\CompareController.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
+    </ClCompile>
+    <ClCompile Include="src\widgets\Tables.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    </ClCompile>
+    </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -785,6 +791,11 @@
     </ClInclude>
     <ClInclude Include="src\compare\ComparisonReport.h">
       <Filter>Compare</Filter>
+    </ClInclude>
+    </ClInclude>
+    <ClInclude Include="src\widgets\Tables.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     </ClInclude>
     <ClInclude Include="src\boards\BoardChange.h">
       <Filter>Boards</Filter>
