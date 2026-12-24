@@ -2010,4 +2010,28 @@ TEST(DuplicateModuleTab)
     TEST_ASSERT(project->getModuleByName("Interlock (Copy) 2") != nullptr, "The next copy has a name of its own");
 }
 
+/** What is dropped on the canvas of a module */
+TEST(DropIntoModule)
+{
+    LogicElementsIDE window;
+    ProjectModel* project = window.projectModel();
+    auto* inner = new ModuleDefinition("mod-inner", "Inner", project);
+    auto* outer = new ModuleDefinition("mod-outer", "Outer", project);
+    project->addModule(inner);
+    project->addModule(outer);
+    window.moduleWorkspaceController()->openModuleEditor(outer);
+
+    emit window.currentScene()->nodeRequested("PortInput", QPointF(40, 40));
+    TEST_ASSERT(outer->graph()->nodes().size() == 1 && outer->inputPins().size() == 1, "A port that is dropped is an input of the module");
+    auto* port = qobject_cast<PortInputNode*>(outer->graph()->nodes().value(0));
+    if (port) port->setPortName("Trip");
+    TEST_ASSERT(outer->inputPins().value(0).name == "Trip", "Which follows its name: " + outer->inputPins().value(0).name);
+
+    emit window.currentScene()->nodeRequested("Module:mod-inner", QPointF(200, 40));
+    auto* placed = qobject_cast<ModuleNode*>(outer->graph()->nodes().value(1));
+    TEST_ASSERT(placed && placed->definition() == inner, "A module can be dropped into another one");
+    TEST_ASSERT(window.projectUndoController()->undoStack()->count() == 2,
+                QString("Each drop can be undone (%1 on the stack, the last is %2)").arg(window.projectUndoController()->undoStack()->count()).arg(window.projectUndoController()->undoStack()->undoText()));
+}
+
 } // namespace LogicElements

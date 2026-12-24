@@ -39,7 +39,7 @@ PlacementController::PlacementController(IdeWindow* window, ProjectModel* projec
 void PlacementController::attach(NodeGraphicsScene* scene)
 {
     connect(scene, &NodeGraphicsScene::createRegionRequested, this, [this](const QPointF& position) { createRegionFromSelection(position); });
-    if (!scene->isInModuleEditMode()) connect(scene, &NodeGraphicsScene::nodeRequested, this, &PlacementController::createNodeAtPosition);
+    connect(scene, &NodeGraphicsScene::nodeRequested, this, &PlacementController::createNodeAtPosition);
 }
 
 NodeGraph* PlacementController::graphOf(const NodeGraphicsScene* scene) const
@@ -61,6 +61,7 @@ void PlacementController::createNodeAtPosition(const QString& nodeType, const QP
     m_sheets->syncProjectModel();
     if (ModuleDefinition* module = requestedModule(nodeType)) m_modules->createModuleInstance(module, position);
     else if (!placeElement(scene, nodeType, position)) return;
+    keepInModule(scene);
     m_undo->commitUndoPostState(QString("Add %1").arg(nodeType));
 }
 
@@ -90,7 +91,7 @@ bool PlacementController::placeElement(NodeGraphicsScene* scene, const QString& 
     node->setPos(position);
     scene->addNode(node);
     if (NodeGraph* graph = graphOf(scene)) graph->addNode(node);
-    if (scene->isInModuleEditMode()) followPort(node, scene->getEditingModule());
+    followPort(node, scene->getEditingModule());
 
     m_panels.console->logInfo(QString("Placed element: %1 (%2)").arg(nodeType, node->title()));
     m_compilation->syncCircuitUsage();
@@ -101,12 +102,15 @@ bool PlacementController::placeElement(NodeGraphicsScene* scene, const QString& 
 void PlacementController::followPort(NodeBase* node, ModuleDefinition* module)
 {
     if (!module) return;
-    const auto sync = [module] {
-        if (module->graph()) module->syncFromGraph(module->graph());
-    };
+    const auto sync = [module] { module->syncFromGraph(module->graph()); };
     if (auto* in = qobject_cast<PortInputNode*>(node)) connect(in, &PortInputNode::portChanged, this, sync);
     else if (auto* out = qobject_cast<PortOutputNode*>(node)) connect(out, &PortOutputNode::portChanged, this, sync);
-    sync();
+}
+
+/** A module is saved as JSON. Without this, undo and Save don't know what was put into it */
+void PlacementController::keepInModule(const NodeGraphicsScene* scene)
+{
+    if (ModuleDefinition* module = scene->getEditingModule()) module->syncFromGraph(module->graph());
 }
 
 QString PlacementController::askSubtitle()
@@ -145,6 +149,7 @@ RegionNode* PlacementController::createRegionFromSelection(const QPointF& fallba
     region->setRegionSize(area.width(), area.height());
     scene->addNode(region);
     if (NodeGraph* graph = graphOf(scene)) graph->addNode(region);
+    keepInModule(scene);
 
     scene->clearSelection();
     region->setSelected(true);

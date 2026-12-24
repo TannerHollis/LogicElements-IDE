@@ -59,7 +59,6 @@ private:
     NodeGraph* graphOf(ModuleDefinition* module);
     QWidget* createEditorPage(ModuleDefinition* module, NodeGraph* graph);
     void keepInterface(ModuleDefinition* module, NodeGraph* graph);
-    void placeInModule(NodeGraphicsScene* scene, NodeGraph* graph, const QString& nodeType, const QPointF& position);
     bool showIn(NodeGraphicsView* view, NodeBase* target);
 
     QList<Instance> instancesOf(ModuleDefinition* module) const;

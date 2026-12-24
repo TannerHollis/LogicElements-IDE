@@ -3,7 +3,6 @@
 #include "CompilationController.h"
 #include "ProjectUndoController.h"
 #include "SheetController.h"
-#include "../boards/BoardPanel.h"
 #include "../canvas/NodeGraphicsScene.h"
 #include "../canvas/NodeGraphicsView.h"
 #include "../canvas/SceneGraphBinder.h"
@@ -14,7 +13,6 @@
 #include "../modules/ModuleDefinitionDialog.h"
 #include "../modules/ModuleNode.h"
 #include "../modules/SubcircuitExtractor.h"
-#include "../nodes/NodeFactory.h"
 #include "../panels/ConsolePanel.h"
 #include "../panels/NodePalettePanel.h"
 #include "../panels/PropertiesPanel.h"
@@ -261,25 +259,7 @@ QWidget* ModuleWorkspaceController::createEditorPage(ModuleDefinition* module, N
     SceneGraphBinder::populate(scene, graph);
     keepInterface(module, graph);
     m_sheets->bind(view, graph);
-    connect(scene, &NodeGraphicsScene::nodeRequested, this, [this, scene, graph](const QString& nodeType, const QPointF& position) {
-        placeInModule(scene, graph, nodeType, position);
-    });
     return page;
-}
-
-void ModuleWorkspaceController::placeInModule(NodeGraphicsScene* scene, NodeGraph* graph, const QString& nodeType, const QPointF& position)
-{
-    m_undo->recordUndoPreState();
-    NodeBase* node = NodeFactory::instance()->createNodeWithDefaults(nodeType, m_panels.board->currentProfile(), m_projectModel);
-    if (!node) return;
-    node->setPos(position);
-    scene->addNode(node);
-    graph->addNode(node);
-    followModuleNode(node);
-    if (auto* in = qobject_cast<PortInputNode*>(node)) connect(in, &PortInputNode::portChanged, scene, [scene] { scene->update(); });
-    else if (auto* out = qobject_cast<PortOutputNode*>(node)) connect(out, &PortOutputNode::portChanged, scene, [scene] { scene->update(); });
-    m_compilation->syncCircuitUsage();
-    m_undo->commitUndoPostState(QString("Add %1").arg(nodeType));
 }
 
 void ModuleWorkspaceController::openModuleEditor(ModuleDefinition* module)

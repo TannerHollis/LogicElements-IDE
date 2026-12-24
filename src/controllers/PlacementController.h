@@ -39,6 +39,7 @@ private:
     ModuleDefinition* requestedModule(const QString& nodeType);
     bool placeElement(NodeGraphicsScene* scene, const QString& nodeType, const QPointF& position);
     void followPort(NodeBase* node, ModuleDefinition* module);
+    static void keepInModule(const NodeGraphicsScene* scene);
     QString askSubtitle();
     static QRectF regionAround(const NodeGraphicsScene* scene, const QPointF& fallbackPos);
     NodeGraph* graphOf(const NodeGraphicsScene* scene) const;
