@@ -57,7 +57,9 @@ void ProjectManager::updateRecentProjectsMenu()
         QAction* action = m_recentProjectsMenu->addAction(QString("&%1. %2").arg(i + 1).arg(QFileInfo(path).fileName()));
         action->setToolTip(path);
         action->setStatusTip(path);
-        connect(action, &QAction::triggered, this, [this, path] { openProjectFile(path); });
+        connect(action, &QAction::triggered, this, [this, path] {
+            if (maybeSave()) openProjectFile(path);
+        });
     }
     m_recentProjectsMenu->addSeparator();
     connect(m_recentProjectsMenu->addAction("Clear Recent Projects"), &QAction::triggered, this, &ProjectManager::clearRecentProjects);
