@@ -753,6 +753,9 @@
     <ClCompile Include="src\styles\CodeColors.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\test\ThemeTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

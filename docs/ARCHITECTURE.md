@@ -559,7 +559,7 @@ BoardPanel (QWidget)
 src/viewers/
 â”œâ”€â”€ EventViewerDialog.h/.cpp (Session import/export, offline/live telemetry capture, event filtering, rate controls)
 â”œâ”€â”€ EventTabWidget.h/.cpp     (Modular waveform displays, "+ Add Graph" dynamic plotting, marker synchronization, JSON state)
-â””â”€â”€ WaveformPlotWidget.h/.cpp (OpenGL/QPainter oscillogram traces, signal selection, measurement cursors)
+â””â”€â”€ WaveformPlotWidget.h/.cpp (One graph: its title, its legend, and which signals it shows in which color)
 ```
 
 
@@ -683,8 +683,8 @@ src/utils/
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
-| **`MarkdownRenderer.cpp`** | GFM headings, alert callouts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), code blocks, inline styling, and CAD theme palette HTML integration. | `toRichHtml`, `renderElementHtml`, `renderRichTooltip`, `processInline` |
-| **`MarkdownRenderer_Mermaid.cpp`** | Flowchart and graph AST parsing (`graph LR`, `flowchart TD`), node label extraction, edge label parsing, arrow generation (`&#9654;`, `&#9660;`), and theme-aware HTML table generation. | `renderMermaidDiagram` |
+| **`MarkdownRenderer.cpp`** | The document: `HtmlWriter` reads it line by line, and each kind of block has its own step (headings, lists, tables, quotes, callouts, code). Callouts are a table of a word, a title, and a tone. | `toRichHtml`, `processInline` |
+| **`MarkdownRenderer_Mermaid.cpp`** | `FlowchartReader` reads a `graph LR` or `flowchart TD` into boxes and arrows; `rowHtml` and `columnHtml` draw them as a table. | `renderMermaidDiagram` |
 
 ---
 
@@ -901,7 +901,7 @@ src/dialogs/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **CodeBlockTextEdit.cpp** | Line-numbered code gutter rendering, smart tab/backtab indentation, auto-closing delimiter pairs, type-through navigation, and cursor position tracking. | lineNumberAreaPaintEvent, lineNumberAreaWidth, handleReturn, handleTab, handleAutoClose, highlightCurrentLine |
-| **CodeBlockHighlighter.cpp** | Real-time lexical analysis across C/HDL keywords (wire, eg, complex), built-in math/DSP functions (sin, clamp, polar2rect), phasor member accessors (.real, .imag), comments, and dynamic in-scope project variable highlighting. | setupRules, setScopedVariables, setDarkMode, pplyTheme, highlightBlock |
+| **CodeBlockHighlighter.cpp** | Real-time lexical analysis across C/HDL keywords (wire, eg, complex), built-in math/DSP functions (sin, clamp, polar2rect), phasor member accessors (.real, .imag), comments, and dynamic in-scope project variable highlighting. Its colors are `CodeColors` in `src/styles`. | setupRules, setScopedVariables, setDarkMode, pplyTheme, highlightBlock |
 
 ---
 
@@ -919,7 +919,7 @@ src/utils/
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **MarkdownRenderer.cpp** | Core GitHub-Flavored Markdown to rich HTML rendering, anchor slug generation, theme color mapping, and inline typography formatting. | 	oRichHtml, processInline, makeSlugs |
-| **MarkdownRenderer_Doc.cpp** | High-density rich tooltip HTML cards for canvas elements, comprehensive element documentation view generation with ANSI standard badges, operating equations, pin tables, baked runtime state properties, and lowered bytecode examples. | enderRichTooltip, enderElementHtml |
+| **MarkdownRenderer_Doc.cpp** | The tooltip of an element, and its page: badges, equations, pins, parameters, and an example of its bytecode, one function each. | renderRichTooltip, renderElementHtml |
 
 ---
 
@@ -1100,13 +1100,13 @@ Every pin has two names: `PinInfo::boardAlias` comes from the config, and `PinIn
 src/boards/
 â”œâ”€â”€ BoardPanel.h / .cpp       (Panel UI layout, resource meter creation, timing report labels, profile synchronization)
 â”œâ”€â”€ BoardPanel_Telemetry.cpp  (Live telemetry updating, usage meter calculations, timing feasible badges, kept values)
-â””â”€â”€ BoardPanel_Theme.cpp      (Dynamic theme palette styling, discovery banner orchestration, active slot switching menu)
+â””â”€â”€ BoardPanel_Theme.cpp      (Roles of the labels, discovery banner orchestration, active slot switching menu)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **BoardPanel.cpp** | Scroll area layout, target hardware status group, resource meter widgets, execution timing display, and feature badge setup. | setupUI, setProfile, updateFeatureBadges |
-| **BoardPanel_Theme.cpp** | Theme color propagation across group boxes, buttons, labels, and meters; detected hardware discovery banner display and dismissal; saving detected board profiles to user configs directory; and active execution slot dropdown selection menu. | applyTheme, refreshBoardSelector, showDiscoveredBoard, hideDiscoveredBanner, onApplyDiscoveredClicked, onSaveDiscoveredClicked, onSwitchSlotClicked |
+| **BoardPanel_Theme.cpp** | The roles of the labels (the style sheet of the application colors them); the banner for a board on the cable; saving its profile; and the menu of slots. | setLabelRoles, applyTheme, refreshBoardSelector, showDiscoveredBoard, hideDiscoveredBanner, onApplyDiscoveredClicked, onSaveDiscoveredClicked, onSwitchSlotClicked |
 
 ---
 
@@ -1315,20 +1315,34 @@ src/panels/
 
 ---
 
-### Theme Catalog Presets & Custom Theme Storage Architecture (ThemeManager_Presets)
+### Colors and Styles of the Interface (`src/styles`)
 
-ThemeManager_Presets decouples built-in color preset palette definitions and persistent custom theme configuration storage out of ThemeManager:
+Every color of the interface comes from the current theme, and every look that more than one window shows is written once.
 
 ```
 src/styles/
-├── ThemeManager.h / .cpp      (Singleton lifecycle, active theme resolution, runtime stylesheet synthesis, and theme change signal broadcasting)
-└── ThemeManager_Presets.cpp   (Built-in theme preset catalog [VS Dark, VS Blue, Cyberpunk, Nordic Frost, Matrix, Solarized Dark, Studio Light] and QSettings custom theme storage)
+├── ThemeColors.h / .cpp       (the colors of a theme, and the colors that follow from them, one for each meaning)
+├── CodeColors.h / .cpp        (the colors of code: keywords, numbers, comments, signals)
+├── ThemeManager.h / .cpp      (which theme is current, themeChanged, icons in the colors of the theme, setRole)
+├── ThemeManager_Presets.cpp   (the seven themes that come with the IDE, and the custom one in the settings)
+└── StyleSheet.cpp             (the style sheet of the application, with a word like @muted where a color goes)
 ```
 
-| Compilation Unit | Primary Responsibilities | Key Methods |
-| :--- | :--- | :--- |
-| **ThemeManager.cpp** | Theme singleton instance, preset retrieval (`preset`, `hasPreset`), active theme application to target windows, and full QSS Qt stylesheet string generation for buttons, menus, tables, canvas, and dock widgets. | instance, ThemeManager, hasPreset, preset, applyTheme, applyCustomTheme, generateStyleSheet |
-| **ThemeManager_Presets.cpp** | Catalog initialization of 7 high-contrast engineering palettes (surfaces, text, canvas, grid, pin data types: bool/int/float/complex, active wire), default theme fallback, and QSettings custom theme persistence. | initPresets, defaultTheme, loadCustomTheme, saveCustomTheme |
+**To color something**, ask `ThemeManager::instance()->currentTheme()`:
+
+| What it is | Where the color comes from |
+| :--- | :--- |
+| Text, panels, borders, the accent | the fields of `ThemeColors`; the user can change them in a custom theme |
+| Something that says info, success, warning, error, or special | a `Tone`: `ink(tone)` for text on a panel (also as `error()`, `warning()`, `success()`), `fill(tone)` behind a badge, `tint(tone)` behind a paragraph |
+| Text on a colored ground | `ThemeColors::inkOn(ground)`: dark or white, whichever can be read; also `onAccent()` and `onSelection()` |
+| A graph | `ThemeColors::plot()`: dark in every theme, like the screen of an oscilloscope |
+| The overlays of the canvas | `marks()` |
+
+**To style a widget**, give it a role: `setRole(label, "muted small")`. The words are listed at `setRole` in `ThemeManager.h` and drawn in `StyleSheet.cpp`. A role follows a change of theme by itself; a color in `setStyleSheet` doesn't, so keep that for colors that are data, like the one of a trace. A style sheet on a widget wins over the one of the application, also for everything inside of it.
+
+**Icons** are drawn in #E0E0E0 (with #1E1E1E for what shows through), or in `currentColor`. `themedIcon` puts the colors of the theme there.
+
+`ColorsComeFromTheTheme` in `src/test/ThemeTests.cpp` fails when a "#rrggbb" shows up in another file. The files with a reason are listed there: the elements and the example boards (their colors are data), the report of a comparison (a document to print, always light), and the close button of the title bar.
 
 ---
 
