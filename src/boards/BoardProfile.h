@@ -201,6 +201,9 @@ public:
     void setCustomNodes(const QList<CustomNodeDefinition>& nodes) { m_customNodes = nodes; }
 
 private:
+    void readPinMap(const QJsonObject& pinMap);
+    void readLimits(const QJsonObject& lim);
+
     PinInfo* findPin(const QString& addr);
 
     QString m_name;

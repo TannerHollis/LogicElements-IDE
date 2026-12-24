@@ -370,7 +370,7 @@ void SheetController::renameSheet(int index, const QString& oldName, const QStri
     } else if (index < m_projectModel->graphs().size()) {
         m_projectModel->graphs()[index]->setName(newName);
     }
-    VariableManager::instance()->renameCircuit(oldName, newName);
+    m_projectModel->variables()->renameCircuit(oldName, newName);
     emit m_projectModel->graphRenamed(oldName, newName);
     m_projectModel->setModified(true);
     updateVariableContext(index);

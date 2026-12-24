@@ -49,7 +49,7 @@ void MenuActionManager::setupFileMenu()
     a.compare->setObjectName("compareAction");
     a.importCustomNodes = add("Import Custom Nodes...");
     a.exportCustomNodes = add("Export Board Custom Nodes...");
-    a.exportCircuit = add("&Export Circuit JSON...", QString(), QKeySequence(), "export");
+    a.exportCircuit = add("&Export Circuit JSON...", QString(), QKeySequence(), "export_action");
     a.exportHeader = add("Export C Embedded &Header (.h)...");
     a.exportDisassembly = add("Export &Disassembly Listing...");
     a.importBinary = add("&Import Binary Program (.lebin)...", "Import a compiled .lebin binary file to inspect disassembly and flash usage");

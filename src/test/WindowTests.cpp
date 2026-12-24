@@ -73,7 +73,8 @@ TEST(RightColumnDockSizeStability)
     // 2. Child panels size contracts
     PropertiesPanel propPanel(tabWidget);
     BoardPanel boardPanel(tabWidget);
-    VariablePanel varPanel(tabWidget);
+    ProjectModel project;
+    VariablePanel varPanel(project.variables(), tabWidget);
 
     tabWidget->addTab(&propPanel, "Properties");
     tabWidget->addTab(&boardPanel, "Target Board");
@@ -940,10 +941,10 @@ TEST(MenuActionManagerEdit)
     // Test variable change signal connection
     VariableDefinition* var = new VariableDefinition("ConnTestVar_id", "ConnTestVar");
     var->setDefaultValue(12.5);
-    VariableManager::instance()->registerVariable(var);
-    VariableManager::instance()->setVariableValue(var->variableId(), 25.0);
-    TEST_ASSERT(VariableManager::instance()->getVariableValue(var->variableId()) == 25.0, "Variable value updated via manager");
-    VariableManager::instance()->unregisterVariable(var->variableId());
+    ui.projectModel()->variables()->registerVariable(var);
+    ui.projectModel()->variables()->setVariableValue(var->variableId(), 25.0);
+    TEST_ASSERT(ui.projectModel()->variables()->getVariableValue(var->variableId()) == 25.0, "Variable value updated via manager");
+    ui.projectModel()->variables()->unregisterVariable(var->variableId());
 
     // Test BoardComms timing report signal connection
     LiveTimingReport timing;

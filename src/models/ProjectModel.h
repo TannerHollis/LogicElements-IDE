@@ -10,11 +10,13 @@
 #include <QtCore/QVariantMap>
 #include "../boards/BoardProfile.h"
 #include "CompileStats.h"
+#include <memory>
 
 class NodeGraph;
 
 class ModuleDefinition;
 class ModuleNode;
+class VariableManager;
 
 class ProjectModel : public QObject
 {
@@ -100,6 +102,9 @@ public:
     void setSerConfig(const SerConfig& cfg);
 
     
+    /** The variables of its pages and modules, of this project only. They live as long as it does */
+    VariableManager* variables() const { return m_variables.get(); }
+
     // Graph management
     void addGraph(NodeGraph* graph);
     void removeGraph(NodeGraph* graph);
@@ -161,6 +166,8 @@ private:
     void updateModifiedDate();
     QString generateUniqueGraphName(const QString& baseName = "Graph") const;
     
+    // Pages, modules, elements and panels only have a QPointer to it, because some of them can outlive the project
+    const std::unique_ptr<VariableManager> m_variables;
     ProjectInfo m_projectInfo;
     BoardProfile m_boardProfile;
     CompileStats m_compileStats;

@@ -42,7 +42,6 @@ void LogicElementsIDE::connectSheets()
     connect(m_canvas->performanceBanner(), &PerformanceBannerWidget::openSettingsRequested, this, [this] { openApplicationOptions(2); });
     connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, [this](const ThemeColors& colors) {
         m_sheets->applyTheme(colors.canvasBg);
-        m_canvas->performanceBanner()->updateStyling();
     });
 }
 
@@ -88,11 +87,11 @@ void LogicElementsIDE::connectVariables()
         if (currentScene()) currentScene()->update();
     };
     watch(panels().variables, &VariablePanel::variableEditRequested);
-    watch(VariableManager::instance(), &VariableManager::variableRegistered);
-    watch(VariableManager::instance(), &VariableManager::variableChanged);
-    watch(VariableManager::instance(), &VariableManager::variableUnregistered);
-    connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, showValues);
-    connect(VariableManager::instance(), &VariableManager::variableChanged, this, showValues);
+    watch(m_projectModel->variables(), &VariableManager::variableRegistered);
+    watch(m_projectModel->variables(), &VariableManager::variableChanged);
+    watch(m_projectModel->variables(), &VariableManager::variableUnregistered);
+    connect(m_projectModel->variables(), &VariableManager::variableValueChanged, this, showValues);
+    connect(m_projectModel->variables(), &VariableManager::variableChanged, this, showValues);
 }
 
 // For each sheet, and each module that is opened

@@ -44,6 +44,23 @@ void writeRegister(const CircuitElement& e, QJsonObject& el, CircuitWriting& wri
 
 } // namespace
 
+QJsonValue compilerValue(const QVariant& value, DataType type)
+{
+    if (type == DataType::Boolean || value.typeId() == QMetaType::Bool) return value.toBool() ? 1 : 0;
+    if (value.typeId() == QMetaType::Double || value.typeId() == QMetaType::Float) return value.toDouble();
+    if (value.typeId() == QMetaType::Int || value.typeId() == QMetaType::LongLong) return value.toInt();
+
+    const QString text = value.toString().trimmed();
+    if (text.isEmpty()) return QJsonValue::Undefined;
+    if (text.compare("true", Qt::CaseInsensitive) == 0) return 1;
+    if (text.compare("false", Qt::CaseInsensitive) == 0) return 0;
+    bool isNumber = false;
+    const double number = text.toDouble(&isNumber);
+    if (!isNumber) return text;
+    if (text.contains('.')) return number;
+    return static_cast<int>(number);
+}
+
 DataType constantType(const ElementData& e, DataType ofPin)
 {
     const QVariant type = e.getProperty("dataType");
@@ -250,10 +267,10 @@ void writeCodeBlock(const CircuitElement& e, QJsonObject& el, CircuitWriting& wr
                 }
             }
         }
-    } else if (VariableManager::instance()) {
-        for (VariableDefinition* vd : VariableManager::instance()->getVisibleVariables(e.sheet, e.module)) {
+    } else if (const VariableManager* known = e.variables()) {
+        for (VariableDefinition* vd : known->getVisibleVariables(e.sheet, e.module)) {
             if (!vd || vd->name().isEmpty()) continue;
-            QVariant v = VariableManager::instance()->resolveVariableValue(vd->name(), e.sheet, e.module);
+            QVariant v = known->resolveVariableValue(vd->name(), e.sheet, e.module);
             if (vd->dataType() == DataType::Boolean || v.typeId() == QMetaType::Bool) {
                 cbVars[vd->name()] = v.toBool();
             } else if (v.typeId() == QMetaType::Int || v.typeId() == QMetaType::LongLong) {

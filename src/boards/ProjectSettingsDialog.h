@@ -19,6 +19,7 @@
 #include <QtWidgets/QSplitter>
 
 class ProjectModel;
+class QHBoxLayout;
 class GeneralSettingsPage;
 class TargetBoardPage;
 class PinPage;
@@ -99,7 +100,16 @@ private slots:
     void onExportCustomNodesClicked();
 
 private:
+    /// The pages, in their order
+    enum class Page { General, TargetBoard, DigitalInputs, DigitalOutputs, AnalogInputs, AnalogOutputs, Registers, Variables, Tags, CustomNodes, EventRecorder };
+
     void setupUI();
+    QWidget* makeCategoryPane();
+    QWidget* makePagePane();
+    void addPages();
+    void fillCategoryTree();
+    QHBoxLayout* makeButtonRow();
+    void connectPages();
     void populateAllPages();
     void saveAllPages();
     void savePinPages();

@@ -9,29 +9,14 @@
 #include <QtCore/QTimer>
 #include <QtCore/QDebug>
 
-VariableManager* VariableManager::s_instance = nullptr;
-
 VariableManager::VariableManager(QObject* parent)
     : QObject(parent)
 {
-    loadVariables();
 }
 
 VariableManager::~VariableManager()
 {
-    if (m_saveTimer && m_saveTimer->isActive()) {
-        m_saveTimer->stop();
-    }
-    saveVariables();
     qDeleteAll(m_variables);
-}
-
-VariableManager* VariableManager::instance()
-{
-    if (!s_instance) {
-        s_instance = new VariableManager();
-    }
-    return s_instance;
 }
 
 void VariableManager::registerVariable(VariableDefinition* variable)
@@ -91,6 +76,18 @@ void VariableManager::unregisterVariable(const QString& variableId)
     emit variableUnregistered(variableId);
     
     delete variable;
+}
+
+VariableDefinition* VariableManager::takeVariable(const QString& variableId)
+{
+    VariableDefinition* variable = m_variables.take(variableId);
+    if (!variable) return nullptr;
+    m_variableOrder.removeAll(variableId);
+    m_variableValues.remove(variableId);
+    variable->disconnect(this);
+    variable->setParent(nullptr);
+    emit variableUnregistered(variableId);
+    return variable;
 }
 
 void VariableManager::clearVariables()

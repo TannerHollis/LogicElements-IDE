@@ -590,7 +590,7 @@ int captureGuideFigures(const QString& folder, const QString& theme)
             sheet.shoot(camera, "tag-receive");
         }
         {
-            auto* vm = VariableManager::instance();
+            auto* vm = window.projectModel()->variables();
             vm->clearVariables();
             struct { const char *id, *name, *value, *note; DataType type; } rows[] = {
                 {"v1", "LINE_HZ", "60", "Line frequency", DataType::Float},

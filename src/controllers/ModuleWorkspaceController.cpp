@@ -20,10 +20,10 @@
 #include "../serialization/JsonSerializer.h"
 #include "../utils/TestRun.h"
 #include "../widgets/TitleBar.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QLineEdit>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QVBoxLayout>
@@ -146,7 +146,7 @@ QString ModuleWorkspaceController::askUniqueName(const QString& baseName)
                                                QLineEdit::Normal, proposed, &ok).trimmed();
     if (!ok || name.isEmpty()) return QString();
     if (m_projectModel->getModuleByName(name) || m_projectModel->getModule(name)) {
-        QMessageBox::warning(m_window, "Make Module Unique",
+        Messages::warn(m_window, "Make Module Unique",
                              QString("A module named '%1' already exists in the project. Please choose a unique name.").arg(name));
         return QString();
     }
@@ -172,17 +172,14 @@ QList<ModuleWorkspaceController::Instance> ModuleWorkspaceController::instancesO
 
 bool ModuleWorkspaceController::confirmDelete(const QString& name, int instances)
 {
-    const auto buttons = QMessageBox::Yes | QMessageBox::Cancel;
     if (instances == 0) {
-        return QMessageBox::question(m_window, "Delete Module",
-                                     QString("Are you sure you want to delete module '%1' from the project?").arg(name),
-                                     buttons, QMessageBox::Cancel) == QMessageBox::Yes;
+        return Messages::askYesCancel(m_window, "Delete Module",
+                                      QString("Are you sure you want to delete module '%1' from the project?").arg(name), Messages::Icon::Question);
     }
-    return QMessageBox::warning(m_window, "Delete Module",
-                                QString("Module '%1' is currently used by %2 instance(s) in the project.\n\n"
-                                        "Deleting this module will destroy all %2 instance(s) and their connections.\n\n"
-                                        "Are you sure you want to proceed?").arg(name).arg(instances),
-                                buttons, QMessageBox::Cancel) == QMessageBox::Yes;
+    return Messages::askYesCancel(m_window, "Delete Module",
+                                  QString("Module '%1' is currently used by %2 instance(s) in the project.\n\n"
+                                          "Deleting this module will destroy all %2 instance(s) and their connections.\n\n"
+                                          "Are you sure you want to proceed?").arg(name).arg(instances));
 }
 
 void ModuleWorkspaceController::destroy(const Instance& instance)
@@ -316,7 +313,7 @@ void ModuleWorkspaceController::createModuleFromSelection()
     if (!scene) return;
     const QList<NodeBase*> selected = scene->selectedNodes();
     if (selected.isEmpty()) {
-        QMessageBox::information(m_window, "Create Module", "Please select one or more nodes to convert into a module.");
+        Messages::inform(m_window, "Create Module", "Please select one or more nodes to convert into a module.");
         return;
     }
 
@@ -324,13 +321,13 @@ void ModuleWorkspaceController::createModuleFromSelection()
     const QString name = QInputDialog::getText(m_window, "Create Module from Selection", "Enter module name:", QLineEdit::Normal, "NewModule", &ok).trimmed();
     if (!ok || name.isEmpty()) return;
     if (m_projectModel->getModuleByName(name) || m_projectModel->getModule(name)) {
-        QMessageBox::warning(m_window, "Create Module", QString("A module named '%1' already exists. Please choose a different name.").arg(name));
+        Messages::warn(m_window, "Create Module", QString("A module named '%1' already exists. Please choose a different name.").arg(name));
         return;
     }
 
     const auto result = SubcircuitExtractor::extract(selected, name, scene, m_projectModel, [this](ModuleNode* node) { followModuleNode(node); });
     if (!result.success) {
-        QMessageBox::warning(m_window, "Create Module", result.errorMessage);
+        Messages::warn(m_window, "Create Module", result.errorMessage);
         return;
     }
     scene->clearSelection();

@@ -3,7 +3,6 @@
 #include "ui_LogicElementsIDE.h"
 #include "src/boards/BoardPanel.h"
 #include "src/canvas/PerformanceBannerWidget.h"
-#include "src/clipboard/ClipboardManager.h"
 #include "src/comms/BoardComms.h"
 #include "src/controllers/BoardController.h"
 #include "src/controllers/CanvasActionController.h"
@@ -60,11 +59,10 @@ LogicElementsIDE::LogicElementsIDE(QWidget* parent)
     setWindowIcon(QIcon(":/LogicElementsIDE/resources/icons/app_icon.svg"));
     resize(1400, 900);
 
-    ClipboardManager::instance()->setProjectModel(m_projectModel);
     AppSettings::ensureDirectoriesAndMigrate();
     ModuleManager::instance()->ensureModulesDirectory();
     ModuleManager::instance()->loadAllModules();
-    VariableManager::instance()->loadVariables();
+    m_projectModel->variables()->loadVariables();
 
     createParts();
     setupCentralWidget();
@@ -134,8 +132,6 @@ bool LogicElementsIDE::openLastProject()
 
 LogicElementsIDE::~LogicElementsIDE()
 {
-    // The variables of the project go one by one, and each would build the inspector of the selected element again
-    VariableManager::instance()->disconnect(this);
     m_serViewer.reset();
     m_eventViewer.reset();
     m_hardware->shutDown();

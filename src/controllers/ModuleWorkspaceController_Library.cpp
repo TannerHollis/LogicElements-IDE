@@ -9,6 +9,7 @@
 #include "../variables/VariableDefinition.h"
 #include "../variables/VariableManager.h"
 #include "../widgets/TitleBar.h"
+#include "../widgets/Messages.h"
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QJsonArray>
@@ -17,7 +18,6 @@
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSet>
 #include <QtCore/QStringList>
-#include <QtWidgets/QMessageBox>
 
 QString ModuleWorkspaceController::fileInMyModules(const QString& moduleName)
 {
@@ -67,7 +67,7 @@ QList<VariableDefinition*> ModuleWorkspaceController::projectVariablesOf(const M
 
     QList<VariableDefinition*> found;
     for (const QString& name : names) {
-        VariableDefinition* variable = VariableManager::instance()->getVariableByName(name);
+        VariableDefinition* variable = module->variables()->getVariableByName(name);
         if (!variable || found.contains(variable)) continue;
         if (variable->scope() == VariableScope::Project || variable->scope() == VariableScope::Circuit) found.append(variable);
     }
@@ -77,10 +77,9 @@ QList<VariableDefinition*> ModuleWorkspaceController::projectVariablesOf(const M
 bool ModuleWorkspaceController::confirmOverwrite(const ModuleDefinition* module, const QString& file)
 {
     if (!QFile::exists(file) && !ModuleManager::instance()->getModuleByName(module->moduleName())) return true;
-    return QMessageBox::question(m_window, "Overwrite Module",
+    return Messages::askYesNo(m_window, "Overwrite Module",
                                  QString("A module named '%1' already exists in My Modules on your computer.\n\n"
-                                         "Do you want to overwrite it?").arg(module->moduleName()),
-                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+                                         "Do you want to overwrite it?").arg(module->moduleName()));
 }
 
 void ModuleWorkspaceController::announceConverted(const ModuleDefinition* module, const QList<VariableDefinition*>& variables)
@@ -88,7 +87,7 @@ void ModuleWorkspaceController::announceConverted(const ModuleDefinition* module
     if (variables.isEmpty()) return;
     QStringList lines;
     for (const VariableDefinition* variable : variables) lines << QString(" • %1 (%2)").arg(variable->name(), variable->defaultValue().toString());
-    QMessageBox::information(m_window, "Global Variables Converted",
+    Messages::inform(m_window, "Global Variables Converted",
                              QString("Module '%1' uses %2 global variable(s) from project settings:\n\n%3\n\n"
                                      "For exporting, these have been converted into module variables so the module is self-contained.")
                                  .arg(module->moduleName()).arg(variables.size()).arg(lines.join("\n")));
@@ -126,7 +125,7 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* module)
 
     QFile file(path);
     if (!file.open(QFile::WriteOnly)) {
-        QMessageBox::critical(m_window, "Save Error", QString("Failed to write module file:\n%1").arg(path));
+        Messages::error(m_window, "Save Error", QString("Failed to write module file:\n%1").arg(path));
         delete copy;
         return;
     }
@@ -140,7 +139,7 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* module)
     ModuleManager::instance()->registerModule(copy);
     m_panels.palette->populateNodeTree();
     announce(QString("Saved module '%1' to My Modules (%2)").arg(module->moduleName(), path));
-    QMessageBox::information(m_window, "Module Saved", QString("Module '%1' was successfully saved to My Modules.").arg(module->moduleName()));
+    Messages::inform(m_window, "Module Saved", QString("Module '%1' was successfully saved to My Modules.").arg(module->moduleName()));
 }
 
 void ModuleWorkspaceController::deleteMyModule(ModuleDefinition* module)
@@ -148,10 +147,9 @@ void ModuleWorkspaceController::deleteMyModule(ModuleDefinition* module)
     if (!module) return;
     const QString name = module->moduleName();
     const QString id = module->moduleId();
-    if (QMessageBox::question(m_window, "Delete from My Modules",
+    if (!Messages::askYesNo(m_window, "Delete from My Modules",
                               QString("Are you sure you want to delete module '%1' from My Modules on your computer?\n\n"
-                                      "This will permanently delete the file from your computer.").arg(name),
-                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+                                      "This will permanently delete the file from your computer.").arg(name))) return;
 
     const QDir folder(AppSettings::modulesDirectory());
     for (const QString& path : {fileInMyModules(name), folder.filePath(name + ".module.json"), folder.filePath(id + ".module.json")}) {

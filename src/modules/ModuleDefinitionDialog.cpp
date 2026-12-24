@@ -1,30 +1,17 @@
 #include "stdafx.h"
 #include "ModuleDefinitionDialog.h"
 #include "ModuleDefinition.h"
-#include "../models/NodeGraph.h"
-#include "../elements/PortNodes.h"
-#include "../canvas/NodeGraphicsScene.h"
 #include "../variables/VariableDefinition.h"
-#include "../variables/VariableManager.h"
-#include "../serialization/JsonSerializer.h"
 
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QGroupBox>
-#include <QtWidgets/QLabel>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QTextEdit>
 #include <QtWidgets/QTableWidget>
-#include <QtWidgets/QTableWidgetItem>
-#include <QtWidgets/QHeaderView>
 #include <QtWidgets/QPushButton>
-#include <QtWidgets/QComboBox>
-#include <QtWidgets/QMessageBox>
-#include <QtWidgets/QDialogButtonBox>
-#include <QtCore/QRegularExpression>
-#include <QtCore/QSet>
 
 ModuleDefinitionDialog::ModuleDefinitionDialog(ModuleDefinition* definition, QWidget* parent)
     : QDialog(parent)
@@ -58,162 +45,15 @@ void ModuleDefinitionDialog::setupUI()
     resize(720, 560);
     setModal(true);
 
-
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(14, 14, 14, 14);
     mainLayout->setSpacing(12);
 
     m_tabs = new QTabWidget(this);
-
-    // ==========================================
-    // TAB 1: General & Boundary Ports
-    // ==========================================
-    QWidget* generalTab = new QWidget(m_tabs);
-    QVBoxLayout* generalTabLayout = new QVBoxLayout(generalTab);
-    generalTabLayout->setContentsMargins(10, 10, 10, 10);
-    generalTabLayout->setSpacing(12);
-
-    // Module Info Group
-    QGroupBox* infoGroup = new QGroupBox("Module Information", generalTab);
-    QFormLayout* infoLayout = new QFormLayout(infoGroup);
-    infoLayout->setSpacing(8);
-    infoLayout->setContentsMargins(10, 12, 10, 10);
-
-    m_idEdit = new QLineEdit(infoGroup);
-    m_idEdit->setReadOnly(true);
-
-    m_nameEdit = new QLineEdit(infoGroup);
-    m_descriptionEdit = new QTextEdit(infoGroup);
-    m_descriptionEdit->setMaximumHeight(55);
-
-    infoLayout->addRow("Module ID:", m_idEdit);
-    infoLayout->addRow("Module Name:", m_nameEdit);
-    infoLayout->addRow("Description:", m_descriptionEdit);
-    generalTabLayout->addWidget(infoGroup);
-
-    // Ports Group (Inputs & Outputs side by side)
-    QHBoxLayout* portsLayout = new QHBoxLayout();
-    portsLayout->setSpacing(10);
-
-    // Boundary Inputs
-    QGroupBox* inGroup = new QGroupBox("Boundary Inputs", generalTab);
-    QVBoxLayout* inLayout = new QVBoxLayout(inGroup);
-    inLayout->setContentsMargins(8, 12, 8, 8);
-    inLayout->setSpacing(6);
-
-    m_inputsTable = new QTableWidget(inGroup);
-    m_inputsTable->setColumnCount(2);
-    m_inputsTable->setHorizontalHeaderLabels(QStringList() << "Input Name" << "Type");
-    m_inputsTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_inputsTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    m_inputsTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_inputsTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_inputsTable->verticalHeader()->setVisible(false);
-    inLayout->addWidget(m_inputsTable);
-
-    QHBoxLayout* inBtnLayout = new QHBoxLayout();
-    inBtnLayout->setSpacing(4);
-    QPushButton* addInBtn = new QPushButton("+ Add", inGroup);
-    QPushButton* delInBtn = new QPushButton("- Delete", inGroup);
-    QPushButton* upInBtn = new QPushButton("▲ Up", inGroup);
-    QPushButton* dnInBtn = new QPushButton("▼ Down", inGroup);
-    inBtnLayout->addWidget(addInBtn);
-    inBtnLayout->addWidget(delInBtn);
-    inBtnLayout->addWidget(upInBtn);
-    inBtnLayout->addWidget(dnInBtn);
-    inLayout->addLayout(inBtnLayout);
-
-    connect(addInBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onAddInput);
-    connect(delInBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onDeleteInput);
-    connect(upInBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onMoveInputUp);
-    connect(dnInBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onMoveInputDown);
-
-    portsLayout->addWidget(inGroup);
-
-    // Boundary Outputs
-    QGroupBox* outGroup = new QGroupBox("Boundary Outputs", generalTab);
-    QVBoxLayout* outLayout = new QVBoxLayout(outGroup);
-    outLayout->setContentsMargins(8, 12, 8, 8);
-    outLayout->setSpacing(6);
-
-    m_outputsTable = new QTableWidget(outGroup);
-    m_outputsTable->setColumnCount(2);
-    m_outputsTable->setHorizontalHeaderLabels(QStringList() << "Output Name" << "Type");
-    m_outputsTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_outputsTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    m_outputsTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_outputsTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_outputsTable->verticalHeader()->setVisible(false);
-    outLayout->addWidget(m_outputsTable);
-
-    QHBoxLayout* outBtnLayout = new QHBoxLayout();
-    outBtnLayout->setSpacing(4);
-    QPushButton* addOutBtn = new QPushButton("+ Add", outGroup);
-    QPushButton* delOutBtn = new QPushButton("- Delete", outGroup);
-    QPushButton* upOutBtn = new QPushButton("▲ Up", outGroup);
-    QPushButton* dnOutBtn = new QPushButton("▼ Down", outGroup);
-    outBtnLayout->addWidget(addOutBtn);
-    outBtnLayout->addWidget(delOutBtn);
-    outBtnLayout->addWidget(upOutBtn);
-    outBtnLayout->addWidget(dnOutBtn);
-    outLayout->addLayout(outBtnLayout);
-
-    connect(addOutBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onAddOutput);
-    connect(delOutBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onDeleteOutput);
-    connect(upOutBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onMoveOutputUp);
-    connect(dnOutBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onMoveOutputDown);
-
-    portsLayout->addWidget(outGroup);
-    generalTabLayout->addLayout(portsLayout);
-
-    m_tabs->addTab(generalTab, "General && I/O Ports");
-
-    // ==========================================
-    // TAB 2: Parameters
-    // ==========================================
-    QWidget* paramsTab = new QWidget(m_tabs);
-    QVBoxLayout* paramsTabLayout = new QVBoxLayout(paramsTab);
-    paramsTabLayout->setContentsMargins(10, 10, 10, 10);
-    paramsTabLayout->setSpacing(8);
-
-    QLabel* paramsHint = new QLabel(
-        "Define customizable module parameters that can be overridden on individual module instances "
-        "or referenced in internal circuit expressions.", paramsTab);
-    paramsHint->setWordWrap(true);
-    paramsHint->setProperty("role", "muted");
-    paramsTabLayout->addWidget(paramsHint);
-
-    m_paramsTable = new QTableWidget(paramsTab);
-    m_paramsTable->setColumnCount(4);
-    m_paramsTable->setHorizontalHeaderLabels(QStringList() << "Parameter Name" << "Type" << "Default Value / Expression" << "Description");
-    m_paramsTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Interactive);
-    m_paramsTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    m_paramsTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Interactive);
-    m_paramsTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
-    m_paramsTable->setColumnWidth(0, 140);
-    m_paramsTable->setColumnWidth(2, 160);
-    m_paramsTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_paramsTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_paramsTable->verticalHeader()->setVisible(false);
-    paramsTabLayout->addWidget(m_paramsTable);
-
-    QHBoxLayout* paramsBtnLayout = new QHBoxLayout();
-    paramsBtnLayout->setSpacing(6);
-    QPushButton* addParamBtn = new QPushButton("+ Add Parameter", paramsTab);
-    QPushButton* delParamBtn = new QPushButton("- Delete Parameter", paramsTab);
-    paramsBtnLayout->addWidget(addParamBtn);
-    paramsBtnLayout->addWidget(delParamBtn);
-    paramsBtnLayout->addStretch();
-    paramsTabLayout->addLayout(paramsBtnLayout);
-
-    connect(addParamBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onAddParameter);
-    connect(delParamBtn, &QPushButton::clicked, this, &ModuleDefinitionDialog::onDeleteParameter);
-
-    m_tabs->addTab(paramsTab, "Parameters");
-
+    m_tabs->addTab(makeGeneralTab(), "General && I/O Ports");
+    m_tabs->addTab(makeParametersTab(), "Parameters");
     mainLayout->addWidget(m_tabs);
 
-    // Dialog Buttons
     QHBoxLayout* dlgBtnLayout = new QHBoxLayout();
     dlgBtnLayout->addStretch();
     QPushButton* cancelBtn = new QPushButton("Cancel", this);
@@ -229,6 +69,42 @@ void ModuleDefinitionDialog::setupUI()
     mainLayout->addLayout(dlgBtnLayout);
 }
 
+QGroupBox* ModuleDefinitionDialog::makeInfoGroup()
+{
+    QGroupBox* infoGroup = new QGroupBox("Module Information");
+    QFormLayout* infoLayout = new QFormLayout(infoGroup);
+    infoLayout->setSpacing(8);
+    infoLayout->setContentsMargins(10, 12, 10, 10);
+
+    m_idEdit = new QLineEdit(infoGroup);
+    m_idEdit->setReadOnly(true);
+
+    m_nameEdit = new QLineEdit(infoGroup);
+    m_descriptionEdit = new QTextEdit(infoGroup);
+    m_descriptionEdit->setMaximumHeight(55);
+
+    infoLayout->addRow("Module ID:", m_idEdit);
+    infoLayout->addRow("Module Name:", m_nameEdit);
+    infoLayout->addRow("Description:", m_descriptionEdit);
+    return infoGroup;
+}
+
+QWidget* ModuleDefinitionDialog::makeGeneralTab()
+{
+    QWidget* generalTab = new QWidget();
+    QVBoxLayout* generalTabLayout = new QVBoxLayout(generalTab);
+    generalTabLayout->setContentsMargins(10, 10, 10, 10);
+    generalTabLayout->setSpacing(12);
+    generalTabLayout->addWidget(makeInfoGroup());
+
+    QHBoxLayout* portsLayout = new QHBoxLayout();
+    portsLayout->setSpacing(10);
+    portsLayout->addWidget(makePinGroup("Boundary Inputs", "Input Name", "in", m_inputsTable));
+    portsLayout->addWidget(makePinGroup("Boundary Outputs", "Output Name", "out", m_outputsTable));
+    generalTabLayout->addLayout(portsLayout);
+    return generalTab;
+}
+
 void ModuleDefinitionDialog::loadFromDefinition()
 {
     if (!m_definition) return;
@@ -240,13 +116,13 @@ void ModuleDefinitionDialog::loadFromDefinition()
     // Load inputs
     m_inputsTable->setRowCount(0);
     for (const auto& pin : m_definition->inputPins()) {
-        addInputRow(pin.name, pin.dataType, pin.connectedToInternalNodeId);
+        addPinRow(m_inputsTable, pin.name, pin.dataType, pin.connectedToInternalNodeId);
     }
 
     // Load outputs
     m_outputsTable->setRowCount(0);
     for (const auto& pin : m_definition->outputPins()) {
-        addOutputRow(pin.name, pin.dataType, pin.connectedToInternalNodeId);
+        addPinRow(m_outputsTable, pin.name, pin.dataType, pin.connectedToInternalNodeId);
     }
 
     // Load parameters
@@ -258,8 +134,7 @@ void ModuleDefinitionDialog::loadFromDefinition()
     }
 }
 
-// Note: Boundary port and parameter row operations (add, delete, move, reorder)
-// are implemented in ModuleDefinitionDialog_Ports.cpp.
+// The tables of pins and parameters are in ModuleDefinitionDialog_Ports.cpp.
 
 void ModuleDefinitionDialog::onAccept()
 {

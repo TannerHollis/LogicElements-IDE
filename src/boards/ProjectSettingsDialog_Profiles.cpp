@@ -7,8 +7,8 @@
 #include "settings/CustomNodesPage.h"
 #include "settings/EventRecorderPage.h"
 #include "../models/ProjectModel.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QDir>
 
 void ProjectSettingsDialog::populateAllPages()
@@ -134,7 +134,7 @@ void ProjectSettingsDialog::onLoadProfileClicked()
         if (p.loadFromFile(file)) {
             proposeBoard(p, "file");
         } else {
-            QMessageBox::warning(this, "Load Error", "Failed to parse board profile .leconfig file.");
+            Messages::warn(this, "Load Error", "Failed to parse board profile .leconfig file.");
         }
     }
 }
@@ -146,7 +146,7 @@ void ProjectSettingsDialog::onSaveProfileClicked()
     QString file = QFileDialog::getSaveFileName(this, "Export Board Configuration", initialPath, "Board Config (*.leconfig *.json)");
     if (!file.isEmpty()) {
         if (!m_profile.saveToFile(file)) {
-            QMessageBox::warning(this, "Export Error", "Failed to write board configuration file.");
+            Messages::warn(this, "Export Error", "Failed to write board configuration file.");
         }
     }
 }
@@ -159,11 +159,10 @@ void ProjectSettingsDialog::onQueryLiveClicked()
 
 void ProjectSettingsDialog::onRestoreDefaultsClicked()
 {
-    int ret = QMessageBox::question(
+    const bool restore = Messages::askYesNo(
         this, "Restore Defaults",
-        "This removes the names and debounce times that you gave to pins, and loads the board again. Continue?",
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (ret == QMessageBox::Yes && m_targetBoardPage && m_targetBoardPage->boardCombo()) {
+        "This removes the names and debounce times that you gave to pins, and loads the board again. Continue?");
+    if (restore && m_targetBoardPage && m_targetBoardPage->boardCombo()) {
         m_profile = m_profile.withoutOverrides();
         m_otherNames.clear();
         m_otherDebounces.clear();

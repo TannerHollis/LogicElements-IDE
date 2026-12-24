@@ -10,13 +10,13 @@
 #include "../utils/FormatBytes.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
 #include "le_binary.h"
+#include "../widgets/Messages.h"
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtWidgets/QDockWidget>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QLabel>
-#include <QtWidgets/QMessageBox>
 
 ExportController::ExportController(QWidget* window, ProjectModel* project, JsonSerializer* serializer, const IdePanels& panels, SheetController* sheets,
                                    CompilationController* compilation, QDockWidget* disasmDock, QLabel* statusLabel, QObject* parent)
@@ -97,7 +97,7 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) {
         logError(QString("Failed to open binary file: %1").arg(fileName));
-        QMessageBox::warning(m_window, "Import Failed", QString("Could not open binary file:\n%1").arg(fileName));
+        Messages::warn(m_window, "Import Failed", QString("Could not open binary file:\n%1").arg(fileName));
         return QByteArray();
     }
     const QByteArray program = file.readAll();
@@ -107,7 +107,7 @@ QByteArray ExportController::importBinaryProgram(const QString& filePath)
     const le_status_t status = CircuitCompiler::readMemory(program, header, memory);
     if (status != LE_OK) {
         logError(QString("Invalid binary file: validation failed (status code %1)").arg(status));
-        QMessageBox::warning(m_window, "Invalid Binary", "File does not contain valid LogicElements binary program.");
+        Messages::warn(m_window, "Invalid Binary", "File does not contain valid LogicElements binary program.");
         return QByteArray();
     }
     showProgram(fileName, program, header, memory);

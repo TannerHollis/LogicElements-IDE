@@ -5,17 +5,11 @@
 #include "../models/ProjectModel.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleManager.h"
-#include "../utils/HelpManager.h"
 #include "../styles/ThemeManager.h"
-#include "../settings/AppSettings.h"
 #include <QtWidgets/QTreeWidget>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHeaderView>
-#include <QtWidgets/QMenu>
-#include <QtWidgets/QFileDialog>
-#include <QtGui/QDesktopServices>
-#include <QtCore/QUrl>
 #include <QtCore/QDebug>
 
 NodeTreeWidget::NodeTreeWidget(QWidget* parent)
@@ -114,67 +108,7 @@ void NodePalettePanel::setupUI()
     connect(m_searchEdit, &QLineEdit::textChanged, this, &NodePalettePanel::onSearchTextChanged);
     m_layout->addWidget(m_searchEdit);
     
-    // Guard feature filter buttons: DSP, Protection, Analog, Complex
-    QHBoxLayout* filterLayout = new QHBoxLayout();
-    filterLayout->setSpacing(3);
-    filterLayout->setContentsMargins(0, 0, 0, 0);
-
-    auto applyFilterBtnTheme = [this]() {
-        const auto& theme = ThemeManager::instance()->currentTheme();
-        QString btnStyle = QString(
-            "QPushButton {"
-            "    background-color: %1;"
-            "    color: %2;"
-            "    border: 1px solid %3;"
-            "    border-radius: 3px;"
-            "    padding: 3px 2px;"
-            "    font-size: 10px;"
-            "    font-weight: bold;"
-            "}"
-            "QPushButton:hover {"
-            "    background-color: %3;"
-            "    color: %4;"
-            "}"
-            "QPushButton:checked {"
-            "    background-color: %5;"
-            "    color: %6;"
-            "    border: 1px solid %7;"
-            "}"
-        ).arg(theme.surfaceVariantBg.name(),
-              theme.textSecondary.name(),
-              theme.borderColor.name(),
-              theme.textPrimary.name(),
-              theme.selectionBg.name(),
-              theme.onSelection().name(),
-              theme.primaryAccent.name());
-        for (QPushButton* b : {m_btnFilterDsp, m_btnFilterProtection, m_btnFilterAnalog, m_btnFilterComplex}) {
-            if (b) b->setStyleSheet(btnStyle);
-        }
-    };
-
-    auto createFilterBtn = [this](const QString& text, const QString& tooltip) -> QPushButton* {
-        QPushButton* btn = new QPushButton(text, this);
-        btn->setCheckable(true);
-        btn->setChecked(true); // Enabled by default
-        btn->setToolTip(tooltip);
-        btn->setCursor(Qt::PointingHandCursor);
-        btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        connect(btn, &QPushButton::toggled, this, &NodePalettePanel::onFilterToggled);
-        return btn;
-    };
-
-    m_btnFilterDsp = createFilterBtn("DSP", "Filter DSP & Filtering elements (LE_ENABLE_DSP)");
-    m_btnFilterProtection = createFilterBtn("PROT", "Filter Protection & Control Relays (LE_ENABLE_PROTECTION)");
-    m_btnFilterAnalog = createFilterBtn("ANLG", "Filter Analog I/O & math elements (LE_ENABLE_ANALOG)");
-    m_btnFilterComplex = createFilterBtn("CMPLX", "Filter Complex Math & Phasors (LE_ENABLE_COMPLEX)");
-    applyFilterBtnTheme();
-    connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, applyFilterBtnTheme);
-
-    filterLayout->addWidget(m_btnFilterDsp);
-    filterLayout->addWidget(m_btnFilterProtection);
-    filterLayout->addWidget(m_btnFilterAnalog);
-    filterLayout->addWidget(m_btnFilterComplex);
-    m_layout->addLayout(filterLayout);
+    m_layout->addLayout(makeFilterRow());
 
     // Node tree
     m_nodeTree = new NodeTreeWidget(this);
@@ -188,147 +122,77 @@ void NodePalettePanel::setupUI()
     connect(m_nodeTree, &QTreeWidget::itemDoubleClicked, this, &NodePalettePanel::onItemDoubleClicked);
     connect(m_nodeTree, &QTreeWidget::itemClicked, this, &NodePalettePanel::onItemClicked);
     
-    // Right-click context menu for nodes and modules
     m_nodeTree->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_nodeTree, &QTreeWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
-        QTreeWidgetItem* item = m_nodeTree->itemAt(pos);
-        if (!item) {
-            QMenu menu(this);
-            QAction* refreshAct = menu.addAction("Refresh 'My Modules'");
-            connect(refreshAct, &QAction::triggered, this, []() {
-                ModuleManager::instance()->reloadAllModules();
-            });
-            QAction* openFolderAct = menu.addAction("Open 'My Modules' Folder");
-            connect(openFolderAct, &QAction::triggered, this, []() {
-                QDesktopServices::openUrl(QUrl::fromLocalFile(AppSettings::modulesDirectory()));
-            });
-            menu.exec(m_nodeTree->viewport()->mapToGlobal(pos));
-            return;
-        }
-
-        if (item->data(0, Qt::UserRole).toString() != "node") {
-            // Category header context menu
-            if (item->text(0) == "My Modules") {
-                QMenu menu(this);
-                QAction* refreshAct = menu.addAction("Refresh 'My Modules'");
-                connect(refreshAct, &QAction::triggered, this, []() {
-                    ModuleManager::instance()->reloadAllModules();
-                });
-                menu.addSeparator();
-                QAction* openFolderAct = menu.addAction("Open 'My Modules' Folder");
-                connect(openFolderAct, &QAction::triggered, this, []() {
-                    QDesktopServices::openUrl(QUrl::fromLocalFile(AppSettings::modulesDirectory()));
-                });
-                menu.exec(m_nodeTree->viewport()->mapToGlobal(pos));
-            }
-            return;
-        }
-
-        QString nodeType = item->data(0, Qt::UserRole + 1).toString();
-        QString nodeTitle = item->text(0);
-
-        // 1. Right-click on Project Module
-        if (nodeType.startsWith("Module:", Qt::CaseInsensitive)) {
-            QString modId = nodeType.mid(7);
-            ModuleDefinition* modDef = m_projectModel ? m_projectModel->getModule(modId) : nullptr;
-            if (!modDef) return;
-
-            QMenu menu(this);
-            QAction* addAct = menu.addAction(QString("Add '%1' to Canvas").arg(nodeTitle));
-            connect(addAct, &QAction::triggered, this, [this, item]() {
-                onItemDoubleClicked(item, 0);
-            });
-            menu.addSeparator();
-
-            QAction* editAct = menu.addAction("Edit Module...");
-            connect(editAct, &QAction::triggered, this, [this, modDef]() {
-                emit editModuleRequested(modDef);
-            });
-
-            QAction* saveCompAct = menu.addAction("Save Module to 'My Modules'");
-            connect(saveCompAct, &QAction::triggered, this, [this, modDef]() {
-                emit saveModuleToComputerRequested(modDef);
-            });
-
-            menu.addSeparator();
-
-            QAction* delAct = menu.addAction("Delete Module");
-            connect(delAct, &QAction::triggered, this, [this, modDef]() {
-                emit deleteModuleRequested(modDef);
-            });
-
-            menu.exec(m_nodeTree->viewport()->mapToGlobal(pos));
-            return;
-        }
-
-        // 2. Right-click on computer's "My Modules"
-        if (nodeType.startsWith("MyModule:", Qt::CaseInsensitive)) {
-            QString modId = nodeType.mid(9);
-            ModuleDefinition* modDef = ModuleManager::instance()->getModule(modId);
-            if (!modDef) return;
-
-            QMenu menu(this);
-            QAction* addAct = menu.addAction(QString("Add '%1' to Canvas").arg(nodeTitle));
-            connect(addAct, &QAction::triggered, this, [this, item]() {
-                onItemDoubleClicked(item, 0);
-            });
-            menu.addSeparator();
-
-            QAction* refreshAct = menu.addAction("Refresh 'My Modules'");
-            connect(refreshAct, &QAction::triggered, this, []() {
-                ModuleManager::instance()->reloadAllModules();
-            });
-
-            QAction* exportAct = menu.addAction("Export Module File...");
-            connect(exportAct, &QAction::triggered, this, [this, modDef]() {
-                QString initialPath = QDir(AppSettings::lastSaveLocation()).filePath(modDef->moduleName() + ".module.json");
-                QString fileName = QFileDialog::getSaveFileName(this, "Export Module", initialPath, "Module Files (*.module.json);;All Files (*.*)");
-                if (!fileName.isEmpty()) {
-                    AppSettings::setLastSaveLocation(fileName);
-                    ModuleManager::instance()->exportModule(modDef->moduleId(), fileName);
-                }
-            });
-
-            QAction* openFolderAct = menu.addAction("Show in 'My Modules' Folder");
-            connect(openFolderAct, &QAction::triggered, this, []() {
-                QDesktopServices::openUrl(QUrl::fromLocalFile(AppSettings::modulesDirectory()));
-            });
-
-            menu.addSeparator();
-
-            QAction* delAct = menu.addAction("Delete from 'My Modules'");
-            connect(delAct, &QAction::triggered, this, [this, modDef]() {
-                emit deleteMyModuleRequested(modDef);
-            });
-
-            menu.exec(m_nodeTree->viewport()->mapToGlobal(pos));
-            return;
-        }
-
-        // 3. Built-in node context menu
-        QMenu menu(this);
-        QAction* addAct = menu.addAction(QString("Add %1 to Canvas").arg(nodeTitle));
-        connect(addAct, &QAction::triggered, this, [this, item]() {
-            onItemDoubleClicked(item, 0);
-        });
-        menu.addSeparator();
-        QAction* helpAct = menu.addAction(QString("Help on %1... (F1)").arg(nodeTitle));
-        helpAct->setIcon(QIcon::fromTheme("help-browser"));
-        connect(helpAct, &QAction::triggered, this, [nodeType]() {
-            HelpManager::openElementDoc(nodeType);
-        });
-        menu.exec(m_nodeTree->viewport()->mapToGlobal(pos));
-    });
-
+    connect(m_nodeTree, &QTreeWidget::customContextMenuRequested, this, &NodePalettePanel::showTreeMenu);
     m_layout->addWidget(m_nodeTree);
-    
-    // Get factory instance
+
     m_factory = NodeFactory::instance();
+}
+
+QHBoxLayout* NodePalettePanel::makeFilterRow()
+{
+    auto* row = new QHBoxLayout();
+    row->setSpacing(3);
+    row->setContentsMargins(0, 0, 0, 0);
+
+    const auto addFilter = [this, row](const QString& text, const QString& tooltip) {
+        QPushButton* btn = new QPushButton(text, this);
+        btn->setCheckable(true);
+        btn->setChecked(true); // Enabled by default
+        btn->setToolTip(tooltip);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        connect(btn, &QPushButton::toggled, this, &NodePalettePanel::onFilterToggled);
+        row->addWidget(btn);
+        return btn;
+    };
+    m_btnFilterDsp = addFilter("DSP", "Filter DSP & Filtering elements (LE_ENABLE_DSP)");
+    m_btnFilterProtection = addFilter("PROT", "Filter Protection & Control Relays (LE_ENABLE_PROTECTION)");
+    m_btnFilterAnalog = addFilter("ANLG", "Filter Analog I/O & math elements (LE_ENABLE_ANALOG)");
+    m_btnFilterComplex = addFilter("CMPLX", "Filter Complex Math & Phasors (LE_ENABLE_COMPLEX)");
+    styleFilterButtons();
+    connect(ThemeManager::instance(), &ThemeManager::themeChanged, this, &NodePalettePanel::styleFilterButtons);
+    return row;
+}
+
+void NodePalettePanel::styleFilterButtons()
+{
+    const auto& theme = ThemeManager::instance()->currentTheme();
+    QString btnStyle = QString(
+        "QPushButton {"
+        "    background-color: %1;"
+        "    color: %2;"
+        "    border: 1px solid %3;"
+        "    border-radius: 3px;"
+        "    padding: 3px 2px;"
+        "    font-size: 10px;"
+        "    font-weight: bold;"
+        "}"
+        "QPushButton:hover {"
+        "    background-color: %3;"
+        "    color: %4;"
+        "}"
+        "QPushButton:checked {"
+        "    background-color: %5;"
+        "    color: %6;"
+        "    border: 1px solid %7;"
+        "}"
+    ).arg(theme.surfaceVariantBg.name(),
+          theme.textSecondary.name(),
+          theme.borderColor.name(),
+          theme.textPrimary.name(),
+          theme.selectionBg.name(),
+          theme.onSelection().name(),
+          theme.primaryAccent.name());
+    for (QPushButton* b : {m_btnFilterDsp, m_btnFilterProtection, m_btnFilterAnalog, m_btnFilterComplex}) {
+        if (b) b->setStyleSheet(btnStyle);
+    }
 }
 
 // Note: refreshProjectModules(), addCategory(), addNodeType(), updateFilterButtons(),
 // onFilterToggled(), isNodeAllowedByGuardFilters(), filterNodes(), onSearchTextChanged(),
 // onItemDoubleClicked(), and onItemClicked() are implemented in NodePalettePanel_Tree.cpp.
+// The menu of the tree is in NodePalettePanel_Menu.cpp.
 
 void NodePalettePanel::populateNodeTree()
 {

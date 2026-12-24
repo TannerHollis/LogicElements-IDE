@@ -65,7 +65,7 @@ void DockLayoutManager::setupInspector(ProjectModel* project)
 
     m_panels.properties = new PropertiesPanel(m_rightTabWidget);
     m_panels.board = new BoardPanel(m_rightTabWidget);
-    m_panels.variables = new VariablePanel(m_rightTabWidget);
+    m_panels.variables = new VariablePanel(project->variables(), m_rightTabWidget);
     m_rightTabWidget->addTab(m_panels.properties, "Properties");
     m_rightTabWidget->addTab(m_panels.board, "Target Board");
     m_rightTabWidget->addTab(m_panels.variables, "Variables");

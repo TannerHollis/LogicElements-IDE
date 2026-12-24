@@ -6,8 +6,8 @@
 #include "../compiler/ElementExpansion.h"
 #include "../panels/ConsolePanel.h"
 #include "../utils/FormatBytes.h"
+#include "../widgets/Messages.h"
 #include <QtWidgets/QWidget>
-#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QProgressBar>
@@ -19,7 +19,7 @@
 void HardwareController::uploadCircuit()
 {
     if (!isConnected()) {
-        if (m_parentWindow) QMessageBox::warning(m_parentWindow, "Upload", "Target microcontroller is not connected. Please select a serial port and connect first.");
+        if (m_parentWindow) Messages::warn(m_parentWindow, "Upload", "Target microcontroller is not connected. Please select a serial port and connect first.");
         return;
     }
 
@@ -39,7 +39,7 @@ void HardwareController::uploadCircuit()
     if (!match.problems.isEmpty()) {
         for (const QString& problem : match.problems) logError(tr("Upload aborted: %1").arg(problem));
         if (m_parentWindow && m_parentWindow->isVisible()) {
-            QMessageBox::critical(m_parentWindow, tr("Upload"),
+            Messages::error(m_parentWindow, tr("Upload"),
                                   tr("This program can't go on the connected board.\n\n%1").arg(match.problems.join("\n")));
         }
         return;
@@ -92,11 +92,11 @@ HardwareController::UploadChoice HardwareController::askHowToUpload(const Compil
     const BoardProfile& board = m_comms->lastProfile();
     const bool onlySlot = board.limits().configSlots <= 1;
 
-    QMessageBox box(m_parentWindow);
-    box.setObjectName("uploadDialog");
-    box.setWindowTitle(tr("Upload"));
-    box.setIcon(differences.isEmpty() ? QMessageBox::Question : QMessageBox::Warning);
-    box.setText(tr("Upload %1 to %2?").arg(LogicElements::formatBytes(static_cast<int>(program.binaryData.size())), board.name()));
+    Messages::Message question;
+    question.name = "uploadDialog";
+    question.icon = differences.isEmpty() ? Messages::Icon::Question : Messages::Icon::Warning;
+    question.title = tr("Upload");
+    question.text = tr("Upload %1 to %2?").arg(LogicElements::formatBytes(static_cast<int>(program.binaryData.size())), board.name());
 
     QString info;
     if (!differences.isEmpty()) {
@@ -108,16 +108,14 @@ HardwareController::UploadChoice HardwareController::askHowToUpload(const Compil
         ? tr("This board has only one slot. The upload replaces the program in it. The board stops for a moment, and then runs the new one.")
         : tr("The program goes to slot %1. The one in slot %2 stays as it is, and the board keeps using it unless you choose Store and Run.").arg(slot).arg(board.activeSlot());
     info += "\n\n" + tr("When a program starts, the outputs can change at once.");
-    box.setInformativeText(info);
+    question.details = info;
 
-    QPushButton* store = onlySlot ? nullptr : box.addButton(tr("Store Only"), QMessageBox::AcceptRole);
-    QPushButton* run = box.addButton(onlySlot ? tr("Replace and Run") : tr("Store and Run"), QMessageBox::AcceptRole);
-    QPushButton* cancel = box.addButton(QMessageBox::Cancel);
-    box.setDefaultButton(store && differences.isEmpty() ? store : cancel);
-    box.setEscapeButton(cancel);
-    box.exec();
-    if (box.clickedButton() == run) return UploadChoice::StoreAndRun;
-    return store && box.clickedButton() == store ? UploadChoice::Store : UploadChoice::Cancel;
+    const QString store = tr("Store Only");
+    const QString run = onlySlot ? tr("Replace and Run") : tr("Store and Run");
+    question.buttons = onlySlot ? QStringList{run, "Cancel"} : QStringList{store, run, "Cancel"};
+    question.defaultButton = !onlySlot && differences.isEmpty() ? store : QString("Cancel");
+    const QString answer = Messages::ask(m_parentWindow, question);
+    return answer == run ? UploadChoice::StoreAndRun : answer == store ? UploadChoice::Store : UploadChoice::Cancel;
 }
 
 void HardwareController::runSilSimulation()
@@ -185,19 +183,17 @@ void HardwareController::startSlot(int slot)
         return;
     }
     const int running = m_comms->lastProfile().activeSlot();
-    QMessageBox box(m_boardWindow->isVisible() ? m_boardWindow.get() : m_parentWindow);
-    box.setObjectName("startSlotDialog");
-    box.setWindowTitle(tr("Start Slot %1").arg(slot));
-    box.setIcon(QMessageBox::Warning);
-    box.setText(tr("Start the program in slot %1?").arg(slot));
-    box.setInformativeText(tr("The board stops the program in slot %1 and runs the one in slot %2 at once. Its outputs can change.")
-                               .arg(running).arg(slot));
-    QPushButton* start = box.addButton(tr("Start Slot %1").arg(slot), QMessageBox::AcceptRole);
-    QPushButton* cancel = box.addButton(QMessageBox::Cancel);
-    box.setDefaultButton(cancel);
-    box.setEscapeButton(cancel);
-    box.exec();
-    if (box.clickedButton() != start) return;
+    const QString start = tr("Start Slot %1").arg(slot);
+    Messages::Message question;
+    question.name = "startSlotDialog";
+    question.icon = Messages::Icon::Warning;
+    question.title = start;
+    question.text = tr("Start the program in slot %1?").arg(slot);
+    question.details = tr("The board stops the program in slot %1 and runs the one in slot %2 at once. Its outputs can change.")
+                           .arg(running).arg(slot);
+    question.buttons = {start, "Cancel"};
+    question.defaultButton = "Cancel";
+    if (Messages::ask(m_boardWindow->isVisible() ? m_boardWindow.get() : m_parentWindow, question) != start) return;
     logInfo(tr("Asking the board to start the program in slot %1...").arg(slot));
     m_comms->activateSlot(static_cast<quint8>(slot));
 }

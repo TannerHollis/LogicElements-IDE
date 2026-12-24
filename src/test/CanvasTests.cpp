@@ -1747,4 +1747,92 @@ TEST(NodeGraphicsSceneGrid)
     TEST_ASSERT(scene.backgroundBrush().color() == QColor("#1e1e1e"), "Scene background brush matches applied theme");
 }
 
+namespace {
+
+QMenu* submenu(const QMenu& menu, const QString& title)
+{
+    for (const QAction* action : menu.actions()) {
+        if (action->menu() && action->text() == title) return action->menu();
+    }
+    return nullptr;
+}
+
+QAction* choice(const QMenu* menu, const QString& text)
+{
+    if (!menu) return nullptr;
+    for (QAction* action : menu->actions()) {
+        if (action->text() == text) return action;
+    }
+    return nullptr;
+}
+
+bool isMarked(const QMenu* menu, const QString& text)
+{
+    const QAction* action = choice(menu, text);
+    return action && action->isChecked();
+}
+
+} // namespace
+
+TEST(ElementMenus)
+{
+    NodeGraphicsScene scene;
+    auto* gate = specNode("AND");
+    scene.addNode(gate);
+    {
+        QMenu menu;
+        gate->fillContextMenu(menu);
+        TEST_ASSERT(isMarked(submenu(menu, "Operation"), "AND Gate") && !isMarked(submenu(menu, "Operation"), "OR Gate"), "The menu marks the operation of a gate");
+        TEST_ASSERT(isMarked(submenu(menu, "Inputs"), "2 Inputs"), "And its number of inputs");
+        TEST_ASSERT(!submenu(menu, "Align") && !choice(&menu, "SER: Monitored Channel"), "A single gate isn't aligned, or recorded");
+        if (QAction* four = choice(submenu(menu, "Inputs"), "4 Inputs")) four->trigger();
+        TEST_ASSERT(gate->inputPins().size() == 4, "A choice changes the element");
+        TEST_ASSERT(choice(&menu, "Delete") && choice(&menu, "Delete")->isEnabled(), "It can be deleted");
+    }
+
+    auto* bit = new BoolRegisterNode();
+    scene.addNode(bit);
+    {
+        QMenu menu;
+        bit->fillContextMenu(menu);
+        QAction* ser = choice(&menu, "SER: Monitored Channel");
+        TEST_ASSERT(ser && choice(&menu, "Event Recorder: Monitored Channel"), "Both recorders take a bit");
+        if (ser) {
+            const bool before = bit->isSerEnabled();
+            ser->trigger();
+            TEST_ASSERT(bit->isSerEnabled() != before, "The menu switches it");
+        }
+    }
+    auto* number = new FloatRegisterNode();
+    scene.addNode(number);
+    {
+        QMenu menu;
+        number->fillContextMenu(menu);
+        TEST_ASSERT(!choice(&menu, "SER: Monitored Channel") && choice(&menu, "Event Recorder: Monitored Channel"), "The sequence of events doesn't take a number");
+    }
+
+    gate->setSelected(true);
+    bit->setSelected(true);
+    {
+        QMenu menu;
+        gate->fillContextMenu(menu);
+        TEST_ASSERT(submenu(menu, "Align") && !submenu(menu, "Distribute") && !submenu(menu, "Operation"), "Two elements can be aligned, but not spaced");
+    }
+    number->setSelected(true);
+    {
+        QMenu menu;
+        gate->fillContextMenu(menu);
+        TEST_ASSERT(submenu(menu, "Distribute"), "Three can be spaced");
+    }
+    scene.clearSelection();
+
+    scene.setOverlayMode(OverlayMode::SER);
+    {
+        QMenu menu;
+        gate->fillContextMenu(menu);
+        TEST_ASSERT(!submenu(menu, "Operation"), "An overlay doesn't change the circuit");
+        TEST_ASSERT(choice(&menu, "Delete") && !choice(&menu, "Delete")->isEnabled() && choice(&menu, "Copy")->isEnabled(), "Copying still works there");
+    }
+}
+
 } // namespace LogicElements

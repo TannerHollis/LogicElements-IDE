@@ -3,11 +3,44 @@
 #include "../../models/ProjectModel.h"
 #include "../../compiler/CircuitCompiler.h"
 #include "../../models/ProjectInfo.h"
+#include "../../widgets/Messages.h"
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QGroupBox>
-#include <QtWidgets/QMessageBox>
+
+namespace {
+
+QCheckBox* addCheck(QVBoxLayout* layout, const QString& text, bool isOn, const QString& tip)
+{
+    auto* check = new QCheckBox(text);
+    check->setChecked(isOn);
+    check->setToolTip(tip);
+    layout->addWidget(check);
+    return check;
+}
+
+QFormLayout* makeForm(int spacing)
+{
+    auto* form = new QFormLayout();
+    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    form->setSpacing(spacing);
+    return form;
+}
+
+QComboBox* makeOptimizationCombo(int level, QWidget* parent)
+{
+    auto* combo = new QComboBox(parent);
+    combo->addItem("None (-O0) — 1:1 Debug Mapping", 0);
+    combo->addItem("Basic (-O1) — Safe Direct Destination & DCE", 1);
+    combo->addItem("Full (-O2) — Recommended Production", 2);
+    combo->addItem("Size (-Os) — Maximum Flash Conservation", 3);
+    const int index = combo->findData(level);
+    combo->setCurrentIndex(index >= 0 ? index : 2); // default -O2
+    return combo;
+}
+
+} // namespace
 
 GeneralSettingsPage::GeneralSettingsPage(ProjectModel* model, QWidget* parent)
     : QScrollArea(parent)
@@ -41,10 +74,25 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     metaLayout->setSpacing(12);
     metaLayout->setContentsMargins(6, 6, 6, 6);
 
-    const ProjectInfo& pinfo = model ? model->projectInfo() : ProjectInfo();
+    const ProjectInfo pinfo = model ? model->projectInfo() : ProjectInfo();
+    metaLayout->addWidget(makeProjectGroup(model, pinfo));
+    metaLayout->addWidget(makeContainerGroup(pinfo));
+    metaLayout->addWidget(makeMultiRateGroup(pinfo));
+    metaLayout->addWidget(makeSigningGroup(pinfo));
 
-    // Group 1: General Project Metadata & Timing
-    QGroupBox* projectGroup = new QGroupBox("Project Metadata && Scan Timing", metaPage);
+    connect(m_scanRateSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &GeneralSettingsPage::updateMultiRatePreview);
+    connect(m_multiRateCheck, &QCheckBox::toggled, this, &GeneralSettingsPage::updateMultiRatePreview);
+    connect(m_rateMedDivSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &GeneralSettingsPage::updateMultiRatePreview);
+    connect(m_rateSlowDivSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &GeneralSettingsPage::updateMultiRatePreview);
+    updateMultiRatePreview();
+
+    metaLayout->addStretch();
+    setWidget(metaPage);
+}
+
+QGroupBox* GeneralSettingsPage::makeProjectGroup(const ProjectModel* model, const ProjectInfo& pinfo)
+{
+    QGroupBox* projectGroup = new QGroupBox("Project Metadata && Scan Timing");
     QFormLayout* projLayout = new QFormLayout(projectGroup);
     projLayout->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     projLayout->setSpacing(8);
@@ -68,15 +116,7 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     m_siteEdit->setPlaceholderText("Customer or site");
     projLayout->addRow("For:", m_siteEdit);
 
-    m_optCombo = new QComboBox(projectGroup);
-    m_optCombo->addItem("None (-O0) — 1:1 Debug Mapping", 0);
-    m_optCombo->addItem("Basic (-O1) — Safe Direct Destination & DCE", 1);
-    m_optCombo->addItem("Full (-O2) — Recommended Production", 2);
-    m_optCombo->addItem("Size (-Os) — Maximum Flash Conservation", 3);
-    int currentOpt = model ? model->optLevel() : 2;
-    int optIdx = m_optCombo->findData(currentOpt);
-    if (optIdx >= 0) m_optCombo->setCurrentIndex(optIdx);
-    else m_optCombo->setCurrentIndex(2); // default -O2
+    m_optCombo = makeOptimizationCombo(model ? model->optLevel() : 2, projectGroup);
     projLayout->addRow("Optimization Level:", m_optCombo);
 
     m_scanRateSpin = new QSpinBox(projectGroup);
@@ -94,42 +134,36 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     m_safetyMarginSpin->setValue(model ? model->safetyMarginPct() : 150);
     m_safetyMarginSpin->setToolTip("Compiler timing safety multiplier against target board execution cost (default 150% = 1.5x).");
     projLayout->addRow("Safety Margin:", m_safetyMarginSpin);
-    metaLayout->addWidget(projectGroup);
+    return projectGroup;
+}
 
-    // Group 2: Binary Container & Optimizations
-    QGroupBox* containerGroup = new QGroupBox("Binary Container Format && Code Generation", metaPage);
+QGroupBox* GeneralSettingsPage::makeContainerGroup(const ProjectInfo& pinfo)
+{
+    QGroupBox* containerGroup = new QGroupBox("Binary Container Format && Code Generation");
     QVBoxLayout* containerLayout = new QVBoxLayout(containerGroup);
     containerLayout->setSpacing(6);
 
-    m_chunkedContainerCheck = new QCheckBox("Emit v13 Extensible Chunked Container (.lebin LEB2)", containerGroup);
-    m_chunkedContainerCheck->setChecked(pinfo.emitChunkedContainer);
-    m_chunkedContainerCheck->setToolTip("Generates chunk-based binary container with FourCC tags (HEAD, INST, BLCK, STAT, ALIS, TIME, RATE, SIGN). Required for multi-rate and signed binaries.");
-    containerLayout->addWidget(m_chunkedContainerCheck);
+    m_chunkedContainerCheck = addCheck(containerLayout, "Emit v13 Extensible Chunked Container (.lebin LEB2)", pinfo.emitChunkedContainer,
+        "Generates chunk-based binary container with FourCC tags (HEAD, INST, BLCK, STAT, ALIS, TIME, RATE, SIGN). Required for multi-rate and signed binaries.");
 
-    m_simplifyBooleanCheck = new QCheckBox("Enable Boolean Algebraic Simplification", containerGroup);
-    m_simplifyBooleanCheck->setChecked(pinfo.simplifyBoolean);
-    m_simplifyBooleanCheck->setToolTip("Applies algebraic reduction rules (identity, annihilation, idempotence, De Morgan's laws) to prune redundant logic gates.");
-    containerLayout->addWidget(m_simplifyBooleanCheck);
+    m_simplifyBooleanCheck = addCheck(containerLayout, "Enable Boolean Algebraic Simplification", pinfo.simplifyBoolean,
+        "Applies algebraic reduction rules (identity, annihilation, idempotence, De Morgan's laws) to prune redundant logic gates.");
 
-    m_fuseInstructionsCheck = new QCheckBox("Fuse Compound Instructions (FMA/FMS Hardware Acceleration)", containerGroup);
-    m_fuseInstructionsCheck->setChecked(pinfo.fuseInstructions);
-    m_fuseInstructionsCheck->setToolTip("Combines multiplication followed by addition/subtraction into single-cycle fused MAC instructions on supported hardware targets.");
-    containerLayout->addWidget(m_fuseInstructionsCheck);
-    metaLayout->addWidget(containerGroup);
+    m_fuseInstructionsCheck = addCheck(containerLayout, "Fuse Compound Instructions (FMA/FMS Hardware Acceleration)", pinfo.fuseInstructions,
+        "Combines multiplication followed by addition/subtraction into single-cycle fused MAC instructions on supported hardware targets.");
+    return containerGroup;
+}
 
-    // Group 3: Multi-Rate Cadence Execution Domains
-    QGroupBox* multiRateGroup = new QGroupBox("Multi-Rate Execution Domains", metaPage);
+QGroupBox* GeneralSettingsPage::makeMultiRateGroup(const ProjectInfo& pinfo)
+{
+    QGroupBox* multiRateGroup = new QGroupBox("Multi-Rate Execution Domains");
     QVBoxLayout* mrVBox = new QVBoxLayout(multiRateGroup);
     mrVBox->setSpacing(8);
 
-    m_multiRateCheck = new QCheckBox("Enable Multi-Rate Cadence Partitioning (Fast / Medium / Slow)", multiRateGroup);
-    m_multiRateCheck->setChecked(pinfo.enableMultiRate);
-    m_multiRateCheck->setToolTip("Assigns logic blocks to Fast, Medium, and Slow execution domains with hardware prescalers.");
-    mrVBox->addWidget(m_multiRateCheck);
+    m_multiRateCheck = addCheck(mrVBox, "Enable Multi-Rate Cadence Partitioning (Fast / Medium / Slow)", pinfo.enableMultiRate,
+        "Assigns logic blocks to Fast, Medium, and Slow execution domains with hardware prescalers.");
 
-    QFormLayout* mrForm = new QFormLayout();
-    mrForm->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    mrForm->setSpacing(6);
+    QFormLayout* mrForm = makeForm(6);
 
     m_rateMedDivSpin = new QSpinBox(multiRateGroup);
     m_rateMedDivSpin->setRange(2, 1000);
@@ -147,21 +181,19 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     m_multiRatePreviewLabel = new QLabel(multiRateGroup);
     m_multiRatePreviewLabel->setProperty("role", "muted");
     mrVBox->addWidget(m_multiRatePreviewLabel);
-    metaLayout->addWidget(multiRateGroup);
+    return multiRateGroup;
+}
 
-    // Group 4: Security & Cryptographic Container Signing
-    QGroupBox* secGroup = new QGroupBox("Security && Cryptographic Container Signing", metaPage);
+QGroupBox* GeneralSettingsPage::makeSigningGroup(const ProjectInfo& pinfo)
+{
+    QGroupBox* secGroup = new QGroupBox("Security && Cryptographic Container Signing");
     QVBoxLayout* secVBox = new QVBoxLayout(secGroup);
     secVBox->setSpacing(8);
 
-    m_signBinaryCheck = new QCheckBox("Sign Binary Container with Ed25519 Digital Signature", secGroup);
-    m_signBinaryCheck->setChecked(pinfo.signBinary);
-    m_signBinaryCheck->setToolTip("Cryptographically signs the container chunk table. Target VM loader verifies signature prior to binary admission.");
-    secVBox->addWidget(m_signBinaryCheck);
+    m_signBinaryCheck = addCheck(secVBox, "Sign Binary Container with Ed25519 Digital Signature", pinfo.signBinary,
+        "Cryptographically signs the container chunk table. Target VM loader verifies signature prior to binary admission.");
 
-    QFormLayout* secForm = new QFormLayout();
-    secForm->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    secForm->setSpacing(6);
+    QFormLayout* secForm = makeForm(6);
 
     m_publicKeyEdit = new QLineEdit(secGroup);
     m_publicKeyEdit->setText(pinfo.ed25519PublicKeyHex);
@@ -181,17 +213,7 @@ void GeneralSettingsPage::setupUI(ProjectModel* model)
     keygenRow->addWidget(m_keygenBtn);
     keygenRow->addStretch();
     secVBox->addLayout(keygenRow);
-    metaLayout->addWidget(secGroup);
-
-    // Connect rate changes to preview updater
-    connect(m_scanRateSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &GeneralSettingsPage::updateMultiRatePreview);
-    connect(m_multiRateCheck, &QCheckBox::toggled, this, &GeneralSettingsPage::updateMultiRatePreview);
-    connect(m_rateMedDivSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &GeneralSettingsPage::updateMultiRatePreview);
-    connect(m_rateSlowDivSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &GeneralSettingsPage::updateMultiRatePreview);
-    updateMultiRatePreview();
-
-    metaLayout->addStretch();
-    setWidget(metaPage);
+    return secGroup;
 }
 
 QString GeneralSettingsPage::projectName() const
@@ -301,13 +323,13 @@ void GeneralSettingsPage::onKeygenClicked()
         if (m_publicKeyEdit) m_publicKeyEdit->setText(pubHex);
         if (m_secretKeyEdit) m_secretKeyEdit->setText(privHex);
         if (m_signBinaryCheck) m_signBinaryCheck->setChecked(true);
-        QMessageBox::information(this, "Keypair Generated",
+        Messages::inform(this, "Keypair Generated",
             "A new Ed25519 256-bit cryptographic keypair has been generated successfully.\n\n"
             "Public Key:\n" + pubHex + "\n\n"
             "Secret Key:\n" + privHex + "\n\n"
             "The container will now be signed with this key on compilation.");
     } else {
-        QMessageBox::warning(this, "Key Generation Failed", "Failed to generate Ed25519 keypair.");
+        Messages::warn(this, "Key Generation Failed", "Failed to generate Ed25519 keypair.");
     }
 }
 
@@ -325,7 +347,7 @@ void GeneralSettingsPage::updateMultiRatePreview()
     if (m_rateSlowDivSpin) m_rateSlowDivSpin->setEnabled(enabled);
 
     if (!enabled) {
-        m_multiRatePreviewLabel->setText("<span style='color:#888888;'>Single-rate execution: all logic runs at the base scan rate.</span>");
+        m_multiRatePreviewLabel->setText("Single-rate execution: all logic runs at the base scan rate.");
         return;
     }
 

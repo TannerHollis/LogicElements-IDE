@@ -3,15 +3,32 @@
 #include "../boards/BoardProfile.h"
 #include "../elements/CodeBlockNode.h"
 #include "../elements/CustomNode.h"
+#include "../elements/ElementSpec.h"
 #include "../elements/LogicNodes.h"
 #include "../elements/PortNodes.h"
+#include "../models/NodeGraph.h"
+#include "../models/ProjectModel.h"
 #include "../modules/ModuleDefinition.h"
 #include "../modules/ModuleNode.h"
 #include "../nodes/CustomNodeDefinition.h"
 #include "../nodes/NodeFactory.h"
 #include "../nodes/NodePin.h"
+#include "../panels/BoundPropertyEditor.h"
 #include "../panels/PropertiesPanel.h"
+#include "../variables/VariableDefinition.h"
+#include "../variables/VariableManager.h"
+#include "../variables/VariableNode.h"
 #include "TestSupport.h"
+#include <QtWidgets/QAbstractSpinBox>
+#include <QtWidgets/QCheckBox>
+#include <QtWidgets/QComboBox>
+#include <QtWidgets/QDoubleSpinBox>
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QLineEdit>
+#include <QtWidgets/QPlainTextEdit>
+#include <QtWidgets/QPushButton>
+#include <QtWidgets/QSpinBox>
+#include <QtWidgets/QTableWidget>
 #include <memory>
 
 namespace LogicElements {
@@ -991,6 +1008,433 @@ TEST(PropertiesPanelLogic)
     }
     TEST_ASSERT(foundTargetLevel, "Target Level row displayed for EventRecTriggerNode");
     TEST_ASSERT(foundTriggerEdge, "Trigger Edge row displayed for EventRecTriggerNode");
+}
+
+/** What a row offers, in short: a text with its hint, the range of a number, the choices, [a check], <a button>. With @, a variable can give it */
+static QString editorText(QWidget* w)
+{
+    if (auto* edit = qobject_cast<QLineEdit*>(w)) return edit->placeholderText().isEmpty() ? QString("text") : "text, " + edit->placeholderText();
+    if (auto* edit = qobject_cast<QPlainTextEdit*>(w)) return "lines, " + edit->placeholderText();
+    if (auto* spin = qobject_cast<QSpinBox*>(w)) return QString("%1 to %2%3").arg(spin->minimum()).arg(spin->maximum()).arg(spin->suffix());
+    if (auto* spin = qobject_cast<QDoubleSpinBox*>(w)) return spin->textFromValue(spin->minimum()) + " to " + spin->textFromValue(spin->maximum()) + spin->suffix();
+    if (auto* check = qobject_cast<QCheckBox*>(w)) return "[" + check->text() + "]";
+    if (auto* button = qobject_cast<QPushButton*>(w)) return "<" + button->text() + ">";
+    if (auto* label = qobject_cast<QLabel*>(w)) return label->text();
+    if (auto* combo = qobject_cast<QComboBox*>(w)) {
+        QStringList choices;
+        for (int i = 0; i < combo->count(); ++i) choices << combo->itemText(i);
+        return choices.size() > 6 ? QString("%1 choices, %2 first").arg(choices.size()).arg(choices.first()) : choices.join(" | ");
+    }
+    QStringList parts;
+    for (QWidget* part : w->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) parts << editorText(part);
+    if (qobject_cast<BoundPropertyEditor*>(w)) return "@ " + parts.value(0);
+    return parts.join(" ");
+}
+
+/** The rows of a node, one on each line */
+static QString inspectorRows(NodeBase* node)
+{
+    PropertiesPanel panel;
+    panel.setBoardProfile(BoardProfile::createDefaultSTM32());
+    panel.setNode(node);
+    QTableWidget* table = panel.propertiesTable();
+    QStringList rows;
+    for (int r = 0; r < table->rowCount(); ++r) {
+        if (table->columnSpan(r, 0) > 1) rows << "  (plot)";
+        else rows << "  " + table->item(r, 0)->text() + ": " + editorText(table->cellWidget(r, 1));
+    }
+    panel.clearNode();
+    return rows.join('\n');
+}
+
+/** Each element shows the same rows as ever, whether its description makes them or a hook */
+TEST(InspectorRows)
+{
+    // The elements that have a class of their own, and those with an editor of their own
+    const QString expected = QString(R"(
+DigitalInput
+  Input: 16 choices, USER_BUTTON first
+  SER Monitored: [Monitor in SER Buffer]
+  SER Edge: Rising Edge | Falling Edge | Both Edges
+  Input Pins: None
+  Output Pins: Out [Bool]
+
+DigitalOutput
+  Output: 16 choices, USER_LED first
+  Safe State: @ 0 (De-energized / Low) | 1 (Energized / High)
+  Hardware Pulse: <Pulse (1s)>
+  SER Monitored: [Monitor in SER Buffer]
+  SER Edge: Rising Edge | Falling Edge | Both Edges
+  Input Pins: In [Bool]
+  Output Pins: None
+
+AnalogInput
+  Input: AIN_A0 | AIN_A1 | AIN_A2 | AIN_A3 | AIN_A4 | AIN_A5
+  Output Mode: Unscaled (volts from the board) | Scaled (engineering units)
+  Input Pins: None
+  Output Pins: Val [Int]
+
+AnalogOutput
+  Output: AOUT0 | AOUT1
+  Safe Value: @ -1000000.00 to 1000000.00
+  Input Pins: Val [Float]
+  Output Pins: None
+
+BoolRegister
+  Alias: text, e.g. MOTOR_RUN
+  Retentive: [Keep through a restart]
+  SER Monitored: [Monitor in SER Buffer]
+  SER Edge: Rising Edge | Falling Edge | Both Edges
+  Event Recorder Levels: [L1 (Fast)] [L2 (Med)] [L3 (Slow)]
+  Input Pins: In [Bool]
+  Output Pins: Out [Bool]
+
+IntRegister
+  Alias: text, e.g. COUNT
+  Retentive: [Keep through a restart]
+  Event Recorder Levels: [L1 (Fast)] [L2 (Med)] [L3 (Slow)]
+  Input Pins: In [Int]
+  Output Pins: Out [Int]
+
+FloatRegister
+  Alias: text, e.g. TEMP_SETPT
+  Retentive: [Keep through a restart]
+  Event Recorder Levels: [L1 (Fast)] [L2 (Med)] [L3 (Slow)]
+  Input Pins: In [Float]
+  Output Pins: Out [Float]
+
+ComplexRegister
+  Alias: text, e.g. V_PHASOR
+  Retentive: [Keep through a restart]
+  Event Recorder Levels: [L1 (Fast)] [L2 (Med)] [L3 (Slow)]
+  Input Pins: In [Complex]
+  Output Pins: Out [Complex]
+
+Constant
+  Data Type: Boolean | Integer | Float
+  Constant Value: @ 0 (False / Low) | 1 (True / High)
+  Input Pins: None
+  Output Pins: Out [Bool]
+
+BoolTag
+  Tag Name: text
+  Direction: Send (Publisher) | Receive (Subscriber)
+  Data Type: Boolean | Integer | Float | Complex
+  Publisher: No publisher found
+  Input Pins: None
+  Output Pins: Out [Bool]
+
+Tag
+  Tag Name: text
+  Direction: Send (Publisher) | Receive (Subscriber)
+  Data Type: Boolean | Integer | Float | Complex
+  Publisher: No publisher found
+  Input Pins: None
+  Output Pins: Out [Bool]
+
+I2C
+  Status: Not supported yet. These settings have no effect.
+  I2C Device: i2c_0 | i2c_1 | i2c_2 | i2c_3
+  Device Addr: text
+  Register Offset: @ 0 to 255
+  Bus Speed: 100 kHz (Standard) | 400 kHz (Fast) | 1 MHz (Fast+)
+  Poll Rate: @ 1 to 10000 ms
+  Input Pins: Trigger [Bool]
+  Output Pins: Status [Bool], Data [Float]
+
+SPI
+  Status: Not supported yet. These settings have no effect.
+  SPI Device: spi_0 | spi_1 | spi_2 | spi_3
+  CS GPIO Pin: @ 0 to 64
+  Clock Speed: 1 MHz | 4 MHz | 8 MHz | 16 MHz | 25 MHz
+  SPI Mode: Mode 0 (CPOL=0, CPHA=0) | Mode 1 (CPOL=0, CPHA=1) | Mode 2 (CPOL=1, CPHA=0) | Mode 3 (CPOL=1, CPHA=1)
+  Poll Rate: @ 0 to 10000 ms
+  Input Pins: Trigger [Bool]
+  Output Pins: Status [Bool], Data [Float]
+
+PortInput
+  Port Name: text
+  Data Type: Boolean | Integer | Float | Complex
+  Input Pins: None
+  Output Pins: out [Bool]
+
+PortOutput
+  Port Name: text
+  Data Type: Boolean | Integer | Float | Complex
+  Input Pins: in [Bool]
+  Output Pins: None
+
+REGION
+  Subtitle: text, e.g. Overcurrent Protection Stage
+  Note: lines, Text at the foot of the region
+  Width: 100.00 to 5000.00 px
+  Height: 80.00 to 5000.00 px
+
+HDL_BLOCK
+  Title: text
+  HDL Editor: <Open HDL Block Editor...>
+  Declared Inputs: in_a (float), in_b (float)
+  Declared Outputs: out (float)
+  Code Snippet: out = in_a + in_b;
+  In-Scope Variables: (none)
+  Input Pins: in_a [Float], in_b [Float]
+  Output Pins: out [Float]
+
+AND
+  Operation: AND Gate | OR Gate | XOR Gate | NAND Gate | NOR Gate
+  Invert Output: @ [Invert Result]
+  Input Count (2..16): @ 2 to 16
+  Input Pins: A [Bool], B [Bool]
+  Output Pins: Out [Bool]
+
+NOT
+  Operation: NOT Gate | AND Gate | OR Gate | XOR Gate | NAND Gate | NOR Gate
+  Invert Output: @ [Invert Result]
+  Input Pins: In [Bool]
+  Output Pins: Out [Bool]
+
+ADD
+  Operation: Add (+) | Subtract (-) | Multiply (*) | Divide (/) | Minimum | Maximum
+  Data Type: Float (32-bit Floating Point) | Integer (Whole Number)
+  Input Pins: A [Float], B [Float]
+  Output Pins: Out [Float]
+
+CMP_GT
+  Comparison: > (Greater Than) | < (Less Than) | >= (Greater Equal) | <= (Less Equal) | == (Equal) | != (Not Equal)
+  Hysteresis: @ 0.00 to 10000.00
+  Input Pins: A [Float], B [Float]
+  Output Pins: Out [Bool]
+
+RTRIG
+  Trigger / Latch: RTRIG
+  Input Pins: CLK [Bool]
+  Output Pins: Q [Bool]
+
+LPF
+  Alpha (Smoothing): @ 0.0010 to 1.0000
+  Cutoff Frequency: @ 0.10 to 500.00 Hz
+  (plot)
+  Input Pins: In [Float]
+  Output Pins: Out [Float]
+
+AnalogInput, scaled
+  Input: AIN_A0 | AIN_A1 | AIN_A2 | AIN_A3 | AIN_A4 | AIN_A5
+  Output Mode: Unscaled (volts from the board) | Scaled (engineering units)
+  Raw Min: @ 0.00 to 65535.00
+  Raw Max: @ 0.00 to 65535.00
+  Scale Min: @ -1000000.00 to 1000000.00
+  Scale Max: @ -1000000.00 to 1000000.00
+  Engineering Unit: text
+  Clamp: @ [Clamp to Bounds]
+  Input Pins: None
+  Output Pins: Val [Float]
+
+Constant, whole
+  Data Type: Boolean | Integer | Float
+  Constant Value: @ text, e.g. 42, @MY_VAR
+  Input Pins: None
+  Output Pins: Out [Int]
+
+Constant, real
+  Data Type: Boolean | Integer | Float
+  Constant Value: @ text, e.g. 3.1415, @MY_VAR
+  Input Pins: None
+  Output Pins: Out [Float]
+
+BoolTag, sending
+  Tag Name: text
+  Direction: Send (Publisher) | Receive (Subscriber)
+  Data Type: Boolean | Integer | Float | Complex
+  Linked Receivers: No receivers linked
+  Input Pins: In [Bool]
+  Output Pins: None
+
+Custom node
+  Category: Drives
+  BSP Function: bsp_drive (0x07)
+  Target HW: Any
+  Status: Not sent to the board yet. Use an input for a value that the firmware needs.
+  enabled: @ []
+  poles: @ 0 to 1000
+  current: @ 0.000 to 1000.000 mA
+  wiring: Star | Delta
+  note: @ text
+  Input Pins: None
+  Output Pins: None
+
+Module
+  Alias: text, e.g. L1, FEEDER2, PH_A
+  Width: 120 to 5000 px
+  Height: 80 to 5000 px
+  Dimensions: <Reset to Minimum Size>
+  ON: @ []
+  COUNT: @ -1000000000 to 1000000000
+  GAIN: @ -1000000000000.0000 to 1000000000000.0000
+  Input Pins: None
+  Output Pins: None
+
+Variable
+  Variable Name: text
+  Data Type: Boolean | Integer | Float | Double
+  Initial Value: @ text
+  Retentive: @ [Retentive]
+  Input Pins: None
+  Output Pins: None
+)").remove('\r').trimmed();
+
+    AnalogInputNode scaled;
+    scaled.setMode("float");
+    ConstantNode whole, real;
+    whole.setDataType(DataType::Integer);
+    real.setDataType(DataType::Float);
+    BoolTagNode sender;
+    sender.setDirection("send");
+
+    CustomNodeDefinition definition;
+    definition.typeId = "ROWS_CUSTOM";
+    definition.category = "Drives";
+    definition.bspFunction = "bsp_drive";
+    definition.functionId = 7;
+    definition.targetHardware = "Any";
+    const auto property = [&](const QString& key, const QString& type, const QString& unit = {}) {
+        CustomPropertyDef p;
+        p.key = key;
+        p.type = type;
+        p.unit = unit;
+        if (type == "enum") p.enumOptions = QStringList{"Star", "Delta"};
+        definition.properties.append(p);
+    };
+    property("enabled", "bool");
+    property("poles", "int");
+    property("current", "float", "mA");
+    property("wiring", "enum");
+    property("note", "string");
+    CustomNode custom(definition);
+
+    ModuleDefinition definedModule("ROWS_MODULE", "Rows");
+    definedModule.addParameter("ON", DataType::Boolean, true);
+    definedModule.addParameter("COUNT", DataType::Integer, 3);
+    definedModule.addParameter("GAIN", DataType::Float, 2.5);
+    ModuleNode module(&definedModule);
+    VariableNode variable;
+
+    QStringList blocks;
+    const auto add = [&blocks](const QString& name, NodeBase* node) { blocks << name + "\n" + inspectorRows(node); };
+    for (const char* type : {"DigitalInput", "DigitalOutput", "AnalogInput", "AnalogOutput", "BoolRegister", "IntRegister", "FloatRegister", "ComplexRegister", "Constant",
+                             "BoolTag", "Tag", "I2C", "SPI", "PortInput", "PortOutput", "REGION", "HDL_BLOCK", "AND", "NOT", "ADD", "CMP_GT", "RTRIG", "LPF"}) {
+        std::unique_ptr<NodeBase> node(NodeFactory::instance()->createNode(type));
+        add(type, node.get());
+    }
+    add("AnalogInput, scaled", &scaled);
+    add("Constant, whole", &whole);
+    add("Constant, real", &real);
+    add("BoolTag, sending", &sender);
+    add("Custom node", &custom);
+    add("Module", &module);
+    add("Variable", &variable);
+
+    const QStringList wanted = expected.split("\n\n");
+    TEST_ASSERT(wanted.size() == blocks.size(), QString("%1 kinds of elements, %2 expected").arg(blocks.size()).arg(wanted.size()));
+    for (int i = 0; i < blocks.size(); ++i) TEST_ASSERT(blocks[i] == wanted.value(i), "The rows are\n" + blocks[i] + "\n\nand should be\n" + wanted.value(i));
+
+    // The rows of a description come in its order, each with its label
+    QStringList wrong;
+    for (const ElementSpec& spec : ElementSpecs::all()) {
+        std::unique_ptr<NodeBase> node(NodeFactory::instance()->createNode(spec.type));
+        QStringList labels, shown;
+        for (const SettingSpec& s : spec.settings)
+            if (!s.label.isEmpty() && (!s.shown || s.shown(*node))) labels << s.label;
+        for (const QString& row : inspectorRows(node.get()).split('\n'))
+            if (const QString label = row.section(": ", 0, 0).trimmed(); labels.contains(label)) shown << label;
+        if (shown != labels) wrong << spec.type + " shows " + shown.join(", ");
+    }
+    TEST_ASSERT(wrong.isEmpty(), "Every setting with a label has its row: " + wrong.join("; "));
+}
+
+/** A variable chosen in the inspector gives the value that the compiler gets */
+TEST(InspectorVariables)
+{
+    ProjectModel project;
+    auto* variable = new VariableDefinition("id_low", "LOW", project.variables());
+    variable->setDefaultValue(0.5);
+    variable->setCurrentValue(0.5);
+    project.variables()->registerVariable(variable);
+
+    AnalogInputNode input;
+    input.setVariables(project.variables());
+    input.setMode("float");
+    PropertiesPanel panel;
+    panel.setNode(&input);
+    QStringList keys;
+    for (BoundPropertyEditor* editor : panel.propertiesTable()->findChildren<BoundPropertyEditor*>()) {
+        keys << editor->propertyKey();
+        if (editor->propertyKey() == "raw_min") editor->bind("LOW");
+    }
+    TEST_ASSERT(keys == QStringList({"raw_min", "raw_max", "scale_min", "scale_max", "clamp"}), "The scaling can come from variables: " + keys.join(", "));
+    TEST_ASSERT(input.getPropertyVariable("raw_min") == "LOW" && input.rawMin() == 0.5, QString("Raw Min has the value of the variable, %1 now").arg(input.rawMin()));
+    for (BoundPropertyEditor* editor : panel.propertiesTable()->findChildren<BoundPropertyEditor*>())
+        if (editor->propertyKey() == "raw_min") editor->unbind();
+    TEST_ASSERT(!input.hasPropertyVariable("raw_min") && input.rawMin() == 0.5, "Without the variable it keeps the value");
+
+    // The rows show and set what the element has
+    I2CNode i2c;
+    SpiNode spi;
+    for (NodeBase* node : {static_cast<NodeBase*>(&i2c), static_cast<NodeBase*>(&spi)}) {
+        const QStringList before = node->properties().keys();
+        panel.setNode(node);
+        for (QWidget* w : panel.propertiesTable()->findChildren<QWidget*>()) {
+            if (qobject_cast<QAbstractSpinBox*>(w->parentWidget())) continue;
+            if (auto* edit = qobject_cast<QLineEdit*>(w)) {
+                TEST_ASSERT(edit->text() == i2c.devAddr(), "The address of the device is the one of the element: " + edit->text());
+                edit->setText("0x22");
+            } else if (auto* spin = qobject_cast<QSpinBox*>(w)) {
+                spin->setValue(spin->value() + 1);
+            }
+        }
+        TEST_ASSERT(node->properties().keys() == before, "Its rows add no other settings: " + node->properties().keys().join(", "));
+    }
+    TEST_ASSERT(i2c.devAddr() == "0x22" && i2c.reg() == 1 && i2c.pollRateMs() == 101 && spi.csPin() == 11 && spi.pollRateMs() == 1, "Each row sets the setting of the element");
+    panel.clearNode();
+}
+
+/** New registers don't share a place or a name */
+TEST(NewRegistersAreFree)
+{
+    const BoardProfile board = BoardProfile::createDefaultSTM32();
+    const auto places = [&board](const QString& type, const QString& taken) {
+        ProjectModel project;
+        auto* graph = new NodeGraph("Sheet", &project);
+        project.addGraph(graph);
+        NodeBase* first = NodeFactory::instance()->createNode(type);
+        first->setProperty("address", taken);
+        first->setProperty("alias", "MINE");
+        graph->addNode(first);
+        QStringList list;
+        for (int i = 0; i < 3; ++i) {
+            NodeBase* node = NodeFactory::instance()->createNodeWithDefaults(type, board, &project);
+            graph->addNode(node);
+            list << node->getProperty("address").toString() + "=" + node->getProperty("alias").toString();
+        }
+        return list.join(" ");
+    };
+    TEST_ASSERT(places("BoolRegister", "%B1") == "%B0=B_REG1 %B2=B_REG2 %B3=B_REG3", places("BoolRegister", "%B1"));
+    TEST_ASSERT(places("IntRegister", "1") == "0=I_REG1 2=I_REG2 3=I_REG3", places("IntRegister", "1"));
+    TEST_ASSERT(places("FloatRegister", "1") == "%F0=F_REG1 %F2=F_REG2 %F3=F_REG3", places("FloatRegister", "1"));
+    TEST_ASSERT(places("ComplexRegister", "%C1") == "%C0=C_REG1 %C2=C_REG2 %C3=C_REG3", places("ComplexRegister", "%C1"));
+}
+
+/** A checkbox that other rows depend on shows them at once */
+TEST(InspectorMorePins)
+{
+    std::unique_ptr<NodeBase> node(NodeFactory::instance()->createNode("DIFF_87"));
+    PropertiesPanel panel;
+    panel.setNode(node.get());
+    const int rows = panel.propertiesTable()->rowCount();
+    for (QCheckBox* check : panel.propertiesTable()->findChildren<QCheckBox*>())
+        if (check->text() == "Harmonics, block, currents") check->setChecked(true);
+    QCoreApplication::processEvents();
+    TEST_ASSERT(panel.propertiesTable()->rowCount() == rows + 4, QString("The harmonics have 4 rows: %1 and %2 now").arg(rows).arg(panel.propertiesTable()->rowCount()));
+    panel.clearNode();
 }
 
 } // namespace LogicElements

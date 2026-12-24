@@ -12,6 +12,7 @@
 #include "../compiler/CircuitCompiler.h"
 #include "../compiler/CompilerNames.h"
 #include "../compiler/ElementExpansion.h"
+#include "../compiler/ElementWriting.h"
 #include "../elements/CodeBlockNode.h"
 #include "../elements/CustomNode.h"
 #include "../elements/LogicNodes.h"
@@ -2601,6 +2602,14 @@ TEST(CircuitModel)
     TEST_ASSERT(before.contains("250") && CircuitCompiler::graphToJson(circuit, simulator) == before, "It compiles the same after the canvas is gone");
     const SerProgram watched = serProgram(circuit, SerConfig());
     TEST_ASSERT(watched.watched.size() == 1 && watched.watched.first().element == "Delay", "The recorders read it without the canvas too");
+}
+
+TEST(CompilerValues)
+{
+    TEST_ASSERT(compilerValue(2.5, DataType::Float).toDouble() == 2.5, "A number stays one");
+    TEST_ASSERT(compilerValue("2.5", DataType::Float).isDouble(), "So does a number in a text");
+    TEST_ASSERT(compilerValue("Gain * 2", DataType::Float).toString() == "Gain * 2", "A formula is a text");
+    TEST_ASSERT(compilerValue(QVariant(), DataType::Float).isUndefined(), "No value isn't written");
 }
 
 } // namespace LogicElements

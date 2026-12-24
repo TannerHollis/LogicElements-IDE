@@ -21,7 +21,7 @@ GridRenderer::GridRenderer(QGraphicsScene* scene, QObject* parent)
     , m_gridSize(20)
     , m_snapToGrid(true)
     , m_gridStyle(AppSettings::gridStyle())
-    , m_gridPen(QPen(QColor(80, 80, 80, 120), 1, Qt::SolidLine))
+    , m_gridPen(QPen(ThemeManager::instance()->currentTheme().gridMinor, 1, Qt::SolidLine))
 {
     if (!m_scene) {
         LOG_ERROR(LogCategory::Scene, "GridRenderer created with null scene");

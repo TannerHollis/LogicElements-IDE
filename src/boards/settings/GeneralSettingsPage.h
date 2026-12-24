@@ -9,6 +9,8 @@
 #include <QtWidgets/QPushButton>
 
 class ProjectModel;
+class QGroupBox;
+struct ProjectInfo;
 
 class GeneralSettingsPage : public QScrollArea
 {
@@ -45,6 +47,10 @@ public slots:
 
 private:
     void setupUI(ProjectModel* model);
+    QGroupBox* makeProjectGroup(const ProjectModel* model, const ProjectInfo& pinfo);
+    QGroupBox* makeContainerGroup(const ProjectInfo& pinfo);
+    QGroupBox* makeMultiRateGroup(const ProjectInfo& pinfo);
+    QGroupBox* makeSigningGroup(const ProjectInfo& pinfo);
 
     QLineEdit* m_nameEdit;
     QLineEdit* m_versionEdit;

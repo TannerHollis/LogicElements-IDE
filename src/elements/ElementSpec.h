@@ -14,11 +14,12 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QPointF>
 #include <functional>
+#include <type_traits>
 
 /**
  * One description of an element: everything that the palette, the node, the inspector, the save to the
  * compiler, and the help page say about it. Add an element by adding its ElementSpec, in ElementSpecs_*.cpp.
- * What can't be described as data, such as a plot, goes into a hook of the inspector.
+ * What can't be described as data, such as a plot, goes into a hook of the inspector: see PropertiesPanel_Builders.cpp.
  */
 
 struct ElementDocInfo;
@@ -87,6 +88,29 @@ struct SettingSpec
     bool bindable = true;
     /** When the inspector shows the row. Empty: always */
     std::function<bool(const ElementData&)> shown;
+    QString tip;                  ///< Tooltip of the editor
+    bool names = false;           ///< It names the element, so the header of the inspector follows it
+    /** How the inspector reads and sets it, where more belongs to it than the property, such as the title of the
+     *  node. Empty: the property */
+    std::function<QVariant(const NodeBase&)> get;
+    std::function<void(NodeBase&, const QVariant&)> set;
+
+    /** Reads and sets it with two functions of the node's class */
+    template <class GetNode, class Got, class SetNode, class Given>
+    SettingSpec& through(Got (GetNode::*read)() const, void (SetNode::*write)(Given))
+    {
+        using Value = std::decay_t<Given>;
+        get = [read](const NodeBase& node) -> QVariant {
+            const auto value = (static_cast<const GetNode&>(node).*read)();
+            if constexpr (std::is_enum_v<std::decay_t<Got>>) return static_cast<int>(value);
+            else return value;
+        };
+        set = [write](NodeBase& node, const QVariant& value) {
+            if constexpr (std::is_enum_v<Value>) (static_cast<SetNode&>(node).*write)(static_cast<Value>(value.toInt()));
+            else (static_cast<SetNode&>(node).*write)(value.value<Value>());
+        };
+        return *this;
+    }
 };
 
 /** The faint drawing in the body of its node, if the view shows them: a shape, or a short text such as "+" */
@@ -135,8 +159,8 @@ struct ElementSpec
      *  outputs, into those that the settings ask for. It works for the canvas and for a plain circuit */
     std::function<void(const ElementData&, QVector<PinSpec>& inputs, QVector<PinSpec>& outputs)> pinsOf;
     QStringList pinsFrom;         ///< The settings that change the pins of the node at once, not only when it syncs
-    /** Makes the node of an element with a class of its own, which gives its pins and inspector rows. Its description
-     *  then gives the palette entry, the help, with settings and pins for the help page only, and write */
+    /** Makes the node of an element with a class of its own, which gives its first pins and properties. Its description
+     *  gives the rest: the palette entry, the help, the rows of the inspector, and write */
     std::function<NodeBase*(QGraphicsItem*)> make;
     /** Writes it into the JSON for the compiler, in place of the settings: one of the write functions of
      *  compiler/ElementWriting.h. Empty: the settings say it */

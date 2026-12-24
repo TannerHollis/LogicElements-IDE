@@ -1,10 +1,11 @@
 #include "stdafx.h"
 #include "SerViewerDialog.h"
+#include "../styles/ThemeManager.h"
 #include "../models/ProjectModel.h"
+#include "../widgets/Messages.h"
 
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
@@ -82,6 +83,8 @@ void SerViewerDialog::populateTableRow(int row, const SerEventItem& item)
     seqItem->setTextAlignment(Qt::AlignCenter);
     m_table->setItem(row, 0, seqItem);
 
+    const ThemeColors& theme = ThemeManager::instance()->currentTheme();
+
     // 1. Timestamp
     QString timeText = item.dateTime.isValid() ? item.dateTime.toString("HH:mm:ss.zzz") : QString("+%1 us").arg(item.timestampUs);
     if (item.byBoard && item.dateTime.isValid()) timeText += QString("%1").arg(item.timestampUs % 1000, 3, 10, QChar('0'));
@@ -99,17 +102,13 @@ void SerViewerDialog::populateTableRow(int row, const SerEventItem& item)
     // 3. Address
     auto* addrItem = new QTableWidgetItem(item.address);
     addrItem->setTextAlignment(Qt::AlignCenter);
-    addrItem->setForeground(QColor("#00E5FF"));
+    addrItem->setForeground(theme.info());
     m_table->setItem(row, 3, addrItem);
 
     // 4. Direction
     auto* dirItem = new QTableWidgetItem(item.direction == "Rising" ? "Rising (0 -> 1)" : "Falling (1 -> 0)");
     dirItem->setTextAlignment(Qt::AlignCenter);
-    if (item.direction == "Rising") {
-        dirItem->setForeground(QColor("#00E676")); // Accent green
-    } else {
-        dirItem->setForeground(QColor("#FF5252")); // Accent coral/red
-    }
+    dirItem->setForeground(item.direction == "Rising" ? theme.success() : theme.error());
     m_table->setItem(row, 4, dirItem);
 
     // 5. Value
@@ -240,9 +239,9 @@ void SerViewerDialog::onExportClicked()
     if (fileName.isEmpty()) return;
 
     if (exportSession(fileName)) {
-        QMessageBox::information(this, "Session Exported", QString("Successfully exported %1 SER events to:\n%2").arg(m_events.size()).arg(fileName));
+        Messages::inform(this, "Session Exported", QString("Successfully exported %1 SER events to:\n%2").arg(m_events.size()).arg(fileName));
     } else {
-        QMessageBox::critical(this, "Export Failed", QString("Failed to export SER session to %1").arg(fileName));
+        Messages::error(this, "Export Failed", QString("Failed to export SER session to %1").arg(fileName));
     }
 }
 
@@ -254,9 +253,9 @@ void SerViewerDialog::onImportClicked()
     if (fileName.isEmpty()) return;
 
     if (importSession(fileName)) {
-        QMessageBox::information(this, "Session Imported", QString("Successfully imported %1 offline SER events from:\n%2").arg(m_events.size()).arg(fileName));
+        Messages::inform(this, "Session Imported", QString("Successfully imported %1 offline SER events from:\n%2").arg(m_events.size()).arg(fileName));
     } else {
-        QMessageBox::critical(this, "Import Failed", QString("Failed to load SER session from %1").arg(fileName));
+        Messages::error(this, "Import Failed", QString("Failed to load SER session from %1").arg(fileName));
     }
 }
 

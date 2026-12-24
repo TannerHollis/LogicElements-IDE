@@ -58,13 +58,13 @@ Hdl::Context CodeBlockEditorDialog::codeContext() const
     };
     add(outputs(), Hdl::SymbolKind::Output);
     add(inputs(), Hdl::SymbolKind::Input);
-    if (VariableManager::instance()) {
-        for (const VariableDefinition* vd : VariableManager::instance()->getVisibleVariables(m_activeCircuit, m_activeModule)) {
+    if (m_variables) {
+        for (const VariableDefinition* vd : m_variables->getVisibleVariables(m_activeCircuit, m_activeModule)) {
             if (!vd || vd->name().trimmed().isEmpty()) continue;
             static const QHash<DataType, QString> types = {
                 {DataType::Boolean, "bool"}, {DataType::Integer, "int"}, {DataType::Float, "float"}, {DataType::Complex, "complex"}};
             QString doc = tr("A constant of the project, now %1.").arg(
-                VariableManager::instance()->resolveVariableValue(vd->name(), m_activeCircuit, m_activeModule).toString());
+                m_variables->resolveVariableValue(vd->name(), m_activeCircuit, m_activeModule).toString());
             if (!vd->description().isEmpty()) doc = vd->description() + " " + doc;
             context.symbols << Hdl::external(Hdl::SymbolKind::Variable, vd->name(), types.value(vd->dataType(), "float"), doc);
         }
@@ -78,8 +78,8 @@ void CodeBlockEditorDialog::populateVariables()
 
     const ThemeColors& t = ThemeManager::instance()->currentTheme();
     QStringList inScopeVarNames;
-    if (VariableManager::instance()) {
-        QList<VariableDefinition*> vars = VariableManager::instance()->getVisibleVariables(m_activeCircuit, m_activeModule);
+    if (m_variables) {
+        QList<VariableDefinition*> vars = m_variables->getVisibleVariables(m_activeCircuit, m_activeModule);
         for (VariableDefinition* vd : vars) {
             if (!vd || vd->name().trimmed().isEmpty()) continue;
             QString vName = vd->name().trimmed();
@@ -105,7 +105,7 @@ void CodeBlockEditorDialog::populateVariables()
             m_variablesTable->setItem(row, 2, new QTableWidgetItem(dataTypeToString(vd->dataType())));
 
             // Column 3: Value / Expression
-            QVariant val = VariableManager::instance()->resolveVariableValue(vName, m_activeCircuit, m_activeModule);
+            QVariant val = m_variables->resolveVariableValue(vName, m_activeCircuit, m_activeModule);
             QString valStr = val.isValid() ? val.toString() : vd->expression();
             m_variablesTable->setItem(row, 3, new QTableWidgetItem(valStr));
         }

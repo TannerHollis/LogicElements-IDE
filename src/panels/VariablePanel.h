@@ -16,8 +16,11 @@
 #include <QtWidgets/QHeaderView>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QResizeEvent>
+#include <QtCore/QPointer>
 
 class VariableDefinition;
+struct VariableEvalResult;
+class VariableManager;
 
 #include "VariableTableWidget.h"
 
@@ -29,7 +32,8 @@ class VariablePanel : public QWidget
     Q_OBJECT
 
 public:
-    explicit VariablePanel(QWidget* parent = nullptr);
+    /** Shows the variables of one project, as long as it is there */
+    explicit VariablePanel(VariableManager* variables, QWidget* parent = nullptr);
     ~VariablePanel() override = default;
 
     void refreshVariables();
@@ -75,11 +79,20 @@ private slots:
 
 private:
     void setupUI();
+    QHBoxLayout* makeFilterRow();
+    QHBoxLayout* makeButtonRow();
     void populateTable();
+    /// The variables that the scope filter lets through
+    QList<VariableDefinition*> variablesInScope() const;
+    void fillRow(int row, VariableDefinition* vd, const VariableEvalResult& result);
+    QComboBox* makeTypeCombo(VariableDefinition* vd);
+    /// Shows the value of a formula, or what is wrong with it, which goes to the log too
+    void showResult(QTableWidgetItem* item, const VariableDefinition& vd, const VariableEvalResult& result);
     void updateRowResults();
     void updateButtonDisplayMode(int width);
     VariableDefinition* getVariableForRow(int row) const;
 
+    QPointer<VariableManager> m_variables;
     QVBoxLayout*         m_mainLayout;
     QVBoxLayout*         m_toolbarLayout;
 

@@ -20,11 +20,11 @@
 #include "../panels/PropertiesPanel.h"
 #include "../panels/VariablePanel.h"
 #include "../settings/AppSettings.h"
+#include "../widgets/Messages.h"
 #include <QtCore/QDir>
 #include <QtCore/QMap>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QGraphicsScene>
-#include <QtWidgets/QMessageBox>
 
 BoardController::BoardController(QWidget* window, ProjectModel* project, const IdePanels& panels, SheetController* sheets, BoardComms* comms,
                                  CompilationController* compilation, HardwareController* hardware, QObject* parent)
@@ -243,7 +243,7 @@ void BoardController::importCustomNodes()
         if (!single.typeId.isEmpty()) imported.append(single);
     }
     if (imported.isEmpty()) {
-        QMessageBox::critical(m_window, "Import Error", QString("Failed to load custom node(s):\n%1").arg(error.isEmpty() ? "No valid definitions found." : error));
+        Messages::error(m_window, "Import Error", QString("Failed to load custom node(s):\n%1").arg(error.isEmpty() ? "No valid definitions found." : error));
         return;
     }
 
@@ -252,7 +252,7 @@ void BoardController::importCustomNodes()
     m_panels.board->setProfile(board);
     syncCustomNodes(board);
     m_panels.console->logInfo(QString("Imported %1 custom node(s) into current board profile '%2'.").arg(imported.size()).arg(board.name()));
-    QMessageBox::information(m_window, "Import Successful", QString("Successfully imported %1 custom node(s).").arg(imported.size()));
+    Messages::inform(m_window, "Import Successful", QString("Successfully imported %1 custom node(s).").arg(imported.size()));
 }
 
 void BoardController::exportCustomNodes()
@@ -260,7 +260,7 @@ void BoardController::exportCustomNodes()
     const BoardProfile board = m_panels.board->currentProfile();
     const QList<CustomNodeDefinition> nodes = board.customNodes();
     if (nodes.isEmpty()) {
-        QMessageBox::information(m_window, "Export Custom Nodes", "The current board profile has no custom nodes to export.");
+        Messages::inform(m_window, "Export Custom Nodes", "The current board profile has no custom nodes to export.");
         return;
     }
     const QString proposed = QDir(AppSettings::lastSaveLocation()).filePath(QString("%1_custom_nodes.json").arg(board.targetArch().toLower()));
@@ -270,11 +270,11 @@ void BoardController::exportCustomNodes()
 
     QString error;
     if (!CustomNodeDefinition::savePackageToFile(fileName, nodes, &error)) {
-        QMessageBox::critical(m_window, "Export Error", QString("Failed to export custom nodes:\n%1").arg(error));
+        Messages::error(m_window, "Export Error", QString("Failed to export custom nodes:\n%1").arg(error));
         return;
     }
     m_panels.console->logInfo(QString("Exported %1 custom node(s) to %2").arg(nodes.size()).arg(fileName));
-    QMessageBox::information(m_window, "Export Successful", QString("Successfully exported %1 custom node(s) to:\n%2").arg(nodes.size()).arg(fileName));
+    Messages::inform(m_window, "Export Successful", QString("Successfully exported %1 custom node(s) to:\n%2").arg(nodes.size()).arg(fileName));
 }
 
 void BoardController::onCustomNodesReceived(const QList<CustomNodeDefinition>& nodes)

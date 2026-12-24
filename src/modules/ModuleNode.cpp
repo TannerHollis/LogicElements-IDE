@@ -13,6 +13,7 @@
 #include <QtWidgets/QGraphicsSceneMouseEvent>
 #include <QtGui/QPainter>
 #include <QtCore/QDebug>
+#include <algorithm>
 
 ModuleNode::ModuleNode(QGraphicsItem* parent)
     : NodeBase("Module", parent)
@@ -102,12 +103,12 @@ QVariant ModuleNode::getParameterValue(const QString& paramName) const
 {
     if (hasPropertyVariable(paramName)) {
         QString varName = getPropertyVariable(paramName);
-        if (VariableManager::instance()) {
-            VariableDefinition* vd = VariableManager::instance()->getVariableByName(varName);
+        if (const VariableManager* known = variables()) {
+            VariableDefinition* vd = known->getVariableByName(varName);
             if (vd) {
                 return vd->currentValue().isValid() ? vd->currentValue() : vd->defaultValue();
             }
-            return VariableManager::instance()->resolveVariableValue(varName);
+            return known->resolveVariableValue(varName);
         }
     }
     if (m_instanceOverrides.contains(paramName)) {
@@ -149,7 +150,7 @@ bool ModuleNode::hasParameterOverride(const QString& paramName) const
 
 QMap<QString, VariableEvalResult> ModuleNode::evaluateInstanceVariables() const
 {
-    if (!m_definition || !VariableManager::instance()) {
+    if (!m_definition || !m_definition->variables()) {
         return QMap<QString, VariableEvalResult>();
     }
 
@@ -160,23 +161,24 @@ QMap<QString, VariableEvalResult> ModuleNode::evaluateInstanceVariables() const
     for (auto it = m_instanceOverrides.begin(); it != m_instanceOverrides.end(); ++it) {
         effectiveParams[it.key()] = it.value();
     }
-    const auto bindings = propertyVariableBindings();
+    const VariableManager* known = variables();
+    const auto bindings = known ? propertyVariableBindings() : QMap<QString, QString>();
     for (auto it = bindings.begin(); it != bindings.end(); ++it) {
-        VariableDefinition* vd = VariableManager::instance()->getVariableByName(it.value());
+        VariableDefinition* vd = known->getVariableByName(it.value());
         if (vd) {
             QVariant val = vd->currentValue().isValid() ? vd->currentValue() : vd->defaultValue();
             if (val.isValid()) {
                 effectiveParams[it.key()] = val;
             }
         } else {
-            QVariant resolved = VariableManager::instance()->resolveVariableValue(it.value());
+            QVariant resolved = known->resolveVariableValue(it.value());
             if (resolved.isValid()) {
                 effectiveParams[it.key()] = resolved;
             }
         }
     }
 
-    return VariableManager::instance()->evaluateModuleInstanceVariables(
+    return m_definition->variables()->evaluateModuleInstanceVariables(
         m_definition->moduleId(), effectiveParams);
 }
 
@@ -275,118 +277,78 @@ void ModuleNode::loadFromDefinition()
     update();
 }
 
+namespace {
+
+bool matches(const QList<NodePin*>& pins, const QList<ModuleDefinition::ModulePin>& wanted)
+{
+    return std::equal(pins.begin(), pins.end(), wanted.begin(), wanted.end(), [](const NodePin* pin, const ModuleDefinition::ModulePin& want) {
+        return pin->name().compare(want.name, Qt::CaseInsensitive) == 0 && pin->dataType() == want.dataType;
+    });
+}
+
+/** Removes the wires of a pin from the sheet that it's on */
+void removeWires(const NodePin& pin, QGraphicsScene* scene)
+{
+    const auto wires = pin.connections();
+    for (NodeConnection* wire : wires) {
+        if (!wire) continue;
+        if (auto* sheet = dynamic_cast<NodeGraphicsScene*>(scene)) {
+            sheet->removeConnection(wire);
+            continue;
+        }
+        if (wire->startPin()) wire->startPin()->removeConnection(wire);
+        if (wire->endPin()) wire->endPin()->removeConnection(wire);
+        if (scene) scene->removeItem(wire);
+        delete wire;
+    }
+}
+
+} // namespace
+
 void ModuleNode::syncPinsFromDefinition()
 {
     if (!m_definition) return;
 
     updateTitle();
+    if (matches(m_inputPins, m_definition->inputPins()) && matches(m_outputPins, m_definition->outputPins())) return;
 
-    const auto defInPins = m_definition->inputPins();
-    const auto defOutPins = m_definition->outputPins();
-
-    // 1. Fast path check: if existing pins already match desired pins in count, order, name, and type,
-    // do not touch pins or existing connections!
-    bool inputsMatch = (m_inputPins.size() == defInPins.size());
-    if (inputsMatch) {
-        for (int i = 0; i < defInPins.size(); ++i) {
-            if (m_inputPins[i]->name().compare(defInPins[i].name, Qt::CaseInsensitive) != 0 ||
-                m_inputPins[i]->dataType() != defInPins[i].dataType) {
-                inputsMatch = false;
-                break;
-            }
-        }
-    }
-
-    bool outputsMatch = (m_outputPins.size() == defOutPins.size());
-    if (outputsMatch) {
-        for (int i = 0; i < defOutPins.size(); ++i) {
-            if (m_outputPins[i]->name().compare(defOutPins[i].name, Qt::CaseInsensitive) != 0 ||
-                m_outputPins[i]->dataType() != defOutPins[i].dataType) {
-                outputsMatch = false;
-                break;
-            }
-        }
-    }
-
-    if (inputsMatch && outputsMatch) {
-        return;
-    }
-
-    auto removeConnectionSafely = [this](NodeConnection* conn) {
-        if (!conn) return;
-        if (auto* ngs = dynamic_cast<NodeGraphicsScene*>(scene())) {
-            ngs->removeConnection(conn);
-        } else {
-            if (conn->startPin()) conn->startPin()->removeConnection(conn);
-            if (conn->endPin()) conn->endPin()->removeConnection(conn);
-            if (scene()) scene()->removeItem(conn);
-            delete conn;
-        }
-    };
-
-    auto removePinSafely = [&removeConnectionSafely, this](NodePin* pin) {
-        if (!pin) return;
-        const auto conns = pin->connections();
-        for (NodeConnection* conn : conns) {
-            removeConnectionSafely(conn);
-        }
-        if (scene()) scene()->removeItem(pin);
-        delete pin;
-    };
-
-    // 2. Reconcile pins safely: only break connections on pins whose data type changes!
-    auto reconcilePins = [this, &removeConnectionSafely, &removePinSafely](
-        QList<NodePin*>& currentPins,
-        const QList<ModuleDefinition::ModulePin>& desiredPins,
-        PinType pType)
-    {
-        QList<NodePin*> newPinList;
-        QSet<NodePin*> keptPins;
-
-        for (const auto& desired : desiredPins) {
-            NodePin* match = nullptr;
-            for (NodePin* existing : currentPins) {
-                if (existing && !keptPins.contains(existing) &&
-                    existing->name().compare(desired.name, Qt::CaseInsensitive) == 0) {
-                    match = existing;
-                    break;
-                }
-            }
-
-            if (match) {
-                // If data type changed, break ONLY the connections attached to this pin
-                if (match->dataType() != desired.dataType) {
-                    const auto conns = match->connections();
-                    for (NodeConnection* conn : conns) {
-                        removeConnectionSafely(conn);
-                    }
-                    match->setDataType(desired.dataType);
-                }
-                keptPins.insert(match);
-                newPinList.append(match);
-            } else {
-                NodePin* newPin = new NodePin(desired.name, pType, desired.dataType, this);
-                connect(newPin, &NodePin::pinClicked, this, &ModuleNode::onPinClicked);
-                connect(newPin, &NodePin::dataTypeChanged, this, &ModuleNode::onPinDataTypeChanged);
-                newPinList.append(newPin);
-            }
-        }
-
-        // Remove obsolete pins that are no longer in desiredPins
-        for (NodePin* existing : currentPins) {
-            if (existing && !keptPins.contains(existing)) {
-                removePinSafely(existing);
-            }
-        }
-
-        currentPins = newPinList;
-    };
-
-    reconcilePins(m_inputPins, defInPins, PinType::Input);
-    reconcilePins(m_outputPins, defOutPins, PinType::Output);
-
+    syncPins(PinType::Input);
+    syncPins(PinType::Output);
     updateNodeSize();
     layoutPins();
+}
+
+void ModuleNode::syncPins(PinType side)
+{
+    const bool isInput = side == PinType::Input;
+    const auto wanted = isInput ? m_definition->inputPins() : m_definition->outputPins();
+    QList<NodePin*>& current = isInput ? m_inputPins : m_outputPins;
+    QList<NodePin*> before = current;
+    QList<NodePin*> pins;
+    for (const auto& want : wanted) {
+        const auto same = std::find_if(before.begin(), before.end(), [&want](const NodePin* pin) { return pin && pin->name().compare(want.name, Qt::CaseInsensitive) == 0; });
+        if (same == before.end()) {
+            NodePin* pin = new NodePin(want.name, side, want.dataType, this);
+            connect(pin, &NodePin::pinClicked, this, &ModuleNode::onPinClicked);
+            connect(pin, &NodePin::dataTypeChanged, this, &ModuleNode::onPinDataTypeChanged);
+            pins.append(pin);
+            continue;
+        }
+        NodePin* pin = *same;
+        before.erase(same);
+        if (pin->dataType() != want.dataType) { // its wires carry the old type
+            removeWires(*pin, scene());
+            pin->setDataType(want.dataType);
+        }
+        pins.append(pin);
+    }
+    for (NodePin* pin : before) { // what is left isn't wanted
+        if (!pin) continue;
+        removeWires(*pin, scene());
+        if (scene()) scene()->removeItem(pin);
+        delete pin;
+    }
+    current = pins;
 }
 
 void ModuleNode::updateNodeAppearance()

@@ -14,9 +14,9 @@
 #include "../panels/VariablePanel.h"
 #include "../serialization/JsonSerializer.h"
 #include "../settings/AppSettings.h"
-#include "../utils/TestRun.h"
 #include "../variables/VariableManager.h"
 #include "../viewers/InteractiveDisassemblyViewer.h"
+#include "../widgets/Messages.h"
 #include <QtCore/QDateTime>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
@@ -24,7 +24,6 @@
 #include <QtCore/QSettings>
 #include <QtCore/QTimer>
 #include <QtWidgets/QFileDialog>
-#include <QtWidgets/QMessageBox>
 
 ProjectManager::ProjectManager(QWidget* window, ProjectModel* project, JsonSerializer* serializer, const IdePanels& panels, SheetController* sheets,
                                ProjectUndoController* undo, BoardController* boards, CompilationController* compilation, QMenu* recentProjectsMenu, QObject* parent)
@@ -51,11 +50,10 @@ void ProjectManager::logError(const QString& message) const { if (m_panels.conso
 
 bool ProjectManager::maybeSave()
 {
-    if (!m_window || isTestRun() || !m_projectModel->isModified()) return true;
-    const auto answer = QMessageBox::warning(m_window, QObject::tr("Unsaved Changes"),
-                                             QObject::tr("The project has unsaved changes.\nDo you want to save your changes?"),
-                                             QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
-    return answer == QMessageBox::Save ? saveProject() : answer != QMessageBox::Cancel;
+    if (!m_window || !m_projectModel->isModified()) return true;
+    const Messages::SaveChoice choice = Messages::askToSave(m_window, QObject::tr("Unsaved Changes"),
+                                                            QObject::tr("The project has unsaved changes.\nDo you want to save your changes?"));
+    return choice == Messages::SaveChoice::Save ? saveProject() : choice == Messages::SaveChoice::Discard;
 }
 
 void ProjectManager::runNewProjectWizard()
@@ -76,7 +74,7 @@ void ProjectManager::newProject()
 {
     if (!m_window || !maybeSave()) return;
     closeProject();
-    VariableManager::instance()->clearVariables();
+    m_projectModel->variables()->clearVariables();
     m_panels.variables->refreshVariables();
     m_panels.disassembly->clear();
     m_panels.console->clear();
@@ -165,7 +163,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
 
     closeProject();
     m_projectModel->clearProject();
-    VariableManager::instance()->clearVariables();
+    m_projectModel->variables()->clearVariables();
     m_panels.disassembly->clear();
     if (!m_serializer->loadProjectFromFile(m_projectModel, fileName)) {
         logError(QString("Failed to open project: %1").arg(fileName));
@@ -201,7 +199,7 @@ void ProjectManager::showOpenedProject()
 void ProjectManager::collectForSaving()
 {
     m_sheets->syncProjectModel();
-    VariableManager::instance()->saveVariables();
+    m_projectModel->variables()->saveVariables();
     m_projectModel->setBoardProfile(m_panels.board->currentProfile());
     m_projectModel->setTargetDevice(m_panels.board->currentProfile().name());
 }

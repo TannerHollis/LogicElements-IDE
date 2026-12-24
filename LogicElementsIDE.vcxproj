@@ -58,7 +58,11 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="$(QtMsBuild)\Qt.props" />
   </ImportGroup>
-  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Label="UserMacros">
+    <!-- The compiler and the runtime come from the repository next to this one -->
+    <LogicElementsDir Condition="'$(LogicElementsDir)' == ''">$(ProjectDir)..\LogicElements</LogicElementsDir>
+    <LogicElementsIncludes>$(LogicElementsDir)\src\compiler\include;$(LogicElementsDir)\src\runtime\include;$(LogicElementsDir)\src\cli\comms\include</LogicElementsIncludes>
+  </PropertyGroup>
   <PropertyGroup>
     <TargetName>LogicElements-IDE</TargetName>
   </PropertyGroup>
@@ -75,13 +79,13 @@
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <AdditionalOptions>/bigobj /FS %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\LogicElements\src\compiler\include;$(ProjectDir)..\LogicElements\src\runtime\include;$(ProjectDir)..\LogicElements\src\cli\comms\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(LogicElementsIncludes);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>LE_COMPILER_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>$(ProjectDir)lib\Debug;$(ProjectDir)..\LogicElements\build\Debug;$(ProjectDir)lib;$(ProjectDir)lib\Release;$(ProjectDir)..\LogicElements\build\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ProjectDir)lib\Debug;$(LogicElementsDir)\build\Debug;$(ProjectDir)lib;$(ProjectDir)lib\Release;$(LogicElementsDir)\build\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>LogicElements.lib;le_compiler_static.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <QtMoc>
@@ -103,7 +107,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <AdditionalOptions>/bigobj /FS %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\LogicElements\src\compiler\include;$(ProjectDir)..\LogicElements\src\runtime\include;$(ProjectDir)..\LogicElements\src\cli\comms\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(LogicElementsIncludes);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>LE_COMPILER_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
@@ -111,7 +115,7 @@
       <GenerateDebugInformation>false</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalLibraryDirectories>$(ProjectDir)..\LogicElements\build\Release;$(ProjectDir)..\LogicElements\build\Debug;$(ProjectDir)lib\Release;$(ProjectDir)lib\Debug;$(ProjectDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(LogicElementsDir)\build\Release;$(LogicElementsDir)\build\Debug;$(ProjectDir)lib\Release;$(ProjectDir)lib\Debug;$(ProjectDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>LogicElements.lib;le_compiler_static.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <QtMoc>
@@ -123,33 +127,33 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <QtRcc Include="LogicElementsIDE.qrc" />
-    <QtUic Include="LogicElementsIDE.ui" />
-    <QtMoc Include="LogicElementsIDE.h" />
-    <ResourceCompile Include="LogicElementsIDE.rc" />
-    <ClInclude Include="src\elements\ElementSpec.h" />
-    <ClInclude Include="src\elements\FilterDesign.h" />
-    <ClInclude Include="src\Version.h" />
     <ClCompile Include="LogicElementsIDE.cpp" />
     <ClCompile Include="LogicElementsIDE_Connections.cpp" />
     <ClCompile Include="main.cpp" />
-    <ClInclude Include="stdafx.h" />
-    <ClInclude Include="src\settings\AppSettings.h" />
-    <ClInclude Include="src\utils\LogLevel.h" />
-    <ClInclude Include="src\utils\FormatBytes.h" />
-    <ClInclude Include="src\canvas\OverlayMode.h" />
-    <ClInclude Include="src\models\RecordingConfig.h" />
-    <ClInclude Include="src\models\ProjectInfo.h" />
-    <ClCompile Include="src\settings\AppSettings.cpp" />
-    <ClCompile Include="stdafx.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">Create</PrecompiledHeader>
-    </ClCompile>
-    <!-- Canvas System -->
-    <ClInclude Include="src\canvas\CanvasAlignmentUtils.h" />
+    <ClCompile Include="src\boards\BoardChange.cpp" />
+    <ClCompile Include="src\boards\BoardMatch.cpp" />
+    <ClCompile Include="src\boards\BoardPanel.cpp" />
+    <ClCompile Include="src\boards\BoardPanel_Telemetry.cpp" />
+    <ClCompile Include="src\boards\BoardPanel_Theme.cpp" />
+    <ClCompile Include="src\boards\BoardProfile.cpp" />
+    <ClCompile Include="src\boards\BoardProfile_Pins.cpp" />
+    <ClCompile Include="src\boards\BoardProfile_Serialization.cpp" />
+    <ClCompile Include="src\boards\BudgetProgressBar.cpp" />
+    <ClCompile Include="src\boards\CustomNodeEditorDialog.cpp" />
+    <ClCompile Include="src\boards\DefaultBoardProfiles.cpp" />
+    <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
+    <ClCompile Include="src\boards\ProjectSettingsDialog_Profiles.cpp" />
+    <ClCompile Include="src\boards\settings\CustomNodesPage.cpp" />
+    <ClCompile Include="src\boards\settings\EventRecorderPage.cpp" />
+    <ClCompile Include="src\boards\settings\EventRecorderPage_Budget.cpp" />
+    <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp" />
+    <ClCompile Include="src\boards\settings\IoPinPages.cpp" />
+    <ClCompile Include="src\boards\settings\MemoryPages.cpp" />
+    <ClCompile Include="src\boards\settings\TargetBoardPage.cpp" />
     <ClCompile Include="src\canvas\CanvasAlignmentUtils.cpp" />
-    <ClInclude Include="src\canvas\SceneGraphBinder.h" />
-    <ClCompile Include="src\canvas\SceneGraphBinder.cpp" />
+    <ClCompile Include="src\canvas\ConnectionManager.cpp" />
+    <ClCompile Include="src\canvas\EventHandler.cpp" />
+    <ClCompile Include="src\canvas\GridRenderer.cpp" />
     <ClCompile Include="src\canvas\ModuleCanvasCoordinator.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsScene_ContextMenu.cpp" />
@@ -157,373 +161,372 @@
     <ClCompile Include="src\canvas\NodeGraphicsScene_Grid.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView.cpp" />
     <ClCompile Include="src\canvas\NodeGraphicsView_Zoom.cpp" />
-    <ClCompile Include="src\canvas\SelectionManager.cpp" />
-    <ClCompile Include="src\canvas\ConnectionManager.cpp" />
-    <ClCompile Include="src\canvas\GridRenderer.cpp" />
-    <ClCompile Include="src\canvas\EventHandler.cpp" />
     <ClCompile Include="src\canvas\PerformanceBannerWidget.cpp" />
-    <!-- Node System -->
+    <ClCompile Include="src\canvas\SceneGraphBinder.cpp" />
+    <ClCompile Include="src\canvas\SelectionManager.cpp" />
+    <ClCompile Include="src\circuit\CanvasCircuit.cpp" />
+    <ClCompile Include="src\circuit\Circuit.cpp" />
+    <ClCompile Include="src\circuit\ElementData.cpp" />
+    <ClCompile Include="src\clipboard\ClipboardManager.cpp" />
+    <ClCompile Include="src\comms\BoardComms.cpp" />
+    <ClCompile Include="src\comms\BoardComms_Packet.cpp" />
+    <ClCompile Include="src\comms\BoardComms_Upload.cpp" />
+    <ClCompile Include="src\comms\EventRecordReader.cpp" />
+    <ClCompile Include="src\comms\SerReader.cpp" />
+    <ClCompile Include="src\compare\ComparisonReport.cpp" />
+    <ClCompile Include="src\compare\ElementMatching.cpp" />
+    <ClCompile Include="src\compare\ProjectComparison.cpp" />
+    <ClCompile Include="src\compare\ProjectSnapshot.cpp" />
+    <ClCompile Include="src\compiler\CircuitCompiler.cpp" />
+    <ClCompile Include="src\compiler\CircuitCompiler_Aliases.cpp" />
+    <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp" />
+    <ClCompile Include="src\compiler\CompilerNames.cpp" />
+    <ClCompile Include="src\compiler\ElementExpansion.cpp" />
+    <ClCompile Include="src\compiler\ElementWriting.cpp" />
+    <ClCompile Include="src\compiler\ModuleExpansion.cpp" />
+    <ClCompile Include="src\compiler\RecordedLevel.cpp" />
+    <ClCompile Include="src\compiler\SerProgram.cpp" />
+    <ClCompile Include="src\controllers\BoardController.cpp" />
+    <ClCompile Include="src\controllers\CanvasActionController.cpp" />
+    <ClCompile Include="src\controllers\CompareController.cpp" />
+    <ClCompile Include="src\controllers\CompilationController.cpp" />
+    <ClCompile Include="src\controllers\CompilationController_Usage.cpp" />
+    <ClCompile Include="src\controllers\DockLayoutManager.cpp" />
+    <ClCompile Include="src\controllers\ExportController.cpp" />
+    <ClCompile Include="src\controllers\HardwareController.cpp" />
+    <ClCompile Include="src\controllers\HardwareController_Status.cpp" />
+    <ClCompile Include="src\controllers\HardwareController_Upload.cpp" />
+    <ClCompile Include="src\controllers\HelpController.cpp" />
+    <ClCompile Include="src\controllers\MenuActionManager.cpp" />
+    <ClCompile Include="src\controllers\MenuActionManager_Edit.cpp" />
+    <ClCompile Include="src\controllers\MenuActionManager_Help.cpp" />
+    <ClCompile Include="src\controllers\MenuActionManager_Microcontroller.cpp" />
+    <ClCompile Include="src\controllers\MenuActionManager_View.cpp" />
+    <ClCompile Include="src\controllers\ModuleWorkspaceController.cpp" />
+    <ClCompile Include="src\controllers\ModuleWorkspaceController_Library.cpp" />
+    <ClCompile Include="src\controllers\OverlayModeController.cpp" />
+    <ClCompile Include="src\controllers\PlacementController.cpp" />
+    <ClCompile Include="src\controllers\ProjectManager.cpp" />
+    <ClCompile Include="src\controllers\ProjectManager_History.cpp" />
+    <ClCompile Include="src\controllers\ProjectUndoController.cpp" />
+    <ClCompile Include="src\controllers\SheetController.cpp" />
+    <ClCompile Include="src\controllers\SheetController_Modules.cpp" />
+    <ClCompile Include="src\controllers\ToolBarManager.cpp" />
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp" />
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Storage.cpp" />
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Theme.cpp" />
+    <ClCompile Include="src\dialogs\BoardWindow.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockAssist.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Ports.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Validation.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockFindBar.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp" />
+    <ClCompile Include="src\dialogs\CodeBlockTextEdit.cpp" />
+    <ClCompile Include="src\dialogs\CompareWindow.cpp" />
+    <ClCompile Include="src\dialogs\HdlLanguage.cpp" />
+    <ClCompile Include="src\dialogs\HdlLanguage_Format.cpp" />
+    <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp" />
+    <ClCompile Include="src\dialogs\NewProjectWizard.cpp" />
+    <ClCompile Include="src\elements\CodeBlockNode.cpp" />
+    <ClCompile Include="src\elements\CustomNode.cpp" />
+    <ClCompile Include="src\elements\ElementSpec.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Complex.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Filters.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Io.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_MathLogic.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Measurement.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_Protection.cpp" />
+    <ClCompile Include="src\elements\ElementSpecs_TimersSignals.cpp" />
+    <ClCompile Include="src\elements\FilterDesign.cpp" />
+    <ClCompile Include="src\elements\GenericLogicNode.cpp" />
+    <ClCompile Include="src\elements\LogicNodes.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Bus.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Constant.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Io.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Registers.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
+    <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
+    <ClCompile Include="src\elements\PortNodes.cpp" />
+    <ClCompile Include="src\models\CompileStats.cpp" />
+    <ClCompile Include="src\models\NodeGraph.cpp" />
+    <ClCompile Include="src\models\ProjectModel.cpp" />
+    <ClCompile Include="src\models\ProjectModel_Serialization.cpp" />
+    <ClCompile Include="src\modules\ModuleCreationDialog.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinition.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinition_Serialization.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinitionDialog_Ports.cpp" />
+    <ClCompile Include="src\modules\ModuleDefinitionDialog_Validation.cpp" />
+    <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
+    <ClCompile Include="src\modules\ModuleEditorWindow.cpp" />
+    <ClCompile Include="src\modules\ModuleForm.cpp" />
+    <ClCompile Include="src\modules\ModuleManager.cpp" />
+    <ClCompile Include="src\modules\ModuleNode.cpp" />
+    <ClCompile Include="src\modules\ModuleNode_Paint.cpp" />
+    <ClCompile Include="src\modules\SubcircuitExtractor.cpp" />
+    <ClCompile Include="src\nodes\CustomNodeDefinition.cpp" />
     <ClCompile Include="src\nodes\NodeBase.cpp" />
     <ClCompile Include="src\nodes\NodeBase_ContextMenu.cpp" />
     <ClCompile Include="src\nodes\NodeBase_Paint.cpp" />
     <ClCompile Include="src\nodes\NodeBase_Properties.cpp" />
-    <ClCompile Include="src\nodes\NodePin.cpp" />
-    <ClInclude Include="src\nodes\NodeConnection.h" />
     <ClCompile Include="src\nodes\NodeConnection.cpp" />
-    <ClCompile Include="src\nodes\NodeFactory.cpp" />
     <ClCompile Include="src\nodes\NodeDefaultConfigurator.cpp" />
-    <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
-    <!-- Node Traits -->
+    <ClCompile Include="src\nodes\NodeFactory.cpp" />
+    <ClCompile Include="src\nodes\NodePin.cpp" />
     <ClCompile Include="src\nodes\traits\DataTypeManageable.cpp" />
-    <!-- Logic Elements -->
-    <ClCompile Include="src\elements\LogicNodes.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Io.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Registers.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Constant.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Bus.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Tags.cpp" />
-    <ClCompile Include="src\elements\LogicNodes_Visual.cpp" />
-    <ClCompile Include="src\elements\GenericLogicNode.cpp" />
-    <ClCompile Include="src\elements\ElementSpec.cpp" />
-    <ClCompile Include="src\elements\ElementSpecs_Protection.cpp" />
-    <ClCompile Include="src\elements\ElementSpecs_Io.cpp" />
-    <ClCompile Include="src\elements\ElementSpecs_Measurement.cpp" />
-    <ClCompile Include="src\elements\ElementSpecs_Complex.cpp" />
-    <ClCompile Include="src\elements\FilterDesign.cpp" />
-    <ClCompile Include="src\elements\ElementSpecs_Filters.cpp" />
-    <ClCompile Include="src\elements\ElementSpecs_TimersSignals.cpp" />
-    <ClCompile Include="src\elements\ElementSpecs_MathLogic.cpp" />
-    <ClCompile Include="src\elements\PortNodes.cpp" />
-    <ClCompile Include="src\elements\CodeBlockNode.cpp" />
-    <!-- Controllers -->
-    <ClCompile Include="src\controllers\CompilationController.cpp" />
-    <ClCompile Include="src\controllers\HardwareController.cpp" />
-    <ClCompile Include="src\controllers\HardwareController_Upload.cpp" />
-    <ClCompile Include="src\controllers\ProjectManager.cpp" />
-    <ClCompile Include="src\controllers\ProjectManager_History.cpp" />
-    <ClCompile Include="src\controllers\ExportController.cpp" />
-    <ClCompile Include="src\controllers\SheetController.cpp" />
-    <ClCompile Include="src\controllers\HelpController.cpp" />
-    <ClCompile Include="src\controllers\CanvasActionController.cpp" />
-    <ClCompile Include="src\controllers\ProjectUndoController.cpp" />
-    <ClCompile Include="src\controllers\OverlayModeController.cpp" />
-    <ClCompile Include="src\controllers\ModuleWorkspaceController.cpp" />
-    <ClCompile Include="src\controllers\ModuleWorkspaceController_Library.cpp" />
-    <ClCompile Include="src\controllers\DockLayoutManager.cpp" />
-    <ClCompile Include="src\controllers\MenuActionManager.cpp" />
-    <ClCompile Include="src\controllers\MenuActionManager_Microcontroller.cpp" />
-    <ClCompile Include="src\controllers\MenuActionManager_View.cpp" />
-    <ClCompile Include="src\controllers\MenuActionManager_Edit.cpp" />
-    <ClCompile Include="src\controllers\MenuActionManager_Help.cpp" />
-    <ClCompile Include="src\controllers\ToolBarManager.cpp" />
-    <!-- UI Panels -->
-    <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
-    <ClCompile Include="src\panels\NodePalettePanel.cpp" />
-    <ClCompile Include="src\panels\NodePalettePanel_Tree.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Tags.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Logic.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Custom.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Conditioning.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Dispatch.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Registers.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp" />
-    <ClCompile Include="src\panels\PropertiesPanel_Bus.cpp" />
+    <ClCompile Include="src\panels\BoundPropertyEditor.cpp" />
     <ClCompile Include="src\panels\ConsolePanel.cpp" />
+    <ClCompile Include="src\panels\DspFilterDesignerDialog.cpp" />
+    <ClCompile Include="src\panels\DspPlotWidget.cpp" />
+    <ClCompile Include="src\panels\DspPlotWidget_Compute.cpp" />
+    <ClCompile Include="src\panels\DspPlotWidget_Protection.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog.cpp" />
     <ClCompile Include="src\panels\ElementDocDialog_Nav.cpp" />
     <ClCompile Include="src\panels\ModulePanel.cpp" />
+    <ClCompile Include="src\panels\NodePalettePanel.cpp" />
+    <ClCompile Include="src\panels\NodePalettePanel_Menu.cpp" />
+    <ClCompile Include="src\panels\NodePalettePanel_Tree.cpp" />
+    <ClCompile Include="src\panels\ProjectTreePanel.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Builders.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Conditioning.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Control.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Custom.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Dsp.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Hardware.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Protection.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Ser.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Settings.cpp" />
+    <ClCompile Include="src\panels\PropertiesPanel_Tags.cpp" />
+    <ClCompile Include="src\panels\VariableOrder.cpp" />
     <ClCompile Include="src\panels\VariablePanel.cpp" />
-    <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp" />
     <ClCompile Include="src\panels\VariablePanel_Actions.cpp" />
+    <ClCompile Include="src\panels\VariablePanel_ImportExport.cpp" />
     <ClCompile Include="src\panels\VariablePanel_Table.cpp" />
-    <ClCompile Include="src\panels\BoundPropertyEditor.cpp" />
     <ClCompile Include="src\panels\VariableTableWidget.cpp" />
-    <!-- Data Models -->
-    <ClCompile Include="src\models\ProjectModel.cpp" />
-    <ClCompile Include="src\models\ProjectModel_Serialization.cpp" />
-    <ClCompile Include="src\models\NodeGraph.cpp" />
-    <!-- Serialization -->
     <ClCompile Include="src\serialization\JsonSerializer.cpp" />
-    <ClCompile Include="src\serialization\JsonSerializer_Graph.cpp" />
     <ClCompile Include="src\serialization\JsonSerializer_Export.cpp" />
-    <!-- Utils -->
-    <ClCompile Include="src\utils\Logger.cpp" />
-    <ClCompile Include="src\utils\HelpManager.cpp" />
-    <ClInclude Include="src\utils\HelpManager.h" />
-    <ClCompile Include="src\utils\MarkdownRenderer.cpp" />
-    <ClCompile Include="src\utils\MarkdownRenderer_Mermaid.cpp" />
-    <ClCompile Include="src\utils\MarkdownRenderer_Doc.cpp" />
-    <ClInclude Include="src\utils\MarkdownRenderer.h" />
-    <ClCompile Include="src\utils\GpuUtils.cpp" />
-    <ClInclude Include="src\utils\GpuUtils.h" />
-    <!-- Clipboard System -->
-    <ClCompile Include="src\clipboard\ClipboardManager.cpp" />
-    <!-- Module System -->
-    <ClInclude Include="src\modules\SubcircuitExtractor.h" />
-    <ClCompile Include="src\modules\SubcircuitExtractor.cpp" />
-    <ClCompile Include="src\modules\ModuleDefinition.cpp" />
-    <ClCompile Include="src\modules\ModuleDefinition_Serialization.cpp" />
-    <ClCompile Include="src\modules\ModuleManager.cpp" />
-    <ClCompile Include="src\modules\ModuleNode.cpp" />
-    <ClCompile Include="src\modules\ModuleNode_Paint.cpp" />
-    <ClCompile Include="src\modules\ModuleCreationDialog.cpp" />
-    <ClCompile Include="src\modules\ModuleEditorWindow.cpp" />
-    <ClCompile Include="src\modules\ModuleEditChoiceDialog.cpp" />
-    <ClCompile Include="src\modules\ModuleDefinitionDialog.cpp" />
-    <ClCompile Include="src\modules\ModuleDefinitionDialog_Ports.cpp" />
-    <ClCompile Include="src\modules\ModuleDefinitionDialog_Validation.cpp" />
-    <!-- Variable System -->
-    <ClCompile Include="src\variables\VariableDefinition.cpp" />
-    <ClCompile Include="src\variables\VariableManager.cpp" />
-    <ClCompile Include="src\variables\VariableManager_Storage.cpp" />
-    <ClCompile Include="src\variables\VariableNode.cpp" />
-    <ClCompile Include="src\variables\VariableReferenceNode.cpp" />
-    <ClCompile Include="src\variables\VariableEvaluator.cpp" />
-    <ClInclude Include="src\variables\VariableEvaluator.h" />
-    <ClCompile Include="src\variables\VariableEvaluator_Parser.cpp" />
-    <ClInclude Include="src\variables\VariableParser.h" />
-    <!-- Board Management -->
-    <ClCompile Include="src\boards\BoardProfile.cpp" />
-    <ClCompile Include="src\boards\BoardProfile_Serialization.cpp" />
-    <ClCompile Include="src\boards\BoardProfile_Pins.cpp" />
-    <ClCompile Include="src\boards\DefaultBoardProfiles.cpp" />
-    <ClCompile Include="src\boards\BoardPanel.cpp" />
-    <ClCompile Include="src\boards\BoardPanel_Telemetry.cpp" />
-    <ClCompile Include="src\boards\BoardPanel_Theme.cpp" />
-    <ClCompile Include="src\boards\BudgetProgressBar.cpp" />
-    <ClCompile Include="src\boards\ProjectSettingsDialog.cpp" />
-    <ClCompile Include="src\boards\ProjectSettingsDialog_Profiles.cpp" />
-    <ClCompile Include="src\boards\settings\GeneralSettingsPage.cpp" />
-    <ClCompile Include="src\boards\settings\TargetBoardPage.cpp" />
-    <ClCompile Include="src\boards\settings\IoPinPages.cpp" />
-    <ClCompile Include="src\boards\settings\MemoryPages.cpp" />
-    <ClCompile Include="src\boards\settings\CustomNodesPage.cpp" />
-    <ClCompile Include="src\boards\settings\EventRecorderPage.cpp" />
-    <ClCompile Include="src\boards\settings\EventRecorderPage_Budget.cpp" />
-    <ClInclude Include="src\boards\BoardProfile.h" />
-    <ClCompile Include="src\boards\BoardMatch.cpp" />
-    <ClCompile Include="src\boards\BoardChange.cpp" />
-    <ClCompile Include="src\models\CompileStats.cpp" />
-    <ClCompile Include="src\dialogs\BoardWindow.cpp" />
-    <ClCompile Include="src\controllers\BoardController.cpp" />
-    <ClCompile Include="src\controllers\PlacementController.cpp" />
-    <ClCompile Include="src\controllers\HardwareController_Status.cpp" />
-    <ClCompile Include="src\controllers\CompilationController_Usage.cpp" />
-    <ClCompile Include="src\controllers\SheetController_Modules.cpp" />
-    <ClCompile Include="src\widgets\NewTabButton.cpp" />
-    <ClCompile Include="src\controllers\CompareController.cpp" />
-    <ClCompile Include="src\dialogs\CompareWindow.cpp" />
-    <ClCompile Include="src\compare\ComparisonReport.cpp" />
-    <ClCompile Include="src\test\CompareTests.cpp" />
-    <ClCompile Include="src\compare\ProjectComparison.cpp" />
-    <ClCompile Include="src\compare\ElementMatching.cpp" />
-    <ClCompile Include="src\compare\ProjectSnapshot.cpp" />
-    <ClCompile Include="src\dialogs\NewProjectWizard.cpp" />
-    <QtMoc Include="src\dialogs\NewProjectWizard.h" />
-    <ClInclude Include="src\boards\BoardMatch.h" />
-    <ClInclude Include="src\boards\BoardChange.h" />
-    <ClInclude Include="src\widgets\NewTabButton.h" />
-    <ClInclude Include="src\utils\TestRun.h" />
-    <ClInclude Include="src\controllers\IdeActions.h" />
-    <ClInclude Include="src\compare\ComparisonReport.h" />
-    <ClInclude Include="src\compare\ProjectComparison.h" />
-    <ClInclude Include="src\compare\ElementMatching.h" />
-    <ClInclude Include="src\compare\ProjectSnapshot.h" />
-    <ClInclude Include="src\models\CompileStats.h" />
-    <QtMoc Include="src\dialogs\BoardWindow.h" />
-    <QtMoc Include="src\controllers\BoardController.h" />
-    <QtMoc Include="src\controllers\PlacementController.h" />
-    <QtMoc Include="src\controllers\CompareController.h" />
-    <QtMoc Include="src\dialogs\CompareWindow.h" />
-    <!-- Custom Nodes System -->
-    <ClCompile Include="src\nodes\CustomNodeDefinition.cpp" />
-    <ClInclude Include="src\nodes\CustomNodeDefinition.h" />
-    <ClCompile Include="src\elements\CustomNode.cpp" />
-    <ClCompile Include="src\boards\CustomNodeEditorDialog.cpp" />
-    <!-- Compiler -->
-    <ClCompile Include="src\compiler\CircuitCompiler.cpp" />
-    <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp" />
-    <ClCompile Include="src\compiler\CircuitCompiler_Aliases.cpp" />
-    <ClCompile Include="src\compiler\ModuleExpansion.cpp" />
-    <ClInclude Include="src\compiler\CircuitCompiler.h" />
-    <ClInclude Include="src\compiler\RecordedLevel.h" />
-    <ClInclude Include="src\compiler\SerProgram.h" />
-    <ClInclude Include="src\comms\RegisterName.h" />
-    <ClInclude Include="src\compiler\ElementExpansion.h" />
-    <ClInclude Include="src\compiler\ElementWriting.h" />
-    <ClInclude Include="src\circuit\DataType.h" />
-    <ClInclude Include="src\circuit\ElementData.h" />
-    <ClInclude Include="src\circuit\Circuit.h" />
-    <ClInclude Include="src\circuit\CanvasCircuit.h" />
-    <ClInclude Include="src\compiler\ModuleExpansion.h" />
-    <ClInclude Include="src\compiler\CompilerNames.h" />
-    <ClInclude Include="src\test\SimulatedBoard.h" />
-    <!-- Communications -->
-    <ClCompile Include="src\comms\BoardComms.cpp" />
-    <ClCompile Include="src\comms\BoardComms_Upload.cpp" />
-    <ClCompile Include="src\comms\BoardComms_Packet.cpp" />
-    <ClCompile Include="src\comms\EventRecordReader.cpp" />
-    <ClCompile Include="src\comms\SerReader.cpp" />
-    <ClCompile Include="src\compiler\SerProgram.cpp" />
-    <ClCompile Include="src\viewers\SerViewerDialog_Board.cpp" />
-    <ClCompile Include="src\compiler\RecordedLevel.cpp" />
-    <ClCompile Include="src\compiler\ElementExpansion.cpp" />
-    <ClCompile Include="src\compiler\ElementWriting.cpp" />
-    <ClCompile Include="src\circuit\ElementData.cpp" />
-    <ClCompile Include="src\circuit\CanvasCircuit.cpp" />
-    <ClCompile Include="src\circuit\Circuit.cpp" />
-    <ClCompile Include="src\compiler\CompilerNames.cpp" />
-    <ClCompile Include="src\viewers\EventViewerDialog_Board.cpp" />
-    <!-- Self Test -->
-    <ClCompile Include="src\test\SelfTest.cpp" />
+    <ClCompile Include="src\serialization\JsonSerializer_Graph.cpp" />
+    <ClCompile Include="src\settings\AppSettings.cpp" />
+    <ClCompile Include="src\styles\CodeColors.cpp" />
+    <ClCompile Include="src\styles\StyleSheet.cpp" />
+    <ClCompile Include="src\styles\ThemeColors.cpp" />
+    <ClCompile Include="src\styles\ThemeManager.cpp" />
+    <ClCompile Include="src\styles\ThemeManager_Presets.cpp" />
     <ClCompile Include="src\test\BoardTests.cpp" />
     <ClCompile Include="src\test\CanvasTests.cpp" />
     <ClCompile Include="src\test\CommsTests.cpp" />
+    <ClCompile Include="src\test\CompareTests.cpp" />
     <ClCompile Include="src\test\CompilerTests.cpp" />
+    <ClCompile Include="src\test\DocScreenshots.cpp" />
     <ClCompile Include="src\test\ElementTests.cpp" />
+    <ClCompile Include="src\test\GuideScreenshots.cpp" />
     <ClCompile Include="src\test\HdlTests.cpp" />
     <ClCompile Include="src\test\HelpTests.cpp" />
     <ClCompile Include="src\test\InspectorTests.cpp" />
+    <ClCompile Include="src\test\MessageTests.cpp" />
     <ClCompile Include="src\test\ModuleTests.cpp" />
     <ClCompile Include="src\test\ProjectTests.cpp" />
     <ClCompile Include="src\test\ProtectionTests.cpp" />
     <ClCompile Include="src\test\RecorderTests.cpp" />
+    <ClCompile Include="src\test\SelfTest.cpp" />
+    <ClCompile Include="src\test\ThemeTests.cpp" />
     <ClCompile Include="src\test\VariableTests.cpp" />
     <ClCompile Include="src\test\WindowTests.cpp" />
-    <ClInclude Include="src\test\ElementBench.h" />
-    <ClInclude Include="src\test\TestSupport.h" />
-    <ClInclude Include="src\test\SelfTest.h" />
-    <ClCompile Include="src\viewers\SerViewerDialog.cpp" />
-    <ClCompile Include="src\viewers\SerViewerDialog_Session.cpp" />
-    <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
-    <ClCompile Include="src\viewers\WaveformCanvas.cpp" />
-    <ClCompile Include="src\viewers\EventViewerDialog.cpp" />
-    <ClCompile Include="src\viewers\EventViewerDialog_Session.cpp" />
+    <ClCompile Include="src\utils\GpuUtils.cpp" />
+    <ClCompile Include="src\utils\HelpManager.cpp" />
+    <ClCompile Include="src\utils\Logger.cpp" />
+    <ClCompile Include="src\utils\MarkdownRenderer.cpp" />
+    <ClCompile Include="src\utils\MarkdownRenderer_Doc.cpp" />
+    <ClCompile Include="src\utils\MarkdownRenderer_Mermaid.cpp" />
+    <ClCompile Include="src\variables\VariableDefinition.cpp" />
+    <ClCompile Include="src\variables\VariableEvaluator.cpp" />
+    <ClCompile Include="src\variables\VariableEvaluator_Parser.cpp" />
+    <ClCompile Include="src\variables\VariableManager.cpp" />
+    <ClCompile Include="src\variables\VariableManager_Storage.cpp" />
+    <ClCompile Include="src\variables\VariableNode.cpp" />
+    <ClCompile Include="src\variables\VariableReferenceNode.cpp" />
     <ClCompile Include="src\viewers\EventTabWidget.cpp" />
+    <ClCompile Include="src\viewers\EventViewerDialog.cpp" />
+    <ClCompile Include="src\viewers\EventViewerDialog_Board.cpp" />
+    <ClCompile Include="src\viewers\EventViewerDialog_Session.cpp" />
     <ClCompile Include="src\viewers\InteractiveDisassemblyViewer.cpp" />
-    <ClCompile Include="src\panels\DspPlotWidget.cpp" />
-    <ClCompile Include="src\panels\DspPlotWidget_Protection.cpp" />
-    <ClCompile Include="src\panels\DspPlotWidget_Compute.cpp" />
-    <ClCompile Include="src\panels\DspFilterDesignerDialog.cpp" />
-    <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp" />
-    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Theme.cpp" />
-    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Storage.cpp" />
-    <ClCompile Include="src\dialogs\LowFpsPromptDialog.cpp" />
-    <ClCompile Include="src\dialogs\CodeBlockTextEdit.cpp" />
-    <ClCompile Include="src\dialogs\CodeBlockHighlighter.cpp" />
-    <ClCompile Include="src\dialogs\HdlLanguage.cpp" />
-    <ClCompile Include="src\test\DocScreenshots.cpp" />
-    <ClCompile Include="src\test\GuideScreenshots.cpp" />
-    <ClCompile Include="src\dialogs\HdlLanguage_Format.cpp" />
-    <ClCompile Include="src\dialogs\CodeBlockAssist.cpp" />
-    <ClCompile Include="src\dialogs\CodeBlockFindBar.cpp" />
+    <ClCompile Include="src\viewers\SerViewerDialog.cpp" />
+    <ClCompile Include="src\viewers\SerViewerDialog_Board.cpp" />
+    <ClCompile Include="src\viewers\SerViewerDialog_Session.cpp" />
+    <ClCompile Include="src\viewers\WaveformCanvas.cpp" />
+    <ClCompile Include="src\viewers\WaveformPlotWidget.cpp" />
+    <ClCompile Include="src\widgets\Messages.cpp" />
+    <ClCompile Include="src\widgets\NewTabButton.cpp" />
+    <ClCompile Include="src\widgets\Tables.cpp" />
     <ClCompile Include="src\widgets\TitleBar.cpp" />
-    <ClCompile Include="src\dialogs\CodeBlockEditorDialog.cpp" />
-    <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Validation.cpp" />
-    <ClCompile Include="src\dialogs\CodeBlockEditorDialog_Ports.cpp" />
-    <ClCompile Include="src\styles\ThemeManager.cpp" />
-    <ClCompile Include="src\styles\ThemeManager_Presets.cpp" />
+    <ClCompile Include="stdafx.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
   </ItemGroup>
-  <!-- MOC Files -->
   <ItemGroup>
-    <QtMoc Include="src\elements\CodeBlockNode.h" />
-    <QtMoc Include="src\dialogs\CodeBlockTextEdit.h" />
-    <QtMoc Include="src\dialogs\CodeBlockHighlighter.h" />
-    <QtMoc Include="src\dialogs\CodeBlockAssist.h" />
-    <QtMoc Include="src\dialogs\CodeBlockFindBar.h" />
-    <QtMoc Include="src\widgets\TitleBar.h" />
-    <ClInclude Include="src\dialogs\HdlLanguage.h" />
-    <ClInclude Include="src\test\DocScreenshots.h" />
-    <ClInclude Include="src\test\GuideScreenshots.h" />
-    <QtMoc Include="src\dialogs\CodeBlockEditorDialog.h" />
-    <QtMoc Include="src\dialogs\LowFpsPromptDialog.h" />
-    <QtMoc Include="src\styles\ThemeManager.h" />
-    <QtMoc Include="src\dialogs\ApplicationOptionsDialog.h" />
+    <QtMoc Include="LogicElementsIDE.h" />
     <QtMoc Include="src\boards\BoardPanel.h" />
     <QtMoc Include="src\boards\BudgetProgressBar.h" />
+    <QtMoc Include="src\boards\CustomNodeEditorDialog.h" />
     <QtMoc Include="src\boards\ProjectSettingsDialog.h" />
-    <QtMoc Include="src\boards\settings\GeneralSettingsPage.h" />
-    <QtMoc Include="src\boards\settings\TargetBoardPage.h" />
-    <QtMoc Include="src\boards\settings\IoPinPages.h" />
-    <QtMoc Include="src\boards\settings\MemoryPages.h" />
     <QtMoc Include="src\boards\settings\CustomNodesPage.h" />
     <QtMoc Include="src\boards\settings\EventRecorderPage.h" />
-    <QtMoc Include="src\boards\CustomNodeEditorDialog.h" />
-    <QtMoc Include="src\elements\CustomNode.h" />
+    <QtMoc Include="src\boards\settings\GeneralSettingsPage.h" />
+    <QtMoc Include="src\boards\settings\IoPinPages.h" />
+    <QtMoc Include="src\boards\settings\MemoryPages.h" />
+    <QtMoc Include="src\boards\settings\TargetBoardPage.h" />
+    <QtMoc Include="src\canvas\ConnectionManager.h" />
+    <QtMoc Include="src\canvas\EventHandler.h" />
+    <QtMoc Include="src\canvas\GridRenderer.h" />
+    <QtMoc Include="src\canvas\ModuleCanvasCoordinator.h" />
+    <QtMoc Include="src\canvas\NodeGraphicsScene.h" />
+    <QtMoc Include="src\canvas\NodeGraphicsView.h" />
+    <QtMoc Include="src\canvas\PerformanceBannerWidget.h" />
+    <QtMoc Include="src\canvas\SelectionManager.h" />
+    <QtMoc Include="src\clipboard\ClipboardManager.h" />
     <QtMoc Include="src\comms\BoardComms.h" />
     <QtMoc Include="src\comms\EventRecordReader.h" />
     <QtMoc Include="src\comms\SerReader.h" />
-    <QtMoc Include="src\canvas\NodeGraphicsScene.h" />
-    <QtMoc Include="src\canvas\NodeGraphicsView.h" />
-    <QtMoc Include="src\canvas\SelectionManager.h" />
-    <QtMoc Include="src\canvas\ConnectionManager.h" />
-    <QtMoc Include="src\canvas\GridRenderer.h" />
-    <QtMoc Include="src\canvas\EventHandler.h" />
-    <QtMoc Include="src\canvas\PerformanceBannerWidget.h" />
-    <QtMoc Include="src\canvas\ModuleCanvasCoordinator.h" />
-    <QtMoc Include="src\nodes\NodeBase.h" />
-    <QtMoc Include="src\nodes\NodePin.h" />
-    <QtMoc Include="src\nodes\NodeFactory.h" />
-    <QtMoc Include="src\elements\LogicNodes.h" />
+    <QtMoc Include="src\controllers\BoardController.h" />
+    <QtMoc Include="src\controllers\CanvasActionController.h" />
+    <QtMoc Include="src\controllers\CompareController.h" />
+    <QtMoc Include="src\controllers\CompilationController.h" />
+    <QtMoc Include="src\controllers\DockLayoutManager.h" />
+    <QtMoc Include="src\controllers\ExportController.h" />
+    <QtMoc Include="src\controllers\HardwareController.h" />
+    <QtMoc Include="src\controllers\HelpController.h" />
+    <QtMoc Include="src\controllers\MenuActionManager.h" />
+    <QtMoc Include="src\controllers\ModuleWorkspaceController.h" />
+    <QtMoc Include="src\controllers\OverlayModeController.h" />
+    <QtMoc Include="src\controllers\PlacementController.h" />
+    <QtMoc Include="src\controllers\ProjectManager.h" />
+    <QtMoc Include="src\controllers\ProjectUndoController.h" />
+    <QtMoc Include="src\controllers\SheetController.h" />
+    <QtMoc Include="src\controllers\ToolBarManager.h" />
+    <QtMoc Include="src\dialogs\ApplicationOptionsDialog.h" />
+    <QtMoc Include="src\dialogs\BoardWindow.h" />
+    <QtMoc Include="src\dialogs\CodeBlockAssist.h" />
+    <QtMoc Include="src\dialogs\CodeBlockEditorDialog.h" />
+    <QtMoc Include="src\dialogs\CodeBlockFindBar.h" />
+    <QtMoc Include="src\dialogs\CodeBlockHighlighter.h" />
+    <QtMoc Include="src\dialogs\CodeBlockTextEdit.h" />
+    <QtMoc Include="src\dialogs\CompareWindow.h" />
+    <QtMoc Include="src\dialogs\LowFpsPromptDialog.h" />
+    <QtMoc Include="src\dialogs\NewProjectWizard.h" />
+    <QtMoc Include="src\elements\CodeBlockNode.h" />
+    <QtMoc Include="src\elements\CustomNode.h" />
     <QtMoc Include="src\elements\GenericLogicNode.h" />
+    <QtMoc Include="src\elements\LogicNodes.h" />
     <QtMoc Include="src\elements\PortNodes.h" />
-    <QtMoc Include="src\panels\ProjectTreePanel.h" />
-    <QtMoc Include="src\panels\NodePalettePanel.h" />
-    <QtMoc Include="src\panels\PropertiesPanel.h" />
-    <QtMoc Include="src\panels\ConsolePanel.h" />
-    <QtMoc Include="src\models\ProjectModel.h" />
     <QtMoc Include="src\models\NodeGraph.h" />
-    <QtMoc Include="src\serialization\JsonSerializer.h" />
-    <!-- Clipboard System MOC -->
-    <QtMoc Include="src\clipboard\ClipboardManager.h" />
-    <!-- Module System MOC -->
+    <QtMoc Include="src\models\ProjectModel.h" />
+    <QtMoc Include="src\modules\ModuleCreationDialog.h" />
     <QtMoc Include="src\modules\ModuleDefinition.h" />
+    <QtMoc Include="src\modules\ModuleDefinitionDialog.h" />
+    <QtMoc Include="src\modules\ModuleEditChoiceDialog.h" />
+    <QtMoc Include="src\modules\ModuleEditorWindow.h" />
     <QtMoc Include="src\modules\ModuleManager.h" />
     <QtMoc Include="src\modules\ModuleNode.h" />
-    <QtMoc Include="src\modules\ModuleCreationDialog.h" />
-    <QtMoc Include="src\modules\ModuleEditorWindow.h" />
-    <QtMoc Include="src\modules\ModuleEditChoiceDialog.h" />
-    <QtMoc Include="src\modules\ModuleDefinitionDialog.h" />
-    <!-- Variable System MOC -->
+    <QtMoc Include="src\nodes\NodeBase.h" />
+    <QtMoc Include="src\nodes\NodeFactory.h" />
+    <QtMoc Include="src\nodes\NodePin.h" />
+    <QtMoc Include="src\panels\BoundPropertyEditor.h" />
+    <QtMoc Include="src\panels\ConsolePanel.h" />
+    <QtMoc Include="src\panels\DspFilterDesignerDialog.h" />
+    <QtMoc Include="src\panels\DspPlotWidget.h" />
+    <QtMoc Include="src\panels\ElementDocDialog.h" />
+    <QtMoc Include="src\panels\ModulePanel.h" />
+    <QtMoc Include="src\panels\NodePalettePanel.h" />
+    <QtMoc Include="src\panels\ProjectTreePanel.h" />
+    <QtMoc Include="src\panels\PropertiesPanel.h" />
+    <QtMoc Include="src\panels\VariablePanel.h" />
+    <QtMoc Include="src\panels\VariableTableWidget.h" />
+    <QtMoc Include="src\serialization\JsonSerializer.h" />
+    <QtMoc Include="src\styles\ThemeManager.h" />
     <QtMoc Include="src\variables\VariableDefinition.h" />
     <QtMoc Include="src\variables\VariableManager.h" />
     <QtMoc Include="src\variables\VariableNode.h" />
     <QtMoc Include="src\variables\VariableReferenceNode.h" />
-    <!-- Panel System MOC -->
-    <QtMoc Include="src\panels\ElementDocDialog.h" />
-    <QtMoc Include="src\panels\ModulePanel.h" />
-    <QtMoc Include="src\panels\VariablePanel.h" />
-    <QtMoc Include="src\panels\BoundPropertyEditor.h" />
-    <QtMoc Include="src\panels\VariableTableWidget.h" />
-    <QtMoc Include="src\panels\DspPlotWidget.h" />
-    <QtMoc Include="src\panels\DspFilterDesignerDialog.h" />
-    <!-- Viewers MOC -->
-    <QtMoc Include="src\viewers\SerViewerDialog.h" />
-    <QtMoc Include="src\viewers\WaveformPlotWidget.h" />
-    <QtMoc Include="src\viewers\WaveformCanvas.h" />
-    <QtMoc Include="src\viewers\EventViewerDialog.h" />
     <QtMoc Include="src\viewers\EventTabWidget.h" />
+    <QtMoc Include="src\viewers\EventViewerDialog.h" />
     <QtMoc Include="src\viewers\InteractiveDisassemblyViewer.h" />
-    <!-- Controllers MOC -->
-    <QtMoc Include="src\controllers\CompilationController.h" />
-    <QtMoc Include="src\controllers\HardwareController.h" />
-    <QtMoc Include="src\controllers\ProjectManager.h" />
-    <QtMoc Include="src\controllers\ExportController.h" />
-    <QtMoc Include="src\controllers\SheetController.h" />
-    <QtMoc Include="src\controllers\HelpController.h" />
-    <QtMoc Include="src\controllers\CanvasActionController.h" />
-    <QtMoc Include="src\controllers\ProjectUndoController.h" />
-    <QtMoc Include="src\controllers\OverlayModeController.h" />
-    <QtMoc Include="src\controllers\ModuleWorkspaceController.h" />
-    <QtMoc Include="src\controllers\DockLayoutManager.h" />
-    <QtMoc Include="src\controllers\MenuActionManager.h" />
-    <QtMoc Include="src\controllers\ToolBarManager.h" />
+    <QtMoc Include="src\viewers\SerViewerDialog.h" />
+    <QtMoc Include="src\viewers\WaveformCanvas.h" />
+    <QtMoc Include="src\viewers\WaveformPlotWidget.h" />
+    <QtMoc Include="src\widgets\TitleBar.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\boards\BoardChange.h" />
+    <ClInclude Include="src\boards\BoardMatch.h" />
+    <ClInclude Include="src\boards\BoardProfile.h" />
+    <ClInclude Include="src\canvas\CanvasAlignmentUtils.h" />
+    <ClInclude Include="src\canvas\OverlayMode.h" />
+    <ClInclude Include="src\canvas\SceneGraphBinder.h" />
+    <ClInclude Include="src\circuit\CanvasCircuit.h" />
+    <ClInclude Include="src\circuit\Circuit.h" />
+    <ClInclude Include="src\circuit\DataType.h" />
+    <ClInclude Include="src\circuit\ElementData.h" />
+    <ClInclude Include="src\comms\RegisterName.h" />
+    <ClInclude Include="src\compare\ComparisonReport.h" />
+    <ClInclude Include="src\compare\ElementMatching.h" />
+    <ClInclude Include="src\compare\ProjectComparison.h" />
+    <ClInclude Include="src\compare\ProjectSnapshot.h" />
+    <ClInclude Include="src\compiler\CircuitCompiler.h" />
+    <ClInclude Include="src\compiler\CompilerNames.h" />
+    <ClInclude Include="src\compiler\ElementExpansion.h" />
+    <ClInclude Include="src\compiler\ElementWriting.h" />
+    <ClInclude Include="src\compiler\ModuleExpansion.h" />
+    <ClInclude Include="src\compiler\RecordedLevel.h" />
+    <ClInclude Include="src\compiler\SerProgram.h" />
+    <ClInclude Include="src\controllers\IdeActions.h" />
+    <ClInclude Include="src\dialogs\HdlLanguage.h" />
+    <ClInclude Include="src\elements\ElementSpec.h" />
+    <ClInclude Include="src\elements\FilterDesign.h" />
+    <ClInclude Include="src\models\CompileStats.h" />
+    <ClInclude Include="src\models\ProjectInfo.h" />
+    <ClInclude Include="src\models\RecordingConfig.h" />
+    <ClInclude Include="src\modules\ModuleForm.h" />
+    <ClInclude Include="src\modules\SubcircuitExtractor.h" />
+    <ClInclude Include="src\nodes\CustomNodeDefinition.h" />
+    <ClInclude Include="src\nodes\NodeConnection.h" />
+    <ClInclude Include="src\nodes\NodeDefaultConfigurator.h" />
+    <ClInclude Include="src\nodes\traits\DataTypeManageable.h" />
+    <ClInclude Include="src\panels\InspectorDockWidget.h" />
+    <ClInclude Include="src\panels\VariableOrder.h" />
+    <ClInclude Include="src\settings\AppSettings.h" />
+    <ClInclude Include="src\styles\CodeColors.h" />
+    <ClInclude Include="src\styles\ThemeColors.h" />
+    <ClInclude Include="src\test\DocScreenshots.h" />
+    <ClInclude Include="src\test\ElementBench.h" />
+    <ClInclude Include="src\test\GuideScreenshots.h" />
+    <ClInclude Include="src\test\SelfTest.h" />
+    <ClInclude Include="src\test\SimulatedBoard.h" />
+    <ClInclude Include="src\test\TestSupport.h" />
+    <ClInclude Include="src\utils\FormatBytes.h" />
+    <ClInclude Include="src\utils\GpuUtils.h" />
+    <ClInclude Include="src\utils\HelpManager.h" />
+    <ClInclude Include="src\utils\Logger.h" />
+    <ClInclude Include="src\utils\LogLevel.h" />
+    <ClInclude Include="src\utils\MarkdownRenderer.h" />
+    <ClInclude Include="src\utils\TestRun.h" />
+    <ClInclude Include="src\variables\VariableEvaluator.h" />
+    <ClInclude Include="src\variables\VariableParser.h" />
+    <ClInclude Include="src\Version.h" />
+    <ClInclude Include="src\widgets\Messages.h" />
+    <ClInclude Include="src\widgets\NewTabButton.h" />
+    <ClInclude Include="src\widgets\Tables.h" />
+    <ClInclude Include="stdafx.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtUic Include="LogicElementsIDE.ui" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="LogicElementsIDE.qrc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="LogicElementsIDE.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
@@ -531,4 +534,20 @@
   </ImportGroup>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <!-- A file that isn't listed above would silently not be built, and its tests wouldn't run -->
+  <Target Name="CheckSourceList" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <ListedFile Include="@(ClCompile);@(ClInclude);@(QtMoc);@(QtUic);@(QtRcc);@(ResourceCompile)" />
+      <UnlistedFile Include="main.cpp;stdafx.*;LogicElementsIDE*.cpp;LogicElementsIDE*.h;LogicElementsIDE*.ui;LogicElementsIDE*.qrc;LogicElementsIDE*.rc;src\**\*.cpp;src\**\*.h;src\**\*.ui;src\**\*.qrc;src\**\*.rc" Exclude="@(ListedFile)" />
+      <DeletedFile Include="@(ListedFile)" Condition="!Exists('%(FullPath)')" />
+      <HeaderWithoutMoc Include="@(ClInclude)" Condition="Exists('%(FullPath)') And $([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(FullPath)')), '(?m)^\s*Q_(OBJECT|GADGET|NAMESPACE)'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <SourceListHelp>Run: python packaging/project_files.py</SourceListHelp>
+    </PropertyGroup>
+    <Error Condition="'@(UnlistedFile)' != ''" File="$(MSBuildProjectFile)" Text="Not in the project, so not built: @(UnlistedFile, ', '). $(SourceListHelp)" ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'@(DeletedFile)' != ''" File="$(MSBuildProjectFile)" Text="In the project, but deleted: @(DeletedFile, ', '). $(SourceListHelp)" ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'@(HeaderWithoutMoc)' != ''" File="$(MSBuildProjectFile)" Text="Has Q_OBJECT, but is listed as ClInclude and not as QtMoc: @(HeaderWithoutMoc, ', '). $(SourceListHelp)" ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'@(UnlistedFile)@(DeletedFile)@(HeaderWithoutMoc)' != ''" File="$(MSBuildProjectFile)" Text="The list of source files is out of date." />
+  </Target>
 </Project>

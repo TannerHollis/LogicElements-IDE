@@ -8,7 +8,6 @@
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QGroupBox>
 #include <QtWidgets/QDialogButtonBox>
-#include <QtWidgets/QMessageBox>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QClipboard>
 #include <QtCore/QRegularExpression>

@@ -3,7 +3,9 @@
 #include "../circuit/Circuit.h"
 #include <QtCore/QHash>
 #include <QtCore/QJsonObject>
+#include <QtCore/QJsonValue>
 #include <QtCore/QString>
+#include <QtCore/QVariant>
 
 class BoardProfile;
 
@@ -19,6 +21,9 @@ struct CircuitWriting
 
 /** The data type of a constant: by name, or by number as older projects keep it, or else that of its pin */
 DataType constantType(const ElementData& e, DataType ofPin);
+
+/** The value of a variable as the compiler reads it: a number, or a text that may be a formula. Undefined if there is none */
+QJsonValue compilerValue(const QVariant& value, DataType type);
 
 /** Writes an element into the JSON for the compiler: its type and settings. Its name is already there */
 void writeElement(const CircuitElement& e, QJsonObject& el, CircuitWriting& writing);

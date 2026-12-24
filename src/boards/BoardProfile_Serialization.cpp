@@ -7,9 +7,12 @@
 #include <QtCore/QJsonArray>
 #include <QtCore/QDebug>
 #include <algorithm>
+#include <initializer_list>
+
+namespace {
 
 /// How many pins a board has if its config only describes them
-static int countPins(const QMap<QString, PinInfo>& pins)
+int countPins(const QMap<QString, PinInfo>& pins)
 {
     int count = static_cast<int>(pins.size());
     for (auto it = pins.begin(); it != pins.end(); ++it) {
@@ -19,6 +22,80 @@ static int countPins(const QMap<QString, PinInfo>& pins)
     }
     return count;
 }
+
+struct PinMaps
+{
+    QJsonObject inputs;
+    QJsonObject outputs;
+};
+
+/** The digital pins: under "digital", or else in lists of their own */
+PinMaps digitalPinsOf(const QJsonObject& pinMap)
+{
+    const QJsonObject from = pinMap["digital"].isObject() ? pinMap["digital"].toObject() : pinMap;
+    return {from["inputs"].toObject(), from["outputs"].toObject()};
+}
+
+/** The analog pins: under "analog", or else in lists of their own, of which "analog" can be the one of the inputs */
+PinMaps analogPinsOf(const QJsonObject& pinMap)
+{
+    const QJsonObject analog = pinMap["analog"].toObject();
+    if (analog.contains("inputs") || analog.contains("outputs")) return {analog["inputs"].toObject(), analog["outputs"].toObject()};
+    const char* inputs = pinMap.contains("analogs") ? "analogs" : pinMap.contains("analog") ? "analog" : "analog_inputs";
+    return {pinMap[QLatin1String(inputs)].toObject(), pinMap["analog_outputs"].toObject()};
+}
+
+PinInfo readPin(const QString& key, const QJsonObject& json, const QString& usualMode = QString())
+{
+    PinInfo info;
+    info.address = BoardProfile::normalizeAddressKey(key);
+    info.alias = info.boardAlias = json["alias"].toString();
+    info.pin = json["pin"].toVariant().toString(); // an Arduino has numbers
+    info.desc = json["desc"].toString();
+    if (!usualMode.isEmpty()) info.mode = json["mode"].toString(usualMode);
+    return info;
+}
+
+QJsonObject writePins(const QMap<QString, PinInfo>& pins, bool digital)
+{
+    QJsonObject written;
+    for (auto it = pins.begin(); it != pins.end(); ++it) {
+        const PinInfo& pin = it.value();
+        QJsonObject p;
+        p["alias"] = pin.alias;
+        if (!pin.pin.isEmpty()) p["pin"] = pin.pin;
+        p["desc"] = pin.desc;
+        if (digital && !pin.mode.isEmpty()) p["mode"] = pin.mode;
+        written[it.key()] = p;
+    }
+    return written;
+}
+
+/** The first of these limits that the config has, or else the usual one. Older configs have other names. */
+int limitOf(const QJsonObject& limits, std::initializer_list<const char*> names, int usual)
+{
+    for (const char* name : names) {
+        if (limits.contains(QLatin1String(name))) return limits[QLatin1String(name)].toInt(usual);
+    }
+    return usual;
+}
+
+BoardFeatures readFeatures(const QJsonObject& feat, BoardFeatures features)
+{
+    features.protection = feat["protection"].toBool(true);
+    features.serialBus = feat["serial_bus"].toBool(true);
+    features.dsp = feat["dsp"].toBool(true);
+    features.complex = feat["complex"].toBool(true);
+    features.analog = feat["analog"].toBool(true);
+    features.fpu = feat["fpu"].toBool(true);
+    features.eventRecorder = feat["event_recorder"].toBool(true);
+    features.safeOutputs = feat["safe_outputs"].toBool(true);
+    features.i2cDevices = feat["i2c_devices"].toInt(4);
+    features.spiDevices = feat["spi_devices"].toInt(4);
+    return features;
+}
+
+} // namespace
 
 bool BoardProfile::loadFromFile(const QString& filePath)
 {
@@ -55,151 +132,54 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     m_firmwareVersion = dev["firmware_version"].toString("1.0");
     m_protocolVersion = dev["protocol_version"].toInt(1);
 
-    QJsonObject lim = root["limits"].toObject();
+    readPinMap(root["pin_map"].toObject());
+    readLimits(root["limits"].toObject()); // after the pins, which it counts
+    m_features = readFeatures(root["features"].toObject(), m_features);
+    m_customNodes = CustomNodeDefinition::listFromJson(root["custom_nodes"].toArray());
+    return true;
+}
 
-    // Parse pin mappings first so limits can be derived if not explicitly specified
+void BoardProfile::readPinMap(const QJsonObject& pinMap)
+{
     m_inputPins.clear();
     m_outputPins.clear();
     m_analogPins.clear();
     m_analogOutputPins.clear();
-    QJsonObject pinMap = root["pin_map"].toObject();
 
-    // Digital inputs & outputs (hierarchical "digital" or flat "inputs"/"outputs")
-    QJsonObject inObj;
-    QJsonObject outObj;
-    if (pinMap.contains("digital") && pinMap["digital"].isObject()) {
-        QJsonObject dig = pinMap["digital"].toObject();
-        inObj = dig["inputs"].toObject();
-        outObj = dig["outputs"].toObject();
-    } else {
-        inObj = pinMap["inputs"].toObject();
-        outObj = pinMap["outputs"].toObject();
-    }
-
-    for (auto it = inObj.begin(); it != inObj.end(); ++it) {
-        QJsonObject p = it.value().toObject();
-        PinInfo info;
-        info.address = normalizeAddressKey(it.key());
-        info.alias = info.boardAlias = p["alias"].toString();
-        info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
-        info.desc = p["desc"].toString();
-        info.mode = p["mode"].toString("Pull-Up");
-        info.debounceMs = info.boardDebounceMs = p["debounce_ms"].toInt(20);
+    const PinMaps digital = digitalPinsOf(pinMap);
+    for (auto it = digital.inputs.begin(); it != digital.inputs.end(); ++it) {
+        PinInfo info = readPin(it.key(), it.value().toObject(), "Pull-Up");
+        info.debounceMs = info.boardDebounceMs = it.value().toObject()["debounce_ms"].toInt(20);
         m_inputPins[info.address] = info;
     }
-
-    for (auto it = outObj.begin(); it != outObj.end(); ++it) {
-        QJsonObject p = it.value().toObject();
-        PinInfo info;
-        info.address = normalizeAddressKey(it.key());
-        info.alias = info.boardAlias = p["alias"].toString();
-        info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
-        info.desc = p["desc"].toString();
-        info.mode = p["mode"].toString("Push-Pull");
+    for (auto it = digital.outputs.begin(); it != digital.outputs.end(); ++it) {
+        const PinInfo info = readPin(it.key(), it.value().toObject(), "Push-Pull");
         m_outputPins[info.address] = info;
     }
 
-    // Analog inputs & outputs (hierarchical "analog" or flat "analogs"/"analog_outputs")
-    QJsonObject ainObj;
-    QJsonObject aoutObj;
-    if (pinMap.contains("analog") && pinMap["analog"].isObject() &&
-        (pinMap["analog"].toObject().contains("inputs") || pinMap["analog"].toObject().contains("outputs"))) {
-        QJsonObject an = pinMap["analog"].toObject();
-        ainObj = an["inputs"].toObject();
-        aoutObj = an["outputs"].toObject();
-    } else {
-        if (pinMap.contains("analogs")) {
-            ainObj = pinMap["analogs"].toObject();
-        } else if (pinMap.contains("analog")) {
-            ainObj = pinMap["analog"].toObject();
-        } else if (pinMap.contains("analog_inputs")) {
-            ainObj = pinMap["analog_inputs"].toObject();
-        }
-        if (pinMap.contains("analog_outputs")) {
-            aoutObj = pinMap["analog_outputs"].toObject();
-        }
+    const PinMaps analog = analogPinsOf(pinMap);
+    for (auto it = analog.inputs.begin(); it != analog.inputs.end(); ++it) {
+        const PinInfo info = readPin(it.key(), it.value().toObject());
+        (info.address.startsWith("%AOUT") ? m_analogOutputPins : m_analogPins)[info.address] = info;
     }
-
-    for (auto it = ainObj.begin(); it != ainObj.end(); ++it) {
-        QJsonObject p = it.value().toObject();
-        PinInfo info;
-        info.address = normalizeAddressKey(it.key());
-        info.alias = info.boardAlias = p["alias"].toString();
-        info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
-        info.desc = p["desc"].toString();
-        if (info.address.startsWith("%AOUT")) {
-            m_analogOutputPins[info.address] = info;
-        } else {
-            m_analogPins[info.address] = info;
-        }
-    }
-
-    for (auto it = aoutObj.begin(); it != aoutObj.end(); ++it) {
-        QJsonObject p = it.value().toObject();
-        PinInfo info;
-        info.address = normalizeAddressKey(it.key());
-        info.alias = info.boardAlias = p["alias"].toString();
-        info.pin = p["pin"].toVariant().toString(); // an Arduino has numbers
-        info.desc = p["desc"].toString();
+    for (auto it = analog.outputs.begin(); it != analog.outputs.end(); ++it) {
+        const PinInfo info = readPin(it.key(), it.value().toObject());
         m_analogOutputPins[info.address] = info;
     }
+}
 
-    if (lim.contains("digital_inputs")) {
-        m_limits.digitalInputs = lim["digital_inputs"].toInt(countPins(m_inputPins));
-    } else {
-        m_limits.digitalInputs = countPins(m_inputPins);
-    }
+void BoardProfile::readLimits(const QJsonObject& lim)
+{
+    m_limits.digitalInputs = limitOf(lim, {"digital_inputs"}, countPins(m_inputPins));
+    m_limits.digitalOutputs = limitOf(lim, {"digital_outputs"}, countPins(m_outputPins));
+    m_limits.analogInputs = limitOf(lim, {"analog_inputs"}, countPins(m_analogPins));
+    m_limits.analogOutputs = limitOf(lim, {"analog_outputs"}, countPins(m_analogOutputPins));
 
-    if (lim.contains("digital_outputs")) {
-        m_limits.digitalOutputs = lim["digital_outputs"].toInt(countPins(m_outputPins));
-    } else {
-        m_limits.digitalOutputs = countPins(m_outputPins);
-    }
-
-    if (lim.contains("analog_inputs")) {
-        m_limits.analogInputs = lim["analog_inputs"].toInt(countPins(m_analogPins));
-    } else {
-        m_limits.analogInputs = countPins(m_analogPins);
-    }
-
-    if (lim.contains("analog_outputs")) {
-        m_limits.analogOutputs = lim["analog_outputs"].toInt(countPins(m_analogOutputPins));
-    } else {
-        m_limits.analogOutputs = countPins(m_analogOutputPins);
-    }
-
-    // Dynamic internal registers default to architectural limits unless explicitly specified
-    if (lim.contains("coils")) {
-        m_limits.boolRegs = lim["coils"].toInt(LE_ARCH_MAX_BOOL_REGS);
-    } else if (lim.contains("bool_registers")) {
-        m_limits.boolRegs = lim["bool_registers"].toInt(LE_ARCH_MAX_BOOL_REGS);
-    } else if (lim.contains("bool_regs")) {
-        m_limits.boolRegs = lim["bool_regs"].toInt(LE_ARCH_MAX_BOOL_REGS);
-    } else {
-        m_limits.boolRegs = LE_ARCH_MAX_BOOL_REGS;
-    }
-
-    if (lim.contains("int_regs")) {
-        m_limits.intRegs = lim["int_regs"].toInt(LE_ARCH_MAX_INT_REGS);
-    } else {
-        m_limits.intRegs = LE_ARCH_MAX_INT_REGS;
-    }
-
-    if (lim.contains("floats")) {
-        m_limits.floats = lim["floats"].toInt(LE_ARCH_MAX_FLOATS);
-    } else if (lim.contains("float_registers")) {
-        m_limits.floats = lim["float_registers"].toInt(LE_ARCH_MAX_FLOATS);
-    } else {
-        m_limits.floats = LE_ARCH_MAX_FLOATS;
-    }
-
-    if (lim.contains("complex_registers")) {
-        m_limits.complexRegs = lim["complex_registers"].toInt(LE_ARCH_MAX_COMPLEX);
-    } else if (lim.contains("complex_regs")) {
-        m_limits.complexRegs = lim["complex_regs"].toInt(LE_ARCH_MAX_COMPLEX);
-    } else {
-        m_limits.complexRegs = LE_ARCH_MAX_COMPLEX;
-    }
+    // The architecture limits the registers, unless the config says less
+    m_limits.boolRegs = limitOf(lim, {"coils", "bool_registers", "bool_regs"}, LE_ARCH_MAX_BOOL_REGS);
+    m_limits.intRegs = limitOf(lim, {"int_regs"}, LE_ARCH_MAX_INT_REGS);
+    m_limits.floats = limitOf(lim, {"floats", "float_registers"}, LE_ARCH_MAX_FLOATS);
+    m_limits.complexRegs = limitOf(lim, {"complex_registers", "complex_regs"}, LE_ARCH_MAX_COMPLEX);
 
     m_limits.timers = lim["timers"].toInt(16);
     m_limits.counters = lim["counters"].toInt(8);
@@ -212,25 +192,6 @@ bool BoardProfile::loadFromJson(const QJsonObject& root)
     m_limits.workspaceBytes = lim["workspace_bytes"].toInt(2048);
     m_limits.maxAliases = lim["max_aliases"].toInt(32);
     m_limits.nsPerAbstractCycle = static_cast<uint32_t>(lim["ns_per_abstract_cycle"].toInt(600));
-
-    QJsonObject feat = root["features"].toObject();
-    m_features.protection = feat["protection"].toBool(true);
-    m_features.serialBus = feat["serial_bus"].toBool(true);
-    m_features.dsp = feat["dsp"].toBool(true);
-    m_features.complex = feat["complex"].toBool(true);
-    m_features.analog = feat["analog"].toBool(true);
-    m_features.fpu = feat.contains("fpu") ? feat["fpu"].toBool(true) : true;
-    m_features.eventRecorder = feat["event_recorder"].toBool(true);
-    m_features.safeOutputs = feat["safe_outputs"].toBool(true);
-    m_features.i2cDevices = feat["i2c_devices"].toInt(4);
-    m_features.spiDevices = feat["spi_devices"].toInt(4);
-
-    m_customNodes.clear();
-    if (root.contains("custom_nodes")) {
-        m_customNodes = CustomNodeDefinition::listFromJson(root["custom_nodes"].toArray());
-    }
-
-    return true;
 }
 
 QJsonObject BoardProfile::toJson() const
@@ -277,57 +238,16 @@ QJsonObject BoardProfile::toJson() const
     feat["spi_devices"] = m_features.spiDevices;
     root["features"] = feat;
 
-    QJsonObject inObj;
+    QJsonObject inputs = writePins(m_inputPins, true);
     for (auto it = m_inputPins.begin(); it != m_inputPins.end(); ++it) {
-        QJsonObject p;
-        p["alias"] = it.value().alias;
-        if (!it.value().pin.isEmpty()) p["pin"] = it.value().pin;
-        p["desc"] = it.value().desc;
-        if (!it.value().mode.isEmpty()) p["mode"] = it.value().mode;
-        if (it.value().debounceMs != 20) p["debounce_ms"] = it.value().debounceMs;
-        inObj[it.key()] = p;
+        if (it.value().debounceMs == 20) continue; // the usual time
+        QJsonObject pin = inputs[it.key()].toObject();
+        pin["debounce_ms"] = it.value().debounceMs;
+        inputs[it.key()] = pin;
     }
-
-    QJsonObject outObj;
-    for (auto it = m_outputPins.begin(); it != m_outputPins.end(); ++it) {
-        QJsonObject p;
-        p["alias"] = it.value().alias;
-        if (!it.value().pin.isEmpty()) p["pin"] = it.value().pin;
-        p["desc"] = it.value().desc;
-        if (!it.value().mode.isEmpty()) p["mode"] = it.value().mode;
-        outObj[it.key()] = p;
-    }
-
-    QJsonObject ainObj;
-    for (auto it = m_analogPins.begin(); it != m_analogPins.end(); ++it) {
-        QJsonObject p;
-        p["alias"] = it.value().alias;
-        if (!it.value().pin.isEmpty()) p["pin"] = it.value().pin;
-        p["desc"] = it.value().desc;
-        ainObj[it.key()] = p;
-    }
-
-    QJsonObject aoutObj;
-    for (auto it = m_analogOutputPins.begin(); it != m_analogOutputPins.end(); ++it) {
-        QJsonObject p;
-        p["alias"] = it.value().alias;
-        if (!it.value().pin.isEmpty()) p["pin"] = it.value().pin;
-        p["desc"] = it.value().desc;
-        aoutObj[it.key()] = p;
-    }
-
-    QJsonObject pinMap;
-    QJsonObject digObj;
-    digObj["inputs"] = inObj;
-    digObj["outputs"] = outObj;
-    pinMap["digital"] = digObj;
-
-    QJsonObject anObj;
-    anObj["inputs"] = ainObj;
-    anObj["outputs"] = aoutObj;
-    pinMap["analog"] = anObj;
-
-    root["pin_map"] = pinMap;
+    root["pin_map"] = QJsonObject{
+        {"digital", QJsonObject{{"inputs", inputs}, {"outputs", writePins(m_outputPins, true)}}},
+        {"analog", QJsonObject{{"inputs", writePins(m_analogPins, false)}, {"outputs", writePins(m_analogOutputPins, false)}}}};
 
     if (!m_customNodes.isEmpty()) {
         root["custom_nodes"] = CustomNodeDefinition::listToJson(m_customNodes);

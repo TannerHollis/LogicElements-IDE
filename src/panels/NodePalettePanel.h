@@ -16,6 +16,8 @@ class NodeFactory;
 
 class ProjectModel;
 class ModuleDefinition;
+class QHBoxLayout;
+class QMenu;
 
 class NodeTreeWidget : public QTreeWidget
 {
@@ -46,6 +48,8 @@ public:
     QTreeWidget* nodeTree() const { return m_nodeTree; }
     QLineEdit* searchEdit() const { return m_searchEdit; }
     void filterNodes(const QString& filter);
+    /** Fills the menu for an item of the tree, or for the empty space below. It stays empty if there is nothing to do. */
+    void fillTreeMenu(QMenu& menu, QTreeWidgetItem* item);
 
 signals:
     void nodeRequested(const QString& nodeType, const QPointF& position);
@@ -62,6 +66,11 @@ private slots:
 
 private:
     void setupUI();
+    QHBoxLayout* makeFilterRow();
+    void styleFilterButtons();
+    void showTreeMenu(const QPoint& position);
+    void addProjectModuleActions(QMenu& menu, ModuleDefinition* module);
+    void addMyModuleActions(QMenu& menu, ModuleDefinition* module);
     void addCategory(const QString& category);
     void addNodeType(const QString& typeId, const QString& category);
     void updateFilterButtons();

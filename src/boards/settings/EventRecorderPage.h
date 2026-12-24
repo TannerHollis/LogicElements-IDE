@@ -8,6 +8,8 @@
 #include "../BoardProfile.h"
 
 class ProjectModel;
+class QGroupBox;
+struct EventRecorderConfig;
 
 class EventRecorderPage : public QWidget
 {
@@ -31,7 +33,18 @@ signals:
     void budgetChanged();
 
 private:
+    /// How many scans are between two samples of a level that the project doesn't describe
+    static constexpr int kUsualRateDiv[3] = {1, 4, 8};
+
     void setupUI();
+    QWidget* makeWaveformTab();
+    QGroupBox* makeTriggerGroup();
+    QWidget* makeLevelTab(int l);
+    QWidget* makeSerTab();
+    QWidget* makeBudgetTab();
+
+    void showTriggers(const ProjectModel& model);
+    void showLevel(int l, const EventRecorderConfig& er);
 
     QCheckBox* m_eventRecEnableCheck;
     QLabel* m_eventRecTriggerStatusLabel;
