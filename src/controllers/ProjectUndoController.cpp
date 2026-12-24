@@ -179,6 +179,7 @@ void ProjectUndoController::commitUndoPostState(const QString& actionName)
     QJsonObject postState = captureProjectSnapshot();
     if (postState != m_pendingUndoPreState && !actionName.isEmpty() && m_undoStack) {
         m_undoStack->push(new ProjectSnapshotCommand(this, m_pendingUndoPreState, postState, actionName));
+        if (m_ui && m_ui->m_projectModel) m_ui->m_projectModel->setModified(true); // also for what only moved
     }
     m_pendingUndoPreState = QJsonObject();
 }

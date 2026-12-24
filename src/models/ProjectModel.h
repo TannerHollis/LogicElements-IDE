@@ -116,6 +116,7 @@ public:
     // Project state
     bool isModified() const { return m_modified; }
     void setModified(bool modified);
+    void markModified() { setModified(true); } ///< For signals
     bool isNewProject() const { return m_newProject; }
     void setNewProject(bool newProject);
     

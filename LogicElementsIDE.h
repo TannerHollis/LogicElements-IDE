@@ -135,6 +135,8 @@ public:
     void updateBoardWindow();
     /** The meters of the board panel: the last compile, with a * once the circuit has changed, or an estimate */
     void syncCircuitUsage();
+    /** After each change of this graph the project has to be saved, and soon after it syncCircuitUsage() runs. A burst of changes counts as one */
+    void watchCircuit(NodeGraph* graph);
     ExportController* exportController() const { return m_exportController; }
     SheetController* sheetController() const { return m_sheetController; }
     HelpController* helpController() const { return m_helpController; }
@@ -424,6 +426,7 @@ private:
     QAction* m_importBinaryAction = nullptr;
     QAction* m_optionsAction = nullptr;
     QTimer* m_autosaveTimer = nullptr;
+    QTimer* m_circuitTimer = nullptr; ///< Runs after a change of the circuit, see watchCircuit()
     QUndoStack* m_undoStack = nullptr;
     QJsonObject m_pendingUndoPreState;
     bool m_isRestoringUndo = false;

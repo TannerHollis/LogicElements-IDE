@@ -233,7 +233,6 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         }
         m_projectModel->setProjectFilePath(fileName);
         m_projectModel->setNewProject(false);
-        m_projectModel->setModified(false);
 
         for (NodeGraph* g : m_projectModel->graphs()) {
             NodeGraphicsView* view = SceneGraphBinder::createViewForGraph(g, m_ui);
@@ -271,6 +270,7 @@ bool ProjectManager::openProjectFile(const QString& fileName)
         if (m_ui->m_serViewer) m_ui->m_serViewer->setProjectModel(m_projectModel);
         if (m_ui->m_eventViewer) m_ui->m_eventViewer->setProjectModel(m_projectModel);
         if (m_ui->m_variablePanel) m_ui->m_variablePanel->refreshVariables();
+        m_projectModel->setModified(false); // last, because making the sheets and setting the board count as changes
         return true;
     } else {
         if (m_consolePanel) {

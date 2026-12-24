@@ -37,6 +37,7 @@
 #include <QtGui/QPainter>
 #include <QtGui/QEnterEvent>
 #include <QtGui/QActionGroup>
+#include <QtCore/QTimer>
 
 void LogicElementsIDE::setupConnections()
 {
@@ -286,6 +287,14 @@ void LogicElementsIDE::setupConnections()
     }
 
     // Live sync: when variable definitions or values change, refresh properties and circuit views
+    const auto watch = [this](auto* sender, auto signal) {
+        connect(sender, signal, m_circuitTimer, qOverload<>(&QTimer::start));
+        connect(sender, signal, m_projectModel, &ProjectModel::markModified);
+    };
+    if (m_variablePanel) watch(m_variablePanel, &VariablePanel::variableEditRequested);
+    watch(VariableManager::instance(), &VariableManager::variableRegistered);
+    watch(VariableManager::instance(), &VariableManager::variableChanged);
+    watch(VariableManager::instance(), &VariableManager::variableUnregistered);
     connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
         if (m_propertiesPanel) m_propertiesPanel->updateProperties();
         if (m_currentScene) m_currentScene->update();

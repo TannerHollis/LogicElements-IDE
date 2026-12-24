@@ -322,7 +322,7 @@ src/controllers/
 | **`MenuActionManager`** | Encapsulates all `QAction` instances, keyboard shortcuts, status tips, and the hierarchical population of File, Edit, View, Microcontroller, and Help menus. |
 | **`ToolBarManager`** | Coordinates construction of the primary CAD toolbar, specialized microcontroller hardware toolbar, target device selectors, baud rate controls, execution status indicators, and status bar message dispatch. |
 | **`DockLayoutManager`** | Manages dock panel registration, tabbed dock configurations, panel toggle actions, and dock layout persistence across sessions. |
-| **`CompilationController`** | Bridges UI actions with `CircuitCompiler`, handling pre-compilation validation, compilation logging, and bytecode caching. |
+| **`CompilationController`** | Bridges UI actions with `CircuitCompiler`, handling pre-compilation validation, compilation logging, and bytecode caching. Its `fingerprint` says which circuit a compile was of, from the expanded circuit; `LogicElementsIDE::watchCircuit` compares it after each `NodeGraph::graphChanged`. |
 | **`HardwareController`** | Coordinates UART comms, MCU status polling, live timing telemetry reports, and SIL execution. |
 | **`ProjectManager`** | Coordinates project creation, opening, saving, autosaving, and recent project history. |
 | **`ExportController`** | Handles vector graphics generation (SVG/PDF), C header generation, and raw `.lebin` export. |
