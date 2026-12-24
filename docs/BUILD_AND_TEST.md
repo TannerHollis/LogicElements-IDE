@@ -66,9 +66,11 @@ To use serial ports, your user usually has to be in the group `dialout`. In WSL,
 | Windows | `.\x64\Release\LogicElements-IDE.exe --test` |
 | Linux | `./build/LogicElements-IDE --test` |
 
-The tests open no window that you have to use, but on Linux they need a display. They write their results to `selftest_results.txt`. The last lines show how many passed. They cover the compiler, the project files, the elements, and the dialogs. They don't cover a connected board.
+The tests open no window that you have to use. On Linux without a display, set `QT_QPA_PLATFORM=offscreen`. They write their results to `selftest_results.txt`. The last lines show how many passed. They cover the compiler, the project files, the elements, and the dialogs. They don't cover a connected board.
 
 To finish sooner, run them in parts at once: with `LE_TEST_PART=k/n` set, a run takes every n-th suite from the k-th, and writes `selftest_results_k.txt`. Run `k` from 1 to `n`, each from the repository folder, and add the totals. A part counts two checks fewer than a whole run, because the variable table it searches is empty when no earlier suite filled it.
+
+Every pull request that changes the program is built and tested on both systems by [release.yml](../.github/workflows/release.yml).
 
 ## Update the screenshots
 
