@@ -123,6 +123,7 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
 
         case LogicElements::CMD_ACK: {
             emit packetAckReceived(cmd, 0);
+            if (seq == m_pulseSeq) m_pulseSeq = -1;
             // Other commands get an ACK too. It must not move the upload on.
             if (m_uploadState != UPLOAD_IDLE && seq == m_uploadSeq) {
                 continueUpload();
@@ -152,6 +153,9 @@ void BoardComms::handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& 
                 m_pendingSlotActivation = -1;
                 emit slotActivated(false, slot, QString("Microcontroller rejected slot activation (%1): %2.")
                                                 .arg(codeStr).arg(desc));
+            } else if (seq == m_pulseSeq) {
+                m_pulseSeq = -1;
+                emit pulseRefused();
             }
             break;
         }

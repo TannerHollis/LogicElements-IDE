@@ -166,6 +166,10 @@ To start a stored program later, choose its slot and click **Start Slot**. A boa
 
 > When a circuit stops, each output takes the **Safe State** or **Safe Value** from its inspector: off or 0, unless you changed it. Older firmware ignores this, and leaves the outputs as they are. The IDE warns you about it in the console. A safe state doesn't help when the power fails or the board hangs. When a circuit starts, the outputs change at once. Before you choose **Store and Run**, switch slots, or press **Run**, stop, or reset, make sure that nothing connected to the board can do harm.
 
+## Testing an output
+
+To see whether a relay picks up, select its digital output and click **Pulse (1s)** in the inspector. After you confirm, the output is on for one second, whatever the running program says and past every interlock in it. Then the program has it back. A stopped program refuses the pulse. With older firmware, the program overwrites the pulse at once.
+
 # Watching it run {#live figure}
 
 Turn on **Live Telemetry**. The IDE asks the board for its state ten times a second, and colors what is on.

@@ -63,6 +63,8 @@ public slots:
     void runPLC();
     void stopPLC();
     void resetPLC();
+    /** Asks first, because the board holds the output on against its program. */
+    void pulseOutput(const QString& address, float seconds);
     void toggleLiveMonitoring(bool enabled);
     void sendTerminalCommand();
     void uploadCircuit();
@@ -75,6 +77,7 @@ public slots:
     void onCommsError(const QString& error);
     void onCapsReceived(const BoardProfile& profile);
     void onUploadProgress(int percent, const QString& message);
+    void onPulseRefused();
     void onUploadFinished(bool success, const QString& message);
     void onProcessImageUpdated(const QByteArray& din, const QByteArray& dout, const QByteArray& boolRegs);
     void onCliOutputReceived(const QString& text);
@@ -82,6 +85,7 @@ public slots:
 private:
     BoardMatch checkProgram(const CompileResult& program) const;
     enum class UploadChoice { Cancel, Store, StoreAndRun };
+    bool confirmPulse(const QString& output, float seconds) const;
     UploadChoice askHowToUpload(const CompileResult& program, int slot, const QStringList& differences);
 
     QWidget* m_parentWindow = nullptr;

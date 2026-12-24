@@ -88,7 +88,7 @@ void PropertiesPanel::populateDigitalOutputProperties(DigitalOutputNode* node)
     });
 
     QPushButton* pulseBtn = new QPushButton("Pulse (1s)");
-    pulseBtn->setToolTip("Turns this output of the board on for 1 second.\nA running program that contains this output overrides it in the next scan.");
+    pulseBtn->setToolTip("Turns this output of the board on for 1 second, even against the running program. Asks first.");
     connect(pulseBtn, &QPushButton::clicked, this, [this, node]() {
         emit pulseRequested(node->address().trimmed(), 1.0f); // the board doesn't know names of more than 7 characters
     });

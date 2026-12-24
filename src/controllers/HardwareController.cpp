@@ -140,6 +140,49 @@ void HardwareController::stopPLC()
     }
 }
 
+void HardwareController::pulseOutput(const QString& address, float seconds)
+{
+    if (!m_comms || !m_consolePanel) return;
+    PinKind kind;
+    int channel = 0;
+    if (!BoardProfile::parsePinAddress(address, &kind, &channel) || kind != PinKind::DigitalOutput) {
+        m_consolePanel->logWarning(tr("Pulse not sent: '%1' isn't a digital output.").arg(address));
+        return;
+    }
+    if (!m_comms->isConnected()) {
+        m_consolePanel->logWarning(tr("Pulse not sent: no board is connected."));
+        return;
+    }
+    const QString output = BoardProfile::pinAddress(kind, channel);
+    if (!confirmPulse(output, seconds)) return;
+    if (!m_comms->isConnected()) return; // the cable can come off while the question is open
+    m_comms->pulseRegister(LogicElements::ADDR_MAKE_DOUT(static_cast<quint16>(channel)), static_cast<quint32>(seconds * 1000.0f));
+    m_consolePanel->logInfo(tr("Sent a pulse of %1 s to %2.").arg(seconds).arg(output));
+}
+
+bool HardwareController::confirmPulse(const QString& output, float seconds) const
+{
+    QMessageBox box(m_parentWindow);
+    box.setObjectName("pulseDialog");
+    box.setWindowTitle(tr("Pulse"));
+    box.setIcon(QMessageBox::Warning);
+    box.setText(tr("Turn on %1 of the board for %2 s?").arg(output).arg(seconds));
+    box.setInformativeText(tr("The output goes on at once, whatever the running program says, and past every interlock in it. "
+                              "Make sure that whatever it switches may move or trip.") + "\n\n" +
+                           tr("Stopping the program ends the pulse."));
+    QPushButton* pulse = box.addButton(tr("Pulse"), QMessageBox::AcceptRole);
+    QPushButton* cancel = box.addButton(QMessageBox::Cancel);
+    box.setDefaultButton(cancel);
+    box.setEscapeButton(cancel);
+    box.exec();
+    return box.clickedButton() == pulse;
+}
+
+void HardwareController::onPulseRefused()
+{
+    if (m_consolePanel) m_consolePanel->logWarning(tr("The board refused the pulse. Its program has to run, because a stopped one keeps its outputs as they are."));
+}
+
 void HardwareController::resetPLC()
 {
     if (m_comms && m_comms->isConnected()) {

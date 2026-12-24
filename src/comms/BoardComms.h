@@ -130,6 +130,7 @@ signals:
     void packetAckReceived(quint8 cmd, quint8 ackCode);
     void timingReportReceived(const LiveTimingReport& report);
     void slotActivated(bool success, quint8 slot, const QString& message);
+    void pulseRefused();
 
 private slots:
     void onReadyRead();
@@ -207,6 +208,7 @@ private:
     bool m_wasMonitoringBeforeUpload;
     int m_pendingSlotActivation;
     quint8 m_slotSeq = 0;
+    int m_pulseSeq = -1;            // the last pulse, until the board answers
     static constexpr int CHUNK_SIZE = 64;
     static constexpr int CAPS_RETRIES = 10; // 5 seconds, for a board that restarts when its port opens
 };

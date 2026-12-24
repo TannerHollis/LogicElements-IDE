@@ -155,25 +155,12 @@ void LogicElementsIDE::setupConnections()
         }
     });
 
-    // Properties Panel Pulse Action
-    connect(m_propertiesPanel, &PropertiesPanel::pulseRequested, this, [this](const QString& target, float seconds) {
-        if (!m_comms || !m_comms->isConnected()) {
-            m_consolePanel->logWarning("Pulse command ignored: Microcontroller is not connected.");
-            return;
-        }
-        PinKind kind;
-        int channel = 0;
-        if (!BoardProfile::parsePinAddress(target, &kind, &channel) || kind != PinKind::DigitalOutput) {
-            m_consolePanel->logWarning(QString("Pulse command ignored: '%1' isn't a digital output.").arg(target));
-            return;
-        }
-        m_comms->pulseRegister(LogicElements::ADDR_MAKE_DOUT(static_cast<quint16>(channel)), static_cast<quint32>(seconds * 1000.0f));
-        m_consolePanel->logInfo(QString("Sent a pulse of %1 s to %2.").arg(seconds).arg(BoardProfile::pinAddress(kind, channel)));
-    });
+    connect(m_propertiesPanel, &PropertiesPanel::pulseRequested, m_hardwareController, &HardwareController::pulseOutput);
 
     // Comms events
     connect(m_comms, &BoardComms::connecting, m_hardwareController, &HardwareController::onCommsConnecting);
     connect(m_comms, &BoardComms::noAnswer, m_hardwareController, &HardwareController::onNoAnswer);
+    connect(m_comms, &BoardComms::pulseRefused, m_hardwareController, &HardwareController::onPulseRefused);
     connect(m_comms, &BoardComms::connected, this, &LogicElementsIDE::onCommsConnected);
     connect(m_comms, &BoardComms::disconnected, this, &LogicElementsIDE::onCommsDisconnected);
     connect(m_comms, &BoardComms::commsError, this, &LogicElementsIDE::onCommsError);
