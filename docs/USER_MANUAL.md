@@ -163,6 +163,17 @@ The board of a project changes in one place: **Project Settings > Target Hardwar
 
 The names that the project gives to pins stay, also for pins that the new board doesn't have, so going back restores them.
 
+### Comparing Two Projects
+
+**File > Compare With** lists what differs between the open project, with its unsaved changes, and another project file. Neither project changes.
+
+- The list shows what affects the relay: settings, elements, wires, variables, pins, recorders, the scan rate, and the board. **Names, notes, and positions too** adds the rest.
+- A click on a line jumps to the element. **Compare Again** brings the list up to date after a change.
+- A variable is one line that opens to the settings that use it. A module is compared once, and the settings of each of its uses are listed on their own.
+- Numbers are compared as numbers, so `5` is the same as `5.0`. A setting that a file leaves out has its default. Comments in code blocks, the names of tags, and the order of the inputs of a gate don't count.
+- Elements belong together by their id, or else by name, address, and wires. **Pair** and **Separate** correct that until you compare with another file or close the program.
+- **Export** saves the list as a PDF report or as a CSV table for Excel, with or without names, notes, and positions as in the window.
+
 ### Visual Canvas & Navigation
 
 - **Pan Canvas**: Click and hold the **Middle Mouse Button** (or hold **Spacebar + Left Click**) and drag across the canvas.

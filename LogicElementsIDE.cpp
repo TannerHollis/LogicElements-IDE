@@ -41,6 +41,7 @@
 #include "src/controllers/CompilationController.h"
 #include "src/controllers/HardwareController.h"
 #include "src/controllers/ProjectManager.h"
+#include "src/controllers/CompareController.h"
 #include "src/controllers/ExportController.h"
 #include "src/controllers/SheetController.h"
 #include "src/controllers/HelpController.h"
@@ -157,6 +158,7 @@ LogicElementsIDE::LogicElementsIDE(QWidget *parent)
     m_hardwareController = new HardwareController(this, this);
     m_projectManager = new ProjectManager(this, this);
     m_exportController = new ExportController(this, this);
+    m_compareController = new CompareController(this);
     m_sheetController = new SheetController(this, this);
     m_helpController = new HelpController(this, this);
     m_canvasActionController = new CanvasActionController(this);

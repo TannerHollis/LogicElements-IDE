@@ -51,6 +51,9 @@
     <Filter Include="Viewers">
       <UniqueIdentifier>{3D4E5F6A-7B8C-9012-DEFA-123456789ABC}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Compare">
+      <UniqueIdentifier>{603ffc2a-9d10-46e6-a426-99f701902b5c}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Controllers">
       <UniqueIdentifier>{6d84f881-37f2-4e89-a5e2-6323491f2c22}</UniqueIdentifier>
     </Filter>
@@ -720,9 +723,36 @@
     <ClCompile Include="src\boards\DefaultBoardProfiles.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
+    <ClCompile Include="src\compare\ProjectSnapshot.cpp">
+      <Filter>Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="src\compare\ElementMatching.cpp">
+      <Filter>Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="src\compare\ProjectComparison.cpp">
+      <Filter>Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="src\test\CompareTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\compare\ComparisonReport.cpp">
+      <Filter>Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\CompareWindow.cpp">
+      <Filter>Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="src\controllers\CompareController.cpp">
+      <Filter>Controllers</Filter>
+    </ClCompile>
     <ClCompile Include="src\dialogs\BoardWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <QtMoc Include="src\dialogs\CompareWindow.h">
+      <Filter>Compare</Filter>
+    </QtMoc>
+    <QtMoc Include="src\controllers\CompareController.h">
+      <Filter>Controllers</Filter>
+    </QtMoc>
     <QtMoc Include="src\dialogs\BoardWindow.h">
       <Filter>Header Files</Filter>
     </QtMoc>
@@ -744,6 +774,18 @@
     <ClCompile Include="src\boards\BoardMatch.cpp">
       <Filter>Boards</Filter>
     </ClCompile>
+    <ClInclude Include="src\compare\ProjectSnapshot.h">
+      <Filter>Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="src\compare\ElementMatching.h">
+      <Filter>Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="src\compare\ProjectComparison.h">
+      <Filter>Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="src\compare\ComparisonReport.h">
+      <Filter>Compare</Filter>
+    </ClInclude>
     <ClInclude Include="src\boards\BoardChange.h">
       <Filter>Boards</Filter>
     </ClInclude>

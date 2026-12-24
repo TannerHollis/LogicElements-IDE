@@ -407,6 +407,21 @@ Some pins depend on settings, such as the number of inputs of a gate. The descri
 
 ---
 
+### Comparing Two Projects (`src/compare`)
+
+**File > Compare With** works on the saved form of both projects: the open one as `JsonSerializer` would save it now, the other one as its file has it. Nothing is opened, because an open project shares its variables with the whole program through `VariableManager`.
+
+| File | What it does |
+|---|---|
+| `ProjectSnapshot` | A saved project as plain data. Its elements build on `ElementData`, and take the values of variables from their own project |
+| `ElementMatching` | Which element is which: what the user said, then id, name, address, and wires. `WireSources` follows tags to what drives them |
+| `ProjectComparison` | The lines that differ, in groups. Labels, units, and defaults come from `ElementSpec`. Each line says whether it affects the relay |
+| `ComparisonReport` | The same lines as a PDF or a CSV |
+
+`CompareWindow` shows them, and `CompareController` opens it and jumps to the elements. A new setting of an element needs nothing here: it is compared as soon as its `ElementSpec` has it.
+
+---
+
 ### Node Graphics Architecture (`NodeBase`)
 
 To maintain clean separation between scene-graph geometry, interactive context menus, variable bindings, and bytecode/circuit lowering, `NodeBase` is partitioned across four focused compilation units. What an element is, such as its settings, is in `ElementData` (see The Circuit as Plain Data):

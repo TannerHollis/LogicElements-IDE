@@ -82,13 +82,14 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE self-tests
 
-`LogicElements-IDE --test` runs 189 tests with about 5,700 checks. They are in `src/test`, one file per area:
+`LogicElements-IDE --test` runs 204 tests with about 5,800 checks. They are in `src/test`, one file per area:
 
 | File | What it covers |
 | :--- | :--- |
 | `BoardTests.cpp` | Board profiles and their files, pins with the names of the board or the project, limits and features, custom elements, project settings, whether the connected board is the one of the project, and changing the board |
 | `CanvasTests.cpp` | Drawing and replacing wires, selecting, deleting, copying and pasting, several sheets, tags, alignment, the grid, zoom, and hardware acceleration |
 | `CommsTests.cpp` | Packets and their checksum, uploading and its errors, slots, the process image, pulses, closing the connection, the simulation, and the **Connect & Upload** window, against a simulated board with the real runtime |
+| `CompareTests.cpp` | Comparing two projects: values, wires, variables, modules, code, and matching without ids; the window, corrections, and the PDF and CSV |
 | `CompilerTests.cpp` | The circuit as plain data, registers and their reuse, constants, feedback, names, scan times, safe outputs, kept values, signing, and the limits and memory of the library |
 | `ElementTests.cpp` | Every element compiles with all pins wired; descriptions, pins, defaults, and settings; what filters, counters, scaling, and complex numbers do on the real runtime |
 | `HdlTests.cpp` | The HDL language, its formatter, checking, highlighting, completion, search, and the ports of a block |
