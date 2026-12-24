@@ -20,7 +20,7 @@ QString lastLocation(const QString& key)
     QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
     QString path = iniSettings.value(key).toString();
     if (path.isEmpty() || !QDir(path).exists()) {
-        QSettings regSettings("LogicElements", "LogicElementsIDE");
+        QSettings regSettings = AppSettings::ofThisComputer();
         path = regSettings.value(key).toString();
     }
     if (path.isEmpty() || !QDir(path).exists()) {
@@ -41,6 +41,13 @@ void setLastLocation(const QString& key, const QString& path)
 }
 
 } // namespace
+
+QSettings AppSettings::ofThisComputer()
+{
+    const QString folder = qEnvironmentVariable("LOGICELEMENTS_USER_DIR");
+    if (!folder.isEmpty()) return QSettings(QDir(folder).filePath("computer.ini"), QSettings::IniFormat);
+    return QSettings("LogicElements", "LogicElementsIDE");
+}
 
 QString AppSettings::defaultUserDataDirectory()
 {
@@ -79,7 +86,7 @@ void AppSettings::migrateFromOldName()
     if (!qEnvironmentVariableIsEmpty("LOGICELEMENTS_USER_DIR")) return;
     const QString folder = defaultUserDataDirectory();
     for (const char* name : {"LogicElementsStudio", "LogicElementsUI"}) copyUserData(QFileInfo(folder).dir().filePath(name), folder);
-    QSettings settings("LogicElements", "LogicElementsIDE");
+    QSettings settings = AppSettings::ofThisComputer();
     const QSettings studio("LogicElements", "LogicElementsStudio"), ui("LogicElements", "LogicElementsUI");
     copySettings(studio.contains("copiedFromLogicElementsUI") ? studio : ui, settings); // Studio sets this when it starts
 }
@@ -97,7 +104,7 @@ QString AppSettings::userDataDirectory()
     }
     // Do NOT call value() here because value() calls settingsFilePath() which calls userDataDirectory().
     // Read directly from registry settings first, or fallback to defaultUserDataDirectory().
-    QSettings regSettings("LogicElements", "LogicElementsIDE");
+    QSettings regSettings = AppSettings::ofThisComputer();
     QString configured = regSettings.value("storage/userDataDir", "").toString();
     if (!configured.isEmpty() && QDir(configured).exists()) {
         return configured;
@@ -110,7 +117,7 @@ QString AppSettings::userDataDirectory()
 void AppSettings::setUserDataDirectory(const QString& path)
 {
     customUserDataDir() = path;
-    QSettings regSettings("LogicElements", "LogicElementsIDE");
+    QSettings regSettings = AppSettings::ofThisComputer();
     regSettings.setValue("storage/userDataDir", path);
     if (!path.isEmpty()) {
         QDir().mkpath(path);
@@ -176,7 +183,7 @@ void AppSettings::ensureDirectoriesAndMigrate()
     QSettings iniSettings(settingsFilePath(), QSettings::IniFormat);
     QString currentSetting = iniSettings.value("boardConfigsDir").toString();
     if (currentSetting.isEmpty()) {
-        QSettings regSettings("LogicElements", "LogicElementsIDE");
+        QSettings regSettings = AppSettings::ofThisComputer();
         currentSetting = regSettings.value("boardConfigsDir").toString();
     }
     if (currentSetting.contains("Documents/LogicElements", Qt::CaseInsensitive) ||
@@ -217,7 +224,7 @@ QVariant AppSettings::value(const QString& key, const QVariant& defaultValue)
         }
         return defaultValue;
     }
-    QSettings regSettings("LogicElements", "LogicElementsIDE");
+    QSettings regSettings = AppSettings::ofThisComputer();
     if (regSettings.contains(key)) {
         QVariant val = regSettings.value(key);
         if (val.isValid() && val.toString() != "") {
@@ -232,7 +239,7 @@ void AppSettings::setValue(const QString& key, const QVariant& val)
     QSettings iniSettings(settingsFilePath(), QSettings::IniFormat);
     iniSettings.setValue(key, val);
     iniSettings.sync();
-    QSettings regSettings("LogicElements", "LogicElementsIDE");
+    QSettings regSettings = AppSettings::ofThisComputer();
     regSettings.setValue(key, val);
 }
 
@@ -241,7 +248,7 @@ void AppSettings::remove(const QString& key)
     QSettings iniSettings(settingsFilePath(), QSettings::IniFormat);
     iniSettings.remove(key);
     iniSettings.sync();
-    QSettings regSettings("LogicElements", "LogicElementsIDE");
+    QSettings regSettings = AppSettings::ofThisComputer();
     regSettings.remove(key);
 }
 

@@ -186,7 +186,7 @@ TEST(OldNameMigration)
 TEST(IndependentFileLocations)
 {
     // Backup current QSettings values
-    QSettings settings("LogicElements", "LogicElementsIDE");
+    QSettings settings = AppSettings::ofThisComputer();
     QString savedOpen = settings.value("lastOpenLocation").toString();
     QString savedSave = settings.value("lastSaveLocation").toString();
 
@@ -1423,7 +1423,7 @@ TEST(UnsavedChanges)
     TEST_ASSERT(window.projectManager()->saveProject() && !project->isModified(), "Saving leaves nothing to save");
     settle(600);
     TEST_ASSERT(!project->isModified(), "Also a moment later");
-    QSettings("LogicElements", "LogicElementsIDE").setValue("recentProjects", recent);
+    AppSettings::ofThisComputer().setValue("recentProjects", recent);
 }
 
 TEST(NewProjectWizard)

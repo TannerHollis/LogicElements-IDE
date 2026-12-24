@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "NewProjectWizard.h"
+#include "../settings/AppSettings.h"
 #include "../utils/FormatBytes.h"
 #include "../widgets/Messages.h"
 #include <QtCore/QCoreApplication>
@@ -194,7 +195,7 @@ QWidget* NewProjectWizard::makeBoardPage()
         }
     });
 
-    if (!selectBoard(QSettings("LogicElements", "LogicElementsIDE").value(kLastBoard).toString())) m_boardList->setCurrentRow(0);
+    if (!selectBoard(AppSettings::ofThisComputer().value(kLastBoard).toString())) m_boardList->setCurrentRow(0);
     return page;
 }
 
@@ -319,7 +320,7 @@ QWidget* NewProjectWizard::makeProjectPage()
     m_descriptionEdit->setFixedHeight(70);
     form->addRow(tr("Description:"), m_descriptionEdit);
     m_authorEdit = new QLineEdit(page);
-    m_authorEdit->setText(QSettings("LogicElements", "LogicElementsIDE").value("newProject/author").toString());
+    m_authorEdit->setText(AppSettings::ofThisComputer().value("newProject/author").toString());
     form->addRow(tr("Author:"), m_authorEdit);
     m_siteEdit = new QLineEdit(page);
     m_siteEdit->setPlaceholderText(tr("Customer or site"));
@@ -572,7 +573,7 @@ void NewProjectWizard::next()
         showPage(page() + 1);
         return;
     }
-    QSettings settings("LogicElements", "LogicElementsIDE");
+    QSettings settings = AppSettings::ofThisComputer();
     settings.setValue(kLastBoard, spec().board.name());
     settings.setValue("newProject/author", m_authorEdit->text().trimmed());
     accept();

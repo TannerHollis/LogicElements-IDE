@@ -185,7 +185,7 @@ TEST(WindowGeometryAndRecentProjects)
     w.resize(1234, 768);
     w.dockLayoutManager()->saveWindowStateAndGeometry();
 
-    QSettings settings("LogicElements", "LogicElementsIDE");
+    QSettings settings = AppSettings::ofThisComputer();
     TEST_ASSERT(settings.contains("geometry"), "QSettings contains geometry key");
     TEST_ASSERT(settings.contains("windowState"), "QSettings contains windowState key");
 

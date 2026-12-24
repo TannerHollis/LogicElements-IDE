@@ -8,6 +8,9 @@
 class AppSettings
 {
 public:
+    /** What belongs to this computer, such as the window and the recent projects. With LOGICELEMENTS_USER_DIR, as in
+        the tests, it is a file in that folder, so that the user's own stays as it is */
+    static QSettings ofThisComputer();
     static QString defaultUserDataDirectory();
 
     /** Copies a folder of user data, without replacing files. The program was called LogicElementsUI, and then LogicElementsStudio. */

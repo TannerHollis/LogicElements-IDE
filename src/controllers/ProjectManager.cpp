@@ -124,7 +124,7 @@ bool ProjectManager::openTemplate(const NewProjectSpec& spec)
 {
     const QStringList recent = recentProjects(); // a template is not something that the user worked on
     if (!openProjectFile(spec.templatePath)) return false;
-    QSettings("LogicElements", "LogicElementsIDE").setValue("recentProjects", recent);
+    AppSettings::ofThisComputer().setValue("recentProjects", recent);
     m_compilation->clearResults();
     const QString madeFor = m_projectModel->boardProfile().name();
     if (!madeFor.isEmpty() && madeFor != spec.board.name()) {

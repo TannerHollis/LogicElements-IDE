@@ -208,7 +208,7 @@ void DockLayoutManager::keepInspectorWidth()
 void DockLayoutManager::saveWindowStateAndGeometry()
 {
     QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
-    QSettings regSettings("LogicElements", "LogicElementsIDE");
+    QSettings regSettings = AppSettings::ofThisComputer();
 
     QByteArray geom = m_window->savePlace();
     QByteArray state = m_window->saveState();
@@ -238,7 +238,7 @@ void DockLayoutManager::restoreWindowStateAndGeometry()
     }
 
     QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
-    QSettings regSettings("LogicElements", "LogicElementsIDE");
+    QSettings regSettings = AppSettings::ofThisComputer();
 
     QByteArray geom = iniSettings.value("geometry").toByteArray();
     if (geom.isEmpty()) {

@@ -128,7 +128,7 @@ void LogicElementsIDE::setupCentralWidget()
 bool LogicElementsIDE::openLastProject()
 {
     if (!s_autoLoadLastProject || isTestRun()) return false;
-    const QString last = QSettings("LogicElements", "LogicElementsIDE").value("lastProject").toString();
+    const QString last = AppSettings::ofThisComputer().value("lastProject").toString();
     return !last.isEmpty() && QFile::exists(last) && openProjectFile(last);
 }
 

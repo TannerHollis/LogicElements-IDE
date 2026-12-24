@@ -20,7 +20,7 @@
 
 QStringList ProjectManager::recentProjects() const
 {
-    QSettings settings("LogicElements", "LogicElementsIDE");
+    QSettings settings = AppSettings::ofThisComputer();
     return settings.value("recentProjects").toStringList();
 }
 
@@ -32,7 +32,7 @@ void ProjectManager::addRecentProject(const QString& filePath)
     files.removeAll(path);
     files.prepend(path);
 
-    QSettings settings("LogicElements", "LogicElementsIDE");
+    QSettings settings = AppSettings::ofThisComputer();
     settings.setValue("recentProjects", files.mid(0, MAX_RECENT_PROJECTS));
     settings.setValue("lastProject", path);
     updateRecentProjectsMenu();
@@ -40,7 +40,7 @@ void ProjectManager::addRecentProject(const QString& filePath)
 
 void ProjectManager::clearRecentProjects()
 {
-    QSettings settings("LogicElements", "LogicElementsIDE");
+    QSettings settings = AppSettings::ofThisComputer();
     settings.remove("recentProjects");
     settings.remove("lastProject");
     updateRecentProjectsMenu();
