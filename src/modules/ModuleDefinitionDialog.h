@@ -2,10 +2,12 @@
 
 #include <QtWidgets/QDialog>
 #include "../circuit/DataType.h"
+#include "ModuleForm.h"
 #include <QtCore/QString>
 #include <QtWidgets/QWidget>
 
 class ModuleDefinition;
+class QGroupBox;
 class QLineEdit;
 class QTextEdit;
 class QTableWidget;
@@ -24,28 +26,23 @@ public:
     bool validateAndSave();
 
 private slots:
-    void onAddInput();
-    void onDeleteInput();
-    void onMoveInputUp();
-    void onMoveInputDown();
-
-    void onAddOutput();
-    void onDeleteOutput();
-    void onMoveOutputUp();
-    void onMoveOutputDown();
-
-    void onAddParameter();
-    void onDeleteParameter();
-
     void onAccept();
 
 private:
     void setupUI();
+    QWidget* makeGeneralTab();
+    QGroupBox* makeInfoGroup();
+    /// A table of pins with its buttons. A new pin is called after newName, with a number.
+    QGroupBox* makePinGroup(const QString& title, const QString& nameTitle, const QString& newName, QTableWidget*& table);
+    QWidget* makeParametersTab();
+
     void loadFromDefinition();
-    void addInputRow(const QString& name, DataType dt, const QString& nodeId = QString());
-    void addOutputRow(const QString& name, DataType dt, const QString& nodeId = QString());
+    static void addPinRow(QTableWidget* table, const QString& name, DataType dt, const QString& nodeId = QString());
     void addParameterRow(const QString& name, DataType dt, const QString& defaultValue, const QString& description, const QString& paramId = QString());
-    void moveTableRow(QTableWidget* table, int row, bool up);
+
+    /// What the window contains now
+    ModuleForm form() const;
+    void showProblem(const ModuleFormProblem& problem);
 
     ModuleDefinition* m_definition;
 

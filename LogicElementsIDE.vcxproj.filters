@@ -744,6 +744,8 @@
     <ClCompile Include="src\controllers\CompareController.cpp">
       <Filter>Controllers</Filter>
     </ClCompile>
+    <ClCompile Include="src\modules\ModuleForm.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\widgets\Tables.cpp">
       <Filter>Source Files</Filter>
@@ -794,6 +796,8 @@
     <ClInclude Include="src\compare\ComparisonReport.h">
       <Filter>Compare</Filter>
     </ClInclude>
+    <ClInclude Include="src\modules\ModuleForm.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\widgets\Tables.h">
       <Filter>Header Files</Filter>

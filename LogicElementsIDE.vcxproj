@@ -320,6 +320,7 @@
     <ClCompile Include="src\dialogs\BoardWindow.cpp" />
     <ClCompile Include="src\panels\VariableOrder.cpp" />
     <ClCompile Include="src\widgets\Tables.cpp" />
+    <ClCompile Include="src\modules\ModuleForm.cpp" />
     <ClCompile Include="src\controllers\CompareController.cpp" />
     <ClCompile Include="src\dialogs\CompareWindow.cpp" />
     <ClCompile Include="src\compare\ComparisonReport.cpp" />
@@ -333,6 +334,7 @@
     <ClInclude Include="src\boards\BoardChange.h" />
     <ClInclude Include="src\panels\VariableOrder.h" />
     <ClInclude Include="src\widgets\Tables.h" />
+    <ClInclude Include="src\modules\ModuleForm.h" />
     <ClInclude Include="src\compare\ComparisonReport.h" />
     <ClInclude Include="src\compare\ProjectComparison.h" />
     <ClInclude Include="src\compare\ElementMatching.h" />
