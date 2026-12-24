@@ -8,6 +8,9 @@
 #include <QtCore/QPointF>
 #include <QtCore/QStringList>
 
+/** The code of a block as the compiler reads it: without comments and white space */
+QStringList codeWords(const QString& code);
+
 /** An element as a project keeps it. Its variables are those of its own project, not of the one that is open */
 class SnapshotElement : public ElementData
 {
@@ -60,6 +63,8 @@ struct SnapshotVariable
     QString value;             // what it comes to
 
     bool inModule() const { return scope.startsWith("Module"); }
+    /** Whether its expression has this name in it */
+    bool names(const QString& variable) const;
 };
 
 struct SnapshotModule

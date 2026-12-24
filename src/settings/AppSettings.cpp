@@ -15,6 +15,12 @@ QString& customUserDataDir()
     return dir;
 }
 
+bool& readOnly()
+{
+    static bool on = false;
+    return on;
+}
+
 QString lastLocation(const QString& key)
 {
     QSettings iniSettings(AppSettings::settingsFilePath(), QSettings::IniFormat);
@@ -49,6 +55,21 @@ QSettings AppSettings::ofThisComputer()
     return QSettings("LogicElements", "LogicElementsIDE");
 }
 
+void AppSettings::useReadOnly()
+{
+    readOnly() = true;
+}
+
+bool AppSettings::isReadOnly()
+{
+    return readOnly();
+}
+
+void AppSettings::makeFolder(const QString& path)
+{
+    if (!readOnly()) QDir().mkpath(path);
+}
+
 QString AppSettings::defaultUserDataDirectory()
 {
     QString envDir = qEnvironmentVariable("LOGICELEMENTS_USER_DIR");
@@ -65,11 +86,11 @@ QString AppSettings::defaultUserDataDirectory()
 void AppSettings::copyUserData(const QString& from, const QString& to)
 {
     if (!QDir(from).exists() || QFile::exists(QDir(to).filePath("settings.ini"))) return;
-    QDir().mkpath(to);
+    makeFolder(to);
     QDirIterator files(from, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
     while (files.hasNext()) {
         const QString source = files.next(), target = QDir(to).filePath(QDir(from).relativeFilePath(source));
-        QDir().mkpath(QFileInfo(target).absolutePath());
+        makeFolder(QFileInfo(target).absolutePath());
         if (!QFile::exists(target)) QFile::copy(source, target);
     }
 }
@@ -94,12 +115,12 @@ void AppSettings::migrateFromOldName()
 QString AppSettings::userDataDirectory()
 {
     if (!customUserDataDir().isEmpty()) {
-        QDir().mkpath(customUserDataDir());
+        makeFolder(customUserDataDir());
         return customUserDataDir();
     }
     QString envDir = qEnvironmentVariable("LOGICELEMENTS_USER_DIR");
     if (!envDir.isEmpty()) {
-        QDir().mkpath(envDir);
+        makeFolder(envDir);
         return envDir;
     }
     // Do NOT call value() here because value() calls settingsFilePath() which calls userDataDirectory().
@@ -110,7 +131,7 @@ QString AppSettings::userDataDirectory()
         return configured;
     }
     QString path = defaultUserDataDirectory();
-    QDir().mkpath(path);
+    makeFolder(path);
     return path;
 }
 
@@ -120,7 +141,7 @@ void AppSettings::setUserDataDirectory(const QString& path)
     QSettings regSettings = AppSettings::ofThisComputer();
     regSettings.setValue("storage/userDataDir", path);
     if (!path.isEmpty()) {
-        QDir().mkpath(path);
+        makeFolder(path);
         QSettings iniSettings(QDir(path).filePath("settings.ini"), QSettings::IniFormat);
         iniSettings.setValue("storage/userDataDir", path);
         iniSettings.sync();
@@ -130,21 +151,21 @@ void AppSettings::setUserDataDirectory(const QString& path)
 QString AppSettings::configsDirectory()
 {
     QString dir = QDir(userDataDirectory()).filePath("configs");
-    QDir().mkpath(dir);
+    makeFolder(dir);
     return dir;
 }
 
 QString AppSettings::modulesDirectory()
 {
     QString dir = QDir(userDataDirectory()).filePath("modules");
-    QDir().mkpath(dir);
+    makeFolder(dir);
     return dir;
 }
 
 QString AppSettings::autosavesDirectory()
 {
     QString dir = QDir(userDataDirectory()).filePath("autosaves");
-    QDir().mkpath(dir);
+    makeFolder(dir);
     return dir;
 }
 
@@ -158,9 +179,10 @@ void AppSettings::ensureDirectoriesAndMigrate()
     QString configsDir = configsDirectory();
     QString modulesDir = modulesDirectory();
     QString autosavesDir = autosavesDirectory();
-    QDir().mkpath(configsDir);
-    QDir().mkpath(modulesDir);
-    QDir().mkpath(autosavesDir);
+    makeFolder(configsDir);
+    makeFolder(modulesDir);
+    makeFolder(autosavesDir);
+    if (readOnly()) return;
 
     // Migrate legacy configs from Documents/LogicElements/Configs if any exist
     if (customUserDataDir().isEmpty() && qEnvironmentVariableIsEmpty("LOGICELEMENTS_USER_DIR")) {
@@ -236,6 +258,7 @@ QVariant AppSettings::value(const QString& key, const QVariant& defaultValue)
 
 void AppSettings::setValue(const QString& key, const QVariant& val)
 {
+    if (readOnly()) return;
     QSettings iniSettings(settingsFilePath(), QSettings::IniFormat);
     iniSettings.setValue(key, val);
     iniSettings.sync();
@@ -245,6 +268,7 @@ void AppSettings::setValue(const QString& key, const QVariant& val)
 
 void AppSettings::remove(const QString& key)
 {
+    if (readOnly()) return;
     QSettings iniSettings(settingsFilePath(), QSettings::IniFormat);
     iniSettings.remove(key);
     iniSettings.sync();

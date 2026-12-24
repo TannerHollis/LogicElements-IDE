@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "ProjectComparison.h"
-#include "../dialogs/HdlLanguage.h"
 #include "../elements/ElementSpec.h"
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDateTime>
@@ -70,16 +69,6 @@ QString valueText(const SettingSpec* setting, const QVariant& value)
 }
 
 // --- Code -----------------------------------------------------------------------------------------------------------
-
-/** The code as the compiler reads it: without comments and white space */
-QStringList codeWords(const QString& code)
-{
-    QStringList words;
-    for (const Hdl::Token& token : Hdl::tokenize(code)) {
-        if (!token.isComment()) words << token.text;
-    }
-    return words;
-}
 
 /** The lines that differ, each with its number */
 QList<Difference> changedLines(const QString& left, const QString& right)
@@ -559,7 +548,7 @@ private:
         const SnapshotVariable& variable = project.variables[place];
         for (int i = 0; i < project.variables.size(); ++i) {
             const SnapshotVariable& other = project.variables[i];
-            if (i == place || !names(other.expression, variable.name)) continue;
+            if (i == place || !other.names(variable.name)) continue;
             if (placeOf(project, variable.name, other.scope == "Circuit" ? other.target : QString(), other.inModule() ? other.target : QString()) != place) continue;
             for (Difference d : usesOf(project, i, uses, seen)) {
                 d.setting += tr(", through %1").arg(other.name);
@@ -567,11 +556,6 @@ private:
             }
         }
         return lines;
-    }
-
-    static bool names(const QString& expression, const QString& variable)
-    {
-        return QRegularExpression("(?<![A-Za-z0-9_])" + QRegularExpression::escape(variable) + "(?![A-Za-z0-9_])", QRegularExpression::CaseInsensitiveOption).match(expression).hasMatch();
     }
 
     /** Of a module, or of the project and its sheets */
