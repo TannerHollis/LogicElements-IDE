@@ -102,12 +102,12 @@ QVariant ModuleNode::getParameterValue(const QString& paramName) const
 {
     if (hasPropertyVariable(paramName)) {
         QString varName = getPropertyVariable(paramName);
-        if (VariableManager::instance()) {
-            VariableDefinition* vd = VariableManager::instance()->getVariableByName(varName);
+        if (const VariableManager* known = variables()) {
+            VariableDefinition* vd = known->getVariableByName(varName);
             if (vd) {
                 return vd->currentValue().isValid() ? vd->currentValue() : vd->defaultValue();
             }
-            return VariableManager::instance()->resolveVariableValue(varName);
+            return known->resolveVariableValue(varName);
         }
     }
     if (m_instanceOverrides.contains(paramName)) {
@@ -149,7 +149,7 @@ bool ModuleNode::hasParameterOverride(const QString& paramName) const
 
 QMap<QString, VariableEvalResult> ModuleNode::evaluateInstanceVariables() const
 {
-    if (!m_definition || !VariableManager::instance()) {
+    if (!m_definition || !m_definition->variables()) {
         return QMap<QString, VariableEvalResult>();
     }
 
@@ -160,23 +160,24 @@ QMap<QString, VariableEvalResult> ModuleNode::evaluateInstanceVariables() const
     for (auto it = m_instanceOverrides.begin(); it != m_instanceOverrides.end(); ++it) {
         effectiveParams[it.key()] = it.value();
     }
-    const auto bindings = propertyVariableBindings();
+    const VariableManager* known = variables();
+    const auto bindings = known ? propertyVariableBindings() : QMap<QString, QString>();
     for (auto it = bindings.begin(); it != bindings.end(); ++it) {
-        VariableDefinition* vd = VariableManager::instance()->getVariableByName(it.value());
+        VariableDefinition* vd = known->getVariableByName(it.value());
         if (vd) {
             QVariant val = vd->currentValue().isValid() ? vd->currentValue() : vd->defaultValue();
             if (val.isValid()) {
                 effectiveParams[it.key()] = val;
             }
         } else {
-            QVariant resolved = VariableManager::instance()->resolveVariableValue(it.value());
+            QVariant resolved = known->resolveVariableValue(it.value());
             if (resolved.isValid()) {
                 effectiveParams[it.key()] = resolved;
             }
         }
     }
 
-    return VariableManager::instance()->evaluateModuleInstanceVariables(
+    return m_definition->variables()->evaluateModuleInstanceVariables(
         m_definition->moduleId(), effectiveParams);
 }
 

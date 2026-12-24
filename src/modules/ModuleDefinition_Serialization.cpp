@@ -130,9 +130,7 @@ ModuleDefinition* ModuleDefinition::fromJson(const QJsonObject& json, QObject* p
                 param->setScope(VariableScope::ModuleParameter);
                 param->setScopeTarget(module->m_moduleId);
                 param->setIsParameter(true);
-                if (VariableManager::instance()) {
-                    VariableManager::instance()->registerVariable(param);
-                }
+                module->m_variables->registerVariable(param);
             }
         }
     }
@@ -146,9 +144,7 @@ ModuleDefinition* ModuleDefinition::fromJson(const QJsonObject& json, QObject* p
                 var->setScope(VariableScope::Module);
                 var->setScopeTarget(module->m_moduleId);
                 var->setIsParameter(false);
-                if (VariableManager::instance()) {
-                    VariableManager::instance()->registerVariable(var);
-                }
+                module->m_variables->registerVariable(var);
             }
         }
     }

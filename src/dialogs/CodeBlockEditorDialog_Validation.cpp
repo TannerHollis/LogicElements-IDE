@@ -19,7 +19,8 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
                                                 QString* outStatusText,
                                                 bool* outHasWarnings,
                                                 int* outInstructionCount,
-                                                int* outBinarySize)
+                                                int* outBinarySize,
+                                                const VariableManager* variables)
 {
     QString src = code.trimmed();
     if (src.isEmpty()) {
@@ -58,10 +59,10 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
     // Attach in-scope variables to validation document and element
     QJsonObject docVars;
     int varCount = 0;
-    if (VariableManager::instance()) {
-        for (VariableDefinition* vd : VariableManager::instance()->getVisibleVariables(activeCircuit, activeModule)) {
+    if (variables) {
+        for (VariableDefinition* vd : variables->getVisibleVariables(activeCircuit, activeModule)) {
             if (vd && !vd->name().isEmpty()) {
-                QVariant val = VariableManager::instance()->resolveVariableValue(vd->name(), activeCircuit, activeModule);
+                QVariant val = variables->resolveVariableValue(vd->name(), activeCircuit, activeModule);
                 if (vd->dataType() == DataType::Boolean || val.typeId() == QMetaType::Bool) {
                     docVars[vd->name()] = val.toBool() ? 1 : 0;
                 } else if (val.typeId() == QMetaType::Double || val.typeId() == QMetaType::Float) {
@@ -233,7 +234,7 @@ void CodeBlockEditorDialog::checkCode()
     const QString text = code();
     QString status;
     bool hasWarnings = false;
-    const bool ok = validateCodeSnippet(text, inputs(), outputs(), m_activeCircuit, m_activeModule, &status, &hasWarnings);
+    const bool ok = validateCodeSnippet(text, inputs(), outputs(), m_activeCircuit, m_activeModule, &status, &hasWarnings, nullptr, nullptr, m_variables);
 
     status.remove(QLatin1String("Code block 'HDL_VALIDATE': ")); // the name that validateCodeSnippet() gives the block
 

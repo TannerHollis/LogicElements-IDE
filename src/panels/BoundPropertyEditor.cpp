@@ -14,6 +14,7 @@
 #include <QtWidgets/QAbstractSpinBox>
 #include <QtGui/QPainter>
 #include <QtGui/QAction>
+#include <QtCore/QPointer>
 #include <QtCore/QUuid>
 
 QIcon BoundPropertyEditor::getLinkVariableIcon(bool isBound)
@@ -100,11 +101,12 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(3);
 
+    VariableManager* known = node ? node->variables() : nullptr;
     bool isBound = node && node->hasPropertyVariable(propKey);
     QString boundVarName = isBound ? node->getPropertyVariable(propKey) : QString();
 
     if (isBound) {
-        VariableDefinition* vdef = VariableManager::instance()->getVariableByName(boundVarName);
+        VariableDefinition* vdef = known ? known->getVariableByName(boundVarName) : nullptr;
         QString valStr = vdef ? vdef->currentValue().toString() : "undefined";
         if (valStr.isEmpty() && vdef) valStr = vdef->defaultValue().toString();
 
@@ -182,7 +184,7 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
         .arg((isBound ? theme.primaryAccent : theme.surfaceVariantBg).name(),
              (isBound ? theme.primaryAccent : theme.borderColor).name(), theme.primaryAccent.name()));
 
-    connect(varBtn, &QPushButton::clicked, this, [this, node, propKey, isBound, boundVarName, varBtn, onPropertyChanged, onRefreshRequested]() {
+    connect(varBtn, &QPushButton::clicked, this, [this, node, known = QPointer<VariableManager>(known), propKey, isBound, boundVarName, varBtn, onPropertyChanged, onRefreshRequested]() {
         QMenu menu(this);
 
         QAction* litAct = menu.addAction("Literal Value");
@@ -202,7 +204,7 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
 
         menu.addSeparator();
 
-        QList<VariableDefinition*> vars = VariableManager::instance()->getVisibleVariables();
+        QList<VariableDefinition*> vars = known ? known->getVisibleVariables() : QList<VariableDefinition*>();
         if (vars.isEmpty()) {
             QAction* noVarsAct = menu.addAction("(No variables defined)");
             noVarsAct->setEnabled(false);
@@ -236,7 +238,8 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
         menu.addSeparator();
 
         QAction* newVarAct = menu.addAction("+ New Variable...");
-        connect(newVarAct, &QAction::triggered, this, [this, node, propKey, onPropertyChanged, onRefreshRequested]() {
+        newVarAct->setEnabled(known);
+        connect(newVarAct, &QAction::triggered, this, [this, node, known, propKey, onPropertyChanged, onRefreshRequested]() {
             QDialog dlg(this);
             dlg.setWindowTitle("Create New Variable");
             QVBoxLayout* dlgLayout = new QVBoxLayout(&dlg);
@@ -246,7 +249,7 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
             QLabel* nameLbl = new QLabel("Variable Name:", &dlg);
             QLineEdit* nameEdit = new QLineEdit(&dlg);
             int idx = 1;
-            while (!VariableManager::instance()->isVariableNameAvailable(QString("VAR_%1").arg(idx))) {
+            while (!known->isVariableNameAvailable(QString("VAR_%1").arg(idx))) {
                 idx++;
             }
             nameEdit->setText(QString("VAR_%1").arg(idx));
@@ -305,8 +308,8 @@ void BoundPropertyEditor::setupUI(NodeBase* node,
                     newName = newName.mid(1);
                     if (newName.endsWith('%')) newName.chop(1);
                 }
-                if (!newName.isEmpty()) {
-                    VariableManager* vm = VariableManager::instance();
+                if (!newName.isEmpty() && known) {
+                    VariableManager* vm = known;
                     QString varId = QUuid::createUuid().toString();
                     VariableDefinition* vd = new VariableDefinition(varId, newName, vm);
                     if (!vm->activeModule().isEmpty()) {

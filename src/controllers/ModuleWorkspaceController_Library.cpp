@@ -75,7 +75,7 @@ void ModuleWorkspaceController::saveModuleToMyModules(ModuleDefinition* modDef)
     }
 
     // Also inspect formulas in existing module variables/parameters
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = modDef->variables();
     if (vm) {
         static const QRegularExpression idRx("[a-zA-Z_][a-zA-Z0-9_]*");
         for (VariableDefinition* v : modDef->moduleVariables()) {

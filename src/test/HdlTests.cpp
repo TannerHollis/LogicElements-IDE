@@ -241,7 +241,8 @@ TEST(CodeBlockAndExtendedMathElements)
 
     // 9. Test Code Block with Scoped Variables (Project & Circuit Scope)
     {
-        VariableManager* vm = VariableManager::instance();
+        ProjectModel scopedModel;
+        VariableManager* vm = scopedModel.variables();
         TEST_ASSERT(vm != nullptr, "VariableManager instance exists");
 
         // Register a project-scoped variable and a circuit-scoped variable
@@ -258,7 +259,6 @@ TEST(CodeBlockAndExtendedMathElements)
         cVar->setDefaultValue(10.0);
         vm->registerVariable(cVar);
 
-        ProjectModel scopedModel;
         NodeGraph* scopedGraph = new NodeGraph("ScopedCircuit");
         scopedModel.addGraph(scopedGraph);
 
@@ -284,7 +284,7 @@ TEST(CodeBlockAndExtendedMathElements)
         scopedGraph->addConnection(new NodeConnection(scopedCb->getPinByName("y", PinType::Output), aOutScoped->getPinByName("In", PinType::Input)));
 
         // Test CodeBlockEditorDialog with active circuit scope
-        CodeBlockEditorDialog dlg(scopedCb->code(), scopedCb->inputsList(), scopedCb->outputsList(), nullptr, "ScopedCircuit", "");
+        CodeBlockEditorDialog dlg(scopedCb->code(), scopedCb->inputsList(), scopedCb->outputsList(), nullptr, "ScopedCircuit", "", "", vm);
         dlg.onValidateCode();
         TEST_ASSERT(dlg.statusMessage().contains("Syntax valid", Qt::CaseInsensitive), QString("CodeBlockEditorDialog validates C code using scoped variables: %1").arg(dlg.statusMessage()));
 
@@ -1398,8 +1398,6 @@ TEST(HdlFormatter)
 
 TEST(HdlEditorWidgets)
 {
-    VariableManager::instance()->clearVariables(); // The editor also lists the variables of a project
-
     CodeBlockEditorDialog dlg("out = in_a;", {QVariantMap{{"name", "in_a"}, {"type", "float[4]"}}, QVariantMap{{"name", "vec"}, {"type", "complex"}}},
                               {QVariantMap{{"name", "out"}, {"type", "float"}}});
     TEST_ASSERT(dlg.inputs()[0].toMap()["type"].toString() == "float[4]", "The type of an array port survives the editor");

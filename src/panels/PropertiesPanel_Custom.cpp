@@ -301,15 +301,15 @@ void PropertiesPanel::populateCodeBlockProperties(CodeBlockNode* node)
     addTableRow(tr("Code Snippet"), previewLines.join("; "));
 
     // In-scope variables summary
-    if (VariableManager::instance()) {
+    if (const VariableManager* known = node->variables()) {
         QString circ;
         QString mod;
         if (node->graph()) {
             circ = node->graph()->name();
         }
-        if (circ.isEmpty()) circ = VariableManager::instance()->activeCircuit();
-        mod = VariableManager::instance()->activeModule();
-        QList<VariableDefinition*> vars = VariableManager::instance()->getVisibleVariables(circ, mod);
+        if (circ.isEmpty()) circ = known->activeCircuit();
+        mod = known->activeModule();
+        QList<VariableDefinition*> vars = known->getVisibleVariables(circ, mod);
         QStringList varNames;
         for (VariableDefinition* vd : vars) {
             if (vd && !vd->name().isEmpty()) {

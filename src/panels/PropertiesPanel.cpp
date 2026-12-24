@@ -62,28 +62,6 @@ PropertiesPanel::PropertiesPanel(QWidget* parent)
             updateProperties();
         }
     });
-
-    // Live update when project variables change
-    connect(VariableManager::instance(), &VariableManager::variableValueChanged, this, [this](const QString&, const QVariant&) {
-        if (m_currentNode && isVisible()) {
-            scheduleUpdateProperties();
-        }
-    });
-    connect(VariableManager::instance(), &VariableManager::variableChanged, this, [this](VariableDefinition*) {
-        if (m_currentNode && isVisible()) {
-            scheduleUpdateProperties();
-        }
-    });
-    connect(VariableManager::instance(), &VariableManager::variableRegistered, this, [this](VariableDefinition*) {
-        if (m_currentNode && isVisible()) {
-            scheduleUpdateProperties();
-        }
-    });
-    connect(VariableManager::instance(), &VariableManager::variableUnregistered, this, [this](const QString&) {
-        if (m_currentNode && isVisible()) {
-            scheduleUpdateProperties();
-        }
-    });
 }
 
 PropertiesPanel::~PropertiesPanel()
@@ -96,6 +74,22 @@ void PropertiesPanel::setBoardProfile(const BoardProfile& profile)
     if (m_currentNode) {
         updateProperties();
     }
+}
+
+void PropertiesPanel::followVariables(VariableManager* variables)
+{
+    if (variables == m_variables) return;
+    if (m_variables) disconnect(m_variables, nullptr, this, nullptr);
+    m_variables = variables;
+    if (!variables) return;
+
+    const auto update = [this] {
+        if (m_currentNode && isVisible()) scheduleUpdateProperties();
+    };
+    connect(variables, &VariableManager::variableValueChanged, this, update);
+    connect(variables, &VariableManager::variableChanged, this, update);
+    connect(variables, &VariableManager::variableRegistered, this, update);
+    connect(variables, &VariableManager::variableUnregistered, this, update);
 }
 
 void PropertiesPanel::setNode(NodeBase* node)
@@ -112,6 +106,7 @@ void PropertiesPanel::setNode(NodeBase* node)
     }
 
     m_currentNode = node;
+    followVariables(node->variables());
 
     connect(m_currentNode.data(), &NodeBase::propertyChanged, this, &PropertiesPanel::onPropertyChanged);
     connect(m_currentNode.data(), &NodeBase::selectionChanged, this, &PropertiesPanel::onNodeSelectionChanged);

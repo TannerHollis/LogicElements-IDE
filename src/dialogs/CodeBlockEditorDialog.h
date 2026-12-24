@@ -9,11 +9,13 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QTabWidget>
 #include <QtCore/QTimer>
+#include <QtCore/QPointer>
 
 #include "CodeBlockTextEdit.h"
 #include "../styles/ThemeManager.h"
 
 class CodeBlockAssist;
+class VariableManager;
 class QToolButton;
 
 class CodeBlockEditorDialog : public QDialog
@@ -27,7 +29,8 @@ public:
                                    QWidget* parent = nullptr,
                                    const QString& activeCircuit = QString(),
                                    const QString& activeModule = QString(),
-                                   const QString& blockTitle = QString());
+                                   const QString& blockTitle = QString(),
+                                   const VariableManager* variables = nullptr);
     ~CodeBlockEditorDialog() override = default;
 
     QString blockTitle() const;
@@ -53,7 +56,8 @@ public:
                                     QString* outStatusText = nullptr,
                                     bool* outHasWarnings = nullptr,
                                     int* outInstructionCount = nullptr,
-                                    int* outBinarySize = nullptr);
+                                    int* outBinarySize = nullptr,
+                                    const VariableManager* variables = nullptr);
 
 public slots:
     void onValidateCode();
@@ -96,6 +100,7 @@ private:
     QString m_blockTitle;
     QString m_activeCircuit;
     QString m_activeModule;
+    QPointer<const VariableManager> m_variables;
 };
 
 using HdlBlockEditorDialog = CodeBlockEditorDialog;

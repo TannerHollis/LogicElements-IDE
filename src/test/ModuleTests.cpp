@@ -1600,13 +1600,14 @@ TEST(ComplexTagAndModuleMakeUniqueOptimization)
 
 TEST(ModuleParameterWorkflowAndVariableAdditionPerformance)
 {
-    VariableManager* vm = VariableManager::instance();
+    ProjectModel project;
+    VariableManager* vm = project.variables();
     TEST_ASSERT(vm != nullptr, "VariableManager instance is valid");
     vm->clearVariables();
 
     // 1. Performance test: Rapid variable addition without blocking GUI thread
     {
-        VariablePanel varPanel;
+        VariablePanel varPanel(vm);
         varPanel.setActiveContext("TestCircuit", "", "");
 
         QElapsedTimer timer;
@@ -1625,11 +1626,9 @@ TEST(ModuleParameterWorkflowAndVariableAdditionPerformance)
     {
         vm->clearVariables();
         ModuleDefinition* modDef = new ModuleDefinition("MOD_AMP", "Amplifier");
-        if (ModuleManager::instance()) {
-            ModuleManager::instance()->registerModule(modDef);
-        }
+        project.addModule(modDef);
 
-        VariablePanel varPanel;
+        VariablePanel varPanel(vm);
         // In circuit context: addParamButton is hidden
         varPanel.setActiveContext("Main", "", "");
         TEST_ASSERT(varPanel.addParamButton() != nullptr, "addParamButton exists in VariablePanel");
@@ -1658,10 +1657,6 @@ TEST(ModuleParameterWorkflowAndVariableAdditionPerformance)
         TEST_ASSERT(varPanel.tableWidget()->rowCount() == 2, "VariablePanel has 2 rows (parameter + module variable)");
         QList<VariableDefinition*> modVars = vm->getVariablesForScope(VariableScope::Module, modDef->moduleId());
         TEST_ASSERT(modVars.size() == 1, "Module internal variable created with Module scope");
-
-        if (ModuleManager::instance()) {
-            ModuleManager::instance()->unregisterModule("MOD_AMP");
-        }
     }
 
     // 3. Canvas Scene Module Properties / Parameters Request Signal
@@ -1850,8 +1845,6 @@ TEST(ModuleDefinitionSerialization)
 /** Modules in the plain circuit */
 TEST(ModuleExpansion)
 {
-    VariableManager* variables = VariableManager::instance();
-    variables->clearVariables();
     ProjectModel project;
     const auto add = [](NodeGraph* graph, NodeBase* node, const QString& id) {
         node->setNodeId(id);
@@ -1975,7 +1968,6 @@ TEST(ModuleExpansion)
     wire(circle, alone, "Copy", alone, "A");
     Circuit round = circuitOf(circle->nodes(), circle->connections());
     TEST_ASSERT(expandModules(round, moduleCircuitsOf(circle->nodes(), &project), {}, error) && driverOf(round, "alone__gate", "A").isEmpty(), "A circle of ports ends");
-    variables->clearVariables();
 }
 
 } // namespace LogicElements

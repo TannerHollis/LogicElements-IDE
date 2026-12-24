@@ -144,8 +144,9 @@ void RegistersPage::saveRegisterSettings()
 // VariablesPage
 // =============================================================================
 
-VariablesPage::VariablesPage(QWidget* parent)
+VariablesPage::VariablesPage(VariableManager* variables, QWidget* parent)
     : QWidget(parent)
+    , m_variables(variables)
     , m_variablesTable(nullptr)
 {
     setupUI();
@@ -189,7 +190,7 @@ void VariablesPage::populateVariablesTable()
     if (!m_variablesTable) return;
     m_variablesTable->setRowCount(0);
 
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm) return;
 
     QList<VariableDefinition*> vars = vm->getVariablesForScope(VariableScope::Project);
@@ -230,7 +231,7 @@ void VariablesPage::populateVariablesTable()
 void VariablesPage::saveVariableSettings()
 {
     if (!m_variablesTable) return;
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm) return;
 
     for (int i = 0; i < m_variablesTable->rowCount(); ++i) {
@@ -268,7 +269,7 @@ void VariablesPage::saveVariableSettings()
 
 void VariablesPage::onAddVariableClicked()
 {
-    VariableManager* vm = VariableManager::instance();
+    VariableManager* vm = m_variables;
     if (!vm) return;
 
     int counter = 1;
@@ -321,8 +322,9 @@ void VariablesPage::onRemoveVariableClicked()
         }
     }
 
-    VariableManager::instance()->unregisterVariable(varId);
-    VariableManager::instance()->saveVariables();
+    if (!m_variables) return;
+    m_variables->unregisterVariable(varId);
+    m_variables->saveVariables();
     populateVariablesTable();
 }
 

@@ -52,7 +52,7 @@ void DockLayoutManager::setupDockWidgets()
 
     m_ui->m_propertiesPanel = new PropertiesPanel(m_ui->m_rightTabWidget);
     m_ui->m_boardPanel = new BoardPanel(m_ui->m_rightTabWidget);
-    m_ui->m_variablePanel = new VariablePanel(m_ui->m_rightTabWidget);
+    m_ui->m_variablePanel = new VariablePanel(m_ui->m_projectModel->variables(), m_ui->m_rightTabWidget);
 
     m_ui->m_rightTabWidget->addTab(m_ui->m_propertiesPanel, "Properties");
     m_ui->m_rightTabWidget->addTab(m_ui->m_boardPanel, "Target Board");

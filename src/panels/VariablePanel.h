@@ -16,8 +16,10 @@
 #include <QtWidgets/QHeaderView>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QResizeEvent>
+#include <QtCore/QPointer>
 
 class VariableDefinition;
+class VariableManager;
 
 #include "VariableTableWidget.h"
 
@@ -29,7 +31,8 @@ class VariablePanel : public QWidget
     Q_OBJECT
 
 public:
-    explicit VariablePanel(QWidget* parent = nullptr);
+    /** Shows the variables of one project, as long as it is there */
+    explicit VariablePanel(VariableManager* variables, QWidget* parent = nullptr);
     ~VariablePanel() override = default;
 
     void refreshVariables();
@@ -80,6 +83,7 @@ private:
     void updateButtonDisplayMode(int width);
     VariableDefinition* getVariableForRow(int row) const;
 
+    QPointer<VariableManager> m_variables;
     QVBoxLayout*         m_mainLayout;
     QVBoxLayout*         m_toolbarLayout;
 

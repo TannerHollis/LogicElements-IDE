@@ -261,6 +261,7 @@ NodeBase* ClipboardManager::deserializeNode(const QJsonObject& nodeData, Project
         qWarning() << "Failed to create node of type:" << nodeType;
         return nullptr;
     }
+    if (project) node->setVariables(project->variables()); // the pins can depend on them
 
     if (auto* modNode = qobject_cast<ModuleNode*>(node)) {
         QString modId = nodeData["module_id"].toString();

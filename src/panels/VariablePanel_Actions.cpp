@@ -36,7 +36,7 @@ void VariablePanel::onCellChanged(int row, int col)
                     QString("'%1' is not a valid variable identifier. Must start with a letter/underscore and contain only letters, numbers, or underscores.").arg(text));
                 return;
             }
-            if (!VariableManager::instance()->isVariableNameAvailable(text, vd->scope(), vd->scopeTarget(), vd->variableId())) {
+            if (!m_variables->isVariableNameAvailable(text, vd->scope(), vd->scopeTarget(), vd->variableId())) {
                 m_isPopulating = true;
                 item->setText(vd->name());
                 m_isPopulating = false;
@@ -66,7 +66,7 @@ void VariablePanel::onCellChanged(int row, int col)
     }
 
     // Save and re-evaluate
-    VariableManager::instance()->scheduleSaveVariables();
+    m_variables->scheduleSaveVariables();
     updateRowResults();
 
     emit variableEditRequested(vd);
@@ -81,7 +81,7 @@ void VariablePanel::onCurrentCellChanged(int currentRow, int /*currentColumn*/, 
 
 void VariablePanel::onAddVariable()
 {
-    VariableManager* manager = VariableManager::instance();
+    VariableManager* manager = m_variables;
     if (!manager) return;
 
     int filterIdx = m_scopeCombo ? m_scopeCombo->currentIndex() : 0;
@@ -144,7 +144,7 @@ void VariablePanel::onAddVariable()
 
 void VariablePanel::onAddParameter()
 {
-    VariableManager* manager = VariableManager::instance();
+    VariableManager* manager = m_variables;
     if (!manager || m_activeModuleId.isEmpty()) return;
 
     QString newTarget = m_activeModuleId;
@@ -203,8 +203,8 @@ void VariablePanel::onDeleteVariable()
     if (ret != QMessageBox::Yes) return;
 
     m_isPopulating = true;
-    VariableManager::instance()->unregisterVariable(vd->variableId());
-    VariableManager::instance()->scheduleSaveVariables();
+    m_variables->unregisterVariable(vd->variableId());
+    m_variables->scheduleSaveVariables();
     m_isPopulating = false;
     refreshVariables();
 }
