@@ -67,7 +67,6 @@ public:
     void resetPLC();
     void forceIO(quint16 addr, bool value);
     void pulseRegister(quint16 addr, quint32 durationMs = 1000);
-    void pulseAlias(const QString& aliasName, float durationSec = 1.0f);
     void requestProcessImage();
     quint8 sendRequest(quint8 cmd, const QByteArray& payload); // returns the sequence number that the reply carries
     EventRecordReader* eventRecords() const { return m_eventRecords; }

@@ -299,13 +299,6 @@ void BoardComms::pulseRegister(quint16 addr, quint32 durationMs)
     sendPacket(LogicElements::CMD_PULSE, ++m_seq, payload, 6);
 }
 
-void BoardComms::pulseAlias(const QString& aliasName, float durationSec)
-{
-    if (aliasName.isEmpty()) return;
-    float secs = durationSec > 0.0f ? durationSec : 1.0f;
-    sendCliCommand(QString("pulse %1 %2").arg(aliasName).arg(secs));
-}
-
 void BoardComms::requestProcessImage()
 {
     sendPacket(LogicElements::CMD_GET_IMAGE, ++m_seq, nullptr, 0);

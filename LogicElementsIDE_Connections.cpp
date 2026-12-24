@@ -161,35 +161,14 @@ void LogicElementsIDE::setupConnections()
             m_consolePanel->logWarning("Pulse command ignored: Microcontroller is not connected.");
             return;
         }
-        QString t = target.trimmed();
-        bool isAddr = false;
-        quint16 addr = 0;
-        if (t.startsWith("%Q", Qt::CaseInsensitive) || (t.startsWith("Q", Qt::CaseInsensitive) && t.length() > 1 && t[1].isDigit())) {
-            QString numStr = t.mid(t.startsWith("%") ? 2 : 1);
-            bool ok = false;
-            int ch = numStr.toInt(&ok);
-            if (ok) {
-                addr = LogicElements::ADDR_MAKE_DOUT(ch);
-                isAddr = true;
-            }
-        } else if (t.startsWith("%B", Qt::CaseInsensitive) || (t.startsWith("B", Qt::CaseInsensitive) && t.length() > 1 && t[1].isDigit())) {
-            QString numStr = t.mid(t.startsWith("%") ? 2 : 1);
-            bool ok = false;
-            int idx = numStr.toInt(&ok);
-            if (ok) {
-                addr = LogicElements::ADDR_MAKE_BOOL_REG(idx);
-                isAddr = true;
-            }
+        PinKind kind;
+        int channel = 0;
+        if (!BoardProfile::parsePinAddress(target, &kind, &channel) || kind != PinKind::DigitalOutput) {
+            m_consolePanel->logWarning(QString("Pulse command ignored: '%1' isn't a digital output.").arg(target));
+            return;
         }
-
-        if (isAddr) {
-            quint32 ms = static_cast<quint32>(seconds * 1000.0f);
-            m_comms->pulseRegister(addr, ms > 0 ? ms : 1000);
-            m_consolePanel->logInfo(QString("Dispatched binary pulse to address 0x%1 (%2s)").arg(addr, 4, 16, QChar('0')).arg(seconds));
-        } else {
-            m_comms->pulseAlias(target, seconds);
-            m_consolePanel->logInfo(QString("Dispatched CLI pulse command for alias '%1' (%2s)").arg(target).arg(seconds));
-        }
+        m_comms->pulseRegister(LogicElements::ADDR_MAKE_DOUT(static_cast<quint16>(channel)), static_cast<quint32>(seconds * 1000.0f));
+        m_consolePanel->logInfo(QString("Sent a pulse of %1 s to %2.").arg(seconds).arg(BoardProfile::pinAddress(kind, channel)));
     });
 
     // Comms events

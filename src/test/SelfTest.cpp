@@ -19932,6 +19932,47 @@ static void testUnsavedChanges()
     QSettings("LogicElements", "LogicElementsIDE").setValue("recentProjects", recent);
 }
 
+static void testPulseButton()
+{
+    logMessage("\n=== The Pulse button turns on an output of the board ===");
+    LogicElementsIDE window;
+    auto* in = new DigitalInputNode;
+    in->setAddress("%DIN0");
+    window.currentScene()->addNode(in);
+    QList<DigitalOutputNode*> outs;
+    for (int i = 0; i < 2; ++i) {
+        auto* out = new DigitalOutputNode;
+        out->setAddress(QString("%DOUT%1").arg(i));
+        window.currentScene()->addNode(out);
+        outs << out;
+    }
+    for (DigitalOutputNode* out : outs) window.currentScene()->addConnection(new NodeConnection(in->outputPins().first(), out->inputPins().first()));
+    const CompileResult program = window.compilationController()->compileCircuit();
+    TEST_ASSERT(program.success, "A sheet with two outputs compiles: " + program.errorMessage);
+    const auto press = [&window](NodeBase* node) {
+        window.propertiesPanel()->setNode(node);
+        for (QPushButton* button : window.propertiesPanel()->propertiesTable()->findChildren<QPushButton*>())
+            if (button->text().startsWith("Pulse")) { button->click(); return true; }
+        return false;
+    };
+
+    SimulatedBoard board(*window.comms());
+    QCoreApplication::processEvents();
+    board.exchange();
+    TEST_ASSERT(board.load(program.binaryData), "The board has it");
+    board.scan();
+    board.stop(); // a running program sets its outputs in each scan, over the pulse
+    TEST_ASSERT(!board.output(0) && !board.output(1), "Both outputs are off");
+    TEST_ASSERT(press(outs[1]), "A digital output has a Pulse button");
+    board.exchange();
+    board.scan(2);
+    TEST_ASSERT(board.output(1) && !board.output(0), "It turns on that output, and not the other");
+    board.scan(900);
+    TEST_ASSERT(board.output(1), "Which is still on after 0.9 s");
+    board.scan(200);
+    TEST_ASSERT(!board.output(1), "And off again after a second");
+}
+
 static void testChangeBoard()
 {
     logMessage("\n=== Changing the board of a project ===");
@@ -20679,6 +20720,7 @@ int runSelfTests()
     runSafe("testSavedStatistics", testSavedStatistics);
     runSafe("testOutdatedStatistics", testOutdatedStatistics);
     runSafe("testUnsavedChanges", testUnsavedChanges);
+    runSafe("testPulseButton", testPulseButton);
     runSafe("testBoardWindow", testBoardWindow);
     runSafe("testExampleProject", testExampleProject);
 
