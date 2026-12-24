@@ -440,6 +440,7 @@ QWidget* PropertiesPanel::buildCompactHeader()
         "    background-color: %1;"
         "    color: %3;"
         "    border-radius: 9px;"
+        "    padding: 0;"
         "    font-weight: bold;"
         "    font-size: 11px;"
         "    border: none;"

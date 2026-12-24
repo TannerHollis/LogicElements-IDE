@@ -128,7 +128,7 @@ QLabel[role~="chip"][role~="warning"], QLabel[role~="badge"][role~="warning"] { 
 QLabel[role~="chip"][role~="problem"], QLabel[role~="badge"][role~="problem"] { background-color: @fillerror; border-color: @fillerror; color: @onfill; }
 QRadioButton[role~="title"], QCheckBox[role~="heading"] { font-weight: 600; }
 QPushButton[role~="small"] { font-size: 11px; padding: 4px 10px; }
-QPushButton[role~="close"] { background-color: transparent; color: @muted; border: none; border-radius: 3px; font-weight: bold; }
+QPushButton[role~="close"] { background-color: transparent; color: @muted; border: none; border-radius: 3px; padding: 0; font-weight: bold; }
 QPushButton[role~="close"]:hover { background-color: @fillerror; color: @onfill; }
 QFrame#rule { background-color: @border; border: none; }
 QFrame#bar { background-color: @surface; border: none; border-bottom: 1px solid @border; }
