@@ -30,7 +30,13 @@ int addPinRow(QTableWidget* table, const QString& name, DataType type)
     const int row = table->rowCount();
     table->insertRow(row);
     table->setItem(row, 0, new QTableWidgetItem(name));
-    table->setCellWidget(row, 1, makeCombo({"Boolean", "Float", "Integer", "Signal", "Complex"}, dataTypeToString(type)));
+    auto* types = new QComboBox();
+    for (const auto& [text, value] : {std::pair("Boolean", DataType::Boolean), std::pair("Float", DataType::Float), std::pair("Integer", DataType::Integer),
+                                      std::pair("Signal", DataType::Signal), std::pair("Complex", DataType::Complex)}) {
+        types->addItem(text, static_cast<int>(value));
+    }
+    types->setCurrentIndex(qMax(0, types->findData(static_cast<int>(type))));
+    table->setCellWidget(row, 1, types);
     return row;
 }
 
@@ -62,13 +68,10 @@ QString choice(const QTableWidget* table, int row, int column)
     return combo ? combo->currentText() : QString();
 }
 
-DataType pinType(const QString& name)
+DataType pinType(const QTableWidget* table, int row)
 {
-    if (name == "Float") return DataType::Float;
-    if (name == "Integer") return DataType::Integer;
-    if (name == "Signal") return DataType::Signal;
-    if (name == "Complex") return DataType::Complex;
-    return DataType::Boolean;
+    const auto* combo = qobject_cast<QComboBox*>(table->cellWidget(row, 1));
+    return combo ? static_cast<DataType>(combo->currentData().toInt()) : DataType::Boolean;
 }
 
 /** The pins of a table, without the rows that have no name */
@@ -80,7 +83,7 @@ QList<CustomPinDef> pinsIn(const QTableWidget* table, PinType direction)
         pin.name = cellText(table, row, 0);
         if (pin.name.isEmpty()) continue;
         pin.direction = direction;
-        pin.dataType = pinType(choice(table, row, 1));
+        pin.dataType = pinType(table, row);
         const QTableWidgetItem* value = table->item(row, 2); // outputs don't have this column
         if (value && !value->text().isEmpty()) pin.defaultValue = value->text().trimmed();
         pins.append(pin);

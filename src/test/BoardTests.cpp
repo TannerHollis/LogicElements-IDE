@@ -1626,4 +1626,28 @@ TEST(BoardProfileOlderConfigs)
     TEST_ASSERT(profile.toJson() == [&] { BoardProfile again; again.loadFromJson(profile.toJson()); return again.toJson(); }(), "What it writes, it reads");
 }
 
+TEST(CustomNodeEditorKeepsPinTypes)
+{
+    CustomNodeDefinition node;
+    node.typeId = node.displayName = "Mixer";
+    node.category = "Board";
+    const QList<DataType> types = {DataType::Boolean, DataType::Float, DataType::Integer, DataType::Signal, DataType::Complex};
+    for (DataType type : types) {
+        CustomPinDef pin;
+        pin.name = "p" + QString::number(node.inputs.size());
+        pin.dataType = type;
+        pin.direction = PinType::Input;
+        node.inputs.append(pin);
+        pin.direction = PinType::Output;
+        node.outputs.append(pin);
+    }
+    CustomNodeEditorDialog dialog(node);
+    dialog.accept();
+    const CustomNodeDefinition saved = dialog.definition();
+    for (int i = 0; i < types.size(); ++i) {
+        TEST_ASSERT(saved.inputs.value(i).dataType == types[i] && saved.outputs.value(i).dataType == types[i],
+                    QString("A pin keeps its type when the element is saved: %1").arg(dataTypeToString(types[i])));
+    }
+}
+
 } // namespace LogicElements
