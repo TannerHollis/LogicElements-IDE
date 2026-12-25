@@ -4,8 +4,10 @@
 #include "ElementData.h"
 #include <QtCore/QHash>
 #include <QtCore/QList>
+#include <QtCore/QMap>
 #include <QtCore/QPointer>
 #include <QtCore/QString>
+#include <QtCore/QStringList>
 #include <memory>
 
 struct CustomNodeDefinition;
@@ -40,6 +42,7 @@ struct CircuitElement : ElementData
     QString sheet, module;                              ///< Where it is, which says what variables it sees
     QString instanceOf;                                 ///< Of a module on a sheet: which one, by its id in ModuleCircuits
     QVariantMap parameters;                             ///< Of a module on a sheet: the values it gives its parameters
+    QStringList path;                                   ///< The ids of the modules it is in, from outside to inside, and its own
 
 private:
     QPointer<const VariableManager> m_variables; ///< Of the project it came from, which can be closed before the circuit goes
@@ -67,6 +70,7 @@ struct Circuit
     QList<CircuitElement> elements;
     QList<CircuitWire> wires;
     QPointer<const VariableManager> variables; ///< Those of its project. Empty if it has none
+    QMap<QString, QString> moreNames;          ///< For the names in the program, besides the aliases: the register that each stands for
 
     const CircuitElement& elementAt(const CircuitWire::End& end) const { return elements.at(end.element); }
 };

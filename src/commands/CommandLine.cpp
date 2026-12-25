@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "CommandLine.h"
 #include "Command.h"
-#include "EditOperations.h"
 #include "../Version.h"
 #include "../serialization/JsonSerializer.h"
 #include <QtCore/QJsonArray>
@@ -37,18 +36,20 @@ QString helpFor(const Command& command)
     QString usage = "LogicElements-CLI " + command.name, options;
     for (const CommandParameter& parameter : command.parameters) {
         if (parameter.required) usage += " <" + parameter.name + ">";
-        const QString value = parameter.kind == Kind::Text ? " <text>" : parameter.kind == Kind::Number ? " <number>" : parameter.kind == Kind::List ? " <file.json>" : "";
-        options += QString("  %1 %2\n").arg("--" + parameter.name + value, -18).arg(parameter.help);
+        const QString value = parameter.kind == Kind::Text ? " <text>" : parameter.kind == Kind::Number ? " <number>" : parameter.kind == Kind::List ? " <file.json>" : parameter.kind == Kind::Names ? " <a,b>" : "";
+        options += QString("  %1 %2\n").arg("--" + parameter.name + value, -20).arg(parameter.help);
     }
-    const bool hasOperations = command.parameter("operations");
-    const QString operations = "\nThe operations are a list in JSON, in a file or as it is:\n\n"
-                               "  [{\"do\": \"add\", \"type\": \"TON\", \"sheet\": \"Main\", \"name\": \"Delay\", \"settings\": {\"preset_ms\": 500}}]\n\n" + EditOperations::help();
-    return QString("%1\n\n  %2 [options]\n\n%3  %4 Write JSON, for scripts\n").arg(command.help, usage, options).arg("--json", -18) + (hasOperations ? operations : QString());
+    return QString("%1\n\n  %2 [options]\n\n%3  %4 Write JSON, for scripts\n").arg(command.help, usage, options).arg("--json", -20) + (command.details.isEmpty() ? QString() : "\n" + command.details);
 }
 
 QJsonValue valueOf(const CommandParameter& parameter, const QString& text)
 {
     if (parameter.kind == Kind::Text) return text;
+    if (parameter.kind == Kind::Names) {
+        QJsonArray names;
+        for (const QString& name : text.split(',', Qt::SkipEmptyParts)) names.append(name.trimmed());
+        return names;
+    }
     if (parameter.kind == Kind::List) {
         QString error;
         const bool isJson = text.trimmed().startsWith('[');
@@ -129,8 +130,8 @@ QString heading(QString key)
 /** JSON sorts its keys by name. This is the order in which people want them */
 QStringList inOrder(const QStringList& keys)
 {
-    static const QStringList first{"saved", "undone", "compiles", "errors", "state", "address", "key", "name", "left", "right", "group", "what", "setting", "type", "id", "value", "expression", "time", "author", "file", "summary", "description", "sheet", "module", "label", "default", "unit", "min", "max", "choices"};
-    static const QStringList last{"help", "used_by", "added", "changes", "details", "sheets", "modules", "variables", "elements", "pins", "settings", "differences", "states", "latest_history", "not_shown", "total", "note"};
+    static const QStringList first{"saved", "undone", "compiles", "errors", "ms", "signal", "state", "address", "key", "name", "left", "right", "group", "what", "setting", "type", "id", "value", "expression", "time", "author", "file", "summary", "description", "sheet", "module", "label", "default", "unit", "min", "max", "choices"};
+    static const QStringList last{"help", "used_by", "added", "changes", "details", "sheets", "modules", "variables", "elements", "pins", "settings", "differences", "values", "ranges", "at_end", "never_set", "states", "latest_history", "not_shown", "total", "note"};
     QStringList ordered;
     for (const QString& key : first) if (keys.contains(key)) ordered << key;
     for (const QString& key : keys) if (!first.contains(key) && !last.contains(key)) ordered << key;
@@ -159,14 +160,14 @@ bool isSimple(const QJsonValue& value)
 }
 
 /** One line for each entry, if all of it fits on lines */
-QString table(const QJsonArray& entries, const QString& indent)
+QString table(const QJsonArray& entries, const QString& indent, bool ofNames = false)
 {
     QStringList keys;
     for (const QJsonValue& entry : entries) keys += entry.toObject().keys();
     keys.removeDuplicates();
     keys = inOrder(keys);
     QList<QStringList> rows{QStringList()};
-    for (const QString& key : keys) rows.first() << heading(key);
+    for (const QString& key : keys) rows.first() << (ofNames ? key : heading(key));
     for (const QJsonValue& entry : entries) {
         QStringList row;
         for (const QString& key : keys) {
@@ -197,11 +198,11 @@ QString block(const QJsonObject& object, const QString& indent, bool ofNames = f
         if (isSimple(value)) {
             text += QString("%1%2: %3\n").arg(indent, title, plain(value));
         } else if (value.isObject()) {
-            const bool names = key == "settings" || key == "inputs" || key == "outputs" || key == "categories";
+            const bool names = key == "settings" || key == "at_end" || key == "inputs" || key == "outputs" || key == "categories";
             text += QString("%1%2:\n%3").arg(indent, title, block(value.toObject(), indent + "  ", names));
         } else if (value.isArray()) {
             const QJsonArray items = value.toArray();
-            const QString lines = items.first().isObject() ? table(items, indent + "  ") : QString();
+            const QString lines = items.first().isObject() ? table(items, indent + "  ", key == "values") : QString();
             text += QString("%1%2:\n%3").arg(indent, title, lines);
             if (!lines.isEmpty()) continue;
             for (const QJsonValue& item : items) text += item.isObject() ? block(item.toObject(), indent + "  ") + '\n' : QString("%1  %2\n").arg(indent, plain(item));

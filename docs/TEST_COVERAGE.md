@@ -82,7 +82,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE self-tests
 
-`LogicElements-IDE --test` runs 273 tests with about 6,540 checks. They are in `src/test`, one file per area:
+`LogicElements-IDE --test` runs 280 tests with about 6,590 checks. They are in `src/test`, one file per area:
 
 | File | What it covers |
 | :--- | :--- |
@@ -93,6 +93,7 @@ circuit compiles into expected bytecode/state.
 | `CompareTests.cpp` | Comparing two projects: values, wires, variables, modules, code, and matching without ids; the window, corrections, and the PDF and CSV |
 | `CompilerTests.cpp` | The circuit as plain data, registers and their reuse, constants, feedback, names, scan times, safe outputs, kept values, signing, and the limits and memory of the library |
 | `EditTests.cpp` | The commands that change a project: every type and setting, wires, names, modules inside each other, what is refused, undo, the name of the agent, and a file that changes while the IDE has it open |
+| `SimulateTests.cpp` | The command that simulates a project: faults on the feeder relay with a breaker that opens, recloses, or is stuck, the large transformer relay, signals inside modules, that watching changes nothing, and what is refused |
 | `ElementTests.cpp` | Every element compiles with all pins wired; descriptions, pins, defaults, and settings; what filters, counters, scaling, and complex numbers do on the real runtime |
 | `HdlTests.cpp` | The HDL language, its formatter, checking, highlighting, completion, search, and the ports of a block |
 | `HelpTests.cpp` | Tooltips and help pages of every element, Markdown and its diagrams, and searching the documentation |

@@ -4,6 +4,7 @@
 #include <QtCore/QStringList>
 #include <QtCore/QVariant>
 #include "../boards/BoardProfile.h"
+#include "CircuitProbes.h"
 #include "RecordedLevel.h"
 #include "SerProgram.h"
 #include "le_binary.h"
@@ -114,11 +115,12 @@ public:
         int rateSlowDiv = 480;
         bool signBinary = false;
         QString ed25519SecretKeyHex;
+        QList<CircuitProbe> probes; ///< Outputs that a simulation reads. None for a board
     };
 
     CircuitCompiler() = default;
 
-    CompileResult compile(const ProjectModel* project, const BoardProfile& board, int optLevel = 2);
+    CompileResult compile(const ProjectModel* project, const BoardProfile& board, int optLevel = 2, const QList<CircuitProbe>& probes = {});
     CompileResult compile(const NodeGraph* graph, const BoardProfile& board, int optLevel = 2, int scanRateHz = 0, int safetyMarginPct = 150);
     CompileResult compile(const QList<NodeBase*>& nodes, const QList<NodeConnection*>& connections, const BoardProfile& board, int optLevel = 2, const QMap<QString, QString>& aliases = {}, const QMap<QString, QVariant>& variables = {}, int scanRateHz = 0, int safetyMarginPct = 150, const EventRecorderConfig& eventRecCfg = {}, const SerConfig& serCfg = {}, const ProjectModel* project = nullptr, const Options* customOptions = nullptr);
     static CompileResult compileJson(const QString& circuitJson, const QString& boardProfileJson = QString(), int optLevel = 2, const Options* customOptions = nullptr);

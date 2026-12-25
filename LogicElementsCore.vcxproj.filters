@@ -61,6 +61,9 @@
     <Filter Include="settings">
       <UniqueIdentifier>{2379C994-6831-516A-8EDE-C24F0E93D22D}</UniqueIdentifier>
     </Filter>
+    <Filter Include="simulation">
+      <UniqueIdentifier>{A09368BF-38BE-5172-8333-71D59E835F95}</UniqueIdentifier>
+    </Filter>
     <Filter Include="styles">
       <UniqueIdentifier>{E95F906A-C533-55E5-8148-907A7F5140C0}</UniqueIdentifier>
     </Filter>
@@ -222,6 +225,15 @@
     <ClCompile Include="src\commands\ProjectCommands.cpp">
       <Filter>commands</Filter>
     </ClCompile>
+    <ClCompile Include="src\commands\SignalFinder.cpp">
+      <Filter>commands</Filter>
+    </ClCompile>
+    <ClCompile Include="src\commands\SimulateCommand.cpp">
+      <Filter>commands</Filter>
+    </ClCompile>
+    <ClCompile Include="src\commands\SimulationSteps.cpp">
+      <Filter>commands</Filter>
+    </ClCompile>
     <ClCompile Include="src\commands\TypeCommand.cpp">
       <Filter>commands</Filter>
     </ClCompile>
@@ -259,6 +271,9 @@
       <Filter>compiler</Filter>
     </ClCompile>
     <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp">
+      <Filter>compiler</Filter>
+    </ClCompile>
+    <ClCompile Include="src\compiler\CircuitProbes.cpp">
       <Filter>compiler</Filter>
     </ClCompile>
     <ClCompile Include="src\compiler\CompilerNames.cpp">
@@ -656,6 +671,9 @@
     </ClCompile>
     <ClCompile Include="src\settings\AppSettings.cpp">
       <Filter>settings</Filter>
+    </ClCompile>
+    <ClCompile Include="src\simulation\SimulatedProgram.cpp">
+      <Filter>simulation</Filter>
     </ClCompile>
     <ClCompile Include="src\styles\CodeColors.cpp">
       <Filter>styles</Filter>
@@ -1073,6 +1091,12 @@
     <ClInclude Include="src\commands\OpenedProject.h">
       <Filter>commands</Filter>
     </ClInclude>
+    <ClInclude Include="src\commands\SignalFinder.h">
+      <Filter>commands</Filter>
+    </ClInclude>
+    <ClInclude Include="src\commands\SimulationSteps.h">
+      <Filter>commands</Filter>
+    </ClInclude>
     <ClInclude Include="src\comms\RegisterName.h">
       <Filter>comms</Filter>
     </ClInclude>
@@ -1089,6 +1113,9 @@
       <Filter>compare</Filter>
     </ClInclude>
     <ClInclude Include="src\compiler\CircuitCompiler.h">
+      <Filter>compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\compiler\CircuitProbes.h">
       <Filter>compiler</Filter>
     </ClInclude>
     <ClInclude Include="src\compiler\CompilerNames.h">
@@ -1171,6 +1198,9 @@
     </ClInclude>
     <ClInclude Include="src\settings\AppSettings.h">
       <Filter>settings</Filter>
+    </ClInclude>
+    <ClInclude Include="src\simulation\SimulatedProgram.h">
+      <Filter>simulation</Filter>
     </ClInclude>
     <ClInclude Include="src\styles\CodeColors.h">
       <Filter>styles</Filter>

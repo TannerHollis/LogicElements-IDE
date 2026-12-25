@@ -157,6 +157,7 @@ QJsonObject aliasesFor(const Circuit& circuit, const CircuitWriting& writing, co
         const QString place = placeOf(element, writing);
         if (!place.isEmpty()) aliases[alias] = place;
     }
+    for (auto it = circuit.moreNames.begin(); it != circuit.moreNames.end(); ++it) aliases[it.key()] = it.value();
     return aliases;
 }
 

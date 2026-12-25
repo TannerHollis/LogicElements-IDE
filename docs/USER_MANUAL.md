@@ -694,6 +694,7 @@ Under **File → Options → Theme & Appearance**:
 | `history <project>` | What was done, when, and by whom | `--saves`, `--limit`, `--offset` |
 | `edit <project>` | Changes elements, wires, settings, variables, sheets, and modules | `--what`, `--operations`, `--try`, `--author` |
 | `undo <project>` | Takes back your last edit | `--author` |
+| `simulate <project> <for_ms>` | Runs it on your computer with inputs that you give | `--steps`, `--watch`, `--every_ms`, `--limit`, `--offset` |
 
 - `--json` writes JSON. Errors go to the standard error output.
 - The exit code is 0 if it worked, 1 if it failed or the project doesn't compile, and 2 if the call was wrong.
@@ -732,6 +733,34 @@ LogicElements-CLI edit Feeder.lep --what "Add a retrip timer" --operations retri
 - An element without `x` and `y` gets a free place next to what it reads.
 
 When the IDE has the project open, it notices the change and asks whether to open the new version. If you have changes that you haven't saved, it asks when you save: you can save yours under another name, and compare the two.
+
+### Simulating a Project
+
+`simulate` runs the compiled project on your computer, in the runtime that the boards have. A list of steps says what happens at the inputs. This one is a fault on the example `Feeder_Relay.lep`, with a breaker that opens 50 ms after the trip:
+
+```json
+[
+  {"set": {"%DIN0": true,
+           "%AIN0": 1.65, "%AIN1": 1.65, "%AIN2": 1.65}},
+  {"at_ms": 1000,
+   "set": {"%AIN0": {"rms": 0.33, "offset": 1.65}}},
+  {"when": "%DOUT0", "after_ms": 50,
+   "set": {"%DIN0": false, "%AIN0": 1.65}}
+]
+```
+
+```powershell
+LogicElements-CLI simulate Feeder_Relay.lep 2000 fault.json --watch "%DOUT0,%DOUT2,IA_A"
+```
+
+- A step happens at `at_ms`, or `after_ms` after each time that the signal in `when` turns on. With `"is": false`, each time that it turns off. A step without a time happens at the start.
+- `set` gives a digital input `true` or `false`, and an analog input a number or a wave with `peak` or `rms`, `hz` (60 without it), `degrees`, and `offset`. It can also set a register that nothing is wired to. The value stays until another step changes it.
+- An analog input gets what the board reads at its pin, such as volts, before the scaling of its element. An input that no step sets is off, or 0. The answer lists those in `never_set`: in a relay whose inputs swing around 1.65 V, 0 V is a strong signal.
+- `--watch` takes pins by address or name, tags, and outputs as `Element.Q`. `Instance/Element.Q` is one inside a module. Without it, the outputs of the board are followed.
+- The answer has each change of what is on or off with its time, rows of values for numbers, their smallest and largest, and all values at the end. A phasor is its size and its angle in degrees. The angle is that of the wave that was given.
+- It runs up to 600 seconds of simulated time, much faster than real time. Each run starts anew and gives the same.
+
+The simulation has no converter with its noise and its limits, no debounce of inputs, and no wiring, and it doesn't check that a scan is done in time. `compile` estimates that time. Custom elements with code of the board can't be simulated. It doesn't replace the test on the real relay.
 
 ### AI Agents
 

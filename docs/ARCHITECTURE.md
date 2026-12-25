@@ -432,12 +432,19 @@ In the file it is the key `history`. The names and times are readable JSON. The 
 | `EditOperations` | The table of operations. Each has its fields, its help, and a function |
 | `EditedProject` | A project that is opened as the IDE opens it, to change it. Finds elements and pins by name, wires them, and saves |
 | `ElementSettings` | Checks and gives settings, from the same `SettingSpec` as the inspector |
+| `SimulateCommand` | `simulate`: goes through the scans, applies the steps, and collects what changes |
+| `SimulationSteps` | What a step can have, with its help and its schema. Reads and checks them |
+| `SignalFinder` | From a name to a pin of the board or an output. Follows wires through tags and the ports of modules, which the program doesn't have |
 | `CommandLine` | The arguments, the exit codes, and the JSON as text for people |
 | `McpServer` | The same list as tools of the Model Context Protocol. A message in, an answer out. It remembers only the name of the client, which is the author of its edits |
 
 A new command needs its function and its entry in the list. The help, the tool with its schema, and the checks follow from that. The same goes for an operation of `edit` and its table. A new element or a new setting needs nothing here.
 
 An edit is refused if it leaves a setting without its variable. It is written only if the file is still the one that was read. The IDE does the same the other way round: `ProjectManager` remembers the file that it opened, and asks before it replaces one that something else has changed.
+
+A simulation reads values that the program has no name for. `CircuitProbe` stands for one: `addProbes()` gives the output one more register in the circuit, after the modules are expanded, and a name such as `~0`. The logic stays the same, and a test compares both. `src/simulation/SimulatedProgram` then loads the program into the runtime of LogicElements and gives it one scan after the other. The clock is only a number, so nothing depends on the speed of the computer.
+
+The IDE and the command line link `LogicElementsSim`, the runtime with the memory of a large board, instead of `LogicElements`, which has 2 KB. The size is part of `le_vm_t`, so `LogicElementsSimLimits` in `packaging/msvc.props` has to have the same limits as the library. With CMake they come along by themselves.
 
 - **Nothing of the user changes.** `AppSettings::useReadOnly()` comes first in `main`, so settings, folders, and modules stay as they are. `compile` only writes to a path that ends in `.lebin`. There is no command that opens a serial port.
 - **Nothing else gets into the answers.** As an MCP server, the program gives the standard output a new place and points the old one to the errors. A stray `printf` can't break the protocol.
