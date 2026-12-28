@@ -407,7 +407,8 @@ void EditOperations::run(Edit& edit, const QJsonArray& operations)
 
 QString EditOperations::help()
 {
-    QString text;
+    QString text = "The operations are a list in JSON, in a file or as it is:\n\n"
+                   "  [{\"do\": \"add\", \"type\": \"TON\", \"sheet\": \"Main\", \"name\": \"Delay\", \"settings\": {\"preset_ms\": 500}}]\n\n";
     for (const EditOperation& each : table()) {
         QStringList takes;
         for (const QString& field : each.takes) takes << "[" + field + "]";

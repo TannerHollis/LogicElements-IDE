@@ -63,14 +63,6 @@ CompileResult compile(const OpenedProject& opened)
     return CircuitCompiler().compile(&project, project.boardProfile(), project.optLevel());
 }
 
-QJsonObject answerOf(const CompileResult& compiled)
-{
-    QJsonObject result{{"compiles", compiled.success}};
-    if (!compiled.warnings.isEmpty()) result["warnings"] = QJsonArray::fromStringList(compiled.warnings);
-    if (!compiled.success) result["errors"] = linesOf(compiled.errorMessage);
-    return result;
-}
-
 /** Only a file that can't be a project, or anything else than a program */
 void checkOutput(const QString& path)
 {
@@ -80,7 +72,15 @@ void checkOutput(const QString& path)
 
 } // namespace
 
-QJsonObject whetherItCompiles(const OpenedProject& project) { return answerOf(compile(project)); }
+QJsonObject whetherItCompiles(const CompileResult& compiled)
+{
+    QJsonObject result{{"compiles", compiled.success}};
+    if (!compiled.warnings.isEmpty()) result["warnings"] = QJsonArray::fromStringList(compiled.warnings);
+    if (!compiled.success) result["errors"] = linesOf(compiled.errorMessage);
+    return result;
+}
+
+QJsonObject whetherItCompiles(const OpenedProject& project) { return whetherItCompiles(compile(project)); }
 
 CommandResult compileProject(const QJsonObject& given)
 {
@@ -90,7 +90,7 @@ CommandResult compileProject(const QJsonObject& given)
 
     const CompileResult compiled = compile(opened);
     const BoardProfile& board = opened.snapshot().board;
-    QJsonObject result = answerOf(compiled);
+    QJsonObject result = whetherItCompiles(compiled);
     result["board"] = board.name();
     if (!compiled.success) return {result, false};
     result["program"] = programOf(compiled);

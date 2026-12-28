@@ -41,7 +41,7 @@ target_include_directories(LogicElementsCore PUBLIC
     "${LOGICELEMENTS_DIR}/src/runtime/include"
     "${LOGICELEMENTS_DIR}/src/cli/comms/include")
 target_link_libraries(LogicElementsCore PUBLIC
-    le_compiler_static le_host_comms LogicElements
+    LogicElementsSim le_compiler_static le_host_comms # the runtime of the simulator first: it has the memory of a large board
     Qt6::Core Qt6::Gui Qt6::OpenGLWidgets Qt6::SerialPort Qt6::Svg Qt6::Widgets)
 
 # The program with the window. The tests are in it, and not in the library, because nothing calls them by name.

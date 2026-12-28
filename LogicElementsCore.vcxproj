@@ -67,6 +67,9 @@
     <ClCompile Include="src\commands\McpServer.cpp" />
     <ClCompile Include="src\commands\OpenedProject.cpp" />
     <ClCompile Include="src\commands\ProjectCommands.cpp" />
+    <ClCompile Include="src\commands\SignalFinder.cpp" />
+    <ClCompile Include="src\commands\SimulateCommand.cpp" />
+    <ClCompile Include="src\commands\SimulationSteps.cpp" />
     <ClCompile Include="src\commands\TypeCommand.cpp" />
     <ClCompile Include="src\comms\BoardComms.cpp" />
     <ClCompile Include="src\comms\BoardComms_Packet.cpp" />
@@ -80,6 +83,7 @@
     <ClCompile Include="src\compiler\CircuitCompiler.cpp" />
     <ClCompile Include="src\compiler\CircuitCompiler_Aliases.cpp" />
     <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp" />
+    <ClCompile Include="src\compiler\CircuitProbes.cpp" />
     <ClCompile Include="src\compiler\CompilerNames.cpp" />
     <ClCompile Include="src\compiler\ElementExpansion.cpp" />
     <ClCompile Include="src\compiler\ElementWriting.cpp" />
@@ -212,6 +216,7 @@
     <ClCompile Include="src\serialization\JsonSerializer_Export.cpp" />
     <ClCompile Include="src\serialization\JsonSerializer_Graph.cpp" />
     <ClCompile Include="src\settings\AppSettings.cpp" />
+    <ClCompile Include="src\simulation\SimulatedProgram.cpp" />
     <ClCompile Include="src\styles\CodeColors.cpp" />
     <ClCompile Include="src\styles\StyleSheet.cpp" />
     <ClCompile Include="src\styles\ThemeColors.cpp" />
@@ -356,12 +361,15 @@
     <ClInclude Include="src\commands\ElementSettings.h" />
     <ClInclude Include="src\commands\McpServer.h" />
     <ClInclude Include="src\commands\OpenedProject.h" />
+    <ClInclude Include="src\commands\SignalFinder.h" />
+    <ClInclude Include="src\commands\SimulationSteps.h" />
     <ClInclude Include="src\comms\RegisterName.h" />
     <ClInclude Include="src\compare\ComparisonReport.h" />
     <ClInclude Include="src\compare\ElementMatching.h" />
     <ClInclude Include="src\compare\ProjectComparison.h" />
     <ClInclude Include="src\compare\ProjectSnapshot.h" />
     <ClInclude Include="src\compiler\CircuitCompiler.h" />
+    <ClInclude Include="src\compiler\CircuitProbes.h" />
     <ClInclude Include="src\compiler\CompilerNames.h" />
     <ClInclude Include="src\compiler\ElementExpansion.h" />
     <ClInclude Include="src\compiler\ElementWriting.h" />
@@ -389,6 +397,7 @@
     <ClInclude Include="src\panels\InspectorDockWidget.h" />
     <ClInclude Include="src\panels\VariableOrder.h" />
     <ClInclude Include="src\settings\AppSettings.h" />
+    <ClInclude Include="src\simulation\SimulatedProgram.h" />
     <ClInclude Include="src\styles\CodeColors.h" />
     <ClInclude Include="src\styles\ThemeColors.h" />
     <ClInclude Include="src\utils\FormatBytes.h" />

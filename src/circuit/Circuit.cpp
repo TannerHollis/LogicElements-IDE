@@ -2,7 +2,7 @@
 #include "Circuit.h"
 #include "../variables/VariableManager.h"
 
-CircuitElement::CircuitElement(const ElementData& data) : ElementData(data), m_variables(data.variables()) {}
+CircuitElement::CircuitElement(const ElementData& data) : ElementData(data), path{data.nodeId()}, m_variables(data.variables()) {}
 
 const VariableManager* CircuitElement::variables() const
 {

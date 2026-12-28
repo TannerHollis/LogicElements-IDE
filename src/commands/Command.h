@@ -11,7 +11,7 @@
 /** Something that a command takes */
 struct CommandParameter
 {
-    enum class Kind { Text, Number, Switch, List };
+    enum class Kind { Text, Number, Switch, List, Names };
 
     QString name;
     Kind kind = Kind::Text;
@@ -44,7 +44,8 @@ struct Command
     QString help;               ///< The first line is short enough for a list
     QList<CommandParameter> parameters; ///< In the order in which the command line takes them without their names
     std::function<CommandResult(const QJsonObject&)> run;
-    QString writes;             ///< What it writes, as a sentence. Empty: it only reads
+    QString writes{};           ///< What it writes, as a sentence. Empty: it only reads
+    QString details{};          ///< More for the help of the command line, such as what its list takes
 
     const CommandParameter* parameter(const QString& name) const;
     /** Checks what was given, and runs it. Throws a CommandError */
@@ -66,5 +67,6 @@ CommandResult listHistory(const QJsonObject& given);
 CommandResult compareProjects(const QJsonObject& given);
 CommandResult describeTypes(const QJsonObject& given);
 CommandResult compileProject(const QJsonObject& given);
+CommandResult simulateProject(const QJsonObject& given);
 CommandResult editProject(const QJsonObject& given);
 CommandResult undoEdit(const QJsonObject& given);

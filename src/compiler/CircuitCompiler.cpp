@@ -189,7 +189,7 @@ quint32 CircuitCompiler::computeCrc32(const quint8* data, size_t length)
     return ~crc;
 }
 
-CompileResult CircuitCompiler::compile(const ProjectModel* project, const BoardProfile& board, int optLevel)
+CompileResult CircuitCompiler::compile(const ProjectModel* project, const BoardProfile& board, int optLevel, const QList<CircuitProbe>& probes)
 {
     if (!project) {
         return failed("Project model is null.");
@@ -204,7 +204,8 @@ CompileResult CircuitCompiler::compile(const ProjectModel* project, const BoardP
         }
     }
 
-    const Options opts = optionsOf(*project, optLevel);
+    Options opts = optionsOf(*project, optLevel);
+    opts.probes = probes;
     return compile(allNodes, allConnections, board, optLevel, project->pinAliases(), {}, project->scanRateHz(), project->safetyMarginPct(), project->eventRecorderConfig(), project->serConfig(), project, &opts);
 }
 
@@ -230,6 +231,7 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
     }
     const QString unsupported = unsupportedElements(circuit);
     if (!unsupported.isEmpty()) return failed(unsupported);
+    if (customOptions) addProbes(circuit, customOptions->probes);
 
     const QString circuitJson = graphToJson(circuit, board, "LogicElements_Project", aliases, variables, scanRateHz, safetyMarginPct, eventRecCfg, serCfg);
     const QString boardJson = boardJsonFor(circuit, board);

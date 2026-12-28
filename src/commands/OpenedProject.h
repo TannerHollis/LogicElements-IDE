@@ -5,6 +5,7 @@
 #include <QtCore/QHash>
 #include <QtCore/QJsonArray>
 
+struct CompileResult;
 class ProjectComparison;
 class ProjectModel;
 
@@ -56,3 +57,4 @@ QJsonObject partOf(const QJsonArray& list, const QString& key, const QJsonObject
 QJsonObject differencesOf(const ProjectComparison& comparison, bool all, const QJsonObject& given);
 /** Whether it compiles, with the errors and warnings */
 QJsonObject whetherItCompiles(const OpenedProject& project);
+QJsonObject whetherItCompiles(const CompileResult& compiled);

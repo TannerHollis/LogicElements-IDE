@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "Command.h"
 #include "EditOperations.h"
+#include "SignalFinder.h"
+#include "SimulationSteps.h"
 #include "../settings/AppSettings.h"
 #include <algorithm>
 
@@ -49,6 +51,17 @@ const QList<Command>& commands()
          {project, {"output", Kind::Text, "Path of a .lebin file to write the program to. Without it, no file is written"}},
          compileProject,
          "It only writes the file that you name."},
+        {"simulate",
+         "Runs a project on this computer: sets inputs, lets time pass, and shows what the outputs do and when.\n"
+         "The program and its runtime are those of the board, but no board takes part, and each run starts anew. " + SignalFinder::Help + ". "
+         "The answer has the changes of what is on or off, with their times. Numbers come as rows of values, and with their range. A phasor is [size, degrees]. "
+         "An analog input gets what the board reads at its pin, before the scaling of its element, so look at that element first. "
+         "never_set lists the inputs that no step sets: they are off, or 0, which can be a strong signal to a relay whose inputs swing around a voltage.",
+         {project, {"for_ms", Kind::Number, "How long to run, in milliseconds of the simulated time, up to 600000", true},
+          {"steps", Kind::List, "What happens to the inputs, and when", false, SimulationSteps::schema()},
+          {"watch", Kind::Names, "The signals to follow. Without it, the outputs of the board"},
+          {"every_ms", Kind::Number, "The time from one row of numbers to the next. Without it, there are about 20 rows"}, limit, offset},
+         simulateProject, {}, SimulationSteps::help()},
         {"compare",
          "Lists what differs between two projects, or between a project now and an earlier state in its history.\n"
          "Differences that don't change what the relay does, such as names, notes, and positions, are only counted.",
@@ -69,7 +82,7 @@ const QList<Command>& commands()
           {"operations", Kind::List, "The operations, each with do and its fields", true, EditOperations::schema()},
           {"try", Kind::Switch, "Only show what it would change, and save nothing"}, author},
          editProject,
-         "It changes the project file."},
+         "It changes the project file.", EditOperations::help()},
         {"undo",
          "Takes back your last edit of a project.\n"
          "Only if it is the last step in the history: it doesn't undo what somebody else did.",
@@ -107,12 +120,17 @@ CommandResult Command::call(const QJsonObject& given) const
         if (known->kind == Kind::List) {
             const QJsonArray items = it->toArray();
             const bool areObjects = std::all_of(items.begin(), items.end(), [](const QJsonValue& item) { return item.isObject(); });
-            if (items.isEmpty() || !areObjects) throw CommandError(QString("\"%1\" has to be a list of objects.").arg(it.key()));
+            if ((items.isEmpty() && known->required) || !areObjects) throw CommandError(QString("\"%1\" has to be a list of objects.").arg(it.key()));
+        }
+        if (known->kind == Kind::Names) {
+            const QJsonArray names = it->toArray();
+            const bool areTexts = std::all_of(names.begin(), names.end(), [](const QJsonValue& name) { return !name.toString().trimmed().isEmpty(); });
+            if (!areTexts) throw CommandError(QString("\"%1\" has to be a list of texts.").arg(it.key()));
         }
         if (known->kind == Kind::Number && (!it->isDouble() || it->toInt(-1) < 0)) throw CommandError(QString("\"%1\" has to be a whole number, 0 or more.").arg(it.key()));
     }
     for (const CommandParameter& each : parameters) {
-        if (each.required && each.kind == Kind::List && given.contains(each.name)) continue; // it isn't empty
+        if (each.required && each.kind != Kind::Text && given.contains(each.name)) continue; // it isn't empty
         if (each.required && given[each.name].toString().trimmed().isEmpty()) throw CommandError(QString("\"%1\" is missing: %2.").arg(each.name, each.help));
     }
     return run(given);

@@ -179,6 +179,7 @@ private:
             CircuitElement copy = original;
             copy.sheet.clear(); // its values are the ones of the instance, not of a sheet
             copy.module.clear();
+            copy.path = instance.path + original.path;
             nameCopy(copy, prefix, alias);
             applyValues(copy, values);
             copies.insert(inside, static_cast<int>(m_circuit.elements.size()));

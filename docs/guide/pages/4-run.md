@@ -95,7 +95,7 @@ CRC32: 0xF23A7F94 | Timing: 308 abstract cycles, est. scan 277.2 µs
 
 It answers one question: does the program load and run through without an error? All inputs stay off for the whole run. You can't press a button in it.
 
-To see the logic respond, upload it to a board on your desk.
+To see the logic respond, upload it to a board on your desk, or simulate it with inputs of your own. {p:simulate}
 
 ===
 
@@ -231,6 +231,7 @@ LogicElements-CLI elements Feeder.lep --type TON
 | `history` | Who did what, and when |
 | `edit` | Adds, sets, wires, and removes: elements, variables, sheets, and modules |
 | `undo` | Takes back your last edit |
+| `simulate` | Runs it with inputs that you give. {p:simulate} |
 
 `LogicElements-CLI elements --help` lists the options of a command. `--json` writes JSON for scripts. The exit code is 0 if it worked, 1 if it failed or the project doesn't compile, and 2 for a wrong option.
 
@@ -266,6 +267,50 @@ Type the command on one line.
 - `--try` shows the changes and saves nothing.
 - `edit --help` lists all operations.
 
+# Testing with a script {#simulate}
+
+`simulate` runs a project on your computer in the same runtime as on the board. You say what happens at the inputs, and it shows what the outputs do and when. This is a fault on the feeder relay of the examples:
+
+```
+[
+  {"set": {"%DIN0": true,
+           "%AIN0": 1.65, "%AIN1": 1.65, "%AIN2": 1.65}},
+  {"at_ms": 1000,
+   "set": {"%AIN0": {"rms": 0.33, "offset": 1.65}}},
+  {"when": "%DOUT0", "after_ms": 50,
+   "set": {"%DIN0": false, "%AIN0": 1.65}}
+]
+```
+
+```
+LogicElements-CLI simulate Feeder_Relay.lep 2000 fault.json
+  --watch %DOUT0,%DOUT2
+```
+
+Type the command on one line. 2000 is the time to simulate, in milliseconds.
+
+- A step has a time, or `when`: each time that signal turns on. Here the breaker opens 50 ms after the trip.
+- An input gets on or off, a number, or a wave, and keeps it until another step.
+
+===
+
+```
+Ms        Signal  Value
+0         %DIN0   yes
+1032.622  %DOUT0  yes
+1082.638  %DIN0   no
+1182.67   %DOUT0  no
+```
+
+*The changes. Without the last step the breaker is stuck, and `%DOUT2`, the breaker failure trip, comes 200 ms after the first.*
+
+- An analog input gets **what the board reads at its pin**, before the scaling of its element. This relay has 0 A at 1.65 V.
+- `--watch` takes pins, tags, and outputs of elements, such as `62BF.Q`. `HT1/Peak to rms.a` is one inside the module `HT1`.
+- Numbers come as rows of values, and with their smallest and largest. `--every_ms` sets the time between rows.
+- `never_set` in the answer lists inputs that no step sets. They are off, or 0.
+
+> The runtime is that of the board, but the rest isn't there: the converter with its noise, the debounce of inputs, the time that a scan takes, and the wiring. It doesn't replace the test on the real relay.
+
 # AI agents {#agents}
 
 With `mcp`, the same commands are tools for an AI agent that supports the Model Context Protocol. Most agents have a settings file for such servers, with entries like this one:
@@ -281,7 +326,7 @@ With `mcp`, the same commands are tools for an AI agent that supports the Model 
 }
 ```
 
-Use the full path of the program on your computer. Then ask, for example: *Read C:/Relays/Feeder.lep. Which settings decide when 51A trips?* Or: *Add a retrip timer to the breaker failure logic.*
+Use the full path of the program on your computer. Then ask, for example: *Read C:/Relays/Feeder.lep. Which settings decide when 51A trips?* Or: *Add a retrip timer to the breaker failure logic, and simulate a stuck breaker.*
 
 ===
 
@@ -289,6 +334,7 @@ Use the full path of the program on your computer. Then ask, for example: *Read 
 
 - It works on files, so save the project first. The IDE notices when an agent has changed the open project, and offers to open the new version.
 - **Check each edit before you use it.** An agent can be wrong. The **History** tab shows its edits under its name, and **Compare With...** what they changed.
+- It can simulate its edits. Ask it which cases it tried.
 - It can't upload, or switch an output. Do that yourself in the IDE.
 - With `"args": ["mcp", "--read-only"]` it can't edit either.
 
