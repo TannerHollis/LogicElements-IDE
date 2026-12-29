@@ -42,14 +42,14 @@ LogicElementsIDE
 
 On Linux, `CMakeLists.txt` links `le_host_comms` already. On Windows, the settings are in `LogicElementsIDE.vcxproj`.
 
-`LogicElementsIDE.vcxproj` already links against `le_compiler_static.lib` from `LogicElements/build/Release`. To link `le_host_comms`:
+`packaging/msvc.props` has what the projects link from `LogicElements/build/Release`. To link `le_host_comms`:
 
 1. **Add Include Directory**:
    Add `$(ProjectDir)..\LogicElements\src\cli\comms\include` to `AdditionalIncludeDirectories`.
 2. **Add Library Dependency**:
    Add `le_host_comms.lib` to `AdditionalDependencies` in both `Debug|x64` and `Release|x64`:
    ```xml
-   <AdditionalDependencies>le_compiler_static.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
+   <AdditionalDependencies>LogicElementsSim.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
    ```
 
 ---

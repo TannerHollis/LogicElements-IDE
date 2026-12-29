@@ -3,6 +3,8 @@
     python packaging/project_files.py            write the lists, after adding, moving, or deleting files
     python packaging/project_files.py --check    only say what is out of date, and fail if anything is
 
+It also lists the documents and examples that are inside the program, in LogicElementsIDE_Files.qrc: those that Git knows.
+
 CMake finds the files by itself. Visual Studio can't: it doesn't support wildcards in a C++ project that it may edit.
 """
 
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 import uuid
 from collections import Counter
@@ -82,6 +85,14 @@ def new_filters(files: list[tuple[str, str]]) -> str:
     return text + "  </ItemGroup>\n" + groups(files, inside) + "</Project>\n"
 
 
+def new_resources() -> str:
+    """The help and the examples, which the program shows without any file next to it."""
+    inside = subprocess.run(["git", "-C", str(ROOT), "ls-files", "docs/*.md", "docs/licenses", "docs/images", "examples/*.lep"],
+                            check=True, text=True, stdout=subprocess.PIPE).stdout.splitlines()
+    inside = [f for f in inside if not f.startswith("docs/guide/")]
+    return '<RCC>\n    <qresource prefix="/">\n' + "".join(f"        <file>{f}</file>\n" for f in inside) + "    </qresource>\n</RCC>\n"
+
+
 def differences(old: str, new: str) -> list[str]:
     """What is listed differently. The order doesn't count, because Visual Studio adds files at the end."""
     def entries(text: str) -> Counter:
@@ -115,6 +126,12 @@ def main() -> None:
             if not check and new != old:
                 target.write_bytes(new.replace("\n", "\r\n" if "\r\n" in raw else "\n").encode("utf-8"))
                 print(f"{target.name} is written.")
+    resources = ROOT / "LogicElementsIDE_Files.qrc"
+    if not resources.exists() or resources.read_text("utf-8") != new_resources():
+        outdated = True
+        print(f"{resources.name} is out of date." if check else f"{resources.name} is written.")
+        if not check:
+            resources.write_text(new_resources(), "utf-8", newline="\r\n")
     if check and outdated:
         sys.exit("Run: python packaging/project_files.py")
     if not outdated:

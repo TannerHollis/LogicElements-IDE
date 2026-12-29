@@ -27,16 +27,16 @@ Build LogicElements first. Then open a developer PowerShell in this repository, 
 msbuild LogicElementsIDE.vcxproj -p:Configuration=Release -p:Platform=x64 -m
 ```
 
-The program is in `x64\Release`, with `LogicElements-CLI.exe` next to it. You can also open `LogicElementsIDE.sln` in Visual Studio.
+The program is in `x64\Release`, with `LogicElements-CLI.exe` and the compiler, `le_compiler.dll`, next to it. You can also open `LogicElementsIDE.sln` in Visual Studio.
 
-CMake works too. It needs neither the Qt extension nor the v145 toolset, and builds LogicElements along with the program. The [releases](RELEASING.md) are made this way:
+CMake works too. It needs neither the Qt extension nor the v145 toolset, and builds LogicElements along with the program. It puts the compiler inside the programs. The [releases](RELEASING.md) are made this way, with a static Qt that makes each program a single file:
 
 ```powershell
 cmake -B build/cmake -DCMAKE_PREFIX_PATH=C:/Qt/6.9.0/msvc2022_64
 cmake --build build/cmake --config Release --target LogicElements-IDE --parallel
 ```
 
-### Add, move, or delete a source file
+### Add, move, or delete a source file, a document, or an example
 
 There are three projects. What they have in common is in `packaging/msvc.props` and `packaging/msvc.targets`:
 
@@ -52,7 +52,9 @@ CMake finds the files in `src` by itself. The `.vcxproj` files and their `.filte
 python packaging/project_files.py
 ```
 
-If you add or remove the file in Visual Studio, the lists follow, and you only need the command to put it in the right folder there. If a file isn't listed, the build in Visual Studio or with `msbuild` stops and names it. Every pull request is checked with `--check`, which changes nothing.
+The documents, their pictures, and the examples are inside the program. The same command lists them in `LogicElementsIDE_Files.qrc`, once Git knows them (`git add`).
+
+If you add or remove a source file in Visual Studio, the lists follow, and you only need the command to put it in the right folder there. If a file isn't listed, the build in Visual Studio or with `msbuild` stops and names it. Every pull request is checked with `--check`, which changes nothing.
 
 The project has no wildcards such as `src\**\*.cpp`, because Visual Studio [doesn't support them](https://learn.microsoft.com/cpp/build/reference/vcxproj-files-and-wildcards) in a C++ project that it may edit: it can crash, or replace them when it saves. It would have to treat the project as read-only, and then you couldn't add files or change settings there.
 
@@ -78,7 +80,7 @@ To use serial ports, your user usually has to be in the group `dialout`. In WSL,
 | Qt isn't found, on Linux | Check the path in `CMAKE_PREFIX_PATH` |
 | "Not in the project, so not built" | Run `python packaging/project_files.py` |
 | `le_compiler.h` or LogicElements isn't found | Check that `LogicElements` is next to this folder |
-| `le_compiler_static.lib` isn't found | Build LogicElements in the same configuration |
+| `LogicElementsSim.lib` or `le_compiler.dll` isn't found | Build LogicElements in the same configuration |
 
 ## Run the tests
 

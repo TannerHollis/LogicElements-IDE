@@ -1108,10 +1108,11 @@ TEST(HardwareAccelerationAndLowFpsPrompt)
         TEST_ASSERT(view.viewport() != nullptr, "NodeGraphicsView has valid software QWidget viewport");
 
         view.setHardwareAcceleration(true, 4);
-        TEST_ASSERT(view.isHardwareAccelerated() == true, "NodeGraphicsView HW acceleration enabled");
+        logMessage(QString("  OpenGL: %1").arg(GpuUtils::hasOpenGl() ? "yes" : "no, so the sheets are drawn without it"));
+        TEST_ASSERT(view.isHardwareAccelerated() == GpuUtils::hasOpenGl(), "NodeGraphicsView HW acceleration enabled if the driver can");
         TEST_ASSERT(view.msaaSamples() == 4, "NodeGraphicsView MSAA samples configured to 4");
         auto* glVp = qobject_cast<QOpenGLWidget*>(view.viewport());
-        TEST_ASSERT(glVp != nullptr, "NodeGraphicsView viewport is a QOpenGLWidget when HW acceleration is enabled");
+        TEST_ASSERT((glVp != nullptr) == view.isHardwareAccelerated(), "NodeGraphicsView viewport is a QOpenGLWidget when HW acceleration is enabled");
 
         view.setHardwareAcceleration(false);
         TEST_ASSERT(view.isHardwareAccelerated() == false, "NodeGraphicsView switched back to software viewport");
@@ -1138,12 +1139,13 @@ TEST(HardwareAccelerationAndLowFpsPrompt)
 
         // Simulate 22.5 FPS (< 30 FPS) -> should trigger low FPS detection
         view.simulateFpsForTest(22.5);
-        TEST_ASSERT(detectedCount == 1, "Simulated 22.5 FPS (< 30 FPS) triggers lowFpsDetected signal");
-        TEST_ASSERT(detectedFpsValue > 20.0 && detectedFpsValue < 25.0, "Detected FPS value is accurately ~22.5 FPS");
+        const int once = GpuUtils::hasOpenGl() ? 1 : 0; // there is nothing to suggest if the driver can't do it
+        TEST_ASSERT(detectedCount == once, "Simulated 22.5 FPS (< 30 FPS) triggers lowFpsDetected signal");
+        TEST_ASSERT(once == 0 || (detectedFpsValue > 20.0 && detectedFpsValue < 25.0), "Detected FPS value is accurately ~22.5 FPS");
 
         // Cooldown prevents immediate re-prompting
         view.simulateFpsForTest(15.0);
-        TEST_ASSERT(detectedCount == 1, "Prompt cooldown suppresses spam within short window");
+        TEST_ASSERT(detectedCount == once, "Prompt cooldown suppresses spam within short window");
 
         // Suppressed prompt check
         NodeGraphicsView view2;

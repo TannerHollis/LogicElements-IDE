@@ -1,30 +1,32 @@
-"""Puts a release of LogicElements IDE for Windows together, from a build with CMake.
+"""Puts the files of a release together, from a build with CMake and the static Qt of packaging/qt.py.
 
-    python packaging/package.py --build build/cmake --qt C:/Qt/6.9.0/msvc2022_64 [--library ../LogicElements] [--tag v0.1.0]
+    python packaging/package.py --build build/cmake --qt C:/Qt/6.9.0-static [--library ../LogicElements] [--tag v0.1.0]
 
-Writes to dist/:
-    LogicElements-IDE-<version>-windows-x64.zip   the program, with everything it needs
-    LogicElements-IDE-<version>-source.zip        this repository and LogicElements next to each other, as they were built
-    SHA256SUMS.txt
+Writes to dist/, on Windows:
+    LogicElements-IDE.exe            the program: a single file that needs nothing else
+    LogicElements-CLI.exe            the same for scripts and AI agents
+    LogicElements-IDE-licenses.zip   the licenses of everything inside
+    LogicElements-IDE-source.zip     this repository and LogicElements next to each other, as they were built
+On Linux:
+    LogicElements-IDE-linux-x64.tar.gz   both programs and the licenses. An archive, because a download loses that it may run
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
-import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
+ROOT = Path(__file__).resolve().parent.parent
 QT_MODULES = ("qtbase", "qtsvg", "qtserialport")
-RUNTIME = ("msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "vcruntime140.dll", "vcruntime140_1.dll")
+WINDOWS = sys.platform == "win32"
+PROGRAMS = [name + (".exe" if WINDOWS else "") for name in ("LogicElements-IDE", "LogicElements-CLI")]
 
 
 def run(*command: str | Path, **options) -> str:
@@ -40,48 +42,25 @@ def version() -> str:
     return name[1]
 
 
-def compiler_runtime() -> Path:
-    """The newest runtime of Visual C++ on this computer. It also runs programs of older compilers."""
-    where = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
-    found = [f for studio in run(where, "-products", "*", "-property", "installationPath").splitlines()
-             for f in Path(studio).glob("VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT")]
-    if not found:
-        sys.exit("The runtime of Visual C++ isn't in any Visual Studio on this computer.")
-    return max(found, key=lambda f: [int(n) for n in re.findall(r"\d+", f.parents[1].name)])
-
-
-def add_program(folder: Path, build: Path, qt: Path) -> None:
-    for name in ("LogicElements-IDE.exe", "LogicElements-CLI.exe", "le.exe", "le_compiler.dll"):
-        shutil.copy2(build / name, folder)
-    # The program has no use for the network, and Windows has the compilers for shaders
-    run(qt / "bin" / "windeployqt.exe", "--release", "--no-translations", "--no-compiler-runtime", "--no-system-d3d-compiler", "--no-system-dxc-compiler",
-        "--skip-plugin-types", "generic,networkinformation,tls", folder / "LogicElements-IDE.exe")
-    runtime = compiler_runtime()
-    for name in RUNTIME:
-        shutil.copy2(runtime / name, folder)
-
-
-def add_documents(folder: Path, library: Path, qt: Path, commits: dict[str, str]) -> None:
-    tracked = run("git", "-C", ROOT, "ls-files", "docs", "examples").splitlines()
-    for name in tracked:
-        if not name.startswith("docs/guide/") or name.endswith(".pdf"):  # the guide itself, and not what it's made from
-            (folder / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, folder / name)
-    licenses = folder / "licenses"
-    licenses.mkdir()
-    shutil.copy2(ROOT / "LICENSE", licenses / "GPL-3.0.txt")
-    shutil.copy2(library / "LICENSE", licenses / "LogicElements-Apache-2.0.txt")
-    shutil.copy2(HERE / "licenses" / "LGPL-3.0.txt", licenses)
+def add_licenses(folder: Path, qt: Path) -> None:
+    """The texts that are in the program, too, and what they leave out: the small parts of Qt."""
+    folder.mkdir()
+    shutil.copy2(ROOT / "docs" / "LICENSES.md", folder)
+    shutil.copytree(ROOT / "docs" / "licenses", folder / "licenses")
     for module in QT_MODULES:
         file = next((qt / "sbom").glob(f"{module}-*.*.?.spdx"), None)
         if not file:
             sys.exit(f"Qt has no list of the parts of {module} in {qt / 'sbom'}.")
-        shutil.copy2(file, licenses)
-    for source, target in (("README.txt", folder), ("licenses/NOTICES.txt", licenses)):
-        text = (HERE / source).read_text("utf-8")
-        for name, value in commits.items():
-            text = text.replace("{" + name + "}", value)
-        (target / Path(source).name).write_text(text, "utf-8", newline="\r\n")
+        shutil.copy2(file, folder / "licenses")
+    for file in Path("/usr/share/doc").glob("libxcb-*-dev/copyright"):  # on Linux, the small libraries of packaging/qt.py
+        if any(part in file.parent.name for part in ("cursor", "icccm", "image", "keysyms", "render-util", "util")):
+            shutil.copyfile(file, folder / "licenses" / f"{file.parent.name.removesuffix('-dev')}.txt")
+
+
+def zip_folder(folder: Path, target: Path) -> None:
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
+        for file in sorted(f for f in folder.rglob("*") if f.is_file()):
+            out.write(file, file.relative_to(folder.parent))
 
 
 def add_source(target: Path, folders: dict[str, Path]) -> None:
@@ -99,7 +78,7 @@ def add_source(target: Path, folders: dict[str, Path]) -> None:
 def main() -> None:
     options = argparse.ArgumentParser()
     options.add_argument("--build", type=Path, help="the folder of the build with CMake")
-    options.add_argument("--qt", type=Path)
+    options.add_argument("--qt", type=Path, help="the folder of the static Qt")
     options.add_argument("--library", type=Path, default=ROOT.parent / "LogicElements")
     options.add_argument("--out", type=Path, default=ROOT / "dist")
     options.add_argument("--tag", help="stops if this isn't the tag of the version in src/Version.h")
@@ -117,23 +96,24 @@ def main() -> None:
             print(f"warning: {name} has changes that aren't committed, so the source doesn't match the program")
 
     o.out.mkdir(parents=True, exist_ok=True)
-    for old in [*o.out.glob("LogicElements-IDE-*.zip"), *o.out.glob("SHA256SUMS.txt")]:
-        old.unlink()
-    name = f"LogicElements-IDE-{now}"
-    program, source = o.out / f"{name}-windows-x64.zip", o.out / f"{name}-source.zip"
-    commits = {"version": now, "ide_commit": run("git", "-C", ROOT, "rev-parse", "HEAD"), "library_commit": run("git", "-C", o.library, "rev-parse", "HEAD")}
+    build = o.build / "Release" if (o.build / "Release" / PROGRAMS[0]).exists() else o.build  # Visual Studio has a folder for it
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:  # and not in dist, which OneDrive may hold on to
-        folder = Path(temporary) / name
-        folder.mkdir()
-        add_program(folder, o.build.resolve() / "Release", o.qt)
-        add_documents(folder, o.library, o.qt, commits)
-        with zipfile.ZipFile(program, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
-            for file in sorted(f for f in folder.rglob("*") if f.is_file()):
-                out.write(file, file.relative_to(temporary))
-    add_source(source, {"LogicElements-IDE": ROOT, "LogicElements": o.library})
-    sums = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in (program, source))
-    (o.out / "SHA256SUMS.txt").write_text(sums, "utf-8", newline="\n")
-    for file in (program, source):
+        folder = Path(temporary) / f"LogicElements-IDE-{now}"
+        add_licenses(folder, o.qt)
+        if WINDOWS:
+            made = [o.out / name for name in (*PROGRAMS, "LogicElements-IDE-licenses.zip", "LogicElements-IDE-source.zip")]
+            for name in PROGRAMS:
+                shutil.copyfile(build / name, o.out / name)
+            zip_folder(folder, made[2])
+            add_source(made[3], {"LogicElements-IDE": ROOT, "LogicElements": o.library})
+        else:
+            made = [o.out / "LogicElements-IDE-linux-x64.tar.gz"]
+            for name in PROGRAMS:
+                shutil.copy2(build / name, folder)
+                run("strip", folder / name)
+            with tarfile.open(made[0], "w:gz") as out:
+                out.add(folder, folder.name)
+    for file in made:
         print(f"{file.name}: {file.stat().st_size / 1e6:.1f} MB")
 
 

@@ -5,7 +5,7 @@
 #include "../styles/ThemeManager.h"
 #include "../variables/VariableManager.h"
 #include "../variables/VariableDefinition.h"
-#include "le_compiler.h"
+#include "../compiler/CompilerLibrary.h"
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
@@ -133,8 +133,16 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
     const QByteArray circuit = circuitWith(src, inputs, outputs, values);
     le_compiler_options_t opts = le_compiler_options_init(LE_OPT_NONE);
     opts.eliminate_dead_code = 0;
-    le_compile_result_t res;
-    const int rc = le_compile_json_ex(circuit.constData(), nullptr, &opts, &res);
+    std::shared_ptr<const CompilerLibrary> compiler;
+    try {
+        compiler = CompilerLibrary::current();
+    } catch (const CompilerProblem& problem) {
+        report("[ERROR] " + problem.text(), false, 0, 0);
+        return false;
+    }
+    CompilerLibrary::Output output;
+    const le_compile_result_t& res = output.result;
+    const int rc = compiler->compile(circuit.constData(), nullptr, opts, output);
 
     const bool success = rc == 0 && res.success == 1;
     if (success) {
@@ -144,7 +152,7 @@ bool CodeBlockEditorDialog::validateCodeSnippet(const QString& code,
         const QString error = QString::fromUtf8(res.error_message);
         report(QString("[ERROR] Compilation error: %1").arg(error.isEmpty() ? "Unknown compilation error" : error), false, 0, 0);
     }
-    le_compile_result_free(&res);
+    compiler->freeResult(&output.result);
     return success;
 }
 

@@ -35,6 +35,7 @@ struct CompileResult {
     bool success = false;
     QString errorMessage;
     QStringList warnings;
+    QString compiler;          // Its version, and where it is from
 
     QByteArray binaryData;      // .lebin format
     QString jsonCircuit;       // Standard LogicElements circuit JSON

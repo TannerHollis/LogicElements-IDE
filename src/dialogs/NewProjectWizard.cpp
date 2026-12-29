@@ -78,15 +78,8 @@ QString NewProjectSpec::filePath() const
 
 QStringList NewProjectWizard::exampleProjects()
 {
-    // Next to the program when it is installed, in the repository when it is built there
-    const QString app = QCoreApplication::applicationDirPath();
     QStringList found;
-    for (const QString& dir : {app + "/examples", app + "/../examples", app + "/../../examples", QDir::currentPath() + "/examples"}) {
-        const QDir examples(dir);
-        if (!examples.exists()) continue;
-        for (const QFileInfo& file : examples.entryInfoList({"*.lep"}, QDir::Files, QDir::Name)) found << file.canonicalFilePath();
-        if (!found.isEmpty()) break;
-    }
+    for (const QFileInfo& file : QDir(":/examples").entryInfoList({"*.lep"}, QDir::Files, QDir::Name)) found << file.filePath();
     return found;
 }
 

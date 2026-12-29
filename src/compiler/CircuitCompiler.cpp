@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CircuitCompiler.h"
+#include "CompilerLibrary.h"
 #include "ModuleExpansion.h"
 #include "ElementExpansion.h"
 #include "CompilerNames.h"
@@ -17,7 +18,6 @@
 #include <QtCore/QSet>
 #include <QtCore/QRandomGenerator>
 #include <iostream>
-#include "le_compiler.h"
 #include "le_binary.h"
 #include "le_loader.h"
 #include "le_process_image.h"
@@ -95,16 +95,16 @@ le_compiler_options_t libraryOptions(int optLevel, const CircuitCompiler::Option
 }
 
 /** Signs the program with this key of 64 bytes, if both are there. Otherwise the result stays unsigned. */
-void sign(CompileResult& result, const QString& secretKeyHex)
+void sign(CompileResult& result, const QString& secretKeyHex, const CompilerLibrary& compiler)
 {
     const QByteArray key = QByteArray::fromHex(secretKeyHex.trimmed().toLatin1());
     if (key.size() != 64 || result.binaryData.isEmpty()) return;
 
     QByteArray signedProgram(result.binaryData.size() + 512, '\0');
     size_t size = 0;
-    const int rc = le_compiler_sign_container(reinterpret_cast<const uint8_t*>(result.binaryData.constData()), static_cast<size_t>(result.binaryData.size()),
-                                              reinterpret_cast<const uint8_t*>(key.constData()), reinterpret_cast<uint8_t*>(signedProgram.data()),
-                                              static_cast<size_t>(signedProgram.size()), &size);
+    const int rc = compiler.sign(reinterpret_cast<const uint8_t*>(result.binaryData.constData()), static_cast<size_t>(result.binaryData.size()),
+                                 reinterpret_cast<const uint8_t*>(key.constData()), reinterpret_cast<uint8_t*>(signedProgram.data()),
+                                 static_cast<size_t>(signedProgram.size()), &size);
     if (rc != 0 || size == 0) return;
     signedProgram.resize(static_cast<int>(size));
     result.binaryData = signedProgram;
@@ -153,7 +153,7 @@ void readStatistics(const le_compile_result_t& res, CompileResult& result)
 } // namespace
 
 bool CircuitCompiler::generateEd25519Keypair(QString& outPublicKeyHex, QString& outSecretKeyHex, const QByteArray& seed32)
-{
+try {
     QByteArray seed = seed32;
     if (seed.size() != 32) {
         seed.resize(32);
@@ -164,12 +164,14 @@ bool CircuitCompiler::generateEd25519Keypair(QString& outPublicKeyHex, QString& 
     }
     uint8_t pk[32];
     uint8_t sk[64];
-    int rc = le_compiler_keygen(pk, sk, reinterpret_cast<const uint8_t*>(seed.constData()));
+    int rc = CompilerLibrary::current()->makeKeys(pk, sk, reinterpret_cast<const uint8_t*>(seed.constData()));
     if (rc != 0) return false;
 
     outPublicKeyHex = QString::fromLatin1(QByteArray(reinterpret_cast<const char*>(pk), 32).toHex());
     outSecretKeyHex = QString::fromLatin1(QByteArray(reinterpret_cast<const char*>(sk), 64).toHex());
     return true;
+} catch (const CompilerProblem&) {
+    return false;
 }
 
 quint32 CircuitCompiler::computeCrc32(const quint8* data, size_t length)
@@ -247,19 +249,17 @@ CompileResult CircuitCompiler::compile(const QList<NodeBase*>& nodes, const QLis
 }
 
 CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QString& boardProfileJson, int optLevel, const Options* customOptions)
-{
+try {
+    const std::shared_ptr<const CompilerLibrary> compiler = CompilerLibrary::current();
     CompileResult result;
-    le_compile_result_t res;
+    result.compiler = compiler->description();
+    CompilerLibrary::Output output;
+    le_compile_result_t& res = output.result;
     QByteArray cBytes = withCompilerNames(circuitJson.toUtf8());
     QByteArray bBytes = withCompilerNames(boardProfileJson.toUtf8());
 
     const le_compiler_options_t options = libraryOptions(optLevel, customOptions);
-    int rc = le_compile_json_ex(
-        cBytes.constData(),
-        bBytes.isEmpty() ? nullptr : bBytes.constData(),
-        &options,
-        &res
-    );
+    const int rc = compiler->compile(cBytes.constData(), bBytes.isEmpty() ? nullptr : bBytes.constData(), options, output);
 
     result.success = (rc == 0 && res.success == 1);
     if (res.error_message) {
@@ -288,7 +288,7 @@ CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QSt
     }
 
     if (customOptions && customOptions->signBinary) {
-        sign(result, customOptions->ed25519SecretKeyHex);
+        sign(result, customOptions->ed25519SecretKeyHex, *compiler);
         if (result.isSigned) {
             result.disassemblyText = disassemble(result.binaryData, res.user_bool_count, res.user_float_count, res.user_int_count, boardProfileJson);
         }
@@ -308,10 +308,14 @@ CompileResult CircuitCompiler::compileJson(const QString& circuitJson, const QSt
     }
 
     le_header_t header;
-    readMemory(result.binaryData, header, result.memory);
+    if (readMemory(result.binaryData, header, result.memory) != LE_OK && result.success) {
+        result.warnings << "This IDE can't read the programs of this compiler, so it can't simulate them or show their memory. A newer IDE may.";
+    }
 
-    le_compile_result_free(&res);
+    compiler->freeResult(&res);
     return result;
+} catch (const CompilerProblem& problem) {
+    return failed(problem.text());
 }
 
 le_status_t CircuitCompiler::readMemory(const QByteArray& program, le_header_t& header, ProgramMemory& memory)
@@ -330,11 +334,12 @@ le_status_t CircuitCompiler::readMemory(const QByteArray& program, le_header_t& 
 }
 
 QString CircuitCompiler::disassemble(const QByteArray& lebinData, int userBoolCount, int userFloatCount, int userIntCount, const QString& boardProfileJson)
-{
+try {
+    const std::shared_ptr<const CompilerLibrary> compiler = CompilerLibrary::current();
     char* disText = nullptr;
     char* errText = nullptr;
     QByteArray boardBytes = boardProfileJson.toUtf8();
-    int rc = le_disassemble_bin(
+    int rc = compiler->disassemble(
         reinterpret_cast<const uint8_t*>(lebinData.constData()),
         static_cast<size_t>(lebinData.size()),
         userBoolCount,
@@ -347,11 +352,13 @@ QString CircuitCompiler::disassemble(const QByteArray& lebinData, int userBoolCo
 
     if (rc != 0 || !disText) {
         QString err = errText ? QString::fromUtf8(errText) : QString("Disassembly failed");
-        if (errText) le_compiler_free_buffer(errText);
+        if (errText) compiler->freeBuffer(errText);
         return err;
     }
 
     QString result = QString::fromUtf8(disText);
-    le_compiler_free_buffer(disText);
+    compiler->freeBuffer(disText);
     return result;
+} catch (const CompilerProblem& problem) {
+    return problem.text();
 }

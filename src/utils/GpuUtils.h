@@ -20,6 +20,9 @@ struct GpuInfo
 class GpuUtils
 {
 public:
+    /** Whether the graphics driver can draw the sheets. Without a driver, as in some virtual machines, Windows only has OpenGL 1.1. */
+    static bool hasOpenGl();
+
     // Enumerate installed physical GPUs on the host system
     static QList<GpuInfo> enumerateGpus();
 

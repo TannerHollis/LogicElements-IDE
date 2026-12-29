@@ -194,12 +194,13 @@ void LogicElementsIDE::connectActions()
         {a.platformGuide, "PLATFORM_GUIDE.md"},
         {a.customNodesGuide, "CUSTOM_NODES_GUIDE.md"},
         {a.boardProfilesGuide, "COMMUNICATIONS_BOARD_PROFILES.md"},
+        {a.licenses, "LICENSES.md"},
     };
     for (const auto& [action, guide] : guides) {
         connect(action, &QAction::triggered, m_help.get(), [this, file = QString(guide)] { m_help->openGuide(file); });
     }
     on(a.elementReference, [this] { openDocumentation(); });
-    connect(a.docsFolder, &QAction::triggered, m_help.get(), &HelpController::openDocsFolder);
+    connect(a.webGuide, &QAction::triggered, m_help.get(), &HelpController::openGuideOnTheWeb);
     connect(a.about, &QAction::triggered, m_help.get(), &HelpController::showAboutDialog);
 }
 

@@ -12,7 +12,7 @@
 | *… which are DISABLED on …* | The board profile says that the firmware lacks that kind of element | Choose another board, or build the firmware with it |
 | *Declared scan rate … is too fast for …* | A scan takes longer than the interval | Lower the rate. The message says how far |
 | *inferred latch*, in an HDL block | A name that isn't declared | Check the spelling, or declare it with `reg` |
-| *CLI executable 'le' not found*, or *'le.exe'* | The command line tool is missing | Copy it next to the program |
+| *The compiler isn't at …*, or *can't be loaded* | The file that you chose has moved, or isn't a compiler | Choose it again, or click **Default**. {p:options} |
 | *No serial ports* | The computer doesn't see the board | Check the cable, since some only carry power. On Windows, the board may need a driver. Then refresh the list |
 | The port doesn't open | Another program may have it, or you may not use it | Close other terminals. On Linux, add your user to the group `dialout` |
 | An input says *not on this board* | The board has fewer pins | Pick another, or change the board. {p:addresses} |
@@ -27,6 +27,9 @@
 | General & Storage | The user data folder, opening the last project, the number of undo steps, and your name for the history. {p:history} On Linux, also whether the system draws the title bars |
 | Canvas & Grid | The grid, and how the sheet is drawn |
 | Theme & Appearance | Colors |
+| Compiler | The file that makes the program for the board |
+
+The compiler is the file `le_compiler.dll`, or `lible_compiler.so` on Linux. The IDE has one inside. When LogicElements has a newer one, choose it with **Browse**, and the line below shows its version. If you replace the file later, the next compile uses the new one. The command line uses the same.
 
 There are seven themes. All but **Studio Light** are dark. Changing a color gives you a theme of your own, and **Preview Theme Live** shows it on the window behind.
 

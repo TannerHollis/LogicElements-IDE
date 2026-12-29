@@ -982,7 +982,7 @@ TEST(MenuActionManagerHelp)
     QStringList expectedHelpActionTexts = {
         "User Manual", "Element Reference Guide", "DSP & Electrical Protection",
         "Hierarchical Modules", "Compiler & VM", "Target Microcontroller",
-        "Custom Peripheral", "Board Profiles", "Documentation Folder", "About LogicElements"
+        "Custom Peripheral", "Board Profiles", "Guide on the Web", "Licenses", "About LogicElements"
     };
     for (const QString& expectedText : expectedHelpActionTexts) {
         bool foundAction = false;

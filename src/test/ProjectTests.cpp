@@ -671,7 +671,7 @@ TEST(AutosaveAndApplicationOptions)
     {
         ApplicationOptionsDialog dlg;
         TEST_ASSERT(dlg.tabWidget() != nullptr, "Options dialog contains tabWidget");
-        TEST_ASSERT(dlg.tabWidget()->count() == 4, "Options dialog contains 4 tabs (Autosave, General, Canvas, Theme & Appearance)");
+        TEST_ASSERT(dlg.tabWidget()->count() == 5, "Options dialog contains 5 tabs (Autosave, General, Canvas, Theme & Appearance, Compiler)");
         TEST_ASSERT(dlg.tabWidget()->tabText(0) == "Autosave", "Tab 0 is Autosave");
         TEST_ASSERT(dlg.tabWidget()->tabText(1) == "General && Storage", "Tab 1 is General & Storage");
         TEST_ASSERT(dlg.tabWidget()->tabText(2) == "Canvas && Grid", "Tab 2 is Canvas & Grid");

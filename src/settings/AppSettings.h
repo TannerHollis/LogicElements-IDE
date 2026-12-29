@@ -93,6 +93,10 @@ public:
     static bool showElementWatermarks();
     static void setShowElementWatermarks(bool enabled);
 
+    /** The file of the compiler that the user chose. Empty for the one that comes with the IDE, see CompilerLibrary */
+    static QString compilerPath();
+    static void setCompilerPath(const QString& path);
+
     // Hardware acceleration and GPU preferences
     static bool hardwareAccelerationEnabled();
     static void setHardwareAccelerationEnabled(bool enabled);

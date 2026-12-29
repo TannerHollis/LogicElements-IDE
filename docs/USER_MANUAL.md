@@ -592,7 +592,15 @@ Target board capabilities are defined in clean JSON `.leconfig` files specifying
 
 # 10. The Canonical Compiler & Optimization Engine
 
-LogicElements IDE routes 100% of circuit builds through the canonical C++17 `le_compiler_static` engine.
+LogicElements IDE routes 100% of circuit builds through the canonical C++17 compiler of LogicElements.
+
+The compiler is a library of its own: `le_compiler.dll`, or `lible_compiler.so` on Linux. The IDE has one inside, so there is nothing to install. To use another one, such as a newer version, choose its file under **File → Options → Compiler**. The line below the field shows its version, or why it can't be used. The IDE and `LogicElements-CLI` use the first of these:
+
+1. The file that you chose. If it is missing, compiling stops and says so. No other compiler takes its place silently.
+2. A `le_compiler.dll` in the folder of the program.
+3. The one inside the program.
+
+If you replace the file while the IDE runs, the next compile loads the new one. The log names the compiler after each compile. The simulation runs in the IDE itself, so it can't run a program with elements that only a newer runtime knows.
 
 ### Optimization Levels
 
@@ -663,7 +671,7 @@ Open via **Microcontroller → Event Recorder (Oscillography) Viewer**:
 ### Hardware Accelerated Rendering & GPU Selection
 
 Under **File → Options → Canvas & Grid**:
-- **Hardware Acceleration**: Renders the canvas via a hardware-accelerated `QOpenGLWidget` viewport.
+- **Hardware Acceleration**: Renders the canvas via a hardware-accelerated `QOpenGLWidget` viewport. If the graphics driver can't do it, as in some virtual machines, the sheets are drawn without it.
 - **Discrete GPU Selection**: On multi-GPU systems (such as laptops with both integrated AMD/Intel GPUs and discrete NVIDIA GeForce RTX), select high-performance GPU execution.
 - **MSAA Antialiasing**: Enable 2x, 4x, or 8x multisample antialiasing for razor-sharp wire routing.
 - **Low FPS Monitoring**: If software rendering drops below 30 FPS, a non-intrusive banner offers one-click hardware acceleration activation.

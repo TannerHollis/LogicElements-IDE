@@ -5,16 +5,15 @@
 #include "../boards/BoardPanel.h"
 #include "../compiler/ElementExpansion.h"
 #include "../panels/ConsolePanel.h"
+#include "../simulation/SimulatedProgram.h"
 #include "../utils/FormatBytes.h"
 #include "../widgets/Messages.h"
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QProgressBar>
-#include <QtCore/QProcess>
-#include <QtCore/QDir>
-#include <QtCore/QFile>
-#include <QtCore/QFileInfo>
+#include <algorithm>
+#include <array>
 
 void HardwareController::uploadCircuit()
 {
@@ -124,56 +123,28 @@ void HardwareController::runSilSimulation()
     m_compilation->compileCircuit();
     const QByteArray& binary = m_compilation->latestBinary();
     if (binary.isEmpty()) {
-        logError("SIL Simulation aborted: circuit compilation failed or produced no binary.");
+        logError(tr("There is nothing to simulate, because the circuit doesn't compile."));
         return;
     }
-
-    QString cliPath = BoardComms::findCliExecutable();
-    if (cliPath.isEmpty() || !QFile::exists(cliPath)) {
-        logError(QString("SIL Simulation aborted: canonical LogicElements CLI '%1' not found.").arg(BoardComms::cliName()));
-        return;
+    constexpr int Scans = 50;
+    logInfo(tr("Simulating %1 scans, with all inputs off...").arg(Scans));
+    try {
+        SimulatedProgram program(binary);
+        std::array<bool, LE_MAX_DIGITAL_OUT> on{};
+        for (int scan = 1; scan <= Scans; ++scan) {
+            program.scan();
+            for (int i = 0; i < int(on.size()); ++i) {
+                const QString pin = QString("%DOUT%1").arg(i);
+                const bool now = program.value(SimulatedProgram::placeOfPin(pin)).real() != 0.0;
+                if (now != on[i]) logInfo(tr("[SIL Sim] Scan %1: %2 turns %3").arg(QString::number(scan), pin, now ? tr("on") : tr("off")));
+                on[i] = now;
+            }
+        }
+        const int stillOn = int(std::count(on.begin(), on.end(), true));
+        logInfo(tr("[SIL Sim] The program ran without an error. Outputs that are on at the end: %1.").arg(stillOn));
+    } catch (const std::exception& error) {
+        logError("[SIL Sim] " + QString::fromUtf8(error.what()));
     }
-
-    QString tempBinPath = QDir::temp().filePath("le_sil_sim.lebin");
-    QFile f(tempBinPath);
-    if (!f.open(QIODevice::WriteOnly)) {
-        logError(QString("SIL Simulation aborted: cannot write temporary binary '%1'.").arg(tempBinPath));
-        return;
-    }
-    f.write(binary);
-    f.close();
-
-    logInfo("Starting Software-In-The-Loop (SIL) Desktop Simulation (50 cycles)...");
-
-    QProcess* proc = new QProcess(this);
-    connect(proc, &QProcess::readyReadStandardOutput, this, [this, proc]() {
-        QString out = QString::fromUtf8(proc->readAllStandardOutput());
-        QStringList lines = out.split('\n', Qt::SkipEmptyParts);
-        for (const QString& line : lines) {
-            logInfo(QString("[SIL Sim] %1").arg(line.trimmed()));
-        }
-    });
-    connect(proc, &QProcess::readyReadStandardError, this, [this, proc]() {
-        QString err = QString::fromUtf8(proc->readAllStandardError());
-        QStringList lines = err.split('\n', Qt::SkipEmptyParts);
-        for (const QString& line : lines) {
-            logError(QString("[SIL Sim] %1").arg(line.trimmed()));
-        }
-    });
-    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, [this, proc, tempBinPath](int exitCode) {
-        if (exitCode == 0) {
-            logInfo("Software-In-The-Loop (SIL) simulation completed successfully.");
-        } else {
-            logWarning(QString("Software-In-The-Loop (SIL) simulation exited with code %1.").arg(exitCode));
-        }
-        QFile::remove(tempBinPath);
-        proc->deleteLater();
-    });
-
-    QStringList args;
-    args << "sim" << tempBinPath << "50";
-    proc->setWorkingDirectory(QFileInfo(cliPath).absolutePath());
-    proc->start(cliPath, args);
 }
 
 void HardwareController::startSlot(int slot)

@@ -420,6 +420,16 @@ void AppSettings::setShowElementWatermarks(bool enabled)
     setValue("canvas/showElementWatermarks", enabled);
 }
 
+QString AppSettings::compilerPath()
+{
+    return value("compiler/path", "").toString();
+}
+
+void AppSettings::setCompilerPath(const QString& path)
+{
+    setValue("compiler/path", path);
+}
+
 bool AppSettings::hardwareAccelerationEnabled()
 {
     return value("canvas/hardwareAcceleration", true).toBool();

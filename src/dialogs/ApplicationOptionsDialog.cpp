@@ -87,6 +87,7 @@ void ApplicationOptionsDialog::setupUI()
     m_tabWidget->addTab(createGeneralTab(), "General && Storage");
     m_tabWidget->addTab(createCanvasTab(), "Canvas && Grid");
     m_tabWidget->addTab(createThemeTab(), "Theme && Appearance");
+    m_tabWidget->addTab(createCompilerTab(), "Compiler");
     mainLayout->addWidget(m_tabWidget);
 
     // Button box
@@ -243,6 +244,7 @@ QWidget* ApplicationOptionsDialog::createCanvasTab()
 
     m_hwAccelCheck = new QCheckBox("Enable Hardware Acceleration (OpenGL Viewport)", hwGroup);
     hwForm->addRow("", m_hwAccelCheck);
+    if (!GpuUtils::hasOpenGl()) hwForm->addRow("", new QLabel("The graphics driver of this computer can't do it, so the sheets are drawn without it.", hwGroup));
 
     m_gpuSelectCombo = new QComboBox(hwGroup);
     QList<GpuInfo> gpus = GpuUtils::enumerateGpus();
@@ -312,6 +314,8 @@ void ApplicationOptionsDialog::loadSettings()
     m_autoLoadLastProjectCheck->setChecked(AppSettings::autoLoadLastProject());
     m_undoLimitSpin->setValue(AppSettings::undoLimit());
     m_userNameEdit->setText(AppSettings::userName());
+    m_compilerEdit->setText(QDir::toNativeSeparators(AppSettings::compilerPath()));
+    showCompiler();
 
     // Canvas
     m_defaultSnapToGridCheck->setChecked(AppSettings::defaultSnapToGrid());
@@ -380,6 +384,7 @@ void ApplicationOptionsDialog::applySettings()
     AppSettings::setUndoLimit(m_undoLimitSpin->value());
     // Unchanged, it stays the one of the last new project, if it was that
     if (m_userNameEdit->text() != AppSettings::userName()) AppSettings::setUserName(m_userNameEdit->text());
+    AppSettings::setCompilerPath(QDir::fromNativeSeparators(m_compilerEdit->text().trimmed()));
 
     // Canvas
     AppSettings::setDefaultSnapToGrid(m_defaultSnapToGridCheck->isChecked());

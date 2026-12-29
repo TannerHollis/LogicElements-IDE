@@ -101,42 +101,7 @@ QList<ElementDocInfo> HelpManager::getElementsByCategory(const QString& category
     return list;
 }
 
-QString HelpManager::docsDirectory()
-{
-    if (!instance()->m_docsDir.isEmpty() && QDir(instance()->m_docsDir).exists()) {
-        return instance()->m_docsDir;
-    }
-
-    QStringList candidates;
-    // 1. Current working directory / docs
-    candidates << QDir::currentPath() + "/docs";
-    // 2. Application dir / docs
-    candidates << QCoreApplication::applicationDirPath() + "/docs";
-    // 3. Application dir / ../docs
-    candidates << QCoreApplication::applicationDirPath() + "/../docs";
-    candidates << QCoreApplication::applicationDirPath() + "/../../docs";
-    // 4. Source root docs
-    QDir d(QCoreApplication::applicationDirPath());
-    for (int i = 0; i < 4; ++i) {
-        if (d.exists("docs/ELEMENTS.md")) {
-            candidates << d.absoluteFilePath("docs");
-            break;
-        }
-        d.cdUp();
-    }
-
-    for (const QString& path : candidates) {
-        QFileInfo fi(path + "/ELEMENTS.md");
-        if (fi.exists()) {
-            instance()->m_docsDir = QDir(path).absolutePath();
-            return instance()->m_docsDir;
-        }
-    }
-
-    // Default to relative "docs"
-    instance()->m_docsDir = QDir::currentPath() + "/docs";
-    return instance()->m_docsDir;
-}
+QString HelpManager::docsDirectory() { return ":/docs"; }
 
 QString HelpManager::getGuideFilePath(const QString& guideFileName)
 {
@@ -180,13 +145,14 @@ QStringList HelpManager::getAvailableGuides()
         << "PLATFORM_GUIDE.md"
         << "CUSTOM_NODES_GUIDE.md"
         << "COMMUNICATIONS_BOARD_PROFILES.md"
-        << "ARCHITECTURE.md";
+        << "ARCHITECTURE.md"
+        << "LICENSES.md";
 }
 
-void HelpManager::openDocsFolder()
+void HelpManager::openOnTheWeb(const QString& guideFileName)
 {
-    QString dir = docsDirectory();
-    QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+    QDesktopServices::openUrl(guideFileName.isEmpty() ? QUrl("https://tannerhollis.github.io/LogicElements-IDE/")
+                                                      : QUrl("https://github.com/TannerHollis/LogicElements-IDE/blob/main/docs/" + guideFileName));
 }
 
 void HelpManager::openElementDoc(const QString& typeId, QWidget* parent)

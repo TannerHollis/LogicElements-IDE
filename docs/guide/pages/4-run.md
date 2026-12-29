@@ -75,6 +75,8 @@ With a fixed scan rate, the time must be shorter than the interval. To measure i
 
 If it fails, the log opens with the reasons. {p:trouble}
 
+The last line of the log names the compiler. It comes with the IDE, but it is a file of its own: to use a newer one, choose it in the options. {p:options}
+
 **Disassembly (.lebin)** lists what the circuit became. Rest the pointer on an address: every place that uses it lights up, and you see its name. That's a quick way to find out what reads a signal, and what writes it.
 
 ===
@@ -100,16 +102,12 @@ To see the logic respond, upload it to a board on your desk, or simulate it with
 ===
 
 ```
- LOGICELEMENTS SIMULATOR RUNNER
-Running for:      50 scan cycles
-[Cycle    0 |     0 ms] %DIN[0]=0, %DIN[1]=0  ==>  %DOUT[0]=0, %DOUT[1]=0
-…
-Simulation completed successfully.
+Simulating 50 scans, with all inputs off...
+[SIL Sim] Scan 1: %DOUT4 turns on
+[SIL Sim] The program ran without an error. Outputs that are on at the end: 1.
 ```
 
-*The output, shortened.*
-
-> The simulation is done by `le` (`le.exe` on Windows), the command line tool of LogicElements. The IDE looks for it next to its own program, then in a `LogicElements` folder beside this repository, then on the `PATH`. If the log says that it wasn't found, copy it next to the program.
+*A lamp behind a NOT is on, because its button isn't pressed.*
 
 # Connecting a board {#connect}
 

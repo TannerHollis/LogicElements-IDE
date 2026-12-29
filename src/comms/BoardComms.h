@@ -9,7 +9,6 @@
 #include <QtCore/QByteArray>
 #include <QtCore/QStringList>
 #include <QtCore/QTimer>
-#include <QtCore/QProcess>
 #include <QtCore/QThread>
 #include <QtCore/QElapsedTimer>
 #include <QtSerialPort/QSerialPort>
@@ -71,20 +70,15 @@ public:
     SerReader* serReader() const { return m_serReader; }
     bool isUploading() const { return m_uploadState != UPLOAD_IDLE; }
 
-    // Program Upload (Decoupled CLI & Threaded)
+    // Program Upload
     // targetSlot selects the user storage slot the program is committed to. Use the
-    // default of -1 to let the board/CLI auto-select a NON-active slot (le upload does
-    // this when --slot is omitted; the threaded fallback uses caps.active_slot).
+    // default of -1 to select a slot that isn't active, from caps.active_slot.
     // Passing an explicit slot is required when the caller knows a safe target; the
     // device rejects the currently active slot (NACK 0x06) and upload no longer
     // auto-runs (activate + start are separate steps).
-    static QString cliName(); // le.exe on Windows, le elsewhere
-    static QString findCliExecutable();
-    void uploadProgramViaCli(const QString& lebinFilePath, const QString& portName, quint32 baudRate = 115200, int targetSlot = -1);
     void uploadProgramViaThread(const QByteArray& lebinData, const QString& portName, quint32 baudRate = 115200, int targetSlot = -1);
 
-    // Slot activation / switching (le_host_activate_slot / `le control ... select <slot>`)
-    void activateSlotViaCli(const QString& portName, quint8 slot, quint32 baudRate = 115200);
+    // Slot activation / switching (le_host_activate_slot)
     void activateSlot(quint8 slot);
     static QString uploadNackDescription(quint8 code, quint8 subCode = 0);
     void handleCompletePacket(quint8 cmd, quint8 seq, const QByteArray& payload);
@@ -164,7 +158,6 @@ private:
     QTimer* m_stabilizeTimer;
     QTimer* m_capsRetryTimer;
     int m_capsRetryCount = 0;
-    QProcess* m_cliProcess;
     bool m_monitoringEnabled;
     bool m_waitingForTiming = false;
     bool m_haveCaps = false;

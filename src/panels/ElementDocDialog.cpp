@@ -75,8 +75,8 @@ void ElementDocDialog::setupUI()
     setRole(m_breadcrumbLabel, "muted strong");
     topBar->addWidget(m_breadcrumbLabel, 3);
 
-    m_openExternalBtn = new QPushButton("Open Guide Externally", this);
-    m_openExternalBtn->setToolTip("Open the current markdown guide in your default system markdown viewer or browser");
+    m_openExternalBtn = new QPushButton("Open on GitHub", this);
+    m_openExternalBtn->setToolTip("Open the current guide in your browser");
     connect(m_openExternalBtn, &QPushButton::clicked, this, &ElementDocDialog::onOpenExternalClicked);
     topBar->addWidget(m_openExternalBtn);
 
@@ -155,7 +155,8 @@ void ElementDocDialog::renderCurrentSelection()
     } else if (!m_currentSelectedGuide.isEmpty()) {
         m_breadcrumbLabel->setText(QString("Guides > %1").arg(m_currentSelectedGuide));
         m_currentMarkdownRaw = HelpManager::loadMarkdownFile(m_currentSelectedGuide);
-        m_docBrowser->setHtml(HelpManager::markdownToRichHtml(m_currentMarkdownRaw, theme));
+        if (m_currentSelectedGuide.endsWith(".txt")) m_docBrowser->setPlainText(m_currentMarkdownRaw);
+        else m_docBrowser->setHtml(HelpManager::markdownToRichHtml(m_currentMarkdownRaw, theme));
     }
 }
 
@@ -168,10 +169,7 @@ void ElementDocDialog::onOpenExternalClicked()
     }
     if (file.isEmpty()) file = "ELEMENTS.md";
 
-    QString path = HelpManager::getGuideFilePath(file);
-    if (!path.isEmpty()) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-    }
+    HelpManager::openOnTheWeb(file);
 }
 
 void ElementDocDialog::onCopyClicked()

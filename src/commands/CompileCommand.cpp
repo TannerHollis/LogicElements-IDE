@@ -21,7 +21,7 @@ QJsonArray linesOf(const QString& text)
 
 QJsonObject programOf(const CompileResult& compiled)
 {
-    return {{"bytes", compiled.binaryData.size()}, {"instructions", compiled.instructionCount},
+    return {{"compiler", compiled.compiler}, {"bytes", compiled.binaryData.size()}, {"instructions", compiled.instructionCount},
             {"crc32", QString("%1").arg(compiled.crc32, 8, 16, QChar('0')).toUpper()}};
 }
 

@@ -10,7 +10,7 @@ class NodeBase;
 
 /**
  * @brief Controller for launching offline user guides, contextual element documentation,
- * opening documentation directories, and showing application about dialogs.
+ * opening the guide on the web, and showing application about dialogs.
  */
 class HelpController : public QObject
 {
@@ -22,7 +22,7 @@ public:
 
     void openGuide(const QString& guideFileName);
     void openContextualDoc(NodeBase* currentNode, const QList<QGraphicsItem*>& selectedItems);
-    void openDocsFolder();
+    void openGuideOnTheWeb();
     void showAboutDialog();
 
 private:
