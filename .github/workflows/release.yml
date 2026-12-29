@@ -107,7 +107,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build xvfb fonts-dejavu-core libgl1-mesa-dri libgl-dev libegl-dev \
-            libfontconfig-dev libfreetype-dev libdbus-1-dev libudev-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libfontconfig-dev libfreetype-dev libdbus-1-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libxcb1-dev libxcb-cursor-dev libxcb-glx0-dev libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-randr0-dev \
             libxcb-render0-dev libxcb-render-util0-dev libxcb-shape0-dev libxcb-shm0-dev libxcb-sync-dev libxcb-util-dev \
             libxcb-xfixes0-dev libxcb-xinput-dev libxcb-xkb-dev

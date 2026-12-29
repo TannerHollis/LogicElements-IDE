@@ -35,8 +35,9 @@ CMAKE = ["-G", "Ninja"]
 if WINDOWS:
     OPTIONS += ["-static-runtime", "-no-dbus"]
 else:
-    # D-Bus is loaded when it's there: for the file dialogs of the desktop, and for typing Chinese or Japanese
-    OPTIONS += ["-dbus-runtime", "-fontconfig", "-no-glib", "-no-gtk", "-no-zstd", "-no-eglfs", "-no-linuxfb", "-no-kms", "-no-gbm",
+    # These two are loaded when they are there: libudev for the names of the serial ports, and D-Bus for the file dialogs of the
+    # desktop and for typing Chinese or Japanese
+    OPTIONS += ["-no-libudev", "-dbus-runtime", "-fontconfig", "-no-glib", "-no-gtk", "-no-zstd", "-no-eglfs", "-no-linuxfb", "-no-kms", "-no-gbm",
                 "-no-evdev", "-no-libinput", "-no-mtdev", "-no-tslib"]
     # Many computers lack these small libraries, above all libxcb-cursor. CMakeLists.txt has the same list
     CMAKE += [f"-DUSE_XCB_{part}_STATIC=ON" for part in ("CURSOR", "ICCCM", "IMAGE", "KEYSYMS", "RENDERUTIL")]
