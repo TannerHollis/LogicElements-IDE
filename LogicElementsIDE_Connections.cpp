@@ -199,7 +199,7 @@ void LogicElementsIDE::connectActions()
         connect(action, &QAction::triggered, m_help.get(), [this, file = QString(guide)] { m_help->openGuide(file); });
     }
     on(a.elementReference, [this] { openDocumentation(); });
-    connect(a.docsFolder, &QAction::triggered, m_help.get(), &HelpController::openDocsFolder);
+    connect(a.webGuide, &QAction::triggered, m_help.get(), &HelpController::openGuideOnTheWeb);
     connect(a.about, &QAction::triggered, m_help.get(), &HelpController::showAboutDialog);
 }
 

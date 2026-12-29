@@ -112,6 +112,7 @@
   </ItemGroup>
   <ItemGroup>
     <QtRcc Include="LogicElementsIDE.qrc" />
+    <QtRcc Include="LogicElementsIDE_Files.qrc" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="LogicElementsIDE.rc" />

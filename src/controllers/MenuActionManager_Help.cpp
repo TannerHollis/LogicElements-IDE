@@ -16,7 +16,7 @@ void MenuActionManager::setupHelpMenu()
     a.platformGuide = add("Target Microcontroller Platforms & Hardware");
     a.customNodesGuide = add("Custom Peripheral Nodes Guide");
     a.boardProfilesGuide = add("Board Profiles & Communications Guide");
-    a.docsFolder = add("Open Documentation Folder...");
+    a.webGuide = add("Guide on the Web");
     a.about = add("About LogicElements...");
 
     QMenu* menu = m_window->menuBar()->addMenu("&Help");
@@ -24,5 +24,5 @@ void MenuActionManager::setupHelpMenu()
     menu->addSeparator();
     menu->addActions({a.dspGuide, a.modulesGuide, a.compilerGuide, a.platformGuide, a.customNodesGuide, a.boardProfilesGuide});
     menu->addSeparator();
-    menu->addActions({a.docsFolder, a.about});
+    menu->addActions({a.webGuide, a.about});
 }

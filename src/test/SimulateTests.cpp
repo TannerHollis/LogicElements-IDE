@@ -1,10 +1,12 @@
 // The command that simulates a project: inputs, steps, signals, and what comes of them
 #include "stdafx.h"
-#include "TestSupport.h"
+#include "../../LogicElementsIDE.h"
 #include "../commands/Command.h"
 #include "../commands/CommandLine.h"
 #include "../commands/McpServer.h"
 #include "../commands/SimulationSteps.h"
+#include "../panels/ConsolePanel.h"
+#include "TestSupport.h"
 #include <QtCore/QFile>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
@@ -219,6 +221,16 @@ TEST(SimulateFromOutside)
     TEST_ASSERT(tool["annotations"]["readOnlyHint"].toBool() && properties["watch"]["items"]["type"].toString() == "string" && properties["steps"]["items"]["properties"].toObject().contains("when"), "One that only reads can simulate");
     const QJsonObject called = answer("tools/call", {{"name", "simulate"}, {"arguments", QJsonObject{{"project", Feeder}, {"for_ms", 50}, {"steps", QJsonArray()}}}});
     TEST_ASSERT(!called["isError"].toBool(true) && called["content"][0]["text"].toString().contains("never_set"), "No steps at all");
+}
+
+/** The button Simulate runs the open project in the same runtime */
+TEST(SimulateTheOpenProject)
+{
+    LogicElementsIDE window;
+    TEST_ASSERT(window.openProjectFile("examples/Feeder_Relay.lep"), "The relay opens");
+    window.actions().simulate->trigger();
+    const QString log = window.consolePanel()->toPlainText();
+    TEST_ASSERT(log.contains("Simulating 50 scans") && log.contains("ran without an error"), log.right(400));
 }
 
 } // namespace LogicElements

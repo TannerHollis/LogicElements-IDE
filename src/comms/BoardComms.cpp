@@ -6,7 +6,6 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
-#include <QtCore/QStandardPaths>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QRegularExpression>
 
@@ -20,7 +19,6 @@ BoardComms::BoardComms(QObject* parent)
     , m_stabilizeTimer(new QTimer(this))
     , m_capsRetryTimer(new QTimer(this))
     , m_capsRetryCount(0)
-    , m_cliProcess(nullptr)
     , m_monitoringEnabled(false)
     , m_seq(0)
     , m_rxState(STATE_SYNC)
@@ -70,12 +68,6 @@ BoardComms::~BoardComms()
     }
     if (m_telemetryTimer) {
         m_telemetryTimer->stop();
-    }
-    if (m_cliProcess) {
-        if (m_cliProcess->state() != QProcess::NotRunning) {
-            m_cliProcess->kill();
-            m_cliProcess->waitForFinished(500);
-        }
     }
     if (m_serial) {
         m_serial->disconnect(this);

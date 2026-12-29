@@ -1,5 +1,6 @@
 // The help: tooltips, pages of elements, and the documentation
 #include "stdafx.h"
+#include "../dialogs/NewProjectWizard.h"
 #include "../elements/LogicNodes.h"
 #include "../nodes/NodeFactory.h"
 #include "../panels/ElementDocDialog.h"
@@ -7,6 +8,8 @@
 #include "../utils/HelpManager.h"
 #include "../utils/MarkdownRenderer.h"
 #include "TestSupport.h"
+#include <QtCore/QFile>
+#include <QtWidgets/QTextBrowser>
 #include <memory>
 
 namespace LogicElements {
@@ -87,7 +90,7 @@ TEST(ElementTooltipsDocsAndOvercurrentDeduplication)
     // 3. Documentation Files & Directory Resolution
     {
         QString docsDir = HelpManager::docsDirectory();
-        TEST_ASSERT(QDir(docsDir).exists(), "HelpManager::docsDirectory exists on disk");
+        TEST_ASSERT(QDir(docsDir).exists(), "HelpManager::docsDirectory is in the program");
 
         QString elementsMd = HelpManager::loadMarkdownFile("ELEMENTS.md");
         TEST_ASSERT(elementsMd.contains("# Elements Reference"), "ELEMENTS.md loaded successfully and contains title");
@@ -449,6 +452,23 @@ TEST(HelpCatalogComplex)
     QString caddTip = HelpManager::generateRichTooltip("CADD");
     TEST_ASSERT(caddTip.contains("Complex Arithmetic"), "Rich tooltip contains Complex Arithmetic");
     TEST_ASSERT(caddTip.contains("CADD"), "Rich tooltip contains CADD type name");
+}
+
+/** The help, its pictures, and the examples are in the program, so it needs no file next to it */
+TEST(HelpAndExamplesAreInTheProgram)
+{
+    const QStringList examples = NewProjectWizard::exampleProjects();
+    TEST_ASSERT(examples.size() == 3, QString("%1 examples").arg(examples.size()));
+    for (const QString& path : examples + QStringList{HelpManager::getGuideFilePath("USER_MANUAL.md")}) {
+        QFile file(path);
+        TEST_ASSERT(path.startsWith(":/") && file.open(QIODevice::ReadOnly) && !file.readAll().isEmpty(), path);
+    }
+    for (const QString& name : HelpManager::getAvailableGuides()) TEST_ASSERT(!HelpManager::getGuideFilePath(name).isEmpty(), name);
+
+    ElementDocDialog help;
+    help.showGuide("HDL_EDITOR.md");
+    auto* text = help.findChild<QTextBrowser*>();
+    TEST_ASSERT(text && !text->loadResource(QTextDocument::ImageResource, QUrl("images/hdl-editor-dark.png")).isNull(), "The help shows its pictures");
 }
 
 } // namespace LogicElements

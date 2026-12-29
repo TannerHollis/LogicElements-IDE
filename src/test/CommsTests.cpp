@@ -21,6 +21,7 @@
 #include "../controllers/ToolBarManager.h"
 #include "SimulatedBoard.h"
 #include "TestSupport.h"
+#include "../simulation/SimulatedProgram.h"
 #include "le_binary.h"
 #include "le_loader.h"
 #include "../controllers/BoardController.h"
@@ -538,14 +539,10 @@ TEST(CommsSafeExitAndShutdown)
 /** Canonical Host Comms Delegation & Program Upload Decoupling */
 TEST(HostCommsMigrationAndCliDecoupling)
 {
-    // 1. Verification of findCliExecutable
+    // 1. The ports
     logMessage("  Checking BoardComms::availablePorts()...");
     QStringList ports = BoardComms::availablePorts();
     logMessage(QString("  BoardComms::availablePorts() returned %1 ports: %2").arg(ports.size()).arg(ports.join(", ")));
-
-    QString cliPath = BoardComms::findCliExecutable();
-    TEST_ASSERT(!cliPath.isEmpty(), "BoardComms::findCliExecutable located " + BoardComms::cliName());
-    TEST_ASSERT(QFile::exists(cliPath), QString("CLI executable exists on disk at %1").arg(cliPath));
 
     // 2. Direct CRC16 delegation to canonical le_host_crc16
     const quint8 testData[] = { 0x10, 0x01, 0x00, 0x04, 0x80, 0x00, 0x00, 0x00 };
@@ -600,13 +597,7 @@ TEST(HostCommsMigrationAndCliDecoupling)
         TEST_ASSERT(uploadFinishedEmitted, "uploadProgram when disconnected emits uploadFinished");
         TEST_ASSERT(!uploadSuccess, "uploadProgram when disconnected reports failure");
 
-        // 4c. uploadProgramViaCli with missing file
-        uploadFinishedEmitted = false;
-        comms.uploadProgramViaCli("non_existent_file.lebin", "COM99");
-        TEST_ASSERT(uploadFinishedEmitted, "uploadProgramViaCli with non-existent file emits uploadFinished");
-        TEST_ASSERT(!uploadSuccess, "uploadProgramViaCli with non-existent file reports failure");
-
-        // 4d. uploadProgramViaThread with empty data
+        // 4c. uploadProgramViaThread with empty data
         uploadFinishedEmitted = false;
         comms.uploadProgramViaThread(QByteArray(), "COM99");
         TEST_ASSERT(uploadFinishedEmitted, "uploadProgramViaThread with empty data emits uploadFinished");
@@ -732,12 +723,7 @@ TEST(HostCommsMigrationAndCliDecoupling)
 /** SIL Simulation Verification & Non-Blocking Comms */
 TEST(SilSimulationAndNonBlockingComms)
 {
-    // 1. Verify SIL simulation CLI discovery and invocation
-    QString cliPath = BoardComms::findCliExecutable();
-    TEST_ASSERT(!cliPath.isEmpty(), "BoardComms located CLI executable for SIL simulation");
-    TEST_ASSERT(QFile::exists(cliPath), "CLI executable exists on disk for SIL simulation");
-
-    // 2. Compile a simple test circuit to verify SIL compatibility
+    // 1. Compile a simple test circuit to verify SIL compatibility
     NodeGraph graph("SIL_Verification_Test");
     DigitalInputNode* din0 = new DigitalInputNode();
     din0->setAddress("%DIN0");
@@ -760,25 +746,17 @@ TEST(SilSimulationAndNonBlockingComms)
     TEST_ASSERT(res.success, "SIL test circuit compiled successfully");
     TEST_ASSERT(!res.binaryData.isEmpty(), "SIL test circuit produced valid .lebin");
 
-    // Write temp binary and run SIL simulation via CLI
-    QString tempBin = QDir::temp().filePath("test_sil_sim.lebin");
-    QFile f(tempBin);
-    TEST_ASSERT(f.open(QIODevice::WriteOnly), "Wrote temporary binary for SIL test runner");
-    f.write(res.binaryData);
-    f.close();
+    // It runs in this program, without le.exe
+    {
+        SimulatedProgram program(res.binaryData);
+        program.scan();
+        TEST_ASSERT(program.value(SimulatedProgram::placeOfPin("%DOUT0")).real() == 0.0, "The output is off without the input");
+        program.set(SimulatedProgram::placeOfPin("%DIN0"), 1);
+        program.scan();
+        TEST_ASSERT(program.value(SimulatedProgram::placeOfPin("%DOUT0")).real() == 1.0, "The output follows the input");
+    }
 
-    QProcess simProc;
-    simProc.setWorkingDirectory(QFileInfo(cliPath).absolutePath());
-    simProc.start(cliPath, QStringList() << "sim" << tempBin << "10");
-    bool finished = simProc.waitForFinished(4000);
-    TEST_ASSERT(finished, "SIL simulation CLI finished within 4 seconds");
-    TEST_ASSERT(simProc.exitCode() == 0, "SIL simulation exited with return code 0");
-    QString outStr = QString::fromUtf8(simProc.readAllStandardOutput());
-    TEST_ASSERT(outStr.contains("LOGICELEMENTS SIMULATOR RUNNER"), "SIL output contains simulator runner header");
-    TEST_ASSERT(outStr.contains("Simulation completed successfully"), "SIL output confirms simulation completed successfully");
-    QFile::remove(tempBin);
-
-    // 3. Verify non-blocking port operations in BoardComms
+    // 2. Verify non-blocking port operations in BoardComms
     BoardComms comms;
     QElapsedTimer timer;
     timer.start();
@@ -794,13 +772,9 @@ TEST(SilSimulationAndNonBlockingComms)
     TEST_ASSERT(connectElapsed < 1000, QString("connectToPort to nonexistent port fails quickly without hanging (%1 ms)").arg(connectElapsed));
 }
 
-/** CLI path resolution and NACK descriptions */
+/** NACK descriptions */
 TEST(BoardCommsUpload)
 {
-    QString cliPath = BoardComms::findCliExecutable();
-    TEST_ASSERT(!cliPath.isEmpty(), "BoardComms located CLI executable via BoardComms_Upload");
-    TEST_ASSERT(QFile::exists(cliPath), "CLI executable exists on disk");
-
     QString nack1 = BoardComms::uploadNackDescription(0x01);
     TEST_ASSERT(!nack1.isEmpty() && nack1.contains("too large"), "NACK 0x01 description matches");
     QString nack5_2 = BoardComms::uploadNackDescription(0x05, 2);

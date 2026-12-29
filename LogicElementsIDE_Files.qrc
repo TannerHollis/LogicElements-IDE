@@ -1,0 +1,45 @@
+<RCC>
+    <qresource prefix="/">
+        <file>docs/ARCHITECTURE.md</file>
+        <file>docs/BUILD_AND_TEST.md</file>
+        <file>docs/CODE_BLOCK_GUIDE.md</file>
+        <file>docs/COMMUNICATIONS_BOARD_PROFILES.md</file>
+        <file>docs/COMPILER_GUIDE.md</file>
+        <file>docs/CUSTOM_NODES_GUIDE.md</file>
+        <file>docs/CustomNodesExample.md</file>
+        <file>docs/DSP_AND_PROTECTION_GUIDE.md</file>
+        <file>docs/ELEMENTS.md</file>
+        <file>docs/ElementFixtures.md</file>
+        <file>docs/GUIDED_TOUR.md</file>
+        <file>docs/HDL_BLOCK_GUIDE.md</file>
+        <file>docs/HDL_EDITOR.md</file>
+        <file>docs/MIGRATING_HOST_COMMS_FROM_UI.md</file>
+        <file>docs/MODULES_AND_VARIABLES_GUIDE.md</file>
+        <file>docs/PLATFORM_GUIDE.md</file>
+        <file>docs/Ports.md</file>
+        <file>docs/README.md</file>
+        <file>docs/RELEASING.md</file>
+        <file>docs/SHORTCUTS.md</file>
+        <file>docs/TEST_COVERAGE.md</file>
+        <file>docs/USER_MANUAL.md</file>
+        <file>docs/images/element-reference-dark.png</file>
+        <file>docs/images/element-reference-light.png</file>
+        <file>docs/images/filter-designer-dark.png</file>
+        <file>docs/images/filter-designer-light.png</file>
+        <file>docs/images/hdl-completion-dark.png</file>
+        <file>docs/images/hdl-completion-light.png</file>
+        <file>docs/images/hdl-editor-dark.png</file>
+        <file>docs/images/hdl-editor-light.png</file>
+        <file>docs/images/hdl-problems-dark.png</file>
+        <file>docs/images/hdl-problems-light.png</file>
+        <file>docs/images/options-dark.png</file>
+        <file>docs/images/options-light.png</file>
+        <file>docs/images/project-settings-dark.png</file>
+        <file>docs/images/project-settings-light.png</file>
+        <file>docs/images/window-dark.png</file>
+        <file>docs/images/window-light.png</file>
+        <file>examples/Feeder_Relay.lep</file>
+        <file>examples/Line_Terminal_Protection.lep</file>
+        <file>examples/Transformer_Relay.lep</file>
+    </qresource>
+</RCC>

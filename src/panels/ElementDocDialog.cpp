@@ -75,8 +75,8 @@ void ElementDocDialog::setupUI()
     setRole(m_breadcrumbLabel, "muted strong");
     topBar->addWidget(m_breadcrumbLabel, 3);
 
-    m_openExternalBtn = new QPushButton("Open Guide Externally", this);
-    m_openExternalBtn->setToolTip("Open the current markdown guide in your default system markdown viewer or browser");
+    m_openExternalBtn = new QPushButton("Open on GitHub", this);
+    m_openExternalBtn->setToolTip("Open the current guide in your browser");
     connect(m_openExternalBtn, &QPushButton::clicked, this, &ElementDocDialog::onOpenExternalClicked);
     topBar->addWidget(m_openExternalBtn);
 
@@ -168,10 +168,7 @@ void ElementDocDialog::onOpenExternalClicked()
     }
     if (file.isEmpty()) file = "ELEMENTS.md";
 
-    QString path = HelpManager::getGuideFilePath(file);
-    if (!path.isEmpty()) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-    }
+    HelpManager::openOnTheWeb(file);
 }
 
 void ElementDocDialog::onCopyClicked()

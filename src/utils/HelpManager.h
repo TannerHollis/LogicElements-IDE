@@ -71,7 +71,8 @@ public:
     // Dialog & viewer launchers
     static void openElementDoc(const QString& typeId, QWidget* parent = nullptr);
     static void openGuide(const QString& guideName, QWidget* parent = nullptr);
-    static void openDocsFolder();
+    /** The guide, or one of the files that are also in the program */
+    static void openOnTheWeb(const QString& guideFileName = QString());
 
     // Query & metadata access
     static bool hasElementInfo(const QString& typeId);
@@ -81,7 +82,7 @@ public:
     static QList<ElementDocInfo> getElementsByCategory(const QString& category);
 
     // Guide and documentation file resolution
-    static QString docsDirectory();
+    static QString docsDirectory(); ///< Inside the program
     static QString getGuideFilePath(const QString& guideFileName);
     static QString loadMarkdownFile(const QString& guideFileName);
     static QStringList getAvailableGuides();
@@ -99,5 +100,4 @@ private:
     void registerDoc(const ElementDocInfo& doc);
 
     QMap<QString, ElementDocInfo> m_catalog;
-    QString m_docsDir;
 };

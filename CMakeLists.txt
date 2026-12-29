@@ -31,7 +31,7 @@ set(CMAKE_AUTORCC ON)
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS src/test/*.cpp src/test/*.h)
 list(REMOVE_ITEM CORE_SOURCES ${TEST_SOURCES})
-file(GLOB IDE_MAIN_SOURCES CONFIGURE_DEPENDS main.cpp LogicElementsIDE*.cpp LogicElementsIDE*.h LogicElementsIDE.ui LogicElementsIDE.qrc)
+file(GLOB IDE_MAIN_SOURCES CONFIGURE_DEPENDS main.cpp LogicElementsIDE*.cpp LogicElementsIDE*.h LogicElementsIDE.ui LogicElementsIDE*.qrc)
 
 # Everything that both programs can use. It is compiled once, and each takes what it needs.
 add_library(LogicElementsCore STATIC ${CORE_SOURCES})
@@ -64,12 +64,3 @@ if(WIN32)
     set_target_properties(LogicElements-IDE PROPERTIES WIN32_EXECUTABLE ON) # no console window
 endif()
 add_dependencies(LogicElements-IDE LogicElements-CLI) # the self-tests start it
-
-# The IDE starts the command line tool to simulate and upload, and looks for it next to itself first
-add_custom_command(TARGET LogicElements-IDE POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:le> $<TARGET_FILE_DIR:LogicElements-IDE>)
-if(WIN32) # there, le needs the compiler as a DLL beside it
-    add_custom_command(TARGET LogicElements-IDE POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:le_compiler> $<TARGET_FILE_DIR:LogicElements-IDE>)
-endif()
-add_dependencies(LogicElements-IDE le)

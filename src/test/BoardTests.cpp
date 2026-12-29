@@ -24,6 +24,7 @@
 #include "../panels/NodePalettePanel.h"
 #include "../panels/PropertiesPanel.h"
 #include "../serialization/JsonSerializer.h"
+#include "../simulation/SimulatedProgram.h"
 #include "../styles/ThemeManager.h"
 #include "TestSupport.h"
 #include "le_binary.h"
@@ -948,15 +949,10 @@ TEST(RelayWith32AnalogInputs)
     TEST_ASSERT(!compile(relay, 33).success, "One with 33 doesn't");
     TEST_ASSERT(!compile(BoardProfile::createDefaultSimulator(), 32).success, "A board with 16 refuses the 32");
 
-    QTemporaryDir dir;
-    QFile program(dir.filePath("relay.lebin"));
-    TEST_ASSERT(program.open(QIODevice::WriteOnly) && program.write(all.binaryData) == all.binaryData.size(), "The program is written");
-    program.close();
-    QProcess simulator;
-    simulator.start(BoardComms::findCliExecutable(), {"sim", program.fileName(), "5"});
-    simulator.waitForFinished(10000);
-    const QString output = QString::fromUtf8(simulator.readAllStandardOutput());
-    TEST_ASSERT(simulator.exitCode() == 0 && output.contains("%DOUT[0]=1, %DOUT[1]=0"), "The simulator runs it, input 31 included: " + output.right(200));
+    SimulatedProgram program(all.binaryData);
+    program.scan();
+    const auto output = [&](const char* pin) { return program.value(SimulatedProgram::placeOfPin(pin)).real(); };
+    TEST_ASSERT(output("%DOUT0") == 1.0 && output("%DOUT1") == 0.0, "The simulator runs it, input 31 included");
 }
 
 /** Custom Node Loading from Project & Board Config (.leconfig) */
