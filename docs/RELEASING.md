@@ -9,8 +9,8 @@ A release is a tag. GitHub Actions builds the program, tests it, and makes a dra
 5. Tag the merge, and push the tag:
 
    ```
-   git tag v0.1.0
-   git push origin v0.1.0
+   git tag v0.2.0
+   git push origin v0.2.0
    ```
 
 6. Under **Releases** on GitHub, open the draft. Download the program, and try it on a computer without Qt and Visual Studio. Then publish it.

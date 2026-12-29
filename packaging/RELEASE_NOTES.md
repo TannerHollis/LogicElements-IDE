@@ -2,6 +2,14 @@ The first release of LogicElements IDE, for Windows and Linux.
 
 Draw control logic, compile it, and send it to a microcontroller. [Read the guide](https://tannerhollis.github.io/LogicElements-IDE/).
 
+## What it does
+
+- **Draw and compile.** Logic, timers, filters, code blocks, and protection elements, on as many sheets as you need, with modules of your own.
+- **Run it.** Upload to a board, watch the signals live, and record events and waveforms. Without a board, simulate it.
+- **Start from an example.** A feeder relay, a transformer relay, and a line terminal.
+- **Hand it over.** The project file keeps its undo history and who changed what, and two projects can be compared.
+- **Automate it.** The command line reads, edits, and simulates projects, also for AI agents.
+
 ## Download
 
 - **`LogicElements-IDE.exe`** is the program for 64-bit Windows 10 (version 1809 or later) and Windows 11. It is a single file, with the help and the examples inside. There is nothing to install or unpack: open it.

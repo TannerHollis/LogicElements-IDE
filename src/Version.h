@@ -2,5 +2,5 @@
 // It has only macros, because the resource compiler reads it too. To release, see docs/RELEASING.md.
 #pragma once
 
-#define LOGICELEMENTS_IDE_VERSION "0.1.0"
-#define LOGICELEMENTS_IDE_VERSION_NUMBERS 0, 1, 0, 0
+#define LOGICELEMENTS_IDE_VERSION "0.2.0"
+#define LOGICELEMENTS_IDE_VERSION_NUMBERS 0, 2, 0, 0
