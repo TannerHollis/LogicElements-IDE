@@ -89,6 +89,9 @@ endif()
 if(STATIC_BUILD AND UNIX)
     target_link_options(LogicElements-IDE PRIVATE -static-libstdc++ -static-libgcc)
     target_link_options(LogicElements-CLI PRIVATE -static-libstdc++ -static-libgcc)
+    if(TARGET XCB::IMAGE) # as a static library, it doesn't say that it needs this one
+        set_property(TARGET XCB::IMAGE APPEND PROPERTY INTERFACE_LINK_LIBRARIES -l:libxcb-util.a)
+    endif()
     # The command line needs no display, and so does the program for its tests
     qt_import_plugins(LogicElements-IDE INCLUDE Qt6::QOffscreenIntegrationPlugin)
     qt_import_plugins(LogicElements-CLI INCLUDE_BY_TYPE platforms Qt6::QOffscreenIntegrationPlugin)
