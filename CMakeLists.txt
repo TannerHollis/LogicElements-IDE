@@ -18,6 +18,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON) # LogicElements links its runtime into a
 foreach(part CURSOR ICCCM IMAGE KEYSYMS RENDERUTIL)
     set(USE_XCB_${part}_STATIC ON)
 endforeach()
+find_library(XCB_RENDERUTIL_LIBRARY NAMES libxcb-render-util.a) # Qt looks for the shared one in spite of that
 set(OpenGL_GL_PREFERENCE LEGACY)
 find_package(Qt6 6.9 REQUIRED COMPONENTS Core Gui OpenGLWidgets SerialPort Svg Widgets)
 
