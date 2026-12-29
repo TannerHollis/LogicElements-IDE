@@ -49,5 +49,7 @@ void HelpController::showAboutDialog()
         "designed for embedded microcontrollers (RP2040, RP2350, STM32, ESP32).</p>"
         "<p>Includes offline documentation, rich element tooltips, "
         "ANSI/IEEE power protection relays (ANSI 51, 87, 21), and DSP filters.</p>"
+        "<p>This is an early version. The protection elements aren't certified. Before a circuit controls or protects "
+        "real equipment, test it on the bench, and keep an independent protection in place.</p>"
     );
 }

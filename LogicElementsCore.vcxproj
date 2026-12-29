@@ -84,6 +84,7 @@
     <ClCompile Include="src\compiler\CircuitCompiler_Aliases.cpp" />
     <ClCompile Include="src\compiler\CircuitCompiler_GraphToJson.cpp" />
     <ClCompile Include="src\compiler\CircuitProbes.cpp" />
+    <ClCompile Include="src\compiler\CompilerLibrary.cpp" />
     <ClCompile Include="src\compiler\CompilerNames.cpp" />
     <ClCompile Include="src\compiler\ElementExpansion.cpp" />
     <ClCompile Include="src\compiler\ElementWriting.cpp" />
@@ -117,6 +118,7 @@
     <ClCompile Include="src\controllers\SheetController_Modules.cpp" />
     <ClCompile Include="src\controllers\ToolBarManager.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp" />
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Compiler.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Storage.cpp" />
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Theme.cpp" />
     <ClCompile Include="src\dialogs\BoardWindow.cpp" />
@@ -370,6 +372,7 @@
     <ClInclude Include="src\compare\ProjectSnapshot.h" />
     <ClInclude Include="src\compiler\CircuitCompiler.h" />
     <ClInclude Include="src\compiler\CircuitProbes.h" />
+    <ClInclude Include="src\compiler\CompilerLibrary.h" />
     <ClInclude Include="src\compiler\CompilerNames.h" />
     <ClInclude Include="src\compiler\ElementExpansion.h" />
     <ClInclude Include="src\compiler\ElementWriting.h" />

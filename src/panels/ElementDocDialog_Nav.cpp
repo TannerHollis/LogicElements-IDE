@@ -68,7 +68,8 @@ void ElementDocDialog::populateNavTree()
         {"PLATFORM_GUIDE.md", "Platform and Hardware Specifications"},
         {"CUSTOM_NODES_GUIDE.md", "Custom Nodes Architecture Guide"},
         {"COMMUNICATIONS_BOARD_PROFILES.md", "Board Profiles and Communications Guide"},
-        {"ARCHITECTURE.md", "System Architecture"}
+        {"ARCHITECTURE.md", "System Architecture"},
+        {"LICENSES.md", "Licenses"}
     });
 
     // 4. Elements Catalog Section
@@ -247,6 +248,12 @@ void ElementDocDialog::onAnchorClicked(const QUrl& link)
                 scrollToHeadingOrAnchor(fragment);
             });
         }
+        return;
+    }
+
+    // The text of a license, such as licenses/GPL-3.0.txt
+    if (scheme.isEmpty() && path.endsWith(".txt")) {
+        showGuide(path);
         return;
     }
 

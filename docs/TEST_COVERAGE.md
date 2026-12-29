@@ -82,7 +82,7 @@ circuit compiles into expected bytecode/state.
 
 ## LogicElements IDE self-tests
 
-`LogicElements-IDE --test` runs 280 tests with about 6,590 checks. They are in `src/test`, one file per area:
+`LogicElements-IDE --test` runs 283 tests with about 6,620 checks. They are in `src/test`, one file per area:
 
 | File | What it covers |
 | :--- | :--- |

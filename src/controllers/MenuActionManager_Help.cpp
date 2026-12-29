@@ -17,6 +17,7 @@ void MenuActionManager::setupHelpMenu()
     a.customNodesGuide = add("Custom Peripheral Nodes Guide");
     a.boardProfilesGuide = add("Board Profiles & Communications Guide");
     a.webGuide = add("Guide on the Web");
+    a.licenses = add("Licenses");
     a.about = add("About LogicElements...");
 
     QMenu* menu = m_window->menuBar()->addMenu("&Help");
@@ -24,5 +25,5 @@ void MenuActionManager::setupHelpMenu()
     menu->addSeparator();
     menu->addActions({a.dspGuide, a.modulesGuide, a.compilerGuide, a.platformGuide, a.customNodesGuide, a.boardProfilesGuide});
     menu->addSeparator();
-    menu->addActions({a.webGuide, a.about});
+    menu->addActions({a.webGuide, a.licenses, a.about});
 }

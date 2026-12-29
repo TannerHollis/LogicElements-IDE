@@ -10,7 +10,10 @@
 #include "../clipboard/ClipboardManager.h"
 #include "../comms/BoardComms.h"
 #include "../compiler/CircuitCompiler.h"
+#include "../compiler/CompilerLibrary.h"
 #include "../compiler/CompilerNames.h"
+#include "../dialogs/ApplicationOptionsDialog.h"
+#include "../settings/AppSettings.h"
 #include "../compiler/ElementExpansion.h"
 #include "../compiler/ElementWriting.h"
 #include "../elements/CodeBlockNode.h"
@@ -42,6 +45,7 @@
 #include <QtCore/QByteArray>
 #include <QtCore/QJsonObject>
 #include <QtCore/QStringList>
+#include <QtCore/QTemporaryDir>
 #include <cmath>
 #include <iostream>
 #include <memory>
@@ -2610,6 +2614,48 @@ TEST(CompilerValues)
     TEST_ASSERT(compilerValue("2.5", DataType::Float).isDouble(), "So does a number in a text");
     TEST_ASSERT(compilerValue("Gain * 2", DataType::Float).toString() == "Gain * 2", "A formula is a text");
     TEST_ASSERT(compilerValue(QVariant(), DataType::Float).isUndefined(), "No value isn't written");
+}
+
+/** The compiler is a file that the user can choose, and replace while the IDE runs */
+TEST(ChooseTheCompiler)
+{
+    const QString before = AppSettings::compilerPath();
+    AppSettings::setCompilerPath({});
+    const QString circuit = R"({"name": "One", "elements": [{"id": "A", "type": "AND"}], "nets": []})";
+    const CompileResult builtIn = CircuitCompiler::compileJson(circuit);
+    TEST_ASSERT(builtIn.compiler.contains("LogicElements Compiler"), "The one that comes with the IDE: " + builtIn.compiler + builtIn.errorMessage);
+
+    QTemporaryDir folder;
+    const QString file = folder.filePath("another " + CompilerLibrary::fileName());
+    const auto put = [&file](const QString& from) {
+        QFile::remove(file);
+        return QFile::copy(from, file) && QFile::setPermissions(file, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    };
+    TEST_ASSERT(put(CompilerLibrary::defaultPlace()), "A compiler in another folder");
+    AppSettings::setCompilerPath(file);
+    const CompileResult chosen = CircuitCompiler::compileJson(circuit);
+    TEST_ASSERT(chosen.compiler.contains(QDir::toNativeSeparators(file)), "The chosen one is used: " + chosen.compiler);
+    TEST_ASSERT(chosen.success == builtIn.success && chosen.binaryData == builtIn.binaryData, "It makes the same program");
+
+    const auto loaded = CompilerLibrary::current();
+    TEST_ASSERT(CompilerLibrary::current() == loaded, "It is loaded once");
+    TEST_ASSERT(QFile::remove(file), "It can be replaced while the IDE runs");
+    const CompileResult missing = CircuitCompiler::compileJson(circuit);
+    TEST_ASSERT(!missing.success && missing.errorMessage.contains("isn't at"), "Without it, no other one is used silently: " + missing.errorMessage);
+    TEST_ASSERT(put(CompilerLibrary::defaultPlace()), "It is back");
+    TEST_ASSERT(CompilerLibrary::current() != loaded, "The new file is loaded");
+
+    TEST_ASSERT(put(":/docs/LICENSES.md"), "Something else");
+    const CompileResult wrong = CircuitCompiler::compileJson(circuit);
+    TEST_ASSERT(!wrong.success && wrong.errorMessage.contains("can't be loaded"), wrong.errorMessage);
+    TEST_ASSERT(CircuitCompiler::disassemble("x").contains("can't be loaded"), "The disassembly says so, too");
+
+    ApplicationOptionsDialog options;
+    TEST_ASSERT(options.compilerStatus()->text().contains("can't be loaded"), "The options say so, too: " + options.compilerStatus()->text());
+    options.compilerEdit()->clear();
+    emit options.compilerEdit()->editingFinished();
+    TEST_ASSERT(options.compilerStatus()->text().contains("LogicElements Compiler"), "And what the default is: " + options.compilerStatus()->text());
+    AppSettings::setCompilerPath(before);
 }
 
 } // namespace LogicElements

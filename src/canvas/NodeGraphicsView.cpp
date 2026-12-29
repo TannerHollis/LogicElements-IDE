@@ -6,6 +6,7 @@
 #include "../nodes/NodePin.h"
 #include "../nodes/NodeBase.h"
 #include "../settings/AppSettings.h"
+#include "../utils/GpuUtils.h"
 #include <QtGui/QWheelEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPainter>
@@ -351,9 +352,9 @@ void NodeGraphicsView::simulateFpsForTest(double fps)
 void NodeGraphicsView::setHardwareAcceleration(bool enable, int msaaSamples)
 {
     m_msaaSamples = (msaaSamples >= 0) ? msaaSamples : AppSettings::msaaSamples();
-    m_hardwareAccelerated = enable;
+    m_hardwareAccelerated = enable && GpuUtils::hasOpenGl();
 
-    if (enable) {
+    if (m_hardwareAccelerated) {
         auto* glWidget = new QOpenGLWidget();
         QSurfaceFormat format = QSurfaceFormat::defaultFormat();
         if (m_msaaSamples > 0) {

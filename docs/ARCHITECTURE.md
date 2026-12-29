@@ -361,7 +361,8 @@ CircuitCompiler
 | **`ElementWriting.cpp`** | Writes one element into the JSON: a custom element, the function its description names in `write` (board I/O, registers, Constant, tags, code blocks), or else its settings. `CircuitWriting` carries what the elements of one circuit share: the board, the addresses of I/O and registers, and the next free digital pins. | `writeElement`, `CircuitWriting` |
 | **`ModuleExpansion.cpp`** | Puts a copy of its circuit in place of each module, also of those inside others: names and aliases that nothing else has, the values of parameters and module variables in this instance, the pins those values change, and wires through the ports. It works on a `Circuit` only. | `expandModules` |
 | **`CircuitCompiler_Aliases.cpp`** | Checks that an alias names one element or pin only, on the sheets and inside each module. | `validateScopeAliases` |
-| **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, interfaces with native `le_compiler` (`le_compile_json_ex`), generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
+| **`CircuitCompiler.cpp`** | Orchestrates compilation workflows, calls the compiler through `CompilerLibrary`, generates interactive disassembly listings, validates CRC32 checksums, and signs bytecode using Ed25519 cryptography. | `compile`, `compileJson`, `disassemble`, `generateEd25519Keypair`, `computeCrc32` |
+| **`CompilerLibrary.cpp`** | Loads the compiler when it is needed: the file that the user chose, the one beside the program, or the one inside it, in this order. It loads a copy, so the file itself can be replaced, and loads it again after that. Nothing links the compiler, and only this file knows its functions. The runtime of the simulation is linked. | `current`, `place`, `compile` |
 
 ---
 
@@ -621,13 +622,13 @@ src/serialization/
 src/comms/
 â”œâ”€â”€ BoardComms.h                (Serial state machine, packet definitions, and comms API)
 â”œâ”€â”€ BoardComms.cpp              (Serial port lifecycle, live process image polling, register forcing, CRC16 slip framing, packet parser)
-â””â”€â”€ BoardComms_Upload.cpp       (Firmware flashing, CLI `le` discovery, worker thread upload fallback, config slot activation, NACK diagnosis)
+â””â”€â”€ BoardComms_Upload.cpp       (Firmware flashing in a worker thread, config slot activation, NACK diagnosis)
 ```
 
 | Module | Primary Responsibilities | Key Methods |
 | :--- | :--- | :--- |
 | **`BoardComms.cpp`** | Serial connection lifecycle, periodic telemetry polling timer, force I/O, pulse registers, CRC16 packet framing, slip framing parser, and packet dispatch. | `connectToPort`, `disconnectFromPort`, `setLiveMonitoringEnabled`, `forceIO`, `pulseRegister`, `buildPacket`, `processIncomingBytes`, `handleCompletePacket` |
-| **`BoardComms_Upload.cpp`** | Microcontroller firmware upload via decoupled CLI (`le upload`) or background worker thread, user config slot selection/switching, and NACK diagnostic code translation. | `findCliExecutable`, `uploadProgramViaCli`, `uploadProgramViaThread`, `uploadProgram`, `activateSlot`, `activateSlotViaCli`, `uploadNackDescription` |
+| **`BoardComms_Upload.cpp`** | Microcontroller firmware upload in a background worker thread, user config slot selection/switching, and NACK diagnostic code translation. | `uploadProgramViaThread`, `uploadProgram`, `activateSlot`, `uploadNackDescription` |
 ---
 
 ### Canvas Context Menu & Selection Operations Architecture (`NodeGraphicsScene`)
@@ -999,7 +1000,7 @@ src/comms/
 ├── BoardComms.h          (Serial state machine, packet definitions, and comms API)
 ├── BoardComms.cpp        (Serial port lifecycle, live process image polling, register forcing, CRC16 slip framing, streaming parser)
 ├── BoardComms_Packet.cpp (Complete packet decoding, process image bitstream unpacking, timing report parsing, upload ACK/NACK state machine)
-└── BoardComms_Upload.cpp (Firmware flashing, CLI le discovery, worker thread upload fallback, config slot activation, NACK diagnosis)
+└── BoardComms_Upload.cpp (Firmware flashing in a worker thread, config slot activation, NACK diagnosis)
 ```
 
 | Compilation Unit | Primary Responsibilities | Key Methods |

@@ -276,6 +276,9 @@
     <ClCompile Include="src\compiler\CircuitProbes.cpp">
       <Filter>compiler</Filter>
     </ClCompile>
+    <ClCompile Include="src\compiler\CompilerLibrary.cpp">
+      <Filter>compiler</Filter>
+    </ClCompile>
     <ClCompile Include="src\compiler\CompilerNames.cpp">
       <Filter>compiler</Filter>
     </ClCompile>
@@ -373,6 +376,9 @@
       <Filter>controllers</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog.cpp">
+      <Filter>dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Compiler.cpp">
       <Filter>dialogs</Filter>
     </ClCompile>
     <ClCompile Include="src\dialogs\ApplicationOptionsDialog_Storage.cpp">
@@ -1116,6 +1122,9 @@
       <Filter>compiler</Filter>
     </ClInclude>
     <ClInclude Include="src\compiler\CircuitProbes.h">
+      <Filter>compiler</Filter>
+    </ClInclude>
+    <ClInclude Include="src\compiler\CompilerLibrary.h">
       <Filter>compiler</Filter>
     </ClInclude>
     <ClInclude Include="src\compiler\CompilerNames.h">

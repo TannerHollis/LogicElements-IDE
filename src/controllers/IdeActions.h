@@ -85,5 +85,6 @@ struct IdeActions
     QAction* customNodesGuide = nullptr;
     QAction* boardProfilesGuide = nullptr;
     QAction* webGuide = nullptr;
+    QAction* licenses = nullptr;
     QAction* about = nullptr;
 };

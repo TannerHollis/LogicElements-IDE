@@ -64,6 +64,8 @@ public:
     QPushButton* resetUserDataButton() const { return m_resetUserDataBtn; }
     QSpinBox* undoLimitSpin() const { return m_undoLimitSpin; }
     QLineEdit* userNameEdit() const { return m_userNameEdit; }
+    QLineEdit* compilerEdit() const { return m_compilerEdit; }
+    QLabel* compilerStatus() const { return m_compilerStatus; }
 
     // Hardware acceleration accessors
     QCheckBox* hwAccelCheck() const { return m_hwAccelCheck; }
@@ -83,6 +85,7 @@ public slots:
     void onOpenAutosavesFolder();
     void onOpenUserDataFolder();
     void onBrowseUserDataFolder();
+    void showCompiler();
     void onResetUserDataFolder();
     void onPurgeAutosaves();
     void onClearAllAutosaves();
@@ -98,6 +101,7 @@ private:
     void setupUI();
     QWidget* createAutosaveTab();
     QWidget* createGeneralTab();
+    QWidget* createCompilerGroup(QWidget* parent);
     QWidget* createCanvasTab();
     QWidget* createThemeTab();
     void updateThemePreview();
@@ -128,6 +132,8 @@ private:
     QCheckBox* m_systemTitleBarCheck{nullptr}; // only on Linux
     QSpinBox* m_undoLimitSpin;
     QLineEdit* m_userNameEdit = nullptr;
+    QLineEdit* m_compilerEdit = nullptr;
+    QLabel* m_compilerStatus = nullptr;
 
     // Canvas & Appearance controls
     QCheckBox* m_defaultSnapToGridCheck;

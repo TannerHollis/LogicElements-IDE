@@ -5,6 +5,14 @@
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
     <Import Project="$(QtMsBuild)\qt.targets" />
   </ImportGroup>
+  <!-- The compiler is loaded from the folder of the program, see src/compiler/CompilerLibrary.h -->
+  <Target Name="CopyCompiler" AfterTargets="Build" Condition="'$(ProjectOutput)' == 'Application'">
+    <PropertyGroup>
+      <CompilerLibrary>$(LogicElementsDir)\build\$(Configuration)\le_compiler.dll</CompilerLibrary>
+      <CompilerLibrary Condition="!Exists('$(CompilerLibrary)')">$(LogicElementsDir)\build\Release\le_compiler.dll</CompilerLibrary>
+    </PropertyGroup>
+    <Copy SourceFiles="$(CompilerLibrary)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
   <!-- A file that isn't listed above would silently not be built, and its tests wouldn't run -->
   <Target Name="CheckSourceList" BeforeTargets="PrepareForBuild">
     <ItemGroup>

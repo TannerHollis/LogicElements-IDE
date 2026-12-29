@@ -87,7 +87,7 @@ def new_filters(files: list[tuple[str, str]]) -> str:
 
 def new_resources() -> str:
     """The help and the examples, which the program shows without any file next to it."""
-    inside = subprocess.run(["git", "-C", str(ROOT), "ls-files", "docs/*.md", "docs/images", "examples/*.lep"],
+    inside = subprocess.run(["git", "-C", str(ROOT), "ls-files", "docs/*.md", "docs/licenses", "docs/images", "examples/*.lep"],
                             check=True, text=True, stdout=subprocess.PIPE).stdout.splitlines()
     inside = [f for f in inside if not f.startswith("docs/guide/")]
     return '<RCC>\n    <qresource prefix="/">\n' + "".join(f"        <file>{f}</file>\n" for f in inside) + "    </qresource>\n</RCC>\n"

@@ -469,6 +469,15 @@ TEST(HelpAndExamplesAreInTheProgram)
     help.showGuide("HDL_EDITOR.md");
     auto* text = help.findChild<QTextBrowser*>();
     TEST_ASSERT(text && !text->loadResource(QTextDocument::ImageResource, QUrl("images/hdl-editor-dark.png")).isNull(), "The help shows its pictures");
+
+    help.showGuide("LICENSES.md");
+    for (const QString& name : {"GPL-3.0", "LGPL-3.0", "Apache-2.0"}) {
+        const QString file = "licenses/" + name + ".txt";
+        TEST_ASSERT(HelpManager::loadMarkdownFile("LICENSES.md").contains("(" + file + ")"), "The page of the licenses leads to " + file);
+        emit text->anchorClicked(QUrl(file));
+        TEST_ASSERT(text->toPlainText().contains("License", Qt::CaseInsensitive) && text->toPlainText().size() > 5000, file + " can be read");
+        help.showGuide("LICENSES.md");
+    }
 }
 
 } // namespace LogicElements

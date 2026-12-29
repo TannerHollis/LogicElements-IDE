@@ -40,6 +40,7 @@ These pages, and the compiler guide, come from the [LogicElements](https://githu
 | --- | --- |
 | [Build and test](BUILD_AND_TEST.md) | Requirements, tests, and the screenshots in these pages |
 | [Releasing](RELEASING.md) | The version, the tag, and what is in a release |
+| [Licenses](LICENSES.md) | What is inside the program, and under which license |
 | [Compiler](COMPILER_GUIDE.md) | Optimization levels, the file format, and the instructions |
 | [Architecture](ARCHITECTURE.md) | How the source code is organized |
 | [Test coverage](TEST_COVERAGE.md) | What the built-in tests check |

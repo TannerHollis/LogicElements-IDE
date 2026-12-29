@@ -2,12 +2,31 @@
 #include "GpuUtils.h"
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
+#include <QtGui/QOffscreenSurface>
+#include <QtGui/QOpenGLContext>
+#include <QtGui/QOpenGLFunctions>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <dxgi.h>
 #pragma comment(lib, "dxgi.lib")
 #endif
+
+bool GpuUtils::hasOpenGl()
+{
+    static const bool has = [] {
+        QOpenGLContext context;
+        QOffscreenSurface surface;
+        surface.create();
+        if (!context.create() || !context.makeCurrent(&surface)) return false;
+        // What QOpenGLWidget draws with
+        const bool enough = context.functions()->hasOpenGLFeature(QOpenGLFunctions::Shaders)
+                         && context.functions()->hasOpenGLFeature(QOpenGLFunctions::Framebuffers);
+        context.doneCurrent();
+        return enough;
+    }();
+    return has;
+}
 
 QString GpuInfo::formattedDescription(bool includeRecommendation) const
 {

@@ -13,6 +13,7 @@
         <file>docs/GUIDED_TOUR.md</file>
         <file>docs/HDL_BLOCK_GUIDE.md</file>
         <file>docs/HDL_EDITOR.md</file>
+        <file>docs/LICENSES.md</file>
         <file>docs/MIGRATING_HOST_COMMS_FROM_UI.md</file>
         <file>docs/MODULES_AND_VARIABLES_GUIDE.md</file>
         <file>docs/PLATFORM_GUIDE.md</file>
@@ -38,6 +39,9 @@
         <file>docs/images/project-settings-light.png</file>
         <file>docs/images/window-dark.png</file>
         <file>docs/images/window-light.png</file>
+        <file>docs/licenses/Apache-2.0.txt</file>
+        <file>docs/licenses/GPL-3.0.txt</file>
+        <file>docs/licenses/LGPL-3.0.txt</file>
         <file>examples/Feeder_Relay.lep</file>
         <file>examples/Line_Terminal_Protection.lep</file>
         <file>examples/Transformer_Relay.lep</file>

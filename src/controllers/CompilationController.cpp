@@ -357,6 +357,7 @@ void CompilationController::reportSuccess(const CompileResult& res)
                          .arg(opt).arg(res.instructionCount).arg(res.binaryData.size())
                          .arg(crc, optimizationNote(res), timingNote(res)));
     console->logInfo(containerNote(res));
+    console->logInfo("  " + res.compiler);
     m_panels.board->updateSecurityStatus(res.isSigned, res.isChunkedContainer);
     m_panels.board->updateMultiRateCadence(res.multiRateEnabled, res.scanRateHz, res.rateMedDiv, res.rateSlowDiv);
     for (const QString& w : res.warnings) {

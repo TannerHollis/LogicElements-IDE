@@ -155,7 +155,8 @@ void ElementDocDialog::renderCurrentSelection()
     } else if (!m_currentSelectedGuide.isEmpty()) {
         m_breadcrumbLabel->setText(QString("Guides > %1").arg(m_currentSelectedGuide));
         m_currentMarkdownRaw = HelpManager::loadMarkdownFile(m_currentSelectedGuide);
-        m_docBrowser->setHtml(HelpManager::markdownToRichHtml(m_currentMarkdownRaw, theme));
+        if (m_currentSelectedGuide.endsWith(".txt")) m_docBrowser->setPlainText(m_currentMarkdownRaw);
+        else m_docBrowser->setHtml(HelpManager::markdownToRichHtml(m_currentMarkdownRaw, theme));
     }
 }
 

@@ -145,7 +145,8 @@ QStringList HelpManager::getAvailableGuides()
         << "PLATFORM_GUIDE.md"
         << "CUSTOM_NODES_GUIDE.md"
         << "COMMUNICATIONS_BOARD_PROFILES.md"
-        << "ARCHITECTURE.md";
+        << "ARCHITECTURE.md"
+        << "LICENSES.md";
 }
 
 void HelpManager::openOnTheWeb(const QString& guideFileName)

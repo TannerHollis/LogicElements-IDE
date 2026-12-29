@@ -62,13 +62,13 @@
       <ConformanceMode>true</ConformanceMode>
       <AdditionalOptions>/bigobj /FS %(AdditionalOptions)</AdditionalOptions>
       <AdditionalIncludeDirectories>$(LogicElementsIncludes);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>LE_COMPILER_STATIC;$(LogicElementsSimLimits);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>$(LogicElementsSimLimits);%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>$(ProjectSubSystem)</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)lib\Debug;$(LogicElementsDir)\build\Debug;$(ProjectDir)lib;$(ProjectDir)lib\Release;$(LogicElementsDir)\build\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>LogicElementsSim.lib;le_compiler_static.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>LogicElementsSim.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <QtMoc>
       <PrependInclude>stdafx.h;%(PrependInclude)</PrependInclude>
@@ -86,7 +86,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <AdditionalOptions>/bigobj /FS %(AdditionalOptions)</AdditionalOptions>
       <AdditionalIncludeDirectories>$(LogicElementsIncludes);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>LE_COMPILER_STATIC;$(LogicElementsSimLimits);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>$(LogicElementsSimLimits);%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>$(ProjectSubSystem)</SubSystem>
@@ -94,7 +94,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalLibraryDirectories>$(LogicElementsDir)\build\Release;$(LogicElementsDir)\build\Debug;$(ProjectDir)lib\Release;$(ProjectDir)lib\Debug;$(ProjectDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>LogicElementsSim.lib;le_compiler_static.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>LogicElementsSim.lib;le_host_comms.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <QtMoc>
       <PrependInclude>stdafx.h;%(PrependInclude)</PrependInclude>

@@ -1108,10 +1108,11 @@ TEST(HardwareAccelerationAndLowFpsPrompt)
         TEST_ASSERT(view.viewport() != nullptr, "NodeGraphicsView has valid software QWidget viewport");
 
         view.setHardwareAcceleration(true, 4);
-        TEST_ASSERT(view.isHardwareAccelerated() == true, "NodeGraphicsView HW acceleration enabled");
+        logMessage(QString("  OpenGL: %1").arg(GpuUtils::hasOpenGl() ? "yes" : "no, so the sheets are drawn without it"));
+        TEST_ASSERT(view.isHardwareAccelerated() == GpuUtils::hasOpenGl(), "NodeGraphicsView HW acceleration enabled if the driver can");
         TEST_ASSERT(view.msaaSamples() == 4, "NodeGraphicsView MSAA samples configured to 4");
         auto* glVp = qobject_cast<QOpenGLWidget*>(view.viewport());
-        TEST_ASSERT(glVp != nullptr, "NodeGraphicsView viewport is a QOpenGLWidget when HW acceleration is enabled");
+        TEST_ASSERT((glVp != nullptr) == view.isHardwareAccelerated(), "NodeGraphicsView viewport is a QOpenGLWidget when HW acceleration is enabled");
 
         view.setHardwareAcceleration(false);
         TEST_ASSERT(view.isHardwareAccelerated() == false, "NodeGraphicsView switched back to software viewport");
