@@ -34,7 +34,7 @@ The licenses of the IDE, Qt, and LogicElements ask for their texts and the sourc
 
 ## The static Qt
 
-Qt only offers its libraries as separate files. For a single file they have to be static, so [qt.py](../packaging/qt.py) builds Qt from its source, with only the parts that the program uses. GitHub does this when that script changes, which takes most of an hour, and keeps the result in the cache of Actions. It deletes what nobody has used for seven days. Then the next run builds it again.
+Qt only offers its libraries as separate files. For a single file they have to be static, so [qt.py](../packaging/qt.py) builds Qt from its source, with only the parts that the program uses. GitHub does this when that script changes, which takes about 20 minutes, and keeps the result in the cache of Actions. It deletes what nobody has used for seven days. Then the next run builds it again.
 
 For another version of Qt, change `VERSION` and the checksums in the script, and the version in [LICENSES.md](LICENSES.md).
 

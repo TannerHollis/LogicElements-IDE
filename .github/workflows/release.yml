@@ -44,7 +44,7 @@ jobs:
         if: github.ref_type == 'tag'
         run: python packaging/package.py --check --tag "$env:GITHUB_REF_NAME"
 
-      # Qt offers no static libraries, so they are built here. That takes most of an hour, and only when packaging/qt.py changes
+      # Qt offers no static libraries, so they are built here. That takes about 20 minutes, and happens when packaging/qt.py changes
       - name: Look for the static Qt
         id: qt
         uses: actions/cache/restore@v5
