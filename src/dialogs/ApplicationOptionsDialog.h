@@ -101,7 +101,7 @@ private:
     void setupUI();
     QWidget* createAutosaveTab();
     QWidget* createGeneralTab();
-    QWidget* createCompilerGroup(QWidget* parent);
+    QWidget* createCompilerTab();
     QWidget* createCanvasTab();
     QWidget* createThemeTab();
     void updateThemePreview();

@@ -24,11 +24,12 @@
 | Page | What's there |
 |---|---|
 | Autosave | How often, how many to keep, and where they are. {p:files} |
-| General & Storage | The user data folder, opening the last project, the number of undo steps, the compiler, and your name for the history. {p:history} On Linux, also whether the system draws the title bars |
+| General & Storage | The user data folder, opening the last project, the number of undo steps, and your name for the history. {p:history} On Linux, also whether the system draws the title bars |
 | Canvas & Grid | The grid, and how the sheet is drawn |
 | Theme & Appearance | Colors |
+| Compiler | The file that makes the program for the board |
 
-**Compiler**, on the second page, is the file that makes the program for the board: `le_compiler.dll`, or `lible_compiler.so` on Linux. The IDE has one inside. When LogicElements has a newer one, choose it with **Browse**, and the line below shows its version. If you replace the file later, the next compile uses the new one. The command line uses the same.
+The compiler is the file `le_compiler.dll`, or `lible_compiler.so` on Linux. The IDE has one inside. When LogicElements has a newer one, choose it with **Browse**, and the line below shows its version. If you replace the file later, the next compile uses the new one. The command line uses the same.
 
 There are seven themes. All but **Studio Light** are dark. Changing a color gives you a theme of your own, and **Preview Theme Live** shows it on the window behind.
 

@@ -87,6 +87,7 @@ void ApplicationOptionsDialog::setupUI()
     m_tabWidget->addTab(createGeneralTab(), "General && Storage");
     m_tabWidget->addTab(createCanvasTab(), "Canvas && Grid");
     m_tabWidget->addTab(createThemeTab(), "Theme && Appearance");
+    m_tabWidget->addTab(createCompilerTab(), "Compiler");
     mainLayout->addWidget(m_tabWidget);
 
     // Button box
@@ -173,7 +174,6 @@ QWidget* ApplicationOptionsDialog::createGeneralTab()
 #endif
 
     layout->addWidget(startupGroup);
-    layout->addWidget(createCompilerGroup(tab));
 
     // Group 3: History
     auto* undoGroup = new QGroupBox("History (Undo && Redo)", tab);

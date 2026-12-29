@@ -12,7 +12,7 @@ Draw control logic, compile it, and send it to a microcontroller. [Read the guid
 
 Windows may say that it protected your PC, because the program isn't signed. Choose **More info**, then **Run anyway**. You can compare the download with `SHA256SUMS.txt` first.
 
-The compiler inside can be replaced: choose another one under **File > Options > General & Storage**.
+The compiler inside can be replaced: choose another one under **File > Options > Compiler**.
 
 ## Before you use it
 

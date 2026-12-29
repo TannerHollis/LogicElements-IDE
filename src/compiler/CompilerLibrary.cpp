@@ -75,7 +75,7 @@ std::shared_ptr<const CompilerLibrary> CompilerLibrary::current()
 CompilerLibrary::CompilerLibrary(const QString& path)
     : m_path(path)
 {
-    const QString help = " Choose the compiler in File > Options > General & Storage.";
+    const QString help = " Choose the compiler in File > Options > Compiler.";
     const QString shown = QDir::toNativeSeparators(path);
     if (!QFileInfo(path).isFile()) {
         throw CompilerProblem(path.startsWith(":/") ? "This build of the IDE has no compiler inside." + help : QString("The compiler isn't at %1.").arg(shown) + help);

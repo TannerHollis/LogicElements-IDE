@@ -12,9 +12,14 @@
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QVBoxLayout>
 
-QWidget* ApplicationOptionsDialog::createCompilerGroup(QWidget* parent)
+QWidget* ApplicationOptionsDialog::createCompilerTab()
 {
-    auto* group = new QGroupBox("Compiler", parent);
+    auto* tab = new QWidget(this);
+    auto* page = new QVBoxLayout(tab);
+    page->setContentsMargins(14, 14, 14, 14);
+    auto* group = new QGroupBox("Compiler", tab);
+    page->addWidget(group);
+    page->addStretch();
     auto* layout = new QVBoxLayout(group);
     layout->setContentsMargins(12, 16, 12, 12);
     layout->setSpacing(8);
@@ -50,7 +55,7 @@ QWidget* ApplicationOptionsDialog::createCompilerGroup(QWidget* parent)
     m_compilerStatus = new QLabel(group);
     m_compilerStatus->setWordWrap(true);
     layout->addWidget(m_compilerStatus);
-    return group;
+    return tab;
 }
 
 /** The version of the compiler in the field, or why it can't be used */

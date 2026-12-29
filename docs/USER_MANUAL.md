@@ -594,7 +594,7 @@ Target board capabilities are defined in clean JSON `.leconfig` files specifying
 
 LogicElements IDE routes 100% of circuit builds through the canonical C++17 compiler of LogicElements.
 
-The compiler is a library of its own: `le_compiler.dll`, or `lible_compiler.so` on Linux. The IDE has one inside, so there is nothing to install. To use another one, such as a newer version, choose its file under **File → Options → General & Storage → Compiler**. The line below the field shows its version, or why it can't be used. The IDE and `LogicElements-CLI` use the first of these:
+The compiler is a library of its own: `le_compiler.dll`, or `lible_compiler.so` on Linux. The IDE has one inside, so there is nothing to install. To use another one, such as a newer version, choose its file under **File → Options → Compiler**. The line below the field shows its version, or why it can't be used. The IDE and `LogicElements-CLI` use the first of these:
 
 1. The file that you chose. If it is missing, compiling stops and says so. No other compiler takes its place silently.
 2. A `le_compiler.dll` in the folder of the program.
