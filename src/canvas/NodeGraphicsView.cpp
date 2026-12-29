@@ -322,8 +322,8 @@ void NodeGraphicsView::recordFrame()
 
 void NodeGraphicsView::checkLowFpsCondition()
 {
-    // Strictly only when hardware acceleration is disabled
-    if (m_hardwareAccelerated || AppSettings::hardwareAccelerationEnabled()) {
+    // Only if hardware acceleration is off, and could be turned on
+    if (m_hardwareAccelerated || AppSettings::hardwareAccelerationEnabled() || !GpuUtils::hasOpenGl()) {
         return;
     }
 
